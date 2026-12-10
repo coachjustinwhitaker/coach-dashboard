@@ -65,13 +65,13 @@ async function planView() {
 
   // Choose from the library, the session's block first.
   const chooser = (s, used) => {
-    const open = library.filter(a => !used.has(a.id));
+    const open = library.filter(a => !used.has(a.id) && !a.retired_at);
     const fits = a => !band || !a.ages.length || a.ages.includes(band);
     const group = (label, list) => list.length > 0 && h('optgroup', { label }, list.map(a => h('option', { value: a.id }, a.name)));
     return h('label', {}, 'From the library', h('select', { name: 'activity', required: true },
       h('option', { value: '' }, 'Choose one'),
-      group(BLOCKS[s.block], open.filter(a => a.block === s.block && fits(a))),
-      Object.keys(BLOCKS).filter(k => k !== s.block).map(k => group(BLOCKS[k], open.filter(a => a.block === k && fits(a)))),
+      group(BLOCKS[s.block], open.filter(a => inBlock(a, s.block) && fits(a))),
+      Object.keys(BLOCKS).filter(k => k !== s.block).map(k => group(BLOCKS[k], open.filter(a => a.block === k && a.block2 !== s.block && fits(a)))),
       group('Other age groups', open.filter(a => !fits(a)))));
   };
   const attach = (s, activityId) => q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: activityId,

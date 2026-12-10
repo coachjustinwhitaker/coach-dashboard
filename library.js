@@ -8,6 +8,8 @@ const AGE_BAND = { u6: 'u6', u7: 'u8', u8: 'u8', u9: 'u10', u10: 'u10', u11: 'u1
 
 const isDoc = () => state.docClubs.includes(team()?.club_id);
 const onTeam = () => !!team() && team().role !== 'view';
+const blockText = a => BLOCKS[a.block] + (a.block2 ? ' + ' + BLOCKS[a.block2] : '');
+const inBlock = (a, k) => a.block === k || a.block2 === k;
 
 // A fold-out that stays open when the screen redraws.
 const fold = (key, props, summary, ...kids) => h('details', { ...props, open: state.open.has(key),
@@ -33,7 +35,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=10')).json();
+    const rows = await (await fetch('starter-activities.json?v=11')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -85,14 +87,15 @@ function activityForm(a, onSave, label) {
       const levels = new FormData(e.target).getAll('levels');
       const text = k => v[k]?.trim() || null;
       const number = k => v[k] ? Number(v[k]) : null;
-      const rec = { name: v.name.trim(), block: v.block, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim(),
+      const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim(),
         setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
         minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max') };
       e.target.querySelector('button.primary').disabled = true;
       keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
     } },
     field('Name', { name: 'name', required: true, maxLength: 120, value: a.name || '' }),
-    pick('Block', 'block', Object.entries(BLOCKS), a.block || 'ball'),
+    pick('Main block', 'block', Object.entries(BLOCKS), a.block || 'ball'),
+    pick('Also works for (optional)', 'block2', [['', 'No second block'], ...Object.entries(BLOCKS)], a.block2 || ''),
     h('fieldset', {}, h('legend', {}, 'Levels it works for'), Object.entries(LEVELS).map(([k, v]) =>
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
     area('Objective: what should players be able to do?', 'objective', true, 2),
@@ -129,7 +132,8 @@ async function libraryView() {
   const list = h('div', {});
   const draw = () => {
     const text = (state.search || '').toLowerCase();
-    const shown = rows.filter(a => (!state.blockFilter || a.block === state.blockFilter)
+    const shown = rows.filter(a => (state.showRetired || !a.retired_at)
+      && (!state.blockFilter || inBlock(a, state.blockFilter))
       && (!state.ageOnly || !band || !a.ages.length || a.ages.includes(band))
       && (!text || (a.name + ' ' + a.objective).toLowerCase().includes(text)));
     list.replaceChildren(h('p', { class: 'muted' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
@@ -138,7 +142,8 @@ async function libraryView() {
     const mine = a.created_by === state.user.id && a.status === 'proposed';
     const canEdit = a.team_id ? isHead() || mine : isDoc();
     return fold('act-' + a.id, { class: 'card' },
-      h('span', {}, h('strong', {}, a.name), ' ', h('span', { class: 'muted' }, BLOCKS[a.block]),
+      h('span', {}, h('strong', {}, a.name), ' ', h('span', { class: 'muted' }, blockText(a)),
+        a.retired_at && h('span', { class: 'tag' }, 'Retired'),
         a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
         a.team_id && h('span', { class: 'badge' }, 'Our team')),
       activityBody(a),
@@ -146,8 +151,12 @@ async function libraryView() {
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
       canEdit && fold('edit-' + a.id, {}, 'Edit', activityForm(a, (rec, file) =>
         saveActivity(rec, file, { id: a.id, teamId: a.team_id, clubId: a.club_id }))),
-      canEdit && removeBtn(a.name + ' from the library (it also comes off any session using it)',
-        () => q(db.from('activities').delete().eq('id', a.id))));
+      canEdit && h('button', { class: 'link', onclick: () => {
+        const retire = !a.retired_at;
+        if (retire && !confirm('Retire ' + a.name + '? It leaves the library and new picks. Past sessions keep it.')) return;
+        keepPlace(() => q(db.from('activities').update({ retired_at: retire ? new Date().toISOString() : null }).eq('id', a.id)),
+          retire ? 'Retired.' : 'Back in the library.');
+      } }, a.retired_at ? 'Bring it back' : 'Retire'));
   };
 
   const search = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search activities', value: state.search || '',
@@ -156,10 +165,12 @@ async function libraryView() {
   block.addEventListener('change', e => { state.blockFilter = e.target.value; draw(); });
   const age = band && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.ageOnly,
     onchange: e => { state.ageOnly = e.target.checked; draw(); } }), 'Only ' + team().age_group + ' activities');
+  const retired = rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
+    onchange: e => { state.showRetired = e.target.checked; draw(); } }), 'Show retired');
   draw();
 
   return [h('h1', {}, 'Library'),
-    h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), age,
+    h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), age, retired,
     onTeam() && fold('new-activity', { class: 'card' }, 'New activity',
       activityForm({}, async (rec, file) => {
         const d = newActivityDefaults();
@@ -177,11 +188,11 @@ async function reviewView() {
   const done = new Set(reviews.map(r => r.activity_id));
   const acts = ids.length ? await q(db.from('activities').select('*,teams(name),profiles(display_name)')
     .in('id', ids).not('team_id', 'is', null)) : [];
-  const waiting = acts.filter(a => !done.has(a.id) && state.docClubs.includes(a.club_id));
+  const waiting = acts.filter(a => !done.has(a.id) && !a.retired_at && state.docClubs.includes(a.club_id));
   const decide = (a, decision) => q(db.from('activity_reviews').insert({ activity_id: a.id, decision }));
 
   const card = a => h('div', { class: 'card' }, h('h2', {}, a.name),
-    h('div', { class: 'muted' }, [a.teams?.name, BLOCKS[a.block], a.profiles && 'written by ' + a.profiles.display_name].filter(Boolean).join(' · ')),
+    h('div', { class: 'muted' }, [a.teams?.name, blockText(a), a.profiles && 'written by ' + a.profiles.display_name].filter(Boolean).join(' · ')),
     activityBody(a),
     h('h3', {}, 'What coaches said'),
     comments.filter(c => c.activity_id === a.id).map(c => h('div', { class: 'note' },
