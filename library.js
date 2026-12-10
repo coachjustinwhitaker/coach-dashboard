@@ -33,7 +33,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=4')).json();
+    const rows = await (await fetch('starter-activities.json?v=5')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -70,7 +70,7 @@ function activityBody(a) {
     a.space && a.space + ' field', a.kind, a.levels.map(l => LEVELS[l]).join(', ')].filter(Boolean).join(' · ');
   return h('div', {}, h('p', { class: 'muted' }, facts), picture(a),
     part('Objective', a.objective), part('Coaching points', a.coaching_points), part('Setup', a.setup), part('Rules', a.rules),
-    part('Scoring', a.scoring), part('Progressions', a.progressions), part('Equipment', a.equipment));
+    part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment));
 }
 
 // New or edit. onSave gets the finished record.
@@ -86,7 +86,7 @@ function activityForm(a, onSave, label) {
       const text = k => v[k]?.trim() || null;
       const number = k => v[k] ? Number(v[k]) : null;
       const rec = { name: v.name.trim(), block: v.block, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim(),
-        setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), equipment: text('equipment'),
+        setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
         minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max') };
       e.target.querySelector('button.primary').disabled = true;
       keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
@@ -101,7 +101,7 @@ function activityForm(a, onSave, label) {
     h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file),
     fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' },
       num('Minutes', 'minutes'), num('Fewest players', 'players_min'), num('Most players', 'players_max'),
-      area('Rules', 'rules'), area('Scoring', 'scoring', false, 2), area('Progressions', 'progressions'), area('Equipment', 'equipment', false, 1))),
+      area('Rules', 'rules'), area('Scoring', 'scoring', false, 2), area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions'), area('Equipment', 'equipment', false, 1))),
     h('button', { class: 'primary' }, label || 'Save activity'));
   return form;
 }
