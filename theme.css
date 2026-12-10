@@ -1,6 +1,6 @@
 /* All colors and type live here. Change the look in this file. */
 :root{
   --navy:#313D5A; --bg:#F1F6EC; --card:#FFFFFF; --sage:#DEE8D5;
-  --slate:#5E747F; --slate-dark:#4C606A; --action:#E8743B; --danger:#A33A2B;
+  --slate:#5E747F; --slate-dark:#4C606A; --action:#B85C30; --danger:#A33A2B;
   --radius:12px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
 }
