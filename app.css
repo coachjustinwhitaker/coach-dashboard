@@ -46,3 +46,6 @@ button.primary{height:44px}
 .pair[hidden]{display:none}
 details summary{cursor:pointer;color:var(--slate-dark);padding:10px 0}
 form.add details{flex-basis:100%}
+
+/* Place names run long. */
+.add label:has([name=location]){flex:1 1 300px}
