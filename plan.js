@@ -35,7 +35,7 @@ async function planView() {
   };
 
   const buildForm = () => h('form', { onsubmit: e => {
-      if (sessions.length && !confirm('Rebuild? This replaces upcoming sessions, including your edits to them.')) { e.preventDefault(); return; }
+      if (sessions.length && !confirm('Rebuild? This replaces upcoming sessions, including your edits. Activities on dates you no longer practice are removed.')) { e.preventDefault(); return; }
       onSubmit(build, 'Plan built.')(e);
     } },
     h('p', { class: 'muted' }, 'Share of sessions per block. These are proportions, scaled to however many practices you have.'),
@@ -55,39 +55,130 @@ async function planView() {
       return box;
     })));
 
-  const sessionRow = s => h('div', { class: 'row' },
-    h('div', { class: 'grow' }, h('strong', {}, shortDate(s.session_on)), ' ' + BLOCKS[s.block],
-      s.block !== 'flex' && h('div', { class: 'muted' }, LEVELS[s.level])),
-    isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
-      h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level }).eq('id', s.id)), 'Saved.') },
-        h('strong', {}, shortDate(s.session_on)),
-        pick('Block', 'block', Object.entries(BLOCKS), s.block),
-        pick('Level', 'level', Object.entries(LEVELS), s.level),
-        h('button', { class: 'primary' }, 'Save'),
-        h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit'));
+  const names = await coachNames();
+  const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
+  const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
+  const library = onTeam() ? await libraryRows() : [];
+  const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
+  const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
+  const band = AGE_BAND[(team().age_group || '').toLowerCase()];
+
+  // Choose from the library, the session's block first.
+  const chooser = (s, used) => {
+    const open = library.filter(a => !used.has(a.id));
+    const fits = a => !band || !a.ages.length || a.ages.includes(band);
+    const group = (label, list) => list.length > 0 && h('optgroup', { label }, list.map(a => h('option', { value: a.id }, a.name)));
+    return h('label', {}, 'From the library', h('select', { name: 'activity', required: true },
+      h('option', { value: '' }, 'Choose one'),
+      group(BLOCKS[s.block], open.filter(a => a.block === s.block && fits(a))),
+      Object.keys(BLOCKS).filter(k => k !== s.block).map(k => group(BLOCKS[k], open.filter(a => a.block === k && fits(a)))),
+      group('Other age groups', open.filter(a => !fits(a)))));
+  };
+  const attach = (s, activityId) => q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: activityId,
+    ...(isHead() ? { status: 'approved' } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }));
+
+  const addTools = (s, used) => {
+    const draft = !s.published_at;
+    if (!onTeam() || (!isHead() && !draft)) return null;
+    const verb = isHead() ? 'Add' : 'Request';
+    return [
+      h('form', { class: 'add', onsubmit: e => { e.preventDefault(); const id = e.target.elements.activity.value; keepPlace(() => attach(s, id)); } },
+        chooser(s, used), h('button', { class: 'primary' }, verb)),
+      fold('write-' + s.id, {}, 'Or write a new one', activityForm({ block: s.block, levels: [s.level] }, async (rec, file) => {
+        const d = newActivityDefaults();
+        const id = await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra });
+        await attach(s, id);
+        state.open.delete('write-' + s.id);
+      }, verb + ' it'))];
+  };
+
+  const itemRow = (s, item) => {
+    const a = item.activities;
+    const requested = item.status === 'requested';
+    const from = item.requested_by && (names.get(item.requested_by) || 'a coach');
+    const set = change => keepPlace(() => q(db.from('session_activities').update(change).eq('id', item.id)));
+    const owner = isHead() && pick('Owner', 'owner', [...names.entries()], item.owner_id);
+    if (owner) owner.querySelector('select').addEventListener('change', e => set({ owner_id: e.target.value }));
+    const led = isHead() && !requested && pick('Led by', 'led', [['', 'The coach'], ...leaders.map(l => [l, l])], item.led_by || '');
+    if (led) led.querySelector('select').addEventListener('change', e => set({ led_by: e.target.value || null }));
+    // After publishing, ideas that were not used are tucked away on desktop only.
+    const kind = requested ? (s.published_at ? 'item requested desktop-only' : 'item requested') : 'item';
+    return h('div', { class: kind },
+      fold('item-' + item.id, {}, h('span', {}, h('strong', {}, a?.name || 'Activity'),
+          requested && from && h('span', { class: 'tag' }, 'from ' + from),
+          h('span', { class: 'muted block' }, ['Owner: ' + (names.get(item.owner_id) || 'not set'),
+            item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by)].filter(Boolean).join(', '))),
+        a && activityBody(a),
+        h('div', { class: 'add' }, owner, led)),
+      h('div', { class: 'actions' },
+        requested && isHead() && h('button', { class: 'primary', onclick: () => set({ status: 'approved' }) }, 'Approve'),
+        (isHead() || (requested && item.requested_by === state.user.id)) && removeBtn(a?.name || 'this activity',
+          () => q(db.from('session_activities').delete().eq('id', item.id)))),
+      !requested && s.session_on <= today && feedbackBlock(s, item, fb, names, a?.team_id));
+  };
+
+  const activitiesFold = s => {
+    const mine = items.filter(i => i.session_id === s.id);
+    const approved = mine.filter(i => i.status === 'approved').length;
+    const ideas = mine.length - approved;
+    return fold('s-' + s.id, { class: 'wide' }, [h('span', {}, 'Activities (' + approved + ')'),
+        ideas > 0 && h('span', { class: s.published_at ? 'tag desktop-only' : 'tag' }, ideas + ' requested')],
+      mine.map(i => itemRow(s, i)),
+      addTools(s, new Set(mine.map(i => i.activity_id))));
+  };
+
+  const sessionRow = s => h('div', { class: 'session' },
+    h('div', { class: 'row' },
+      h('div', { class: 'grow' }, h('strong', {}, shortDate(s.session_on)), ' ' + BLOCKS[s.block],
+        h('div', { class: 'muted' }, [s.block !== 'flex' && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
+      isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
+        h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level }).eq('id', s.id)), 'Saved.') },
+          h('strong', {}, shortDate(s.session_on)),
+          pick('Block', 'block', Object.entries(BLOCKS), s.block),
+          pick('Level', 'level', Object.entries(LEVELS), s.level),
+          h('button', { class: 'primary' }, 'Save'),
+          h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')),
+    activitiesFold(s),
+    s.session_on <= today && fold('after-' + s.id, {}, 'How did the session go?', feedbackBlock(s, null, fb, names, false)));
+
+  const publish = (list, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', list.map(s => s.id))),
+    when ? 'Published. Coaches can see their activities.' : 'Back to draft.');
 
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const weekCard = (week, i) => {
     const text = focus.find(f => f.week_of === week)?.focus || '';
+    const inWeek = sessions.filter(s => mondayOf(s.session_on) === week);
+    const drafts = inWeek.filter(s => !s.published_at);
     const editFocus = () => h('form', { class: 'add', onsubmit: onSubmit(async v => {
         const span = weeks.slice(i, i + (Number(v.span) || 1));
         const value = v.focus.trim();
         if (value) await q(db.from('week_focus').upsert(span.map(w => ({ ...ids, week_of: w, focus: value })), { onConflict: 'season_id,week_of' }));
         else await q(db.from('week_focus').delete().eq('season_id', season.id).in('week_of', span));
       }, 'Saved.') },
-      field('Key focus', { name: 'focus', value: text }),
+      field('Weekly theme', { name: 'focus', value: text }),
       field('For how many weeks', { name: 'span', type: 'number', min: 1, max: 12, value: 1 }),
       h('button', { class: 'primary' }, 'Save'),
       h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
     return h('div', { class: 'card' },
       h('h2', {}, 'Week ' + (i + 1) + ', ' + fmt(week)),
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('span', { class: 'muted' }, 'Focus: '), text || 'not set'),
-        isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editFocus()) }, text ? 'Change' : 'Add focus')),
-      sessions.filter(s => mondayOf(s.session_on) === week).map(sessionRow));
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('span', { class: 'muted' }, 'Theme: '), text || 'not set'),
+        isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editFocus()) }, text ? 'Change' : 'Add theme')),
+      inWeek.map(sessionRow),
+      isHead() && h('div', { class: 'row' },
+        drafts.length ? h('button', { class: 'primary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week ' + (i + 1))
+          : h('button', { class: 'link', onclick: () => publish(inWeek, null) }, 'Back to draft')));
   };
 
+  // The last few days sit at the top, so a tap or two on the way home is all it takes.
+  const recent = onTeam() ? sessions.filter(s => s.session_on <= today && dayNum(s.session_on) >= dayNum(today) - 3).reverse() : [];
+  const howWasIt = recent.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'How did it go?'),
+    recent.map(s => h('div', { class: 'session' }, h('strong', {}, shortDate(s.session_on) + ' · ' + BLOCKS[s.block]),
+      feedbackBlock(s, null, fb, names, false),
+      items.filter(i => i.session_id === s.id && i.status === 'approved').map(i => h('div', { class: 'item' },
+        h('strong', {}, i.activities?.name || 'Activity'), feedbackBlock(s, i, fb, names, i.activities?.team_id))))));
+
   const past = weeks.filter(w => dayNum(w) + 7 <= dayNum(today));
-  return [title, picker,
+  return [title, picker, howWasIt,
     sessions.length === 0 && h('div', { class: 'card' }, h('h2', {}, 'Build the season'),
       isHead() ? buildForm() : h('p', { class: 'muted' }, 'No plan yet.')),
     levelCard,

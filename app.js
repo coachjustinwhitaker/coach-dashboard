@@ -3,7 +3,8 @@ const db = supabase.createClient(APP_CONFIG.url, APP_CONFIG.key);
 const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
-const state = { user: null, name: '', teams: [], teamId: null, tab: 'plan', flash: null };
+const state = { user: null, name: '', teams: [], teamId: null, tab: 'plan', flash: null,
+  docClubs: [], open: new Set(), ageOnly: true };
 
 // Builds elements with text only, so names typed by users are never run as code.
 function h(tag, props, ...kids) {
@@ -63,6 +64,8 @@ async function loadTeams() {
   const teams = await q(db.from('teams').select('id,name,age_group,club_id').order('name'));
   state.teams = teams.map(t => ({ ...t, role: mine.find(m => m.team_id === t.id)?.role || 'view' }));
   if (!team()) state.teamId = state.teams[0]?.id || null;
+  const clubs = await q(db.from('club_members').select('club_id').eq('user_id', state.user.id));
+  state.docClubs = clubs.map(c => c.club_id);
   const me = await q(db.from('profiles').select('display_name').eq('id', state.user.id).single());
   state.name = me.display_name;
 }
@@ -134,7 +137,7 @@ async function coachesView() {
         await loadTeams();
       })))),
     isHead() && h('div', { class: 'card' }, h('h2', {}, 'Invite a coach'),
-      h('p', { class: 'muted' }, 'No email is sent yet. Send them the app link; they sign in with this address and join the team.'),
+      h('p', { class: 'muted' }, 'They get a sign-in email right away and join the team when they use it.'),
       invites.map(i => h('div', { class: 'row' },
         h('div', { class: 'grow' }, i.email, h('div', { class: 'muted' }, roleName(i.role) + ', not signed in yet')),
         removeBtn('the invite for ' + i.email, () => q(db.from('team_invites').delete().eq('id', i.id))))),
@@ -143,7 +146,9 @@ async function coachesView() {
         // Clear an old invite for this address so a returning coach can be invited again.
         await q(db.from('team_invites').delete().eq('team_id', state.teamId).eq('email', email));
         await q(db.from('team_invites').insert({ team_id: state.teamId, email, role: v.role }));
-      }, 'Invite saved.') },
+        const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+        if (error) throw new Error('Invite saved, but the email did not send (' + error.message + '). Send them the app link instead.');
+      }, 'Invite sent.') },
         field('Email', { name: 'email', type: 'email', required: true }),
         pick('Role', 'role', [['assistant', 'Assistant'], ['head', 'Head coach']]),
         h('button', { class: 'primary' }, 'Invite'))),
@@ -297,7 +302,8 @@ async function gamesView() {
     }, 'Notes saved.') },
     area('What went well', 'went_well', n.went_well),
     area('What needs work', 'needs_work', n.needs_work),
-    pick('Did our focus show up?', 'focus_showed', [['', 'Skip'], ...Object.entries(SHOWED)], n.focus_showed || ''),
+    h('fieldset', {}, h('legend', {}, 'Did our focus show up?'), Object.entries(SHOWED).map(([k, v]) =>
+      h('label', { class: 'check' }, h('input', { type: 'radio', name: 'focus_showed', value: k, checked: n.focus_showed === k }), v))),
     area('Anything else', 'note', n.note),
     h('button', { class: 'primary' }, n.id ? 'Save changes' : 'Add my notes'));
 
@@ -320,22 +326,50 @@ async function gamesView() {
   const result = g => g.our_score > g.their_score ? 'W' : g.our_score < g.their_score ? 'L' : 'D';
   const kickedOff = g => g.played_on < today || (g.played_on === today && g.kickoff && g.kickoff.slice(0, 5) <= now.toTimeString().slice(0, 5));
 
-  const scoreForm = g => h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('games').update({
-        our_score: Number(v.us), their_score: Number(v.them), summary: v.summary.trim() || null }).eq('id', g.id)), 'Score saved.') },
+  const knockout = g => g.game_type === 'state_cup' || g.game_type === 'tournament';
+  const hasPens = g => g.pens_us !== null && g.pens_us !== undefined;
+  const pensFields = g => {
+    if (!knockout(g)) return null;
+    const asked = h('label', { class: 'check wide' }, h('input', { type: 'checkbox', name: 'pens', checked: hasPens(g) }), 'It went to penalties');
+    const kicks = h('div', { class: 'pair' },
+      field('Our penalties', { name: 'pus', type: 'number', min: 0, max: 99, inputMode: 'numeric', value: g.pens_us ?? '' }),
+      field('Their penalties', { name: 'pthem', type: 'number', min: 0, max: 99, inputMode: 'numeric', value: g.pens_them ?? '' }));
+    const wrap = h('div', { class: 'pens wide', hidden: true }, h('strong', {}, 'Level. Did this go to penalties?'), asked, kicks);
+    const update = form => {
+      const level = form.elements.us.value !== '' && form.elements.us.value === form.elements.them.value;
+      wrap.hidden = !level;
+      kicks.hidden = !form.elements.pens.checked;
+      for (const i of [form.elements.pus, form.elements.pthem]) { i.disabled = !level || !form.elements.pens.checked; i.required = !i.disabled; }
+    };
+    wrap.sync = update;
+    return wrap;
+  };
+  const scoreForm = g => {
+    const pens = pensFields(g);
+    const form = h('form', { class: 'add row', onsubmit: onSubmit(v => {
+        if (v.pus !== undefined && v.pus === v.pthem) throw new Error('A shootout needs a winner. Check the penalty score.');
+        return q(db.from('games').update({ our_score: Number(v.us), their_score: Number(v.them), summary: v.summary.trim() || null,
+          pens_us: v.pus === undefined ? null : Number(v.pus), pens_them: v.pthem === undefined ? null : Number(v.pthem) }).eq('id', g.id));
+      }, 'Score saved.') },
     h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : ''),
     field('Us', { name: 'us', type: 'number', min: 0, max: 99, required: true, inputMode: 'numeric', value: g.our_score ?? '' }),
     field('Them', { name: 'them', type: 'number', min: 0, max: 99, required: true, inputMode: 'numeric', value: g.their_score ?? '' }),
     field('Quick summary (optional)', { name: 'summary', maxLength: 280, value: g.summary || '' }),
+    pens,
     h('button', { class: 'primary' }, 'Save score'),
     !scored(g) && h('button', { type: 'button', class: 'link', onclick: () => {
       if (confirm('Mark this game as cancelled?')) act(() => q(db.from('games').update({ cancelled: true }).eq('id', g.id)));
     } }, 'Not played'));
+    if (pens) { form.addEventListener('input', () => pens.sync(form)); pens.sync(form); }
+    return form;
+  };
 
   const withNotes = g => onTeam && !g.cancelled && (scored(g) || kickedOff(g)) && noteList(g);
 
   const row = g => h('div', { class: 'game' }, h('div', { class: 'row' },
     h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : '',
       scored(g) && h('span', { class: 'badge' }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
+      hasPens(g) && h('span', { class: 'badge' }, (g.pens_us > g.pens_them ? 'Won ' : 'Lost ') + g.pens_us + ' to ' + g.pens_them + ' on penalties'),
       g.cancelled && h('span', { class: 'badge' }, 'Cancelled'),
       g.summary && h('div', {}, g.summary),
       h('div', { class: 'muted' }, [TYPES[g.game_type], VENUES[g.venue] || 'Home or away not set', g.kickoff && clock(g.kickoff), g.location].filter(Boolean).join(', '))),
@@ -372,7 +406,7 @@ async function gamesView() {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { plan: ['Plan', planView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
+const VIEWS = { plan: ['Plan', planView], library: ['Library', libraryView], review: ['Review', reviewView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
 
 async function render() {
   if (!state.user) return signInScreen();
@@ -393,7 +427,7 @@ async function render() {
       state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { state.teamId = e.target.value; state.flash = null; render(); } },
         state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name))),
       h('hr'),
-      Object.entries(VIEWS).map(([key, [label]]) => h('button', { 'aria-current': key === state.tab ? 'page' : null,
+      Object.entries(VIEWS).filter(([key]) => key !== 'review' || state.docClubs.length).map(([key, [label]]) => h('button', { 'aria-current': key === state.tab ? 'page' : null,
         onclick: () => { state.tab = key; state.flash = null; render(); } }, label)),
       h('div', { class: 'me' }, state.name, h('br'), signOut)),
     h('main', {}, h('p', { class: 'muted' }, APP_CONFIG.label), flash(), body)));
@@ -405,7 +439,7 @@ async function render() {
 async function start(session) {
   state.user = session?.user || null;
   if (state.user) {
-    try { await q(db.rpc('claim_invites')); await loadTeams(); }
+    try { await q(db.rpc('claim_invites')); await loadTeams(); await loadStarter(); }
     catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
   await render();

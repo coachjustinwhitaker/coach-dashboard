@@ -1,0 +1,232 @@
+'use strict';
+// Activity library, activity builder, DOC review and quick feedback.
+
+const LED_CAPTAINS = 'Captains';
+const DIFFICULTY = { easy: 'Too easy', moderate: 'Moderate', hard: 'Too difficult' };
+const REACHED = { yes: 'Yes', partly: 'Partly', no: 'No' };
+const AGE_BAND = { u6: 'u6', u7: 'u8', u8: 'u8', u9: 'u10', u10: 'u10', u11: 'u12', u12: 'u12', u13: 'u14', u14: 'u14' };
+
+const isDoc = () => state.docClubs.includes(team()?.club_id);
+const onTeam = () => !!team() && team().role !== 'view';
+
+// A fold-out that stays open when the screen redraws.
+const fold = (key, props, summary, ...kids) => h('details', { ...props, open: state.open.has(key),
+  ontoggle: e => { if (e.target.open) state.open.add(key); else state.open.delete(key); } }, h('summary', {}, summary), kids);
+
+// Redraws without jumping back to the top.
+async function keepPlace(fn, done) {
+  const y = window.scrollY;
+  await act(fn, done);
+  window.scrollTo(0, y);
+}
+
+async function coachNames() {
+  const rows = await q(db.from('team_members').select('user_id,profiles(display_name)').eq('team_id', state.teamId));
+  return new Map(rows.map(r => [r.user_id, r.profiles?.display_name || 'Coach']));
+}
+
+const libraryRows = () => q(db.from('activities').select('*').eq('club_id', team().club_id)
+  .or('team_id.is.null,team_id.eq.' + state.teamId).order('name'));
+
+// The starter activities are copied into a club's library the first time its DOC opens the app.
+async function loadStarter() {
+  for (const club of state.docClubs) {
+    const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
+    if (have.length) continue;
+    const rows = await (await fetch('starter-activities.json?v=4')).json();
+    await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
+  }
+}
+
+// Shrinks a photo before upload. Redrawing it also drops the location data phones store in photos.
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = h('canvas', { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('Could not read that picture.')), 'image/jpeg', 0.85));
+  } catch (e) { throw new Error('Could not read that picture. Try a JPG or PNG.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+function picture(a) {
+  if (!a.diagram) return null;
+  const img = h('img', { class: 'diagram', alt: a.diagram_caption || 'Diagram for ' + a.name, loading: 'lazy' });
+  if (a.diagram.startsWith('diagrams/')) img.src = a.diagram;
+  else db.storage.from('diagrams').createSignedUrl(a.diagram, 3600).then(({ data }) => { if (data) img.src = data.signedUrl; });
+  return img;
+}
+
+function activityBody(a) {
+  const part = (label, text) => text && h('div', { class: 'part' }, h('h4', {}, label), h('div', { class: 'lines' }, text));
+  const facts = [a.minutes && a.minutes + ' min', a.players_min && a.players_min + ' to ' + (a.players_max || a.players_min) + ' players',
+    a.space && a.space + ' field', a.kind, a.levels.map(l => LEVELS[l]).join(', ')].filter(Boolean).join(' · ');
+  return h('div', {}, h('p', { class: 'muted' }, facts), picture(a),
+    part('Objective', a.objective), part('Coaching points', a.coaching_points), part('Setup', a.setup), part('Rules', a.rules),
+    part('Scoring', a.scoring), part('Progressions', a.progressions), part('Equipment', a.equipment));
+}
+
+// New or edit. onSave gets the finished record.
+function activityForm(a, onSave, label) {
+  const area = (text, name, required, rows = 3) => h('label', { class: 'wide' }, text,
+    h('textarea', { name, rows, required, maxLength: 4000, value: a[name] || '' }));
+  const num = (text, name) => field(text, { name, type: 'number', min: 1, max: 240, value: a[name] ?? '' });
+  const file = h('input', { type: 'file', name: 'file', accept: 'image/*' });
+  const form = h('form', { class: 'add', onsubmit: e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(e.target));
+      const levels = new FormData(e.target).getAll('levels');
+      const text = k => v[k]?.trim() || null;
+      const number = k => v[k] ? Number(v[k]) : null;
+      const rec = { name: v.name.trim(), block: v.block, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim(),
+        setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), equipment: text('equipment'),
+        minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max') };
+      e.target.querySelector('button.primary').disabled = true;
+      keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
+    } },
+    field('Name', { name: 'name', required: true, maxLength: 120, value: a.name || '' }),
+    pick('Block', 'block', Object.entries(BLOCKS), a.block || 'ball'),
+    h('fieldset', {}, h('legend', {}, 'Levels it works for'), Object.entries(LEVELS).map(([k, v]) =>
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
+    area('Objective: what should players be able to do?', 'objective', true, 2),
+    area('Coaching points: what to look for and ask', 'coaching_points', true),
+    area('Setup', 'setup'),
+    h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file),
+    fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' },
+      num('Minutes', 'minutes'), num('Fewest players', 'players_min'), num('Most players', 'players_max'),
+      area('Rules', 'rules'), area('Scoring', 'scoring', false, 2), area('Progressions', 'progressions'), area('Equipment', 'equipment', false, 1))),
+    h('button', { class: 'primary' }, label || 'Save activity'));
+  return form;
+}
+
+// Saves a new or edited activity for this team (or for the club when teamId is null).
+async function saveActivity(rec, file, { id, teamId, clubId, extra }) {
+  if (file) {
+    const path = (teamId || 'club/' + clubId) + '/' + crypto.randomUUID() + '.jpg';
+    await q(db.storage.from('diagrams').upload(path, await shrink(file), { contentType: 'image/jpeg' }));
+    rec.diagram = path;
+    rec.diagram_caption = null;
+  }
+  if (id) { await q(db.from('activities').update(rec).eq('id', id)); return id; }
+  const row = await q(db.from('activities').insert({ ...rec, ...extra, club_id: clubId, team_id: teamId }).select('id').single());
+  return row.id;
+}
+
+const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
+  extra: { status: isHead() ? 'approved' : 'proposed', created_by: state.user.id } });
+
+async function libraryView() {
+  const rows = await libraryRows();
+  const names = await coachNames();
+  const band = AGE_BAND[(team().age_group || '').toLowerCase()];
+  const list = h('div', {});
+  const draw = () => {
+    const text = (state.search || '').toLowerCase();
+    const shown = rows.filter(a => (!state.blockFilter || a.block === state.blockFilter)
+      && (!state.ageOnly || !band || !a.ages.length || a.ages.includes(band))
+      && (!text || (a.name + ' ' + a.objective).toLowerCase().includes(text)));
+    list.replaceChildren(h('p', { class: 'muted' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
+  };
+  const card = a => {
+    const mine = a.created_by === state.user.id && a.status === 'proposed';
+    const canEdit = a.team_id ? isHead() || mine : isDoc();
+    return fold('act-' + a.id, { class: 'card' },
+      h('span', {}, h('strong', {}, a.name), ' ', h('span', { class: 'muted' }, BLOCKS[a.block]),
+        a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
+        a.team_id && h('span', { class: 'badge' }, 'Our team')),
+      activityBody(a),
+      a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
+        () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
+      canEdit && fold('edit-' + a.id, {}, 'Edit', activityForm(a, (rec, file) =>
+        saveActivity(rec, file, { id: a.id, teamId: a.team_id, clubId: a.club_id }))),
+      canEdit && removeBtn(a.name + ' from the library (it also comes off any session using it)',
+        () => q(db.from('activities').delete().eq('id', a.id))));
+  };
+
+  const search = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search activities', value: state.search || '',
+    oninput: e => { state.search = e.target.value; draw(); } });
+  const block = pick('Block', 'block', [['', 'All blocks'], ...Object.entries(BLOCKS)], state.blockFilter || '');
+  block.addEventListener('change', e => { state.blockFilter = e.target.value; draw(); });
+  const age = band && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.ageOnly,
+    onchange: e => { state.ageOnly = e.target.checked; draw(); } }), 'Only ' + team().age_group + ' activities');
+  draw();
+
+  return [h('h1', {}, 'Library'),
+    h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), age,
+    onTeam() && fold('new-activity', { class: 'card' }, 'New activity',
+      activityForm({}, async (rec, file) => {
+        const d = newActivityDefaults();
+        await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra });
+        state.open.delete('new-activity');
+      })),
+    list];
+}
+
+// New team activities that were run and commented on, waiting for the DOC.
+async function reviewView() {
+  const comments = await q(db.from('feedback').select('*,profiles(display_name)').not('activity_id', 'is', null).not('comment', 'is', null));
+  const ids = [...new Set(comments.map(c => c.activity_id))];
+  const reviews = await q(db.from('activity_reviews').select('activity_id'));
+  const done = new Set(reviews.map(r => r.activity_id));
+  const acts = ids.length ? await q(db.from('activities').select('*,teams(name),profiles(display_name)')
+    .in('id', ids).not('team_id', 'is', null)) : [];
+  const waiting = acts.filter(a => !done.has(a.id) && state.docClubs.includes(a.club_id));
+  const decide = (a, decision) => q(db.from('activity_reviews').insert({ activity_id: a.id, decision }));
+
+  const card = a => h('div', { class: 'card' }, h('h2', {}, a.name),
+    h('div', { class: 'muted' }, [a.teams?.name, BLOCKS[a.block], a.profiles && 'written by ' + a.profiles.display_name].filter(Boolean).join(' · ')),
+    activityBody(a),
+    h('h3', {}, 'What coaches said'),
+    comments.filter(c => c.activity_id === a.id).map(c => h('div', { class: 'note' },
+      h('strong', {}, c.profiles?.display_name || 'Coach'),
+      h('div', { class: 'muted' }, [c.difficulty && DIFFICULTY[c.difficulty], c.objective && 'Objective: ' + REACHED[c.objective]].filter(Boolean).join(' · ')),
+      h('div', {}, c.comment))),
+    fold('review-' + a.id, {}, 'Tidy it up and add to the club library', activityForm(a, async (rec, file) => {
+      const copy = { diagram: a.diagram, diagram_caption: a.diagram_caption, space: a.space, kind: a.kind, ages: a.ages, ...rec };
+      await saveActivity(copy, file, { teamId: null, clubId: a.club_id, extra: { origin_id: a.id, status: 'approved', created_by: state.user.id } });
+      await decide(a, 'added');
+    }, 'Add to club library')),
+    h('button', { class: 'link', onclick: () => keepPlace(() => decide(a, 'kept'), 'Kept with the team.') }, 'Keep with the team only'));
+
+  return [h('h1', {}, 'Review'),
+    h('p', { class: 'muted' }, 'New activities that a team has run and commented on. The team keeps its own copy either way.'),
+    waiting.length ? waiting.map(card) : h('p', { class: 'muted' }, '0 activities waiting.')];
+}
+
+// Two one-tap questions, then optional words. One row per coach for each session or activity.
+function feedbackBlock(session, item, all, names, forDoc) {
+  const same = f => f.session_id === session.id && (f.session_activity_id || null) === (item?.id || null);
+  const rows = all.filter(same);
+  const mine = rows.find(f => f.author_id === state.user.id);
+  const key = 'fb-' + (item?.id || session.id);
+  const save = change => keepPlace(async () => {
+    const next = { difficulty: mine?.difficulty || null, objective: mine?.objective || null, comment: mine?.comment || null, ...change };
+    if (!next.difficulty && !next.objective && !next.comment) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
+    await q(mine ? db.from('feedback').update(next).eq('id', mine.id)
+      : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
+  });
+  const taps = (label, column, options) => h('div', { class: 'taps' }, h('span', { class: 'muted' }, label),
+    Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value),
+      onclick: () => save({ [column]: mine?.[column] === value ? null : value }) }, text)));
+  const words = h('textarea', { rows: 3, maxLength: 2000, value: mine?.comment || '', 'aria-label': 'Comment' });
+  const others = rows.filter(f => f.author_id !== state.user.id);
+
+  return h('div', { class: 'feedback' },
+    onTeam() && [
+      taps('How difficult was it?', 'difficulty', DIFFICULTY),
+      taps(item ? 'Did they reach the objective?' : 'Did we reach the theme?', 'objective', REACHED),
+      fold(key, {}, mine?.comment ? 'Your comment' : 'Add a comment', words,
+        h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
+          + (forDoc ? ' The DOC can read comments on activities your team wrote.' : '')),
+        h('button', { type: 'button', class: 'primary', onclick: () => save({ comment: words.value.trim() || null }) }, 'Save comment'))],
+    others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
+      h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && 'Objective: ' + REACHED[f.objective]].filter(Boolean).join(' · ')),
+      f.comment && h('div', {}, f.comment))));
+}

@@ -65,3 +65,29 @@ label.wide{flex:1 1 100%}
 .game+.game{border-top:1px solid var(--sage)}
 .game .row{border-top:0}
 .note{background:var(--bg);border-radius:8px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+
+h4{font-size:13px;margin:10px 0 2px;color:var(--slate-dark)}
+.lines{white-space:pre-line;overflow-wrap:anywhere}
+.diagram{display:block;max-width:100%;height:auto;border:1px solid var(--sage);border-radius:8px}
+fieldset{border:0;padding:0;margin:0;display:flex;gap:14px;flex-wrap:wrap;flex-basis:100%}
+legend{font-size:13px;color:var(--slate-dark);padding:0}
+fieldset label.check{margin:4px 0}
+.session{border-top:1px solid var(--sage);padding-bottom:4px}
+.session .row{border-top:0}
+.item{border:1px solid var(--sage);border-left:5px solid var(--sage);border-radius:8px;padding:2px 12px 8px;margin-bottom:8px;overflow-wrap:anywhere}
+/* One shared color for every requested activity. The name tag says whose it is. */
+.item.requested{background:#E7EEF9;border-color:#4A6FA5}
+.tag{font-size:12px;background:#4A6FA5;color:#fff;border-radius:20px;padding:2px 10px;margin-left:8px;white-space:nowrap}
+.muted.block{display:block}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.taps{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.taps span{flex:1 0 100%}
+.taps button{font:inherit;font-size:14px;min-height:44px;padding:6px 14px;border:1px solid var(--slate);border-radius:22px;background:#fff;color:var(--navy);cursor:pointer}
+.taps button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.pens{background:var(--bg);border-radius:8px;padding:10px 12px}
+.pens[hidden]{display:none}
+.card>summary{padding:0}
+.card[open]>summary{margin-bottom:10px}
+@media (max-width:700px){ .desktop-only{display:none} }
+.diagram{max-height:420px;width:auto}
+.pens{flex:1 1 100%}
