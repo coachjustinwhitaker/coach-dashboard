@@ -319,7 +319,8 @@ async function gamesView() {
         n.author_id === state.user.id && h('button', { class: 'link', onclick: e => e.target.closest('.note').replaceWith(noteForm(g, n)) }, 'Edit'),
         (n.author_id === state.user.id || isHead()) && removeBtn('these notes', () => q(db.from('game_notes').delete().eq('id', n.id))))),
       h('p', { class: 'muted' }, 'Coaches on this team can read these. No medical info.'),
-      noteForm(g));
+      // One set of notes per coach: once yours are in, use Edit.
+      !mine.some(n => n.author_id === state.user.id) && noteForm(g));
   };
 
   const scored = g => g.our_score !== null && g.our_score !== undefined;
