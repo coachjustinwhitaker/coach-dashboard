@@ -156,51 +156,96 @@ async function coachesView() {
         h('button', { class: 'primary' }, 'Save')))];
 }
 
+const clock = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+const minutes = r => (Date.parse('2000-01-01T' + r.end_time) - Date.parse('2000-01-01T' + r.start_time)) / 60000;
+const hint = text => h('p', { class: 'muted hint' }, text);
+const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), hint(help), kids);
+
 async function seasonView() {
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
-  const rules = await q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from').order('weekday'));
+  const rules = await q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from'));
   const breaks = await q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'));
+  const mondayFirst = (a, b) => (a.weekday + 6) % 7 - (b.weekday + 6) % 7;
+
+  const seasonFields = (s = {}) => [
+    field('Season name', { name: 'name', required: true, placeholder: 'Spring', value: s.name || '' }),
+    field('First practice', { name: 'from', type: 'date', required: true, value: s.starts_on || '' }),
+    field('Last day (optional)', { name: 'to', type: 'date', value: s.ends_on || '' })];
+  const seasonRecord = v => ({ name: v.name.trim(), starts_on: v.from, ends_on: v.to || null });
 
   const card = s => {
     const ids = { season_id: s.id, team_id: state.teamId };
+    const mine = rules.filter(r => r.season_id === s.id).sort(mondayFirst);
+    const training = mine.filter(r => r.kind !== 'game' && r.end_time && !r.effective_to);
+    const total = training.reduce((n, r) => n + minutes(r), 0);
+    const last = [...mine].reverse().find(r => r.end_time);
+
+    const ruleRow = r => h('div', { class: 'row' },
+      h('div', { class: 'grow' }, h('strong', {}, DAYS[r.weekday]), ' ' + KINDS[r.kind],
+        h('div', { class: 'muted' }, [
+          r.kind === 'game' ? null : r.end_time ? clock(r.start_time) + ' to ' + clock(r.end_time) + ' (' + minutes(r) + ' min)' : 'Time not set',
+          r.effective_from !== s.starts_on ? 'from ' + fmt(r.effective_from) : null,
+          r.effective_to ? 'until ' + fmt(r.effective_to) : null].filter(Boolean).join(', '))),
+      isHead() && removeBtn(DAYS[r.weekday] + ' ' + KINDS[r.kind], () => q(db.from('schedule_rules').delete().eq('id', r.id))));
+
+    const addDay = () => {
+      const times = h('div', { class: 'pair' },
+        field('Start time', { name: 'start', type: 'time', required: true, value: last?.start_time.slice(0, 5) || '17:30' }),
+        field('End time', { name: 'end', type: 'time', required: true, value: last?.end_time.slice(0, 5) || '19:00' }));
+      const type = pick('Type', 'kind', Object.entries(KINDS));
+      type.addEventListener('change', e => {
+        const game = e.target.value === 'game';
+        times.hidden = game;
+        times.querySelectorAll('input').forEach(i => { i.disabled = game; });
+      });
+      return h('form', { class: 'add', onsubmit: onSubmit(v => {
+          if (v.start && v.end <= v.start) throw new Error('End time needs to be after start time.');
+          return q(db.from('schedule_rules').insert({ ...ids, kind: v.kind, weekday: Number(v.weekday),
+            start_time: v.start || null, end_time: v.end || null,
+            effective_from: v.from || s.starts_on, effective_to: v.to || null }));
+        }, 'Day added.') },
+        pick('Day', 'weekday', [1, 2, 3, 4, 5, 6, 0].map(i => [i, DAYS[i]]), 1),
+        type, times,
+        h('details', {}, h('summary', {}, 'Only part of the season?'),
+          h('div', { class: 'add' },
+            field('Starting', { name: 'from', type: 'date' }),
+            field('Until', { name: 'to', type: 'date' }))),
+        h('button', { class: 'primary' }, 'Add day'));
+    };
+
     return h('div', { class: 'card' },
       h('h2', {}, s.name),
-      h('div', { class: 'row' }, h('div', { class: 'grow muted' }, fmt(s.starts_on) + (s.ends_on ? ' to ' + fmt(s.ends_on) : ', no end date yet')),
-        isHead() && removeBtn(s.name + ' and its schedule', () => q(db.from('seasons').delete().eq('id', s.id)))),
-      h('h2', {}, 'Weekly days'),
-      rules.filter(r => r.season_id === s.id).map(r => h('div', { class: 'row' },
-        h('div', { class: 'grow' }, DAYS[r.weekday] + ': ' + KINDS[r.kind],
-          h('div', { class: 'muted' }, 'From ' + fmt(r.effective_from) + (r.effective_to ? ' to ' + fmt(r.effective_to) : ''))),
-        isHead() && removeBtn(DAYS[r.weekday] + ' ' + KINDS[r.kind], () => q(db.from('schedule_rules').delete().eq('id', r.id))))),
-      isHead() && h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('schedule_rules').insert({
-        ...ids, kind: v.kind, weekday: Number(v.weekday), effective_from: v.from, effective_to: v.to || null }))) },
-        pick('Day', 'weekday', DAYS.map((d, i) => [i, d]), 1),
-        pick('Type', 'kind', Object.entries(KINDS)),
-        field('Starting', { name: 'from', type: 'date', required: true, value: s.starts_on }),
-        field('Until (optional)', { name: 'to', type: 'date' }),
-        h('button', { class: 'primary' }, 'Add day')),
-      h('h2', {}, 'Breaks'),
-      breaks.filter(b => b.season_id === s.id).map(b => h('div', { class: 'row' },
-        h('div', { class: 'grow' }, b.note || 'Break', h('div', { class: 'muted' }, fmt(b.starts_on) + ' to ' + fmt(b.ends_on))),
-        isHead() && removeBtn('this break', () => q(db.from('season_breaks').delete().eq('id', b.id))))),
-      isHead() && h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('season_breaks').insert({
-        ...ids, starts_on: v.from, ends_on: v.to, note: v.note.trim() || null }))) },
-        field('What', { name: 'note', placeholder: 'Spring break' }),
-        field('From', { name: 'from', type: 'date', required: true }),
-        field('To', { name: 'to', type: 'date', required: true }),
-        h('button', { class: 'primary' }, 'Add break')));
+      step('1. Dates', 'When practice starts. The last day can wait.',
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, fmt(s.starts_on) + (s.ends_on ? ' to ' + fmt(s.ends_on) : ', no last day yet')),
+          isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
+            h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').update(seasonRecord(v)).eq('id', s.id)), 'Saved.') },
+              seasonFields(s), h('button', { class: 'primary' }, 'Save'),
+              removeBtn(s.name + ' and its whole schedule', () => q(db.from('seasons').delete().eq('id', s.id))))) }, 'Edit'))),
+      step('2. Weekly schedule', 'Add each day you meet. Times set how long a session is. Game times vary, so games only need the day.',
+        mine.map(ruleRow),
+        total > 0 && h('p', {}, h('strong', {}, training.length + (training.length === 1 ? ' session' : ' sessions') + ' a week, ' + total + ' minutes')),
+        isHead() && addDay()),
+      step('3. Breaks (optional)', 'Weeks or days with no practice.',
+        breaks.filter(b => b.season_id === s.id).map(b => h('div', { class: 'row' },
+          h('div', { class: 'grow' }, b.note || 'Break', h('div', { class: 'muted' }, fmt(b.starts_on) + ' to ' + fmt(b.ends_on))),
+          isHead() && removeBtn('this break', () => q(db.from('season_breaks').delete().eq('id', b.id))))),
+        isHead() && h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('season_breaks').insert({
+          ...ids, starts_on: v.from, ends_on: v.to, note: v.note.trim() || null })), 'Break added.') },
+          field('Name', { name: 'note', placeholder: 'Spring break' }),
+          field('First day off', { name: 'from', type: 'date', required: true }),
+          field('Last day off', { name: 'to', type: 'date', required: true }),
+          h('button', { class: 'primary' }, 'Add break'))));
   };
+
+  const newForm = h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').insert({ team_id: state.teamId, ...seasonRecord(v) }))) },
+    seasonFields(), h('button', { class: 'primary' }, 'Add season'));
 
   return [h('h1', {}, 'Season'),
     seasons.length === 0 && h('p', { class: 'muted' }, '0 seasons set up.'),
     seasons.map(card),
-    isHead() && h('div', { class: 'card' }, h('h2', {}, 'New season'),
-      h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').insert({
-        team_id: state.teamId, name: v.name.trim(), starts_on: v.from, ends_on: v.to || null }))) },
-        field('Name', { name: 'name', required: true, placeholder: 'Spring' }),
-        field('First practice', { name: 'from', type: 'date', required: true }),
-        field('Ends (optional)', { name: 'to', type: 'date' }),
-        h('button', { class: 'primary' }, 'Add season')))];
+    isHead() && (seasons.length === 0
+      ? h('div', { class: 'card' }, h('h2', {}, 'New season'), newForm)
+      : h('details', { class: 'card' }, h('summary', {}, 'Add another season'), newForm))];
 }
 
 const VIEWS = { roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };

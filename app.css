@@ -32,3 +32,17 @@ button.danger{color:var(--danger)}
   nav .me{margin:0 0 0 auto}
   main{padding:14px}
 }
+
+h3{font-size:15px;margin:0}
+section{border-top:1px solid var(--sage);padding-top:14px;margin-top:14px}
+.hint{margin:2px 0 10px}
+/* Same height for every box, so rows line up in Safari too. */
+input,select{height:44px;width:100%}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:150px;display:block}
+input::-webkit-date-and-time-value{text-align:left}
+button.primary{height:44px}
+.add{align-items:flex-end}
+.pair{display:flex;gap:10px}
+.pair[hidden]{display:none}
+details summary{cursor:pointer;color:var(--slate-dark);padding:10px 0}
+form.add details{flex-basis:100%}
