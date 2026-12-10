@@ -3,7 +3,7 @@ const db = supabase.createClient(APP_CONFIG.url, APP_CONFIG.key);
 const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
-const state = { user: null, name: '', teams: [], teamId: null, tab: 'roster', flash: null };
+const state = { user: null, name: '', teams: [], teamId: null, tab: 'plan', flash: null };
 
 // Builds elements with text only, so names typed by users are never run as code.
 function h(tag, props, ...kids) {
@@ -295,7 +295,7 @@ async function gamesView() {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
+const VIEWS = { plan: ['Plan', planView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
 
 async function render() {
   if (!state.user) return signInScreen();

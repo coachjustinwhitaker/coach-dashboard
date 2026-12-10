@@ -1,0 +1,74 @@
+'use strict';
+// Pure date and block math, no page or database code.
+const BLOCKS = { ball: 'Me & the Ball', teammates: 'Me & my Teammates', defending: 'Me & my Teammates Defending',
+  game: 'Me & the Game', moment: 'Me & the Moment', flex: 'Flex' };
+const LEVELS = { intro: 'Introduction', dev: 'Development', app: 'Application' };
+// Starting mix per 36 sessions.
+const DEFAULT_MIX = { ball: 8, teammates: 8, defending: 7, game: 6, moment: 5, flex: 2 };
+// How far into the season a block may first appear.
+const OPENS_AT = { game: 0.33, moment: 0.45 };
+
+const dayNum = iso => Date.parse(iso + 'T00:00:00Z') / 86400000;
+const isoDay = n => new Date(n * 86400000).toISOString().slice(0, 10);
+const weekday = iso => new Date(iso + 'T00:00:00Z').getUTCDay();
+const mondayOf = iso => isoDay(dayNum(iso) - (weekday(iso) + 6) % 7);
+
+// Every practice date in the season, skipping breaks.
+function practiceDates(start, end, rules, breaks) {
+  const out = [];
+  for (let d = dayNum(start); d <= dayNum(end); d++) {
+    const iso = isoDay(d);
+    if (breaks.some(b => iso >= b.starts_on && iso <= b.ends_on)) continue;
+    if (rules.some(r => r.kind === 'practice' && r.weekday === weekday(iso) && iso >= r.effective_from && (!r.effective_to || iso <= r.effective_to))) out.push(iso);
+  }
+  return out;
+}
+
+// Share n sessions between blocks in the same proportion as the mix.
+function scaleMix(mix, n) {
+  const total = Object.values(mix).reduce((a, b) => a + b, 0);
+  if (!total) return {};
+  const parts = Object.entries(mix).map(([k, v]) => ({ k, whole: Math.floor(v * n / total), rest: v * n / total % 1 }));
+  let left = n - parts.reduce((a, p) => a + p.whole, 0);
+  [...parts].sort((a, b) => b.rest - a.rest).forEach(p => { if (left > 0) { p.whole++; left--; } });
+  return Object.fromEntries(parts.map(p => [p.k, p.whole]));
+}
+
+// Returns one block per date.
+function spiral(dates, mix, ballFirst) {
+  const n = dates.length;
+  const left = scaleMix(mix, n);
+  const out = new Array(n).fill(null);
+  const take = (i, block) => { if (out[i] === null && left[block] > 0) { out[i] = block; left[block]--; } };
+  // Flex goes at the very end.
+  for (let i = n - 1; i >= 0 && left.flex > 0; i--) take(i, 'flex');
+  if (ballFirst) {
+    const weeks = [...new Set(dates.map(mondayOf))].slice(0, 2);
+    const second = ['teammates', 'defending'];
+    weeks.forEach(week => {
+      const slots = dates.map((d, i) => i).filter(i => mondayOf(dates[i]) === week);
+      take(slots[0], 'ball');
+      if (slots.length > 1) take(slots[1], second.shift());
+    });
+  }
+  const total = { ...left };
+  const used = {};
+  for (let i = 0; i < n; i++) {
+    if (out[i]) continue;
+    const open = Object.keys(left).filter(k => k !== 'flex' && left[k] > 0);
+    const started = open.filter(k => i >= (OPENS_AT[k] || 0) * n);
+    let pool = started.length ? started : open;
+    const fresh = pool.filter(k => k !== out[i - 1]);
+    if (fresh.length) pool = fresh;
+    // Pick the block furthest behind where it should be by now.
+    const behind = k => {
+      const from = (OPENS_AT[k] || 0) * n;
+      return total[k] * Math.max(0, i + 1 - from) / (n - from) - (used[k] || 0);
+    };
+    const best = pool.reduce((a, b) => behind(b) > behind(a) ? b : a);
+    take(i, best);
+    used[best] = (used[best] || 0) + 1;
+  }
+  return out;
+}
+if (typeof module !== 'undefined') module.exports = { dayNum, isoDay, mondayOf, practiceDates, scaleMix, spiral, DEFAULT_MIX, BLOCKS, LEVELS };
