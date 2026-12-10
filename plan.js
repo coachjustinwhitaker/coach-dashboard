@@ -145,8 +145,22 @@ async function planView() {
     when ? 'Published. Coaches can see their activities.' : 'Back to draft.');
 
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
+  // The week you are in (or the next one with practice) starts open. After that it stays how you left it.
+  const past = weeks.filter(w => dayNum(w) + 7 <= dayNum(today));
+  const current = weeks.find(w => !past.includes(w));
+  if (current && !state.openedSeasons.has(season.id)) { state.open.add('week-' + season.id + current); state.openedSeasons.add(season.id); }
+  const themeOf = week => focus.find(f => f.week_of === week)?.focus || '';
+  const seasonLine = () => {
+    if (!current) return 'All ' + weeks.length + ' weeks done';
+    const n = weeks.indexOf(current) + 1;
+    const lead = dayNum(current) <= dayNum(today) ? 'Week ' + n + ' of ' + weeks.length
+      : n === 1 ? 'Starts ' + shortDate(sessions[0].session_on) + ' · ' + weeks.length + ' weeks'
+      : 'Next up: week ' + n + ' of ' + weeks.length;
+    return lead + (themeOf(current) ? ' · Theme: ' + themeOf(current) : '');
+  };
+
   const weekCard = (week, i) => {
-    const text = focus.find(f => f.week_of === week)?.focus || '';
+    const text = themeOf(week);
     const inWeek = sessions.filter(s => mondayOf(s.session_on) === week);
     const drafts = inWeek.filter(s => !s.published_at);
     const editFocus = () => h('form', { class: 'add', onsubmit: onSubmit(async v => {
@@ -159,8 +173,10 @@ async function planView() {
       field('For how many weeks', { name: 'span', type: 'number', min: 1, max: 12, value: 1 }),
       h('button', { class: 'primary' }, 'Save'),
       h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
-    return h('div', { class: 'card' },
-      h('h2', {}, 'Week ' + (i + 1) + ', ' + fmt(week)),
+    const status = !drafts.length ? 'Published' : drafts.length === inWeek.length ? 'Draft' : 'Part published';
+    return fold('week-' + season.id + week, { class: 'card week' },
+      h('span', {}, h('strong', {}, 'Week ' + (i + 1) + ', ' + fmt(week)), ' ',
+        h('span', { class: 'muted' }, [text, inWeek.length + (inWeek.length === 1 ? ' session' : ' sessions'), status].filter(Boolean).join(' · '))),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('span', { class: 'muted' }, 'Theme: '), text || 'not set'),
         isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editFocus()) }, text ? 'Change' : 'Add theme')),
       inWeek.map(sessionRow),
@@ -177,12 +193,11 @@ async function planView() {
       items.filter(i => i.session_id === s.id && i.status === 'approved').map(i => h('div', { class: 'item' },
         h('strong', {}, i.activities?.name || 'Activity'), feedbackBlock(s, i, fb, names, i.activities?.team_id))))));
 
-  const past = weeks.filter(w => dayNum(w) + 7 <= dayNum(today));
-  return [title, picker, howWasIt,
+  return [title, sessions.length > 0 && h('p', { class: 'seasonline' }, seasonLine()), picker, howWasIt,
     sessions.length === 0 && h('div', { class: 'card' }, h('h2', {}, 'Build the season'),
       isHead() ? buildForm() : h('p', { class: 'muted' }, 'No plan yet.')),
     levelCard,
     weeks.map((w, i) => past.includes(w) ? null : weekCard(w, i)),
-    past.length > 0 && h('details', { class: 'card' }, h('summary', {}, 'Past weeks'), past.map(w => weekCard(w, weeks.indexOf(w)))),
+    past.length > 0 && fold('past-' + season.id, { class: 'card' }, 'Past weeks', past.map(w => weekCard(w, weeks.indexOf(w)))),
     sessions.length > 0 && isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild'), buildForm())];
 }
