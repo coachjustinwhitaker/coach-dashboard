@@ -421,3 +421,13 @@ db.auth.onAuthStateChange((_event, session) => {
 // A bad or expired link comes back with the reason in the address.
 const problem = new URLSearchParams(location.hash.slice(1)).get('error_description');
 if (problem) state.flash = { text: problem, error: true };
+
+// Safari does not always move on Tab (seen on iPad), so move between form fields ourselves.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+  const form = e.target.closest?.('form');
+  if (!form) return;
+  const stops = [...form.querySelectorAll('input,select,textarea,button.primary')].filter(el => !el.disabled && el.offsetParent);
+  const next = stops[stops.indexOf(e.target) + (e.shiftKey ? -1 : 1)];
+  if (next) { e.preventDefault(); next.focus(); }
+});
