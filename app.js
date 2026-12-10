@@ -269,6 +269,39 @@ async function gamesView() {
   const gameRecord = v => ({ played_on: v.on, game_type: v.game_type || null, venue: v.venue || null, opponent: v.opponent.trim() || null,
     kickoff: v.kickoff || null, location: v.location.trim() || null });
 
+  const notes = await q(db.from('game_notes').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at'));
+  const onTeam = team().role !== 'view';
+  const SHOWED = { yes: 'Yes', some: 'Some', no: 'No' };
+  const area = (label, name, value) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: 2000, value: value || '' }));
+
+  const noteForm = (g, n = {}) => h('form', { class: 'add', onsubmit: onSubmit(v => {
+      const rec = { went_well: v.went_well.trim() || null, needs_work: v.needs_work.trim() || null,
+        note: v.note.trim() || null, focus_showed: v.focus_showed || null };
+      if (!Object.values(rec).some(Boolean)) throw new Error('Write something first.');
+      return q(n.id ? db.from('game_notes').update(rec).eq('id', n.id)
+        : db.from('game_notes').insert({ ...rec, game_id: g.id, team_id: state.teamId }));
+    }, 'Notes saved.') },
+    area('What went well', 'went_well', n.went_well),
+    area('What needs work', 'needs_work', n.needs_work),
+    pick('Did our focus show up?', 'focus_showed', [['', 'Skip'], ...Object.entries(SHOWED)], n.focus_showed || ''),
+    area('Anything else', 'note', n.note),
+    h('button', { class: 'primary' }, n.id ? 'Save changes' : 'Add my notes'));
+
+  const noteList = g => {
+    const mine = notes.filter(n => n.game_id === g.id);
+    return h('details', { class: 'notes', open: state.openGame === g.id,
+        ontoggle: e => { if (e.target.open) state.openGame = g.id; else if (state.openGame === g.id) state.openGame = null; } },
+      h('summary', {}, 'Game notes (' + mine.length + ')'),
+      mine.map(n => h('div', { class: 'note' },
+        h('strong', {}, n.profiles?.display_name || 'Coach'),
+        [['Went well', n.went_well], ['Needs work', n.needs_work], ['Focus showed up', SHOWED[n.focus_showed]], ['Also', n.note]]
+          .filter(([, v]) => v).map(([k, v]) => h('div', {}, h('span', { class: 'muted' }, k + ': '), v)),
+        n.author_id === state.user.id && h('button', { class: 'link', onclick: e => e.target.closest('.note').replaceWith(noteForm(g, n)) }, 'Edit'),
+        (n.author_id === state.user.id || isHead()) && removeBtn('these notes', () => q(db.from('game_notes').delete().eq('id', n.id))))),
+      h('p', { class: 'muted' }, 'Coaches on this team can read these. No medical info.'),
+      noteForm(g));
+  };
+
   const scored = g => g.our_score !== null && g.our_score !== undefined;
   const result = g => g.our_score > g.their_score ? 'W' : g.our_score < g.their_score ? 'L' : 'D';
   const kickedOff = g => g.played_on < today || (g.played_on === today && g.kickoff && g.kickoff.slice(0, 5) <= now.toTimeString().slice(0, 5));
@@ -284,7 +317,9 @@ async function gamesView() {
       if (confirm('Mark this game as cancelled?')) act(() => q(db.from('games').update({ cancelled: true }).eq('id', g.id)));
     } }, 'Not played'));
 
-  const row = g => h('div', { class: 'row' },
+  const withNotes = g => onTeam && !g.cancelled && (scored(g) || kickedOff(g)) && noteList(g);
+
+  const row = g => h('div', { class: 'game' }, h('div', { class: 'row' },
     h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : '',
       scored(g) && h('span', { class: 'badge' }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
       g.cancelled && h('span', { class: 'badge' }, 'Cancelled'),
@@ -296,7 +331,7 @@ async function gamesView() {
       h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('games').update(gameRecord(v)).eq('id', g.id)), 'Saved.') },
         gameFields(g), h('button', { class: 'primary' }, 'Save'),
         removeBtn('the game on ' + fmt(g.played_on), () => q(db.from('games').delete().eq('id', g.id))),
-        h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit'));
+        h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')), withNotes(g));
 
   const needsScore = games.filter(g => !g.cancelled && !scored(g) && kickedOff(g));
   const upcoming = games.filter(g => !g.cancelled && !scored(g) && !kickedOff(g));
@@ -312,7 +347,7 @@ async function gamesView() {
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
     form,
     needsScore.length > 0 && h('div', { class: 'card' }, h('h2', {}, needsScore.length === 1 ? 'How did it go?' : needsScore.length + ' games need a score'),
-      needsScore.map(g => isHead() ? scoreForm(g) : row(g))),
+      needsScore.map(g => isHead() ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g))),
     list('Upcoming', upcoming),
     past.length > 0 && list('Played', past),
     isHead() && seasons.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Add a game'),

@@ -59,3 +59,9 @@ label.check input{width:22px;height:22px}
 .result.W{background:#2F6B4F}
 .result.L{background:var(--danger)}
 .row .badge{margin-left:8px}
+
+textarea{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--slate);border-radius:8px;width:100%;color:var(--navy)}
+label.wide{flex:1 1 100%}
+.game+.game{border-top:1px solid var(--sage)}
+.game .row{border-top:0}
+.note{background:var(--bg);border-radius:8px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
