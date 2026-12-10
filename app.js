@@ -159,7 +159,7 @@ async function coachesView() {
 const clock = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
 const minutes = r => (Date.parse('2000-01-01T' + r.end_time) - Date.parse('2000-01-01T' + r.start_time)) / 60000;
 const hint = text => h('p', { class: 'muted hint' }, text);
-const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), hint(help), kids);
+const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), help && hint(help), kids);
 
 async function seasonView() {
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
@@ -180,14 +180,27 @@ async function seasonView() {
     const total = training.reduce((n, r) => n + minutes(r), 0);
     const last = [...mine].reverse().find(r => r.end_time);
 
-    const ruleRow = r => h('div', { class: 'row' },
-      h('div', { class: 'grow' }, h('strong', {}, DAYS[r.weekday]), ' ' + KINDS[r.kind],
-        h('div', { class: 'muted' }, [
-          r.kind === 'game' ? null : r.end_time ? clock(r.start_time) + ' to ' + clock(r.end_time) + ' (' + minutes(r) + ' min)' : 'Time not set',
-          r.location,
-          r.effective_from !== s.starts_on ? 'from ' + fmt(r.effective_from) : null,
-          r.effective_to ? 'until ' + fmt(r.effective_to) : null].filter(Boolean).join(', '))),
-      isHead() && removeBtn(DAYS[r.weekday] + ' ' + KINDS[r.kind], () => q(db.from('schedule_rules').delete().eq('id', r.id))));
+    const when = r => [
+      r.kind === 'game' ? null : r.end_time ? clock(r.start_time) + ' to ' + clock(r.end_time) + ' (' + minutes(r) + ' min)' : 'Time not set',
+      r.location,
+      r.effective_from !== s.starts_on ? 'from ' + fmt(r.effective_from) : null,
+      r.effective_to ? 'until ' + fmt(r.effective_to) : null].filter(Boolean).join(', ');
+    const ruleRow = (r, editable) => h('div', { class: 'row' },
+      h('div', { class: 'grow' }, h('strong', {}, DAYS[r.weekday]), ' ' + KINDS[r.kind], h('div', { class: 'muted' }, when(r))),
+      editable && isHead() && removeBtn(DAYS[r.weekday] + ' ' + KINDS[r.kind], () => q(db.from('schedule_rules').delete().eq('id', r.id))));
+    const myBreaks = breaks.filter(b => b.season_id === s.id);
+    const breakRow = (b, editable) => h('div', { class: 'row' },
+      h('div', { class: 'grow' }, b.note || 'Break', h('div', { class: 'muted' }, fmt(b.starts_on) + ' to ' + fmt(b.ends_on))),
+      editable && isHead() && removeBtn('this break', () => q(db.from('season_breaks').delete().eq('id', b.id))));
+    const dates = fmt(s.starts_on) + (s.ends_on ? ' to ' + fmt(s.ends_on) : ', no last day yet');
+
+    // What is set up, at a glance. No forms here.
+    const summary = h('div', { class: 'card' },
+      h('h2', {}, s.name),
+      h('div', { class: 'muted' }, dates),
+      step('Weekly schedule', total > 0 ? training.length + (training.length === 1 ? ' session' : ' sessions') + ' a week, ' + total + ' minutes' : null,
+        mine.length ? mine.map(r => ruleRow(r)) : h('p', { class: 'muted' }, '0 days added.')),
+      step('Breaks', null, myBreaks.length ? myBreaks.map(b => breakRow(b)) : h('p', { class: 'muted' }, '0 breaks.')));
 
     const addDay = () => {
       const times = h('div', { class: 'pair' },
@@ -216,8 +229,11 @@ async function seasonView() {
         h('button', { class: 'primary' }, 'Add day'));
     };
 
-    return h('div', { class: 'card' },
-      h('h2', {}, s.name),
+    if (!isHead()) return summary;
+    // Stays open while a new season has no days yet, or while you are working in it.
+    const tools = h('details', { class: 'card', open: state.editSeason === s.id || mine.length === 0,
+        ontoggle: e => { if (e.target.open) state.editSeason = s.id; else if (state.editSeason === s.id) state.editSeason = null; } },
+      h('summary', {}, 'Edit ' + s.name),
       step('1. Dates', 'When practice starts. The last day can wait.',
         h('div', { class: 'row' }, h('div', { class: 'grow' }, fmt(s.starts_on) + (s.ends_on ? ' to ' + fmt(s.ends_on) : ', no last day yet')),
           isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
@@ -225,19 +241,17 @@ async function seasonView() {
               seasonFields(s), h('button', { class: 'primary' }, 'Save'),
               removeBtn(s.name + ' and its whole schedule', () => q(db.from('seasons').delete().eq('id', s.id))))) }, 'Edit'))),
       step('2. Weekly schedule', 'Add each day you meet. Times set how long a session is. For your usual game day, just pick the day.',
-        mine.map(ruleRow),
-        total > 0 && h('p', {}, h('strong', {}, training.length + (training.length === 1 ? ' session' : ' sessions') + ' a week, ' + total + ' minutes')),
+        mine.map(r => ruleRow(r, true)),
         isHead() && addDay()),
       step('3. Breaks (optional)', 'Weeks or days with no practice.',
-        breaks.filter(b => b.season_id === s.id).map(b => h('div', { class: 'row' },
-          h('div', { class: 'grow' }, b.note || 'Break', h('div', { class: 'muted' }, fmt(b.starts_on) + ' to ' + fmt(b.ends_on))),
-          isHead() && removeBtn('this break', () => q(db.from('season_breaks').delete().eq('id', b.id))))),
+        myBreaks.map(b => breakRow(b, true)),
         isHead() && h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('season_breaks').insert({
           ...ids, starts_on: v.from, ends_on: v.to, note: v.note.trim() || null })), 'Break added.') },
           field('Name', { name: 'note', placeholder: 'Spring break' }),
           field('First day off', { name: 'from', type: 'date', required: true }),
           field('Last day off', { name: 'to', type: 'date', required: true }),
           h('button', { class: 'primary' }, 'Add break'))));
+    return [summary, tools];
   };
 
   const newForm = h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').insert({ team_id: state.teamId, ...seasonRecord(v) }))) },
