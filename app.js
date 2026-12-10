@@ -255,21 +255,23 @@ async function gamesView() {
   const seasons = await q(db.from('seasons').select('id,name').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const games = await q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on'));
   const VENUES = { home: 'Home', away: 'Away', neutral: 'Neutral' };
+  const TYPES = { league: 'League', friendly: 'Friendly', state_cup: 'State Cup', tournament: 'Tournament', other: 'Other' };
   const now = new Date();
   const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   const gameFields = (g = {}) => [
     field('Date', { name: 'on', type: 'date', required: true, value: g.played_on || '' }),
     pick('Home or away', 'venue', [['', 'Not set'], ...Object.entries(VENUES)], g.venue || ''),
+    pick('Type', 'game_type', [['', 'Not set'], ...Object.entries(TYPES)], g.game_type || ''),
     field('Opponent', { name: 'opponent', value: g.opponent || '' }),
     field('Kickoff', { name: 'kickoff', type: 'time', value: g.kickoff?.slice(0, 5) || '' }),
     field('Location', { name: 'location', value: g.location || '' })];
-  const gameRecord = v => ({ played_on: v.on, venue: v.venue || null, opponent: v.opponent.trim() || null,
+  const gameRecord = v => ({ played_on: v.on, game_type: v.game_type || null, venue: v.venue || null, opponent: v.opponent.trim() || null,
     kickoff: v.kickoff || null, location: v.location.trim() || null });
 
   const row = g => h('div', { class: 'row' },
     h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : '',
-      h('div', { class: 'muted' }, [VENUES[g.venue] || 'Home or away not set', g.kickoff && clock(g.kickoff), g.location].filter(Boolean).join(', '))),
+      h('div', { class: 'muted' }, [TYPES[g.game_type], VENUES[g.venue] || 'Home or away not set', g.kickoff && clock(g.kickoff), g.location].filter(Boolean).join(', '))),
     isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
       h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('games').update(gameRecord(v)).eq('id', g.id)), 'Saved.') },
         gameFields(g), h('button', { class: 'primary' }, 'Save'),
