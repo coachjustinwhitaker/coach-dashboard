@@ -269,22 +269,50 @@ async function gamesView() {
   const gameRecord = v => ({ played_on: v.on, game_type: v.game_type || null, venue: v.venue || null, opponent: v.opponent.trim() || null,
     kickoff: v.kickoff || null, location: v.location.trim() || null });
 
+  const scored = g => g.our_score !== null && g.our_score !== undefined;
+  const result = g => g.our_score > g.their_score ? 'W' : g.our_score < g.their_score ? 'L' : 'D';
+  const kickedOff = g => g.played_on < today || (g.played_on === today && g.kickoff && g.kickoff.slice(0, 5) <= now.toTimeString().slice(0, 5));
+
+  const scoreForm = g => h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('games').update({
+        our_score: Number(v.us), their_score: Number(v.them), summary: v.summary.trim() || null }).eq('id', g.id)), 'Score saved.') },
+    h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : ''),
+    field('Us', { name: 'us', type: 'number', min: 0, max: 99, required: true, inputMode: 'numeric', value: g.our_score ?? '' }),
+    field('Them', { name: 'them', type: 'number', min: 0, max: 99, required: true, inputMode: 'numeric', value: g.their_score ?? '' }),
+    field('Quick summary (optional)', { name: 'summary', maxLength: 280, value: g.summary || '' }),
+    h('button', { class: 'primary' }, 'Save score'),
+    !scored(g) && h('button', { type: 'button', class: 'link', onclick: () => {
+      if (confirm('Mark this game as cancelled?')) act(() => q(db.from('games').update({ cancelled: true }).eq('id', g.id)));
+    } }, 'Not played'));
+
   const row = g => h('div', { class: 'row' },
     h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : '',
+      scored(g) && h('span', { class: 'badge' }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
+      g.cancelled && h('span', { class: 'badge' }, 'Cancelled'),
+      g.summary && h('div', {}, g.summary),
       h('div', { class: 'muted' }, [TYPES[g.game_type], VENUES[g.venue] || 'Home or away not set', g.kickoff && clock(g.kickoff), g.location].filter(Boolean).join(', '))),
+    isHead() && scored(g) && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(scoreForm(g)) }, 'Score'),
+    isHead() && g.cancelled && h('button', { class: 'link', onclick: () => act(() => q(db.from('games').update({ cancelled: false }).eq('id', g.id))) }, 'Restore'),
     isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
       h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('games').update(gameRecord(v)).eq('id', g.id)), 'Saved.') },
         gameFields(g), h('button', { class: 'primary' }, 'Save'),
         removeBtn('the game on ' + fmt(g.played_on), () => q(db.from('games').delete().eq('id', g.id))),
         h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit'));
 
-  const upcoming = games.filter(g => g.played_on >= today);
-  const past = games.filter(g => g.played_on < today).reverse();
+  const needsScore = games.filter(g => !g.cancelled && !scored(g) && kickedOff(g));
+  const upcoming = games.filter(g => !g.cancelled && !scored(g) && !kickedOff(g));
+  const past = games.filter(g => g.cancelled || scored(g)).reverse();
+  const lastFive = games.filter(g => !g.cancelled && scored(g)).slice(-5);
+  const form = lastFive.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Last ' + lastFive.length),
+    h('div', { class: 'pair' }, lastFive.map(g => h('span', { class: 'result ' + result(g),
+      title: fmt(g.played_on) + (g.opponent ? ' vs ' + g.opponent : '') }, result(g)))));
   const list = (title, items) => h('div', { class: 'card' }, h('h2', {}, title),
     items.length ? items.map(row) : h('p', { class: 'muted' }, '0 games.'));
 
   return [h('h1', {}, 'Games'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
+    form,
+    needsScore.length > 0 && h('div', { class: 'card' }, h('h2', {}, needsScore.length === 1 ? 'How did it go?' : needsScore.length + ' games need a score'),
+      needsScore.map(g => isHead() ? scoreForm(g) : row(g))),
     list('Upcoming', upcoming),
     past.length > 0 && list('Played', past),
     isHead() && seasons.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Add a game'),
