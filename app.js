@@ -4,7 +4,7 @@ const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
 const state = { user: null, name: '', teams: [], teamId: null, tab: 'plan', flash: null,
-  docClubs: [], open: new Set(), openedSeasons: new Set(), ageOnly: true };
+  docClubs: [], open: new Set(), openedSeasons: new Set(), drafts: new Map(), ageOnly: true };
 
 // Builds elements with text only, so names typed by users are never run as code.
 function h(tag, props, ...kids) {

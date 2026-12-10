@@ -33,7 +33,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=6')).json();
+    const rows = await (await fetch('starter-activities.json?v=7')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -206,27 +206,42 @@ function feedbackBlock(session, item, all, names, forDoc) {
   const rows = all.filter(same);
   const mine = rows.find(f => f.author_id === state.user.id);
   const key = 'fb-' + (item?.id || session.id);
+  // Typed but unsaved words survive the redraw a tap causes.
+  const draft = state.drafts.get(key) || {};
+  const box = (name, label) => {
+    const area = h('textarea', { rows: 3, maxLength: 2000, value: draft[name] ?? mine?.[name] ?? '', 'aria-label': label,
+      oninput: () => state.drafts.set(key, { ...state.drafts.get(key), [name]: area.value }) });
+    return area;
+  };
   const save = change => keepPlace(async () => {
-    const next = { difficulty: mine?.difficulty || null, objective: mine?.objective || null, comment: mine?.comment || null, ...change };
-    if (!next.difficulty && !next.objective && !next.comment) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
+    const next = { difficulty: mine?.difficulty || null, objective: mine?.objective || null, comment: mine?.comment || null,
+      ...(item ? {} : { went_well: mine?.went_well || null, needs_work: mine?.needs_work || null }), ...change };
+    if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
     await q(mine ? db.from('feedback').update(next).eq('id', mine.id)
       : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
+    if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
   });
   const taps = (label, column, options) => h('div', { class: 'taps' }, h('span', { class: 'muted' }, label),
     Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value),
       onclick: () => save({ [column]: mine?.[column] === value ? null : value }) }, text)));
-  const words = h('textarea', { rows: 3, maxLength: 2000, value: mine?.comment || '', 'aria-label': 'Comment' });
+  // A whole session gets the same boxes as game notes. An activity gets one comment box.
+  const fields = item ? [['comment', 'Comment']] : [['went_well', 'What went well'], ['needs_work', 'What needs work'], ['comment', 'Anything else']];
+  const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);
+  const written = fields.some(([name]) => mine?.[name]);
   const others = rows.filter(f => f.author_id !== state.user.id);
 
   return h('div', { class: 'feedback' },
     onTeam() && [
       taps('How difficult was it?', 'difficulty', DIFFICULTY),
       taps(item ? 'Did they reach the objective?' : 'Did we reach the theme?', 'objective', REACHED),
-      fold(key, {}, mine?.comment ? 'Your comment' : 'Add a comment', words,
+      fold(key, {}, item ? (written ? 'Your comment' : 'Add a comment') : (written ? 'Your longer notes' : 'Longer notes (optional)'),
+        boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
         h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
-          + (forDoc ? ' The DOC can read comments on activities your team wrote.' : '')),
-        h('button', { type: 'button', class: 'primary', onclick: () => save({ comment: words.value.trim() || null }) }, 'Save comment'))],
+          + (item ? (forDoc ? ' The DOC can read comments on activities your team wrote.' : '') : ' Coaches on this team can read these.')),
+        h('button', { type: 'button', class: 'primary', onclick: () => save(Object.fromEntries(boxes.map(([name, , area]) => [name, area.value.trim() || null]))) },
+          item ? 'Save comment' : 'Save notes'))],
     others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && 'Objective: ' + REACHED[f.objective]].filter(Boolean).join(' · ')),
-      f.comment && h('div', {}, f.comment))));
+      [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)
+        .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)))));
 }

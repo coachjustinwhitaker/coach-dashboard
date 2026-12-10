@@ -94,3 +94,5 @@ fieldset label.check{margin:4px 0}
 
 .seasonline{margin:-6px 0 14px;font-weight:600;color:var(--slate-dark)}
 .week>summary strong{font-size:1.1rem}
+.feedback label.wide{display:block;margin:6px 0}
+.feedback textarea{width:100%;box-sizing:border-box;font:inherit}
