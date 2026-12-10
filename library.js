@@ -36,7 +36,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=12')).json();
+    const rows = await (await fetch('starter-activities.json?v=13')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -176,6 +176,7 @@ async function libraryView() {
         a.team_id && h('span', { class: 'badge' }, 'Our team'),
         factText(a) && h('span', { class: 'facts' }, factText(a))),
       activityBody(a, true),
+      onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
       canEdit && fold('edit-' + a.id, {}, 'Edit', activityForm(a, (rec, file) =>

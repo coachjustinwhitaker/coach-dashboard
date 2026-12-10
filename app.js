@@ -407,7 +407,7 @@ async function gamesView() {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { plan: ['Plan', planView], library: ['Library', libraryView], review: ['Review', reviewView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
+const VIEWS = { plan: ['Plan', planView], feed: ['Feed', feedView], library: ['Library', libraryView], review: ['Review', reviewView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
 
 async function render() {
   if (!state.user) return signInScreen();
@@ -428,7 +428,7 @@ async function render() {
       state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { state.teamId = e.target.value; state.flash = null; render(); } },
         state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name))),
       h('hr'),
-      Object.entries(VIEWS).filter(([key]) => key !== 'review' || state.docClubs.length).map(([key, [label]]) => h('button', { 'aria-current': key === state.tab ? 'page' : null,
+      Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam())).map(([key, [label]]) => h('button', { 'aria-current': key === state.tab ? 'page' : null,
         onclick: () => { state.tab = key; state.flash = null; render(); } }, label)),
       h('div', { class: 'me' }, state.name, h('br'), signOut)),
     h('main', {}, h('p', { class: 'muted' }, APP_CONFIG.label), flash(), body)));

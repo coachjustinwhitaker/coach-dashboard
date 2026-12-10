@@ -113,3 +113,13 @@ fieldset label.check{margin:4px 0}
 .activity>summary strong{font-size:1.08rem}
 .star{font-size:22px;line-height:1;min-width:44px;min-height:44px;border:0;background:none;color:var(--slate);cursor:pointer;vertical-align:middle}
 .star[aria-pressed=true]{color:#B85C30}
+/* Feed */
+.compose textarea,.compose input,.post textarea{width:100%;box-sizing:border-box;font:inherit}
+.compose label{display:block;margin-top:8px}
+.words{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.shared{margin:10px 0}
+.shared a{overflow-wrap:anywhere}
+.clip{display:block;width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:6px}
+.reply{display:flex;gap:8px;margin:10px 0 4px}
+.reply input{flex:1;min-width:0;font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--slate);border-radius:8px}
+.reply button{font:inherit;min-height:44px;padding:6px 16px;border:1px solid var(--slate);border-radius:8px;background:#fff;color:var(--navy);cursor:pointer}
