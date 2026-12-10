@@ -80,11 +80,13 @@ async function rosterView() {
       isHead() && h('div', { class: 'muted' }, emailOf(p) || 'No parent email')),
     isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editRow(p)) }, 'Edit'));
 
+  // Autofill off: browser suggestion pop-ups can swallow the Tab key.
+  const box = (label, props) => field(label, { autocomplete: 'off', ...props });
   const inputs = (p = {}, mail = '') => [
-    field('First name', { name: 'first_name', required: true, value: p.first_name || '' }),
-    field('Last name', { name: 'last_name', value: p.last_name || '' }),
-    field('Number', { name: 'jersey', type: 'number', min: 0, max: 99, value: p.jersey ?? '' }),
-    field('Parent email', { name: 'email', type: 'email', value: mail })];
+    box('First name', { name: 'first_name', required: true, value: p.first_name || '' }),
+    box('Last name', { name: 'last_name', value: p.last_name || '' }),
+    box('Number', { name: 'jersey', type: 'number', min: 0, max: 99, value: p.jersey ?? '' }),
+    box('Parent email', { name: 'email', type: 'email', value: mail })];
   const record = v => ({ first_name: v.first_name.trim(), last_name: v.last_name.trim() || null, jersey: v.jersey === '' ? null : Number(v.jersey) });
   const saveEmail = async (id, mail) => mail.trim()
     ? q(db.from('player_contacts').upsert({ player_id: id, parent_email: mail.trim().toLowerCase() }))
@@ -110,6 +112,7 @@ async function rosterView() {
       h('form', { class: 'add', onsubmit: onSubmit(async v => {
         const p = await q(db.from('players').insert({ ...record(v), club_id: team().club_id, home_team_id: state.teamId }).select('id').single());
         if (v.email.trim()) await saveEmail(p.id, v.email);
+        state.focus = 'first_name'; // ready for the next player
       }, 'Player added.') }, inputs(), h('button', { class: 'primary' }, 'Add player')))];
 }
 
@@ -225,6 +228,8 @@ async function render() {
         onclick: () => { state.tab = key; state.flash = null; render(); } }, label)),
       h('div', { class: 'me' }, state.name, h('br'), signOut)),
     h('main', {}, h('p', { class: 'muted' }, APP_CONFIG.label), flash(), body)));
+  if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
+  state.focus = null;
   state.flash = null;
 }
 
