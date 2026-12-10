@@ -59,6 +59,7 @@ async function planView() {
   const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
   const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
   const library = onTeam() ? await libraryRows() : [];
+  const favorites = onTeam() ? await teamFavorites() : new Set();
   const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
   const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -70,9 +71,11 @@ async function planView() {
     const group = (label, list) => list.length > 0 && h('optgroup', { label }, list.map(a => h('option', { value: a.id }, a.name)));
     return h('label', {}, 'From the library', h('select', { name: 'activity', required: true },
       h('option', { value: '' }, 'Choose one'),
-      group(BLOCKS[s.block], open.filter(a => inBlock(a, s.block) && fits(a))),
-      Object.keys(BLOCKS).filter(k => k !== s.block).map(k => group(BLOCKS[k], open.filter(a => a.block === k && a.block2 !== s.block && fits(a)))),
-      group('Other age groups', open.filter(a => !fits(a)))));
+      group('Team favorites', open.filter(a => favorites.has(a.id))),
+      group(BLOCKS[s.block], open.filter(a => !favorites.has(a.id) && inBlock(a, s.block) && fits(a))),
+      Object.keys(BLOCKS).filter(k => k !== s.block).map(k => group(BLOCKS[k],
+        open.filter(a => !favorites.has(a.id) && a.block === k && a.block2 !== s.block && fits(a)))),
+      group('Other age groups', open.filter(a => !favorites.has(a.id) && !fits(a)))));
   };
   const attach = (s, activityId) => q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: activityId,
     ...(isHead() ? { status: 'approved' } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }));

@@ -4,6 +4,7 @@
 const LED_CAPTAINS = 'Captains';
 const DIFFICULTY = { easy: 'Too easy', moderate: 'Moderate', hard: 'Too difficult' };
 const REACHED = { yes: 'Yes', partly: 'Partly', no: 'No' };
+const AGES = ['u6', 'u8', 'u10', 'u12', 'u14'];
 const AGE_BAND = { u6: 'u6', u7: 'u8', u8: 'u8', u9: 'u10', u10: 'u10', u11: 'u12', u12: 'u12', u13: 'u14', u14: 'u14' };
 
 const isDoc = () => state.docClubs.includes(team()?.club_id);
@@ -35,7 +36,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=11')).json();
+    const rows = await (await fetch('starter-activities.json?v=12')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -66,17 +67,23 @@ function picture(a) {
   return img;
 }
 
-function activityBody(a) {
+const playerText = a => a.players_min && a.players_max && a.players_max !== a.players_min ? a.players_min + ' to ' + a.players_max + ' players'
+  : (a.players_min || a.players_max) && (a.players_min || a.players_max) + ' players';
+const factText = a => [playerText(a), a.minutes && a.minutes + ' min', a.space && a.space + ' field', (a.levels || []).map(l => LEVELS[l]).join(', ')]
+  .filter(Boolean).join(' · ');
+const teamFavorites = async () => new Set((await q(db.from('activity_favorites').select('activity_id').eq('team_id', state.teamId))).map(r => r.activity_id));
+
+function activityBody(a, onCard) {
   const part = (label, text) => text && h('div', { class: 'part' }, h('h4', {}, label), h('div', { class: 'lines' }, text));
-  const facts = [a.minutes && a.minutes + ' min', a.players_min && a.players_min + ' to ' + (a.players_max || a.players_min) + ' players',
-    a.space && a.space + ' field', a.kind, a.levels.map(l => LEVELS[l]).join(', ')].filter(Boolean).join(' · ');
-  return h('div', {}, h('p', { class: 'muted' }, facts), picture(a),
+  const facts = onCard ? a.kind : [factText(a), a.kind].filter(Boolean).join(' · ');
+  return h('div', {}, facts && h('p', { class: 'muted' }, facts), picture(a),
     part('Objective', a.objective), part('Coaching points', a.coaching_points), part('Setup', a.setup), part('Rules', a.rules),
     part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment));
 }
 
 // New or edit. onSave gets the finished record.
 function activityForm(a, onSave, label) {
+  const band = AGE_BAND[(team()?.age_group || '').toLowerCase()];
   const area = (text, name, required, rows = 3) => h('label', { class: 'wide' }, text,
     h('textarea', { name, rows, required, maxLength: 4000, value: a[name] || '' }));
   const num = (text, name) => field(text, { name, type: 'number', min: 1, max: 240, value: a[name] ?? '' });
@@ -89,7 +96,9 @@ function activityForm(a, onSave, label) {
       const number = k => v[k] ? Number(v[k]) : null;
       const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim(),
         setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
-        minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max') };
+        minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
+        space: v.space || null, ages: new FormData(e.target).getAll('ages') };
+      if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) throw new Error('Fewest players is more than most players.');
       e.target.querySelector('button.primary').disabled = true;
       keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
     } },
@@ -104,6 +113,9 @@ function activityForm(a, onSave, label) {
     h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file),
     fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' },
       num('Minutes', 'minutes'), num('Fewest players', 'players_min'), num('Most players', 'players_max'),
+      pick('Space', 'space', [['', 'Not set'], ['quarter', 'Quarter field'], ['half', 'Half field'], ['full', 'Full field']], a.space || ''),
+      h('fieldset', { class: 'wide' }, h('legend', {}, 'Age groups'), AGES.map(k => h('label', { class: 'check' },
+        h('input', { type: 'checkbox', name: 'ages', value: k, checked: (a.ages || (band ? [band] : [])).includes(k) }), k.toUpperCase()))),
       area('Rules', 'rules'), area('Scoring', 'scoring', false, 2), area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions'), area('Equipment', 'equipment', false, 1))),
     h('button', { class: 'primary' }, label || 'Save activity'));
   return form;
@@ -128,25 +140,42 @@ const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
 async function libraryView() {
   const rows = await libraryRows();
   const names = await coachNames();
+  const favorites = await teamFavorites();
+  const f = state.filters;
+  if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
+  const age = () => f.age ?? band ?? '';
   const list = h('div', {});
   const draw = () => {
     const text = (state.search || '').toLowerCase();
     const shown = rows.filter(a => (state.showRetired || !a.retired_at)
       && (!state.blockFilter || inBlock(a, state.blockFilter))
-      && (!state.ageOnly || !band || !a.ages.length || a.ages.includes(band))
-      && (!text || (a.name + ' ' + a.objective).toLowerCase().includes(text)));
+      && (!age() || !a.ages.length || a.ages.includes(age()))
+      && (!f.level || a.levels.includes(f.level))
+      && (!f.players || ((!a.players_min || a.players_min <= f.players) && (!a.players_max || a.players_max >= f.players)))
+      && (!f.minutes || (a.minutes && a.minutes <= f.minutes))
+      && (!f.gear || !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || ''))
+      && (!f.favorites || favorites.has(a.id))
+      && (!text || (a.name + ' ' + a.objective).toLowerCase().includes(text)))
+      .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
     list.replaceChildren(h('p', { class: 'muted' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
   };
   const card = a => {
     const mine = a.created_by === state.user.id && a.status === 'proposed';
     const canEdit = a.team_id ? isHead() || mine : isDoc();
-    return fold('act-' + a.id, { class: 'card' },
-      h('span', {}, h('strong', {}, a.name), ' ', h('span', { class: 'muted' }, blockText(a)),
+    const starred = favorites.has(a.id);
+    const star = onTeam() && h('button', { type: 'button', class: 'star', 'aria-pressed': String(starred),
+      'aria-label': (starred ? 'Remove from team favorites: ' : 'Add to team favorites: ') + a.name, title: 'Team favorite',
+      onclick: e => { e.preventDefault(); keepPlace(() => q(starred
+        ? db.from('activity_favorites').delete().eq('team_id', state.teamId).eq('activity_id', a.id)
+        : db.from('activity_favorites').insert({ team_id: state.teamId, activity_id: a.id }))); } }, starred ? '★' : '☆');
+    return fold('act-' + a.id, { class: 'card activity' },
+      h('span', {}, star, h('strong', {}, a.name), ' ', h('span', { class: 'muted' }, blockText(a)),
         a.retired_at && h('span', { class: 'tag' }, 'Retired'),
         a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
-        a.team_id && h('span', { class: 'badge' }, 'Our team')),
-      activityBody(a),
+        a.team_id && h('span', { class: 'badge' }, 'Our team'),
+        factText(a) && h('span', { class: 'facts' }, factText(a))),
+      activityBody(a, true),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
       canEdit && fold('edit-' + a.id, {}, 'Edit', activityForm(a, (rec, file) =>
@@ -163,14 +192,25 @@ async function libraryView() {
     oninput: e => { state.search = e.target.value; draw(); } });
   const block = pick('Block', 'block', [['', 'All blocks'], ...Object.entries(BLOCKS)], state.blockFilter || '');
   block.addEventListener('change', e => { state.blockFilter = e.target.value; draw(); });
-  const age = band && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.ageOnly,
-    onchange: e => { state.ageOnly = e.target.checked; draw(); } }), 'Only ' + team().age_group + ' activities');
+  const filter = (label, key, options) => {
+    const el = pick(label, key, options, key === 'age' ? age() : f[key] || '');
+    el.addEventListener('change', e => { f[key] = key === 'players' || key === 'minutes' ? Number(e.target.value) || '' : e.target.value; draw(); });
+    return el;
+  };
+  const filters = fold('filters', { class: 'card' }, 'More filters', h('div', { class: 'grid' },
+    filter('Level', 'level', [['', 'Any level'], ...Object.entries(LEVELS)]),
+    filter('Age group', 'age', [['', 'All ages'], ...AGES.map(k => [k, k.toUpperCase()])]),
+    filter('Players I have', 'players', [['', 'Any number'], ...Array.from({ length: 21 }, (_, i) => [i + 2, i + 2])]),
+    filter('Length', 'minutes', [['', 'Any length'], [10, '10 min or less'], [15, '15 min or less'], [20, '20 min or less']]),
+    filter('Goals', 'gear', [['', 'Any setup'], ['full', 'No full-size goal'], ['none', 'No goals at all']])));
+  const onlyFavorites = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.favorites,
+    onchange: e => { f.favorites = e.target.checked; draw(); } }), 'Team favorites only');
   const retired = rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
     onchange: e => { state.showRetired = e.target.checked; draw(); } }), 'Show retired');
   draw();
 
   return [h('h1', {}, 'Library'),
-    h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), age, retired,
+    h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), onlyFavorites, retired, filters,
     onTeam() && fold('new-activity', { class: 'card' }, 'New activity',
       activityForm({}, async (rec, file) => {
         const d = newActivityDefaults();
