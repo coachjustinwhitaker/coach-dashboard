@@ -1,5 +1,5 @@
 'use strict';
-const db = supabase.createClient(APP_CONFIG.url, APP_CONFIG.key);
+const db = supabase.createClient(APP_CONFIG.url, APP_CONFIG.key, { global: { fetch: offlineFetch } });
 const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
@@ -34,7 +34,7 @@ async function q(promise) {
 // Runs a change, shows any problem, then redraws.
 async function act(fn, done) {
   try { await fn(); state.flash = done ? { text: done } : null; }
-  catch (e) { state.flash = { text: e.message, error: true }; }
+  catch (e) { state.flash = { text: String(e.message).replace(/^TypeError: /, ''), error: true }; }
   await render();
 }
 const onSubmit = (fn, done) => e => {
@@ -466,12 +466,17 @@ async function gamesView(only) {
 const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
 // The Practice button: today's practice or the next one, across every team you coach.
-async function openPractice() {
+async function upcomingPractices() {
   const mine = new Set(state.teams.filter(t => t.role !== 'view').map(t => t.id));
   const today = todayIso();
-  const rows = (await q(db.from('planned_sessions').select('id,team_id,season_id,session_on').in('team_id', [...mine]).gte('session_on', today)
+  return (await q(db.from('planned_sessions').select('id,team_id,season_id,session_on').in('team_id', [...mine]).gte('session_on', today)
     .order('session_on').limit(40))).filter(s => mine.has(s.team_id) && s.session_on >= today)
     .sort((a, b) => a.session_on.localeCompare(b.session_on));
+}
+
+async function openPractice() {
+  const today = todayIso();
+  const rows = await upcomingPractices();
   if (!rows.length) { goTo('plan'); state.flash = { text: 'No practice coming up yet.' }; return render(); }
   let next = rows.filter(s => s.session_on === rows[0].session_on);
   if (next.length > 1) { // two teams the same day: earliest start first, then the team you are looking at
@@ -522,24 +527,30 @@ async function render() {
       h('header', { class: 'pagehead' }, h('div', {}, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
-      flash(), body)));
+      offlineBanner(), flash(), body)));
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;
   state.flash = null;
+  warmOffline();
 }
 
 async function start(session) {
   state.user = session?.user || null;
   if (state.user) {
-    try { await q(db.rpc('claim_invites')); await loadTeams(); await loadStarter(); }
-    catch (e) { state.flash = { text: e.message, error: true }; }
+    try {
+      if (navigator.onLine) await q(db.rpc('claim_invites')).catch(() => {}); // joining by invite needs a signal
+      await loadTeams();
+      if (navigator.onLine) await loadStarter();
+    } catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
   await render();
 }
 
 let current;
-db.auth.onAuthStateChange((_event, session) => {
+db.auth.onAuthStateChange((event, session) => {
+  if (!session && event === 'INITIAL_SESSION' && !navigator.onLine) session = storedSession();
   const id = session?.user?.id || null;
+  checkOwner(id);
   if (id === current) return; // token refreshes should not redraw a half-typed form
   current = id;
   setTimeout(() => start(session), 0);

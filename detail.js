@@ -51,15 +51,15 @@ async function detailView([, kind, id]) {
   return practiceView(row);
 }
 
-async function practiceView(s) {
+async function practiceView(s, quiet) {
   const today = todayIso();
-  const items = (await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')))
+  const items = (await q(db.from('session_activities').select('*,activities(*)').eq('team_id', s.team_id).order('created_at')))
     .filter(i => i.session_id === s.id && i.status === 'approved');
   items.splice(0, items.length, ...inOrder(items));
-  const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
+  const fb = await q(db.from('feedback').select('*').eq('team_id', s.team_id));
   const week = mondayOf(s.session_on);
   const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
-  const names = await coachNames();
+  const names = await coachNames(s.team_id);
   const goal = s.aim || weekWords(row, s).developing;
   const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', s.season_id).order('session_on'));
   const standards = await loadStandards();
@@ -70,7 +70,7 @@ async function practiceView(s) {
   const setMode = m => { state.practiceMode[s.id] = m; window.scrollTo(0, 0); render(); };
   const clocks = times.from !== null && timeAt(times.from) + (times.to !== null ? ' to ' + timeAt(times.to) : '');
 
-  state.head = { title: s.title || shortDate(s.session_on),
+  if (!quiet) state.head = { title: s.title || shortDate(s.session_on),
     sub: [s.title && shortDate(s.session_on), clocks, BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
     action: backButton() };
 

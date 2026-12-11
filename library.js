@@ -24,8 +24,8 @@ async function keepPlace(fn, done) {
   window.scrollTo(0, y);
 }
 
-async function coachNames() {
-  const rows = await q(db.from('team_members').select('user_id,profiles(display_name)').eq('team_id', state.teamId));
+async function coachNames(teamId = state.teamId) {
+  const rows = await q(db.from('team_members').select('user_id,profiles(display_name)').eq('team_id', teamId));
   return new Map(rows.map(r => [r.user_id, r.profiles?.display_name || 'Coach']));
 }
 
@@ -37,7 +37,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=40')).json();
+    const rows = await (await fetch('starter-activities.json?v=41')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -63,8 +63,8 @@ async function shrink(file) {
 function picture(a) {
   if (!a.diagram) return null;
   const img = h('img', { class: 'diagram', alt: a.diagram_caption || 'Diagram for ' + a.name, loading: 'lazy' });
-  if (a.diagram.startsWith('diagrams/')) img.src = a.diagram;
-  else db.storage.from('diagrams').createSignedUrl(a.diagram, 3600).then(({ data }) => { if (data) img.src = data.signedUrl; });
+  if (a.diagram.startsWith('diagrams/')) { img.src = a.diagram; if (navigator.onLine) fetch(a.diagram).catch(() => {}); } // fetched now so it is kept for later
+  else diagramSrc(a.diagram).then(src => { if (src) img.src = src; });
   return img;
 }
 
