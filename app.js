@@ -449,7 +449,7 @@ async function gamesView(only) {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { home: ['Home', homeView], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView], review: ['Review', reviewView] };
+const VIEWS = { home: ['Home', homeView], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView], review: ['Review', reviewView] };
 
 async function render() {
   if (!state.user) return signInScreen();

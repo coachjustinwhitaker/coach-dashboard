@@ -51,7 +51,8 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
           .then(() => { note.textContent = 'Saved'; }, e => { note.textContent = 'Not saved: ' + e.message; });
       } });
     return h('div', { class: week === mondayOf(todayIso()) ? 'weekline now' : 'weekline' },
-      h('button', { type: 'button', class: 'name', onclick: () => open(week) }, h('strong', {}, shortDay(week)), ' ' + work.join(', ') + ' ›'),
+      h('button', { type: 'button', class: 'name', onclick: () => open(week) }, h('strong', {}, weekLabel(weeks, week)), week === mondayOf(todayIso()) && h('span', { class: 'tag' }, 'This week'),
+        h('span', { class: 'block' }, work.join(', ') + ' ›')),
       isHead() ? h('div', { class: 'theme' }, input, note) : h('div', {}, theme || 'No theme'),
       h('div', { class: 'muted' }, skills.length ? 'Focus: ' + skills.join(', ') : 'No focus picked'),
       fold('res-' + season.id + week, {}, 'Resources (' + count + ')', weekResources(res, week, phaseOf(phases, week), theme, 'phase-week-' + week)));
@@ -62,7 +63,8 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
     const now = phaseOf(phases, mondayOf(todayIso())) === p;
     return fold('phase-' + p.id, { class: 'phase' },
       h('span', {}, h('strong', {}, p.name), now && h('span', { class: 'tag' }, 'Now'),
-        h('span', { class: 'muted block' }, [shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), mine.length + (mine.length === 1 ? ' week' : ' weeks'), p.aim].filter(Boolean).join(' · '))),
+        h('span', { class: 'muted block' }, [!mine.length ? '0 weeks' : mine.length === 1 ? 'Week ' + (weeks.indexOf(mine[0]) + 1) : 'Weeks ' + (weeks.indexOf(mine[0]) + 1) + ' to ' + (weeks.indexOf(mine[mine.length - 1]) + 1),
+          shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), p.aim].filter(Boolean).join(' · '))),
       p.success && h('p', {}, h('strong', {}, 'Success looks like: '), p.success),
       resourceRows(phaseUses(res, p), 'All phase'),
       addResource(res, { phase_id: p.id }, 'add-phase-res-' + p.id),
@@ -79,5 +81,5 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
     !phases.length && isHead() && weeks.length >= 3 && h('button', { type: 'button', class: 'primary', onclick: addThree }, 'Add preseason, early and peak'),
     phases.length > 0 && loose.length > 0 && fold('loose-' + season.id, {}, 'Weeks outside a phase (' + loose.length + ')', loose.map(weekRow)),
     isHead() && fold('new-phase-' + season.id, {}, 'Add a phase', form()),
-    shelfFold(res));
+    linkTo('Resource shelf ›', 'resources'));
 }

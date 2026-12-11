@@ -62,7 +62,7 @@ async function builderView() {
 
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   state.head = { title: 'Session Builder',
-    sub: ['Week of ' + short(week), focus?.focus, BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level]].filter(Boolean).join(' · '),
+    sub: [weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level]].filter(Boolean).join(' · '),
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at - 1]).id) }, 'Previous week'),
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at + 1]).id) }, 'Next week')) };

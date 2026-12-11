@@ -98,7 +98,7 @@ async function weekStory(c) {
   const phase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', season.id)), week);
   const res = await loadResources(season.id);
   const head = [BLOCKS[first.block], first.block !== 'flex' && LEVELS[first.level]].filter(Boolean).join(' · ');
-  state.head = { title: nameOf(week), sub: ['Week of ' + short(week), phase?.name, head].filter(Boolean).join(' · '),
+  state.head = { title: nameOf(week), sub: ['Week ' + (at + 1) + ' of ' + weeks.length, short(week), phase?.name, head].filter(Boolean).join(' · '),
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(weeks[at - 1]) }, 'Previous week'),
       current && week !== current && h('button', { type: 'button', class: 'secondary', onclick: () => go(current) }, 'Current week'),

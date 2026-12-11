@@ -13,7 +13,7 @@ async function loadStandards() {
   const read = () => q(db.from('standards').select('*').eq('age', band).order('position'));
   const rows = await read();
   if (rows.length || !(await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id))).length) return rows;
-  const file = await fetch('standards.json?v=24');
+  const file = await fetch('standards.json?v=25');
   if (!file.ok) return rows;
   const add = (await file.json()).filter(r => r.age === band);
   if (!add.length) return rows;
@@ -23,6 +23,9 @@ async function loadStandards() {
 
 // The standards that apply to one practice: its block at its level.
 const rowsFor = (standards, s) => standards.filter(r => r.block === s.block && r.level === s.level);
+// "Week 4 · Dec 7": where it falls in the plan, and the date it starts.
+const weekLabel = (weeks, w) => [weeks.includes(w) && 'Week ' + (weeks.indexOf(w) + 1),
+  new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ');
 const sameWork = (a, b) => a.block === b.block && a.level === b.level && mondayOf(a.session_on) === mondayOf(b.session_on);
 
 // Focus picked for this practice, or for another one that week doing the same work.

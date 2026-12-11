@@ -10,7 +10,7 @@ const THEME_IDEAS = ['First Touch & Awareness', 'Defending Starts With Shape', '
 
 async function loadResources(seasonId) {
   const shelf = await q(db.from('resources').select('*').eq('team_id', state.teamId).order('title'));
-  const uses = await q(db.from('resource_uses').select('*').eq('season_id', seasonId));
+  const uses = seasonId ? await q(db.from('resource_uses').select('*').eq('season_id', seasonId)) : [];
   return { seasonId, shelf, uses };
 }
 
@@ -51,7 +51,7 @@ function addResource(res, target, key) {
       state.open.delete(key);
     }, 'Added.') },
     from, fresh,
-    field('Note (optional)', { name: 'note', maxLength: 200, placeholder: 'Ch. 12, 16, 21' }),
+    field('Chapters or note (optional)', { name: 'note', maxLength: 200, placeholder: 'Ch. 12, 16, 21' }),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'families', checked: true }), ' Include for players and families'),
     h('button', { class: 'primary' }, 'Add')));
 }
@@ -89,10 +89,72 @@ function weekResources(res, week, phase, theme, key) {
     familyBox(week, theme, all, key + '-msg'));
 }
 
-// The shelf itself, to tidy up.
-function shelfFold(res) {
-  if (!isHead() || !res.shelf.length) return null;
-  return fold('shelf-' + state.teamId, {}, 'Resource shelf (' + res.shelf.length + ')', res.shelf.map(r => h('div', { class: 'resource' },
-    h('div', {}, h('strong', {}, RESOURCE_KINDS[r.kind] + ': '), r.title),
-    removeBtn(r.title + ' from the shelf and every week that uses it', () => q(db.from('resources').delete().eq('id', r.id))))));
+// The Resources screen: the team's shelf, and putting things on a week or a whole phase.
+async function resourcesView() {
+  const title = h('h1', {}, 'Resources');
+  const seasons = await q(db.from('seasons').select('id,name,starts_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
+  const season = seasons.find(s => s.id === state.seasonId) || seasons[0];
+  const res = await loadResources(season?.id || null);
+  const sessions = season ? await q(db.from('planned_sessions').select('session_on').eq('season_id', season.id).order('session_on')) : [];
+  const phases = season ? await q(db.from('season_phases').select('*').eq('season_id', season.id).order('starts_on')) : [];
+  const focus = season ? await q(db.from('week_focus').select('*').eq('season_id', season.id)) : [];
+  const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
+  const thisWeek = mondayOf(todayIso());
+  const next = weeks.find(w => w >= thisWeek) || weeks[weeks.length - 1];
+  const themeOf = w => focus.find(f => f.week_of === w)?.focus;
+  const weekName = w => [weekLabel(weeks, w), themeOf(w), w === thisWeek && 'This week'].filter(Boolean).join(' · ');
+
+  const picker = seasons.length > 1 && pick('Season', 'season', seasons.map(s => [s.id, s.name]), season.id);
+  if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
+
+  // Where something goes: nowhere yet, one week, or a whole phase.
+  const places = optional => [...(optional ? [['', 'Just the shelf for now']] : []),
+    ...weeks.map(w => ['w:' + w, weekName(w)]), ...phases.map(p => ['p:' + p.id, 'All of ' + p.name])];
+  const useRow = (resourceId, v) => ({ team_id: state.teamId, season_id: season.id, resource_id: resourceId,
+    ...(v.place.startsWith('w:') ? { week_of: v.place.slice(2) } : { phase_id: v.place.slice(2) }),
+    note: v.note.trim() || null, families: v.families === 'on' });
+  const placeFields = optional => [pick(optional ? 'Add to a week' : 'Week', 'place', places(optional), optional ? '' : 'w:' + next),
+    field('Chapters or note (optional)', { name: 'note', maxLength: 200, placeholder: 'Ch. 12, 16, 21' }),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'families', checked: true }), ' Include for players and families')];
+
+  const addNew = isHead() && h('div', { class: 'card' }, h('h2', {}, 'New resource'),
+    h('form', { class: 'add', onsubmit: onSubmit(async v => {
+        const name = v.title.trim();
+        const url = v.url.trim() || null;
+        if (!name) throw new Error('Give the resource a title.');
+        if (url && !/^https?:\/\//i.test(url)) throw new Error('A link needs to start with http or https.');
+        const id = res.shelf.find(r => r.title.toLowerCase() === name.toLowerCase() && r.url === url)?.id
+          || (await q(db.from('resources').insert({ team_id: state.teamId, title: name, kind: v.kind, url }).select('id').single())).id;
+        if (v.place) await q(db.from('resource_uses').insert(useRow(id, v)));
+      }, 'Added.') },
+      field('Title', { name: 'title', required: true, maxLength: 120, placeholder: 'Book, video or task' }),
+      pick('Type', 'kind', Object.entries(RESOURCE_KINDS)),
+      field('Link (optional)', { name: 'url', type: 'url', maxLength: 500, placeholder: 'https://' }),
+      season && weeks.length ? placeFields(true) : h('input', { type: 'hidden', name: 'place', value: '' }),
+      h('button', { class: 'primary' }, 'Add')));
+
+  const placeOf = u => u.week_of ? weekName(u.week_of) : 'All of ' + (phases.find(p => p.id === u.phase_id)?.name || 'a phase');
+  const item = r => {
+    const uses = res.uses.filter(u => u.resource_id === r.id).sort((a, b) => (a.week_of || '').localeCompare(b.week_of || ''));
+    const key = 'shelf-' + r.id;
+    return h('div', { class: 'card' },
+      h('div', { class: 'resource' }, h('div', {}, h('strong', {}, RESOURCE_KINDS[r.kind] + ': '), r.title),
+        r.url && h('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer' }, r.kind === 'watch' ? 'Open the video ↗' : 'Open ↗')),
+      uses.map(u => h('div', { class: 'resource' }, h('span', { class: 'muted' }, [placeOf(u), u.note, !u.families && 'Coaches only'].filter(Boolean).join(' · ')),
+        isHead() && removeBtn(r.title + ' from ' + placeOf(u), () => q(db.from('resource_uses').delete().eq('id', u.id))))),
+      !uses.length && h('div', { class: 'muted' }, '0 weeks this season.'),
+      isHead() && weeks.length > 0 && fold(key, {}, 'Add to a week', h('form', { class: 'add', onsubmit: onSubmit(async v => {
+          await q(db.from('resource_uses').insert(useRow(r.id, v)));
+          state.open.delete(key);
+        }, 'Added.') }, placeFields(false), h('button', { class: 'primary' }, 'Add'))),
+      isHead() && h('div', {}, h('button', { type: 'button', class: 'link danger', onclick: () => {
+        if (confirm('Delete ' + r.title + ' from the shelf and every week that uses it?')) act(() => q(db.from('resources').delete().eq('id', r.id)));
+      } }, 'Delete from shelf')));
+  };
+
+  return [title, picker,
+    !weeks.length && h('p', { class: 'muted' }, 'Build the season to put resources on weeks.'),
+    addNew,
+    res.shelf.map(item),
+    !res.shelf.length && h('p', { class: 'muted' }, '0 resources on the shelf.')];
 }
