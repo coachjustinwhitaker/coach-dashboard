@@ -1,7 +1,9 @@
 'use strict';
 // The methodology's standards, and the focus skills a head coach picks from them.
 
-const FOCUS_MAX = 2;
+// Two focus skills, with room for an optional third.
+const FOCUS_USUAL = 2;
+const FOCUS_MAX = 3;
 
 const ageBand = () => AGE_BAND[(team()?.age_group || '').toLowerCase()];
 // The first time the standards editor opens the app, the written standards go into the database.
@@ -11,7 +13,7 @@ async function loadStandards() {
   const read = () => q(db.from('standards').select('*').eq('age', band).order('position'));
   const rows = await read();
   if (rows.length || !(await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id))).length) return rows;
-  const file = await fetch('standards.json?v=22');
+  const file = await fetch('standards.json?v=23');
   if (!file.ok) return rows;
   const add = (await file.json()).filter(r => r.age === band);
   if (!add.length) return rows;
@@ -39,7 +41,7 @@ function suggestFocus(s, sessions, standards) {
   const earlier = sessions.filter(x => x.block === s.block && mondayOf(x.session_on) < week);
   const last = area => earlier.reduce((at, x) => (x.skills || []).some(id => standards.find(r => r.id === id)?.area === area) && x.session_on > at
     ? x.session_on : at, '');
-  return [...rows].sort((a, b) => last(a.area).localeCompare(last(b.area)) || a.position - b.position).slice(0, FOCUS_MAX);
+  return [...rows].sort((a, b) => last(a.area).localeCompare(last(b.area)) || a.position - b.position).slice(0, FOCUS_USUAL);
 }
 
 const standardList = rows => rows.map(r => h('div', { class: 'standard' }, h('strong', {}, r.area),
@@ -68,7 +70,7 @@ function focusCard(s, sessions, standards) {
     save(ids.includes(r.id) ? ids.filter(id => id !== r.id) : [...ids, r.id].slice(-FOCUS_MAX));
   };
   return h('div', { class: 'card focus' }, title,
-    h('div', { class: 'muted' }, [LEVELS[s.level], isHead() ? 'Pick up to ' + FOCUS_MAX + '. Applies to this week’s ' + BLOCKS[s.block].split(' ')[0] + ' practices.' : null]
+    h('div', { class: 'muted' }, [LEVELS[s.level], isHead() ? 'Pick ' + FOCUS_USUAL + ', plus a third if you want. Applies to this week’s ' + BLOCKS[s.block].split(' ')[0] + ' practices.' : null]
       .filter(Boolean).join(' · ')),
     isHead() && h('div', { class: 'chips' }, rows.map(r => h('button', { type: 'button', class: !picked.length && shown.includes(r) ? 'chip suggested' : 'chip',
       'aria-pressed': String(picked.includes(r)), onclick: () => toggle(r) }, r.area))),
