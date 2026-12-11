@@ -64,26 +64,40 @@ async function practiceView(s) {
   const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', s.season_id).order('session_on'));
   const standards = await loadStandards();
   const past = s.session_on <= today;
+  const times = await practiceTimes(s, items);
+  // Run it until the final whistle, then reflect. Either one is a tap away.
+  const mode = !past ? 'run' : state.practiceMode[s.id] || (practiceEnded(s, times) ? 'reflect' : 'run');
+  const setMode = m => { state.practiceMode[s.id] = m; window.scrollTo(0, 0); render(); };
+  const clocks = times.from !== null && timeAt(times.from) + (times.to !== null ? ' to ' + timeAt(times.to) : '');
 
   state.head = { title: s.title || shortDate(s.session_on),
-    sub: [s.title && shortDate(s.session_on), BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
+    sub: [s.title && shortDate(s.session_on), clocks, BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
     action: backButton() };
 
-  return h('div', { class: 'detail' },
-    h('div', { class: 'card' },
+  const goalCard = h('div', { class: 'card' },
       h('div', { class: 'label' }, 'Session goal'),
       h('div', { class: 'big' }, goal || 'Not set'),
       s.ask && h('div', {}, 'Ask them: ' + s.ask),
-      focusLine(s, sessions, standards, 'd-focus-' + s.id)),
-    past && h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
+      focusLine(s, sessions, standards, 'd-focus-' + s.id));
+  const tabs = past && h('div', { class: 'practice-tabs' }, [['run', 'Run it'], ['reflect', 'Reflect']].map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': mode === k, onclick: () => setMode(k) }, label)));
+  const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Add or change activities');
+
+  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, goalCard,
+    items.length ? runList(s, items, times, names) : h('p', { class: 'muted' }, '0 activities picked.'),
+    h('div', { class: 'row' }, change,
+      past && h('button', { type: 'button', class: 'secondary', onclick: () => setMode('reflect') }, 'Reflect on this practice')));
+
+  return h('div', { class: 'detail' }, tabs, goalCard,
+    h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
     h('div', { class: 'card' },
-      h('h2', {}, past ? 'Activity reflection' : 'Activities'),
+      h('h2', {}, 'Activity reflection'),
       items.map((i, n) => h('div', { class: 'item' },
         fold('d-item-' + i.id, {}, h('span', {}, h('strong', {}, (n + 1) + '. ' + (i.activities?.name || 'Activity')),
             h('span', { class: 'muted block' }, [i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id),
               minutesFor(i) && minutesFor(i) + ' min'].filter(Boolean).join(' · '))),
           i.activities && activityBody(i.activities)),
-        past && feedbackBlock(s, i, fb, names, i.activities?.team_id))),
+        feedbackBlock(s, i, fb, names, i.activities?.team_id))),
       !items.length && h('p', { class: 'muted' }, '0 activities picked.'),
-      h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Add or change activities')));
+      change));
 }

@@ -4,7 +4,7 @@ const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
 const state = { user: null, name: '', teams: [], teamId: null, tab: 'home', flash: null,
-  docClubs: [], week: null, open: new Set(), openedSeasons: new Set(), drafts: new Map(), filters: {},
+  docClubs: [], week: null, open: new Set(), openedSeasons: new Set(), drafts: new Map(), filters: {}, runOpen: {}, practiceMode: {},
   phaseTab: {}, openWeek: {} };
 
 // Builds elements with text only, so names typed by users are never run as code.

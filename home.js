@@ -93,7 +93,7 @@ async function homeView() {
   const unscored = isHead() ? live.filter(g => !scored(g) && kickedOff(g)) : [];
   const drafts = isHead() ? sessions.filter(s => !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
   const needs = [
-    toReflect.map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', open('practice', s.id))),
+    toReflect.map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', () => { state.practiceMode[s.id] = 'reflect'; open('practice', s.id)(); })),
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
       'For ' + shortDate(session.session_on), 'Review', () => openBuilder(session))),
     unscored.map(g => need('No score yet', vs(g) + ' · ' + shortDate(g.played_on), 'Add score', open('game', g.id))),

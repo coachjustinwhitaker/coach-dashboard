@@ -389,3 +389,32 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .shared.tile .peek{display:block;margin-top:6px;font-size:13px;text-decoration:underline}
 .shared.tile .peek::after{content:'See how it runs'}
 .shared.tile[open] .peek::after{content:'Close'}
+
+/* Running a practice: big rows, one activity open. Beside the list on iPad and Mac, under its row on a phone. */
+.detail.running{max-width:1100px}
+.run{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:10px}
+.runrow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;font:inherit;color:var(--navy);background:#fff;border:2px solid transparent;border-left:6px solid var(--bk-solid);border-radius:10px;cursor:pointer}
+.runrow .num{font:700 26px/1 var(--display);width:20px}
+.runrow .grow{flex:1;min-width:0}
+.runrow .when{text-align:right;font-weight:600;font-size:14px;white-space:nowrap}
+.runrow[aria-expanded=true]{border-color:var(--navy);border-left-color:var(--bk-solid);background:var(--bk-soft)}
+.runrow .nowtag{display:none;background:var(--navy);color:#fff;border-radius:10px;padding:2px 9px;font-size:12px;margin-bottom:4px;width:max-content;margin-left:auto}
+.runrow.now .nowtag{display:block}
+.runpanel{display:none;margin:0;font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.runpanel.on{display:block}
+.runpanel .headline{font-size:28px}
+.runpanel .diagram{margin:10px 0;width:100%;max-height:460px;object-fit:contain}
+.runpanel .aim{border-left:4px solid var(--bk-solid);padding-left:12px}
+.runpanel .label{margin:14px 0 4px}
+.runpanel ul{margin:0;padding-left:20px}
+.runpanel li{margin-bottom:6px}
+.runpanel li.ask{font-style:italic;color:var(--bk-solid)}
+.runpanel .coachit{background:var(--bk-soft);color:var(--bk-ink);border-radius:10px;padding:2px 14px 8px;margin-top:14px}
+.runpanel .coachit li.ask{color:var(--bk-ink)}
+.runtotal{padding:2px 4px}
+@media (min-width:1000px){
+  .run{grid-template-columns:340px minmax(0,1fr);grid-template-rows:repeat(var(--rows),max-content) 1fr;column-gap:14px}
+  .runrow,.runtotal{grid-column:1}
+  .runpanel{grid-column:2;grid-row:1 / -1;align-self:start}
+  .runrow .when{font-size:13px}
+}

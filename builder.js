@@ -199,7 +199,7 @@ async function builderView() {
         panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       } }, isHead() ? '+ Add activity' : '+ Request an activity'),
       h('div', { class: 'foot' }, timeLine,
-        s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id) }, 'Reflect on this practice ›'),
+        s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week'),
         isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => publish([s], new Date().toISOString()) }, 'Publish practice'))),
