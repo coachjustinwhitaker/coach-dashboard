@@ -205,7 +205,40 @@ async function planTools(season, rules, breaks) {
       return box;
     })));
 
-  if (!sessions.length) return isHead() ? h('div', { class: 'card' }, h('h2', {}, 'Build ' + season.name), buildForm())
-    : h('p', { class: 'muted' }, 'No plan yet.');
-  return [levelCard, isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())];
+  if (!sessions.length) return { tools: isHead() ? h('div', { class: 'card' }, h('h2', {}, 'Build ' + season.name), buildForm())
+    : h('p', { class: 'muted' }, 'No plan yet.') };
+  return { map: spiralMap(season, sessions),
+    tools: [levelCard, isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
+}
+
+// The whole season at once: a row for each block, a column for each week.
+function spiralMap(season, sessions) {
+  const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
+  const now = mondayOf(todayIso());
+  const short = w => new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
+  const cell = (block, week) => {
+    const here = sessions.filter(s => s.block === block && mondayOf(s.session_on) === week);
+    const levels = [...new Set(here.map(s => s.level))];
+    const text = block === 'flex' ? '' : levels.map(l => LEVELS[l][0]).join('');
+    return h('td', { class: week === now ? 'now' : null }, here.length > 0 && h('button', { type: 'button', class: here.length > 1 ? 'full' : 'one',
+      'aria-label': [BLOCKS[block], 'week of ' + short(week), here.length + (here.length === 1 ? ' practice' : ' practices'),
+        block !== 'flex' && levels.map(l => LEVELS[l]).join(' and ')].filter(Boolean).join(', '), onclick: () => open(week) }, text));
+  };
+  const table = h('table', {},
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Block'), weeks.map(w => {
+      const [month, day] = short(w).split(' ');
+      return h('th', { scope: 'col', class: w === now ? 'now' : null }, month, h('span', {}, day));
+    }))),
+    h('tbody', {}, Object.keys(BLOCKS).filter(k => sessions.some(s => s.block === k)).map(k => h('tr', {},
+      h('th', { scope: 'row' }, BLOCKS[k], h('span', {}, String(sessions.filter(s => s.block === k).length))),
+      weeks.map(w => cell(k, w))))));
+  const scroll = h('div', { class: 'spiral-scroll' }, table);
+  // Start with this week in view when the season is wider than the screen.
+  requestAnimationFrame(() => {
+    const col = table.querySelector('thead th.now');
+    if (col) scroll.scrollLeft = Math.max(0, col.offsetLeft - scroll.clientWidth / 2);
+  });
+  return h('div', { class: 'card spiral' }, h('h2', {}, 'Block spiral · ' + season.name), scroll,
+    h('p', { class: 'muted' }, 'I Introduction, D Development, A Application. Solid is two or more practices that week, light is one. Tap a square to see that week.'));
 }

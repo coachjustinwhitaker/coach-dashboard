@@ -191,7 +191,8 @@ async function seasonView() {
       r.effective_from !== s.starts_on ? 'from ' + fmt(r.effective_from) : null,
       r.effective_to ? 'until ' + fmt(r.effective_to) : null].filter(Boolean).join(', ');
     const ruleRow = (r, editable) => h('div', { class: 'row' },
-      h('div', { class: 'grow' }, h('strong', {}, DAYS[r.weekday]), ' ' + KINDS[r.kind], h('div', { class: 'muted' }, when(r))),
+      h('div', { class: 'grow' }, h('strong', {}, DAYS[r.weekday]), r.kind === 'game' ? ' · Usual game day' : ' ' + KINDS[r.kind],
+        h('div', { class: 'muted' }, when(r) || (r.kind === 'game' ? 'Add each game and its time under Games.' : ''))),
       editable && isHead() && removeBtn(DAYS[r.weekday] + ' ' + KINDS[r.kind], () => q(db.from('schedule_rules').delete().eq('id', r.id))));
     const myBreaks = breaks.filter(b => b.season_id === s.id);
     const breakRow = (b, editable) => h('div', { class: 'row' },
@@ -267,7 +268,8 @@ async function seasonView() {
   for (const s of seasons) {
     const mine = rules.filter(r => r.season_id === s.id);
     const ready = mine.some(r => r.kind === 'practice');
-    blocks.push(card(s), ready ? await planTools(s, mine, breaks.filter(b => b.season_id === s.id)) : null);
+    const plan = ready ? await planTools(s, mine, breaks.filter(b => b.season_id === s.id)) : null;
+    blocks.push(plan?.map, card(s), plan?.tools);
   }
 
   return [h('h1', {}, 'Season'),
