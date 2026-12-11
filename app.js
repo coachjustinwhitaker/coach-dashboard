@@ -463,7 +463,7 @@ async function gamesView(only) {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { home: ['Home', homeView], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
 // The Practice button: today's practice or the next one, across every team you coach.
 async function openPractice() {

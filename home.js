@@ -150,7 +150,7 @@ async function homeView() {
 
   return h('div', { class: 'home' },
     h('div', { class: 'col' },
-      todayCards, glance, latestLine, attention,
+      scopeSwitch(), todayCards, glance, latestLine, attention,
       h('div', { class: 'label' }, 'Coming up'),
       h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))),
     feed);

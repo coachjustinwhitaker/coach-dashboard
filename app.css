@@ -419,3 +419,11 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 }
 
 .practice-tabs.scope{max-width:420px;margin-bottom:10px}
+
+.tt0{border-left:8px solid #534AB7!important}.tt1{border-left:8px solid #0F6E56!important}.tt2{border-left:8px solid #A8431F!important}
+.tt3{border-left:8px solid #993556!important}.tt4{border-left:8px solid #185FA5!important}.tt5{border-left:8px solid #854F0B!important}
+.teamline{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;margin-bottom:2px}
+.teamline .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.clash{margin-top:6px;font-size:14px;color:var(--navy)}
+.clash.hard{font-weight:700;color:#A8431F}
+.need.tt0,.need.tt1,.need.tt2,.need.tt3,.need.tt4,.need.tt5{padding-left:10px}
