@@ -188,15 +188,7 @@ async function planView() {
           : h('button', { class: 'link', onclick: () => publish(inWeek, null) }, 'Back to draft')));
   };
 
-  // The last few days sit at the top, so a tap or two on the way home is all it takes.
-  const recent = onTeam() ? sessions.filter(s => s.session_on <= today && dayNum(s.session_on) >= dayNum(today) - 3).reverse() : [];
-  const howWasIt = recent.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'How did it go?'),
-    recent.map(s => h('div', { class: 'session' }, h('strong', {}, shortDate(s.session_on) + ' · ' + BLOCKS[s.block]),
-      feedbackBlock(s, null, fb, names, false),
-      items.filter(i => i.session_id === s.id && i.status === 'approved').map(i => h('div', { class: 'item' },
-        h('strong', {}, i.activities?.name || 'Activity'), feedbackBlock(s, i, fb, names, i.activities?.team_id))))));
-
-  return [title, sessions.length > 0 && h('p', { class: 'seasonline' }, seasonLine()), picker, howWasIt,
+  return [title, sessions.length > 0 && h('p', { class: 'seasonline' }, seasonLine()), picker,
     sessions.length === 0 && h('div', { class: 'card' }, h('h2', {}, 'Build the season'),
       isHead() ? buildForm() : h('p', { class: 'muted' }, 'No plan yet.')),
     levelCard,

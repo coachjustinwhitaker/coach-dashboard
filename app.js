@@ -3,7 +3,7 @@ const db = supabase.createClient(APP_CONFIG.url, APP_CONFIG.key);
 const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
-const state = { user: null, name: '', teams: [], teamId: null, tab: 'plan', flash: null,
+const state = { user: null, name: '', teams: [], teamId: null, tab: 'home', flash: null,
   docClubs: [], open: new Set(), openedSeasons: new Set(), drafts: new Map(), filters: {} };
 
 // Builds elements with text only, so names typed by users are never run as code.
@@ -432,7 +432,7 @@ async function gamesView() {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { plan: ['Plan', planView], feed: ['Feed', feedView], library: ['Library', libraryView], review: ['Review', reviewView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
+const VIEWS = { home: ['Home', homeView], plan: ['Plan', planView], feed: ['Feed', feedView], library: ['Library', libraryView], review: ['Review', reviewView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
 
 async function render() {
   if (!state.user) return signInScreen();
