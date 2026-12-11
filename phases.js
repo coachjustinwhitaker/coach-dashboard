@@ -9,7 +9,7 @@ const PHASES = [
 const phaseOf = (phases, week) => phases.find(p => week >= mondayOf(p.starts_on) && week <= p.ends_on);
 const shortDay = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-function phaseCard({ season, sessions, phases, focus, standards, open }) {
+function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
 
@@ -41,10 +41,20 @@ function phaseCard({ season, sessions, phases, focus, standards, open }) {
     const mine = sessions.filter(s => mondayOf(s.session_on) === week);
     const work = [...new Set(mine.map(s => s.block === 'flex' ? 'Flex' : BLOCKS[s.block].split(' ')[0] + ' ' + LEVELS[s.level]))];
     const skills = [...new Set(mine.flatMap(s => focusFor(s, sessions, standards).map(r => r.area)))];
-    const theme = focus.find(f => f.week_of === week)?.focus;
-    return h('button', { type: 'button', class: week === mondayOf(todayIso()) ? 'weekline now' : 'weekline', onclick: () => open(week) },
-      h('strong', {}, shortDay(week)), h('span', {}, work.join(', ')),
-      h('span', { class: 'muted' }, [theme || 'No theme', skills.length ? 'Focus: ' + skills.join(', ') : 'No focus picked'].join(' · ')));
+    const theme = focus.find(f => f.week_of === week)?.focus || '';
+    const count = weekUses(res, week).length;
+    const note = h('span', { class: 'muted', role: 'status' });
+    const input = h('input', { value: theme, maxLength: 80, list: 'theme-ideas', placeholder: 'Weekly theme', 'aria-label': 'Theme for the week of ' + shortDay(week),
+      onchange: () => {
+        note.textContent = 'Saving…';
+        q(db.from('week_focus').upsert({ ...ids, week_of: week, focus: input.value.trim() || null }, { onConflict: 'season_id,week_of' }))
+          .then(() => { note.textContent = 'Saved'; }, e => { note.textContent = 'Not saved: ' + e.message; });
+      } });
+    return h('div', { class: week === mondayOf(todayIso()) ? 'weekline now' : 'weekline' },
+      h('button', { type: 'button', class: 'name', onclick: () => open(week) }, h('strong', {}, shortDay(week)), ' ' + work.join(', ') + ' ›'),
+      isHead() ? h('div', { class: 'theme' }, input, note) : h('div', {}, theme || 'No theme'),
+      h('div', { class: 'muted' }, skills.length ? 'Focus: ' + skills.join(', ') : 'No focus picked'),
+      fold('res-' + season.id + week, {}, 'Resources (' + count + ')', weekResources(res, week, phaseOf(phases, week), theme, 'phase-week-' + week)));
   };
 
   const phase = p => {
@@ -54,6 +64,8 @@ function phaseCard({ season, sessions, phases, focus, standards, open }) {
       h('span', {}, h('strong', {}, p.name), now && h('span', { class: 'tag' }, 'Now'),
         h('span', { class: 'muted block' }, [shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), mine.length + (mine.length === 1 ? ' week' : ' weeks'), p.aim].filter(Boolean).join(' · '))),
       p.success && h('p', {}, h('strong', {}, 'Success looks like: '), p.success),
+      resourceRows(phaseUses(res, p), 'All phase'),
+      addResource(res, { phase_id: p.id }, 'add-phase-res-' + p.id),
       mine.map(weekRow),
       isHead() && fold('edit-phase-' + p.id, {}, 'Edit phase', form(p)));
   };
@@ -61,9 +73,11 @@ function phaseCard({ season, sessions, phases, focus, standards, open }) {
   const ordered = [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
   const loose = weeks.filter(w => !phaseOf(phases, w));
   return h('div', { class: 'card phases' }, h('h2', {}, 'Season phases'),
+    h('datalist', { id: 'theme-ideas' }, THEME_IDEAS.map(t => h('option', { value: t }))),
     ordered.map(phase),
     !phases.length && h('p', { class: 'muted' }, '0 phases.'),
     !phases.length && isHead() && weeks.length >= 3 && h('button', { type: 'button', class: 'primary', onclick: addThree }, 'Add preseason, early and peak'),
     phases.length > 0 && loose.length > 0 && fold('loose-' + season.id, {}, 'Weeks outside a phase (' + loose.length + ')', loose.map(weekRow)),
-    isHead() && fold('new-phase-' + season.id, {}, 'Add a phase', form()));
+    isHead() && fold('new-phase-' + season.id, {}, 'Add a phase', form()),
+    shelfFold(res));
 }

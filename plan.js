@@ -18,6 +18,10 @@ async function planView() {
 
   const names = await coachNames();
   const standards = await loadStandards();
+  const res = await loadResources(season.id);
+  const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
+  const posts = onTeam() ? await q(db.from('posts').select('*,profiles(display_name),post_comments(*,profiles(display_name)),post_reactions(*)')
+    .eq('team_id', state.teamId).order('created_at')) : [];
   const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
   const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
   const library = onTeam() ? await libraryRows() : [];
@@ -146,6 +150,10 @@ async function planView() {
         h('span', { class: 'muted' }, [text, inWeek.length + (inWeek.length === 1 ? ' session' : ' sessions'), status].filter(Boolean).join(' · '))),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('span', { class: 'muted' }, 'Theme: '), text || 'not set'),
         isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editFocus()) }, text ? 'Change' : 'Add theme')),
+      h('div', { class: 'label' }, 'Resources'),
+      weekResources(res, week, phaseOf(phases, week), text, 'phone-week-' + week),
+      onTeam() && fold('talk-' + week, {}, 'Talk about this week (' + posts.filter(p => p.week_of === week).length + ')',
+        weekTalk(week, posts.filter(p => p.week_of === week), names)),
       inWeek.map(sessionRow),
       isHead() && h('div', { class: 'row' },
         drafts.length ? h('button', { class: 'primary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week ' + (i + 1))
@@ -213,7 +221,7 @@ async function planTools(season, rules, breaks) {
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
   const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
   return { map: spiralMap(season, sessions, phases, open),
-    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), open }),
+    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open }),
     tools: [levelCard, isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
 }
 

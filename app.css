@@ -294,8 +294,14 @@ button.icon:disabled{opacity:.35;cursor:default}
 .standard li{margin-bottom:3px}
 .focusline{margin-top:8px}
 .phase{border-top:1px solid var(--sage);padding:8px 0}
-.weekline{display:grid;grid-template-columns:70px 1fr;gap:0 10px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:6px 8px;font:inherit;color:inherit;cursor:pointer}
-.weekline>:nth-child(1){grid-row:span 2}
-.weekline:hover,.weekline.now{background:var(--sage)}
+.weekline{border-radius:8px;padding:8px;margin-top:4px}
+.weekline.now{background:var(--sage)}
+.weekline .name{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.theme{display:flex;align-items:center;gap:8px;margin:4px 0}
+.theme input{max-width:360px}
+.resource{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:4px 0;overflow-wrap:anywhere}
+.resources textarea{width:100%}
+label.check{display:flex;align-items:center;gap:8px}
+label.check input{width:auto}
 .spiral .band th{font-weight:600;font-size:12px;text-align:left;white-space:nowrap;color:var(--navy)}
 .spiral .band th.named{border-bottom:3px solid var(--navy)}

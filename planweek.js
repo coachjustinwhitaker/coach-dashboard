@@ -96,6 +96,7 @@ async function weekStory(c) {
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const standards = await loadStandards();
   const phase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', season.id)), week);
+  const res = await loadResources(season.id);
   const head = [BLOCKS[first.block], first.block !== 'flex' && LEVELS[first.level]].filter(Boolean).join(' · ');
   state.head = { title: nameOf(week), sub: ['Week of ' + short(week), phase?.name, head].filter(Boolean).join(' · '),
     action: h('div', { class: 'actions' },
@@ -151,6 +152,7 @@ async function weekStory(c) {
     h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('div', { class: 'lead' }, words.developing || 'Not set.')),
     h('div', {}, h('div', { class: 'label' }, 'Why'), h('div', {}, words.why || 'Not set.')),
     focusPanel,
+    h('div', {}, h('div', { class: 'label' }, 'Resources'), weekResources(res, week, phase, row?.focus, 'story-' + week)),
     isHead() && h('div', { class: 'foot' }, h('span', { class: 'muted' }, words.fromGuide && words.why ? 'Started from the block guide' : ''),
       h('button', { type: 'button', class: 'link', onclick: e => e.target.closest('.story').replaceWith(editWeek()) }, 'Edit')));
 
