@@ -5,7 +5,7 @@
 const bigScreen = window.matchMedia('(min-width:701px)');
 bigScreen.addEventListener('change', () => { if (state.user && state.tab === 'plan') render(); });
 
-const REACTIONS = { '😂': 'Funny', '🙌': 'Nice one', '🤝': 'Same here', '💡': 'Good idea' };
+const REACTIONS = { '👍': 'Agree', '🥅': 'Nailed it', '😂': 'Funny', '🤔': 'Let’s talk' };
 
 function reactionBar(post, names) {
   if (!onTeam()) return null;
