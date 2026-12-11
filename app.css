@@ -10,7 +10,7 @@ nav button{background:none;border:0;color:#fff;text-align:left;padding:11px 10px
 nav button[aria-current=page]{background:#fff;color:var(--navy)}
 nav .me{margin-top:auto;font-size:14px;border-top:1px solid var(--slate);padding-top:12px}
 nav .me button{padding-left:0}
-nav .more,.pagehead select{display:none}
+nav .more,nav .phone-only,.pagehead select{display:none}
 main{padding:22px;max-width:900px;width:100%;min-width:0}
 main.wide{max-width:1240px}
 .pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:16px}
@@ -42,12 +42,12 @@ button.danger{color:var(--danger)}
   .pagehead select{display:block;margin-bottom:10px;background:var(--navy);color:#fff;border-color:var(--slate);font-weight:600}
   .pagehead>button{flex:0 0 auto}
   .pagehead .who{display:none}
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
     background:#fff;color:var(--navy);padding:0 0 env(safe-area-inset-bottom);border-top:1px solid var(--sage)}
   nav .team,nav hr,nav>select{display:none}
   nav button{color:var(--slate-dark);text-align:center;padding:15px 0 13px;border-radius:0;border-top:3px solid transparent;font-size:13px}
   nav button[aria-current=page]{color:var(--navy);border-top-color:var(--navy)}
-  nav .more{display:block}
+  nav .more,nav .phone-only{display:block}
   nav .extra{display:none}
   nav.open .extra{display:block;order:-1;border-bottom:1px solid var(--sage)}
   nav .me{display:none;grid-column:1/-1;margin:0;border:0;color:var(--slate-dark);padding:6px 18px;font-weight:400}

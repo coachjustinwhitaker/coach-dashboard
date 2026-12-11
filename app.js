@@ -465,6 +465,24 @@ async function gamesView(only) {
 
 const VIEWS = { home: ['Home', homeView], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
+// The Practice button: today's practice or the next one, across every team you coach.
+async function openPractice() {
+  const mine = new Set(state.teams.filter(t => t.role !== 'view').map(t => t.id));
+  const today = todayIso();
+  const rows = (await q(db.from('planned_sessions').select('id,team_id,season_id,session_on').in('team_id', [...mine]).gte('session_on', today)
+    .order('session_on').limit(40))).filter(s => mine.has(s.team_id) && s.session_on >= today)
+    .sort((a, b) => a.session_on.localeCompare(b.session_on));
+  if (!rows.length) { goTo('plan'); state.flash = { text: 'No practice coming up yet.' }; return render(); }
+  let next = rows.filter(s => s.session_on === rows[0].session_on);
+  if (next.length > 1) { // two teams the same day: earliest start first, then the team you are looking at
+    const starts = await Promise.all(next.map(s => practiceTimes(s, [])));
+    const order = next.map((s, n) => ({ s, at: starts[n].from ?? 1440, here: s.team_id === state.teamId ? 0 : 1 }));
+    next = order.sort((a, b) => a.at - b.at || a.here - b.here).map(x => x.s);
+  }
+  const hash = hrefOf('practice', next[0].id);
+  if (location.hash === hash) render(); else location.hash = hash;
+}
+
 async function render() {
   if (!state.user) return signInScreen();
   const signOut = h('button', { onclick: () => db.auth.signOut() }, 'Sign out');
@@ -487,14 +505,16 @@ async function render() {
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
   const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam()) && key !== 'setup');
   const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
-  const main = ['home', 'plan', 'games', 'library']; // on a phone these sit in the bottom bar, the rest under More
+  const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
+  const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
     state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, team().name),
     teamSelect(),
     h('hr'),
-    tabs.map(([key, [label]]) => h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === here ? 'page' : null,
-      onclick: () => goTo(key) }, label)),
-    h('button', { class: 'more', 'aria-current': main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
+    tabs.map(([key, [label]]) => [h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === here && !running ? 'page' : null,
+      onclick: () => goTo(key) }, label),
+      key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
+    h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('coaches') }, avatar(state.user.id, state.name, 'small'), state.name), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
