@@ -128,7 +128,9 @@ async function coachesView() {
 
   return [h('h1', {}, 'Coaches'),
     h('div', { class: 'card' }, members.map(m => h('div', { class: 'row' },
-      h('div', { class: 'grow' }, h('strong', {}, m.profiles?.display_name || 'Coach'), h('div', { class: 'muted' }, roleName(m.role))),
+      avatar(m.user_id, m.profiles?.display_name),
+      h('div', { class: 'grow' }, h('strong', {}, m.profiles?.display_name || 'Coach'), h('div', { class: 'muted' }, roleName(m.role)),
+        state.people.get(m.user_id)?.about && h('div', {}, state.people.get(m.user_id).about)),
       isHead() && h('button', { class: 'link', onclick: () => act(async () => {
         await q(where(db.from('team_members').update({ role: m.role === 'head' ? 'assistant' : 'head' }), m));
         await loadTeams();
@@ -153,13 +155,7 @@ async function coachesView() {
         field('Email', { name: 'email', type: 'email', required: true }),
         pick('Role', 'role', [['assistant', 'Assistant'], ['head', 'Head coach']]),
         h('button', { class: 'primary' }, 'Invite'))),
-    h('div', { class: 'card' }, h('h2', {}, 'Your name'),
-      h('form', { class: 'add', onsubmit: onSubmit(async v => {
-        await q(db.from('profiles').update({ display_name: v.display_name.trim() }).eq('id', state.user.id));
-        await loadTeams();
-      }, 'Saved.') },
-        field('Shown to other coaches', { name: 'display_name', required: true, value: state.name }),
-        h('button', { class: 'primary' }, 'Save')))];
+    profileCard()];
 }
 
 const clock = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
@@ -481,6 +477,7 @@ async function render() {
   }
   let body;
   state.head = null; // a screen can give its own title, subtitle and button
+  try { await loadPeople(); } catch (e) { state.people = new Map(); } // faces are never worth blocking a screen
   const route = detailRoute();
   try { body = [await (route ? detailView(route) : VIEWS[state.tab][1]())].flat(); }
   catch (e) { body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
@@ -499,7 +496,7 @@ async function render() {
       onclick: () => goTo(key) }, label)),
     h('button', { class: 'more', 'aria-current': main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
-    h('div', { class: 'me' }, state.name, h('br'), signOut));
+    h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('coaches') }, avatar(state.user.id, state.name, 'small'), state.name), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, h('div', {}, teamSelect(),

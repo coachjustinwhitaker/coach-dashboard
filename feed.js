@@ -63,7 +63,7 @@ async function feedView() {
         state.drafts.delete('post-' + state.teamId); state.drafts.delete('link-' + state.teamId);
       });
     } },
-    words, h('label', {}, 'Link (optional)', link),
+    h('div', { class: 'byline top' }, avatar(state.user.id, state.name), h('div', { class: 'grow' }, words)), h('label', {}, 'Link (optional)', link),
     h('p', { class: 'muted' }, FEED_NOTE + ' To share an activity, open it in the Library.'),
     h('button', { class: 'primary' }, 'Post'));
 
@@ -81,8 +81,9 @@ async function feedView() {
   };
 
   const card = post => h('article', { class: 'card post' },
-    h('div', {}, h('strong', {}, who(post)), ' ', h('span', { class: 'muted' }, when(post)),
-      post.week_of && h('span', { class: 'badge week-tag' }, 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))),
+    byline(post, who(post), when(post), null,
+      post.week_of && h('span', { class: 'badge week-tag' }, 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })),
+      mayRemove(post) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id)))),
     post.body && h('div', { class: 'words' }, post.body),
     linkBlock(post.link),
     post.activities && fold('post-act-' + post.id, { class: 'shared' },
@@ -90,10 +91,10 @@ async function feedView() {
       activityBody(post.activities)),
     reactionBar(post, names),
     [...(post.post_comments || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(c => h('div', { class: 'note' },
-      h('strong', {}, who(c)), ' ', h('span', { class: 'muted' }, when(c)), h('div', { class: 'words' }, c.body),
-      mayRemove(c) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id))))),
-    reply(post),
-    mayRemove(post) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id))));
+      byline(c, who(c), when(c), 'small', null,
+        mayRemove(c) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id)))),
+      h('div', { class: 'words' }, c.body))),
+    reply(post));
 
   return [title, composer, posts.length ? posts.map(card) : h('p', { class: 'muted' }, '0 posts.')];
 }

@@ -50,15 +50,16 @@ function weekTalk(week, posts, names) {
     h('h2', {}, 'Talk about this week'),
     h('p', { class: 'muted' }, 'Only this team’s coaches see this. No medical info or private details about a player.'),
     posts.map(p => h('article', {},
-      h('div', {}, h('strong', {}, p.profiles?.display_name || 'Coach'), ' ', h('span', { class: 'muted' }, when(p))),
+      byline(p, p.profiles?.display_name || 'Coach', when(p), null, null,
+        mayRemove(p) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', p.id)))),
       p.body && h('div', { class: 'words' }, p.body),
       linkBlock(p.link),
       reactionBar(p, names),
       [...(p.post_comments || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(c => h('div', { class: 'note' },
-        h('strong', {}, c.profiles?.display_name || 'Coach'), h('div', { class: 'words' }, c.body),
-        mayRemove(c) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id))))),
-      reply(p),
-      mayRemove(p) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', p.id))))),
+        byline(c, c.profiles?.display_name || 'Coach', null, 'small', null,
+          mayRemove(c) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id)))),
+        h('div', { class: 'words' }, c.body))),
+      reply(p))),
     h('form', { class: 'say', onsubmit: e => {
         e.preventDefault();
         const body = box.value.trim();

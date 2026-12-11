@@ -137,7 +137,7 @@ async function homeView() {
     quiet ? fold('home-say', {}, names.size > 1 ? 'Quiet lately. Say something to your coaches' : 'Jot something down', say)
       : [h('p', { class: 'muted' }, 'Only this team’s coaches see this. No medical info or private details about a player.'), say,
         fresh.map(p => h('article', {},
-          h('div', {}, h('strong', {}, p.profiles?.display_name || 'Coach'), ' ', h('span', { class: 'muted' }, ago(p.created_at))),
+          byline(p, p.profiles?.display_name || 'Coach', ago(p.created_at), 'small'),
           p.body && h('div', { class: 'words' }, p.body),
           !p.body && p.activities && h('div', { class: 'words' }, 'Shared ' + p.activities.name),
           linkBlock(p.link),
