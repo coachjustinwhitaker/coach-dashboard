@@ -108,7 +108,6 @@ async function planView() {
           pick('Level', 'level', Object.entries(LEVELS), s.level),
           h('button', { class: 'primary' }, 'Save'),
           h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')),
-    focusLine(s, sessions, standards, 'focus-' + s.id),
     activitiesFold(s),
     s.session_on <= today && fold('after-' + s.id, {}, 'Session reflection', feedbackBlock(s, null, fb, names, false)));
 
@@ -150,6 +149,7 @@ async function planView() {
         h('span', { class: 'muted' }, [text, inWeek.length + (inWeek.length === 1 ? ' session' : ' sessions'), status].filter(Boolean).join(' · '))),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('span', { class: 'muted' }, 'Theme: '), text || 'not set'),
         isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editFocus()) }, text ? 'Change' : 'Add theme')),
+      focusFold(week, sessions, standards, 'focus-phone-' + week),
       h('div', { class: 'label' }, 'Resources'),
       weekResources(res, week, phaseOf(phases, week), text, 'phone-week-' + week),
       onTeam() && fold('talk-' + week, {}, 'Talk about this week (' + posts.filter(p => p.week_of === week).length + ')',

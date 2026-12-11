@@ -13,7 +13,7 @@ async function loadStandards() {
   const read = () => q(db.from('standards').select('*').eq('age', band).order('position'));
   const rows = await read();
   if (rows.length || !(await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id))).length) return rows;
-  const file = await fetch('standards.json?v=26');
+  const file = await fetch('standards.json?v=27');
   if (!file.ok) return rows;
   const add = (await file.json()).filter(r => r.age === band);
   if (!add.length) return rows;
@@ -57,7 +57,17 @@ function focusLine(s, sessions, standards, key) {
   return fold(key, { class: 'focusline' }, h('span', {}, h('strong', {}, 'Focus: '), focus.map(r => r.area).join(' and ')), standardList(focus));
 }
 
-// Session Builder: the head coach picks, everyone else reads.
+// A week's focus skills, opened in place. One picker for each block the week works on.
+function focusFold(week, sessions, standards, key) {
+  const mine = sessions.filter(s => mondayOf(s.session_on) === week && s.block !== 'flex');
+  const work = mine.filter((s, i) => mine.findIndex(x => sameWork(x, s)) === i);
+  if (!work.length) return null;
+  const names = [...new Set(work.flatMap(s => focusFor(s, sessions, standards).map(r => r.area)))];
+  return fold(key, { class: 'focusline' }, names.length ? 'Focus: ' + names.join(', ') : isHead() ? 'Pick focus skills' : 'No focus picked',
+    work.map(s => focusCard(s, sessions, standards)));
+}
+
+// Session Builder and the week folds: the head coach picks, everyone else reads.
 function focusCard(s, sessions, standards) {
   if (s.block === 'flex') return null;
   const rows = rowsFor(standards, s);

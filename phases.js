@@ -40,7 +40,6 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
   const weekRow = week => {
     const mine = sessions.filter(s => mondayOf(s.session_on) === week);
     const work = [...new Set(mine.map(s => s.block === 'flex' ? 'Flex' : BLOCKS[s.block].split(' ')[0] + ' ' + LEVELS[s.level]))];
-    const skills = [...new Set(mine.flatMap(s => focusFor(s, sessions, standards).map(r => r.area)))];
     const theme = focus.find(f => f.week_of === week)?.focus || '';
     const count = weekUses(res, week).length;
     const note = h('span', { class: 'muted', role: 'status' });
@@ -54,7 +53,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
       h('button', { type: 'button', class: 'name', onclick: () => open(week) }, h('strong', {}, weekLabel(weeks, week)), week === mondayOf(todayIso()) && h('span', { class: 'tag' }, 'This week'),
         h('span', { class: 'block' }, work.join(', ') + ' ›')),
       isHead() ? h('div', { class: 'theme' }, input, note) : h('div', {}, theme || 'No theme'),
-      h('div', { class: 'muted' }, skills.length ? 'Focus: ' + skills.join(', ') : 'No focus picked'),
+      focusFold(week, sessions, standards, 'focus-season-' + season.id + week),
       fold('res-' + season.id + week, {}, 'Resources (' + count + ')', weekResources(res, week, phaseOf(phases, week), theme, 'phase-week-' + week)));
   };
 
