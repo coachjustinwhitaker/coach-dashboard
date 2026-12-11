@@ -370,22 +370,21 @@ async function gamesView() {
   const videoList = g => {
     const mine = videos.filter(v => v.game_id === g.id);
     const url = draftBox('video-' + g.id, 'input', { maxLength: 500, inputMode: 'url', autocapitalize: 'none', placeholder: 'Veo, Hudl or YouTube link' });
-    const label = draftBox('video-label-' + g.id, 'input', { maxLength: 80, placeholder: 'First half' });
     return fold('film-' + g.id, { class: 'notes' }, 'Game video (' + mine.length + ')',
       mine.map(v => h('div', { class: 'note' },
-        h('strong', {}, v.label || 'Video'), ' ', h('span', { class: 'muted' }, 'added by ' + (v.profiles?.display_name || 'Coach')),
         linkBlock(v.url),
+        h('div', { class: 'muted' }, 'Added by ' + (v.profiles?.display_name || 'Coach')),
         (v.added_by === state.user.id || isHead()) && removeBtn('this video link', () => q(db.from('game_videos').delete().eq('id', v.id))))),
       h('form', { class: 'add', onsubmit: e => {
           e.preventDefault();
           keepPlace(async () => {
             const link = webLink(url.value);
             if (!link) throw new Error('Paste a video link first.');
-            await q(db.from('game_videos').insert({ game_id: g.id, team_id: state.teamId, url: link, label: label.value.trim() || null }));
-            state.drafts.delete('video-' + g.id); state.drafts.delete('video-label-' + g.id);
+            await q(db.from('game_videos').insert({ game_id: g.id, team_id: state.teamId, url: link }));
+            state.drafts.delete('video-' + g.id);
           }, 'Video link added.');
         } },
-        h('label', { class: 'wide' }, 'Link', url), h('label', { class: 'wide' }, 'Name it (optional)', label),
+        h('label', { class: 'wide' }, 'Link', url),
         h('button', { class: 'primary' }, 'Add video')),
       h('p', { class: 'muted' }, 'Coaches on this team can see these links. The video site may ask them to sign in.'));
   };
