@@ -1,6 +1,12 @@
 /* All colors and type live here. Change the look in this file. */
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(vendor/fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(vendor/fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(vendor/fonts/inter-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(vendor/fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(vendor/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
 :root{
   --navy:#313D5A; --bg:#F1F6EC; --card:#FFFFFF; --sage:#DEE8D5;
   --slate:#5E747F; --slate-dark:#4C606A; --action:#B85C30; --danger:#A33A2B;
-  --radius:12px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --orange:#E8743B;
+  --radius:12px; --font:Inter,-apple-system,sans-serif; --display:'Barlow Condensed','Arial Narrow',sans-serif;
 }

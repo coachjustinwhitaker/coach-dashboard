@@ -445,18 +445,30 @@ async function render() {
     return;
   }
   let body;
-  try { body = await VIEWS[state.tab][1](); }
+  state.head = null; // a screen can give its own title, subtitle and button
+  try { body = [await VIEWS[state.tab][1]()].flat(); }
   catch (e) { body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
-  root.replaceChildren(h('div', { class: 'shell' },
-    h('nav', {},
-      h('div', { class: 'team' }, team().name),
-      state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { state.teamId = e.target.value; state.flash = null; render(); } },
-        state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name))),
-      h('hr'),
-      Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam())).map(([key, [label]]) => h('button', { 'aria-current': key === state.tab ? 'page' : null,
-        onclick: () => { state.tab = key; state.flash = null; render(); } }, label)),
-      h('div', { class: 'me' }, state.name, h('br'), signOut)),
-    h('main', {}, h('p', { class: 'muted' }, APP_CONFIG.label), flash(), body)));
+  const heading = body[0]?.tagName === 'H1' ? body.shift() : null;
+  const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
+  const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { state.teamId = e.target.value; state.flash = null; render(); } },
+    state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
+  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam()));
+  const main = ['home', 'plan', 'games', 'library']; // on a phone these sit in the bottom bar, the rest under More
+  const nav = h('nav', {},
+    state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, team().name),
+    teamSelect(),
+    h('hr'),
+    tabs.map(([key, [label]]) => h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === state.tab ? 'page' : null,
+      onclick: () => { state.tab = key; state.flash = null; window.scrollTo(0, 0); render(); } }, label)),
+    h('button', { class: 'more', 'aria-current': main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
+      onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
+    h('div', { class: 'me' }, state.name, h('br'), signOut));
+  root.replaceChildren(h('div', { class: 'shell' }, nav,
+    h('main', { class: state.tab === 'home' ? 'wide' : null },
+      h('header', { class: 'pagehead' }, h('div', {}, teamSelect(),
+        h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
+        h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
+      flash(), body)));
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;
   state.flash = null;

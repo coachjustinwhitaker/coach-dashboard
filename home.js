@@ -5,7 +5,6 @@ const goTo = tab => { state.tab = tab; state.flash = null; window.scrollTo(0, 0)
 const linkTo = (text, tab) => h('button', { type: 'button', class: 'link', onclick: () => goTo(tab) }, text);
 
 async function homeView() {
-  const title = h('h1', {}, 'Home');
   const mineTeam = onTeam();
   const today = todayIso();
   const of = table => db.from(table).select('*').eq('team_id', state.teamId);
@@ -42,54 +41,76 @@ async function homeView() {
 
   const tapIn = s => {
     const answered = fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
-    return fold('home-after-' + s.id, { class: 'need' },
+    return fold('home-after-' + s.id, { class: 'flag' },
       h('span', {}, h('strong', {}, 'How did ' + shortDate(s.session_on) + ' go?'), ' ', h('span', { class: 'muted' }, BLOCKS[s.block]),
         answered && h('span', { class: 'badge' }, 'Answered')),
       feedbackBlock(s, null, fb, names, false),
       on(s).filter(i => i.status === 'approved').map(i => h('div', { class: 'item' },
         h('strong', {}, i.activities?.name || 'Activity'), feedbackBlock(s, i, fb, names, i.activities?.team_id))));
   };
-  const request = ({ item, session }) => h('div', { class: 'need' },
-    fold('home-req-' + item.id, {}, h('span', {}, h('strong', {}, item.activities?.name || 'Activity'),
-        h('span', { class: 'muted block' }, 'From ' + who(item.requested_by) + ' for ' + shortDate(session.session_on))),
-      item.activities && activityBody(item.activities)),
+  const request = ({ item, session }) => h('div', { class: 'ask' },
+    h('div', { class: 'label' }, 'For ' + shortDate(session.session_on)),
+    fold('home-req-' + item.id, {}, item.activities?.name || 'Activity', item.activities && activityBody(item.activities)),
+    h('p', { class: 'muted' }, 'Requested by ' + who(item.requested_by)),
     h('div', { class: 'actions' },
       h('button', { class: 'primary', onclick: () => keepPlace(() => q(db.from('session_activities').update({ status: 'approved' }).eq('id', item.id))) }, 'Approve'),
-      removeBtn(item.activities?.name || 'this request', () => q(db.from('session_activities').delete().eq('id', item.id)))));
+      h('button', { class: 'secondary', onclick: () => { if (confirm('Remove this request?')) keepPlace(() => q(db.from('session_activities').delete().eq('id', item.id))); } }, 'Remove')));
 
-  const needs = [
-    unscored.map(g => h('div', { class: 'need row' }, h('div', { class: 'grow' }, h('strong', {}, 'No score yet'), h('div', { class: 'muted' }, vs(g))), linkTo('Add score', 'games'))),
+  const banners = [
+    unscored.map(g => h('div', { class: 'flag row' }, h('div', { class: 'grow' }, h('strong', {}, 'No score yet'), h('div', { class: 'muted' }, vs(g))), linkTo('Add score', 'games'))),
     recent.map(tapIn),
-    requests.map(request),
-    drafts.length > 0 && h('div', { class: 'need row' }, h('div', { class: 'grow' },
+    drafts.length > 0 && h('div', { class: 'flag row' }, h('div', { class: 'grow' },
       drafts.length + (drafts.length === 1 ? ' practice' : ' practices') + ' in the next 7 days still in draft'), linkTo('Open plan', 'plan'))].flat().filter(Boolean);
 
-  // Coming up
-  const next = sessions.find(s => s.session_on >= today);
-  const nextGame = live.find(g => !scored(g) && !kickedOff(g));
-  const theme = focus.find(f => f.week_of === mondayOf(next?.session_on || today))?.focus;
-  const plan = next ? on(next).filter(i => i.status === 'approved') : [];
-  const practice = next && h('div', { class: 'upnext' },
-    h('h3', {}, (next.session_on === today ? 'Practice today' : 'Next practice') + ', ' + shortDate(next.session_on)),
-    h('div', { class: 'muted' }, [startsAt(next) && clock(startsAt(next)), BLOCKS[next.block], next.block !== 'flex' && LEVELS[next.level],
-      !next.published_at && 'Draft'].filter(Boolean).join(' · ')),
-    plan.map(i => {
-      const yours = i.owner_id === state.user.id;
-      return fold('home-item-' + i.id, { class: yours ? 'job yours' : 'job' },
-        h('span', {}, h('strong', {}, i.activities?.name || 'Activity'), yours && h('span', { class: 'tag' }, 'Yours'),
-          h('span', { class: 'muted block' }, [yours ? null : i.owner_id && who(i.owner_id),
-            i.led_by && 'led by ' + (i.led_by === LED_CAPTAINS ? 'captains' : i.led_by)].filter(Boolean).join(', '))),
-        i.activities && activityBody(i.activities));
-    }),
-    !plan.length && h('p', { class: 'muted' }, 'No activities picked yet.'));
-  const game = nextGame && h('div', { class: 'upnext' }, h('h3', {}, 'Next game, ' + shortDate(nextGame.played_on)),
-    h('div', {}, nextGame.opponent ? 'vs ' + nextGame.opponent : 'Opponent not set'),
-    h('div', { class: 'muted' }, [nextGame.kickoff && clock(nextGame.kickoff), { home: 'Home', away: 'Away', neutral: 'Neutral' }[nextGame.venue], nextGame.location]
-      .filter(Boolean).join(' · ')));
+  // This week, or the next week that has something in it.
+  const nextDay = [...sessions.map(s => s.session_on), ...live.map(g => g.played_on)].filter(d => d >= today).sort()[0];
+  const week = mondayOf(nextDay || today);
+  const inWeek = d => mondayOf(d) === week;
+  const theme = focus.find(f => f.week_of === week)?.focus;
+  const practices = sessions.filter(s => inWeek(s.session_on));
+  const weekGames = live.filter(g => inWeek(g.played_on));
+  const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const first = practices.find(s => s.session_on >= today) || practices[practices.length - 1];
 
-  // Last 5
+  const practiceCard = s => {
+    const plan = on(s).filter(i => i.status === 'approved');
+    return h('div', { class: s.session_on === today ? 'card day today' : 'card day' },
+      h('div', { class: 'label' }, [s.session_on === today ? 'Today' : dayName(s.session_on), startsAt(s) && clock(startsAt(s)), !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
+      h('h3', {}, BLOCKS[s.block]),
+      s.block !== 'flex' && h('div', { class: 'muted' }, LEVELS[s.level]),
+      plan.map((i, n) => {
+        const yours = i.owner_id === state.user.id;
+        return fold('home-item-' + i.id, { class: yours ? 'job yours' : 'job' },
+          h('span', {}, h('strong', {}, (n + 1) + '. ' + (i.activities?.name || 'Activity')),
+            h('span', { class: 'muted block' }, [yours ? 'Yours' : i.owner_id && who(i.owner_id), i.activities?.minutes && i.activities.minutes + ' min',
+              i.led_by && 'led by ' + (i.led_by === LED_CAPTAINS ? 'captains' : i.led_by)].filter(Boolean).join(' · '))),
+          i.activities && activityBody(i.activities));
+      }),
+      !plan.length && h('p', { class: 'muted' }, 'No activities picked yet.'));
+  };
+  const gameCard = g => h('div', { class: g.played_on === today ? 'card day today' : 'card day' },
+    h('div', { class: 'label' }, [g.played_on === today ? 'Today' : dayName(g.played_on), 'Game', g.kickoff && clock(g.kickoff)].filter(Boolean).join(' · ')),
+    h('h3', {}, g.opponent ? 'vs ' + g.opponent : 'Opponent not set'),
+    scored(g) && h('div', { class: 'big' }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
+    h('div', { class: 'muted' }, [{ home: 'Home', away: 'Away', neutral: 'Neutral' }[g.venue], g.location].filter(Boolean).join(' · ')));
+  const weekCards = [...practices.map(s => [s.session_on, practiceCard(s)]), ...weekGames.map(g => [g.played_on, gameCard(g)])]
+    .sort((a, b) => a[0].localeCompare(b[0])).map(([, card]) => card);
+
   const result = g => g.our_score > g.their_score ? 'W' : g.our_score < g.their_score ? 'L' : 'D';
   const lastFive = live.filter(scored).slice(-5);
+  const latest = lastFive[lastFive.length - 1];
+  const nextGame = live.find(g => !scored(g) && !kickedOff(g));
+  const trio = h('div', { class: 'trio' },
+    h('div', { class: 'card' }, h('div', { class: 'label' }, 'Last ' + lastFive.length + ', newest on right'),
+      h('div', { class: 'pair' }, lastFive.map(g => h('span', { class: 'result ' + result(g), title: vs(g) }, result(g)))),
+      latest ? h('div', { class: 'muted' }, latest.our_score + ' to ' + latest.their_score + ' ' + vs(latest)) : h('div', { class: 'muted' }, '0 games scored.'),
+      linkTo('All games', 'games')),
+    h('div', { class: 'card' }, h('div', { class: 'label' }, 'Next game'),
+      nextGame ? [h('strong', {}, dayName(nextGame.played_on)), h('div', {}, nextGame.opponent ? 'vs ' + nextGame.opponent : 'Opponent not set'),
+        h('div', { class: 'muted' }, [nextGame.kickoff && clock(nextGame.kickoff), { home: 'Home', away: 'Away', neutral: 'Neutral' }[nextGame.venue], nextGame.location].filter(Boolean).join(' · '))]
+        : h('div', { class: 'muted' }, 'None scheduled.')),
+    h('div', { class: 'card' }, h('div', { class: 'label' }, 'This week’s focus'),
+      theme ? h('div', { class: 'big' }, theme) : h('div', { class: 'muted' }, 'No theme set.')));
 
   // From your coaches: newest first, nothing older than 10 days, your own left out.
   const fresh = d => dayNum(d) >= dayNum(today) - 10;
@@ -109,19 +130,25 @@ async function homeView() {
   }
   heard.sort((a, b) => b.at.localeCompare(a.at));
 
-  if (!sessions.length && !games.length) return [title, h('div', { class: 'card' },
-    h('p', {}, isHead() ? 'Start by setting up the season and the roster.' : 'No plan yet.'), isHead() && linkTo('Set up the season', 'season'))];
+  state.head = { title: 'Week of ' + new Date(week + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    sub: first && [BLOCKS[first.block], first.block !== 'flex' && LEVELS[first.level], !first.published_at && 'Draft'].filter(Boolean).join(' · '),
+    action: h('button', { type: 'button', class: 'secondary', onclick: () => goTo('plan') }, 'Open plan') };
 
-  return [title,
-    mineTeam && h('div', { class: 'card' }, h('h2', {}, 'Needs you'), needs.length ? needs : h('p', { class: 'muted' }, 'Nothing waiting.')),
-    h('div', { class: 'card' }, h('h2', {}, 'Coming up'), theme && h('p', {}, h('span', { class: 'muted' }, 'Theme: '), theme),
-      practice, game, !practice && !game && h('p', { class: 'muted' }, 'Nothing scheduled.')),
-    lastFive.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Last ' + lastFive.length),
-      h('div', { class: 'pair' }, lastFive.map(g => h('span', { class: 'result ' + result(g), title: vs(g) }, result(g)))),
-      [...lastFive].reverse().slice(0, 1).map(g => h('p', {}, 'Latest: ' + result(g) + ' ' + g.our_score + ' to ' + g.their_score + ' ' + vs(g))),
-      linkTo('All games', 'games')),
-    mineTeam && h('div', { class: 'card' }, h('h2', {}, 'From your coaches'),
-      heard.slice(0, 5).map(m => h('button', { type: 'button', class: 'heard', onclick: () => goTo(m.tab) },
-        h('span', {}, h('strong', {}, who(m.author)), ' ', h('span', { class: 'muted' }, m.where)), h('span', { class: 'quote' }, m.text))),
-      !heard.length && h('p', { class: 'muted' }, 'Nothing new in the last 10 days.'))];
+  if (!sessions.length && !games.length) {
+    state.head = { title: 'Home' };
+    return [h('div', { class: 'card' }, h('p', {}, isHead() ? 'Start by setting up the season and the roster.' : 'No plan yet.'),
+      isHead() && linkTo('Set up the season', 'season'))];
+  }
+
+  return h('div', { class: 'home' },
+    h('div', { class: 'col' },
+      banners.length > 0 && h('div', { class: 'banners' }, banners),
+      h('div', { class: 'week-cards' }, weekCards.length ? weekCards : h('div', { class: 'card muted' }, 'Nothing scheduled.')),
+      trio),
+    mineTeam && h('aside', {},
+      requests.length > 0 && h('div', { class: 'asks' }, h('h2', {}, 'Waiting on you'), requests.map(request)),
+      h('div', { class: 'talk' }, h('h2', {}, 'From your coaches'),
+        heard.slice(0, 5).map(m => h('button', { type: 'button', class: 'heard', onclick: () => goTo(m.tab) },
+          h('span', {}, h('strong', {}, who(m.author)), ' ', h('span', { class: 'muted' }, m.where)), h('span', { class: 'quote' }, m.text))),
+        !heard.length && h('p', { class: 'muted' }, 'Nothing new in the last 10 days.'))));
 }
