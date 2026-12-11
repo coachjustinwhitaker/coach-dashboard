@@ -50,11 +50,13 @@ async function feedView() {
   const when = row => new Date(row.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const mayRemove = row => row.author_id === state.user.id || isHead();
 
-  const words = draftBox('post-' + state.teamId, 'textarea', { name: 'body', rows: 3, maxLength: 2000, 'aria-label': 'Your post',
-    placeholder: 'Something worth sharing with the staff?' });
+  const words = draftBox('post-' + state.teamId, 'textarea', { name: 'body', rows: 1, maxLength: 2000, 'aria-label': 'Your post',
+    placeholder: 'Share with the staff' });
   const link = draftBox('link-' + state.teamId, 'input', { name: 'link', maxLength: 500, inputMode: 'url', autocapitalize: 'none',
     placeholder: 'YouTube, Vimeo or article link' });
-  const composer = h('form', { class: 'card compose', onsubmit: e => {
+  // The link box and privacy note appear once you start. They stay put, so a click on Post never moves under you.
+  const started = state.drafts.get('post-' + state.teamId) || state.drafts.get('link-' + state.teamId);
+  const composer = h('form', { class: started ? 'card compose open' : 'card compose', onfocusin: e => e.currentTarget.classList.add('open'), onsubmit: e => {
       e.preventDefault();
       keepPlace(async () => {
         const rec = { team_id: state.teamId, body: words.value.trim() || null, link: webLink(link.value) };
@@ -63,9 +65,9 @@ async function feedView() {
         state.drafts.delete('post-' + state.teamId); state.drafts.delete('link-' + state.teamId);
       });
     } },
-    h('div', { class: 'byline top' }, avatar(state.user.id, state.name), h('div', { class: 'grow' }, words)), h('label', {}, 'Link (optional)', link),
-    h('p', { class: 'muted' }, FEED_NOTE + ' To share an activity, open it in the Library.'),
-    h('button', { class: 'primary' }, 'Post'));
+    h('div', { class: 'byline top' }, avatar(state.user.id, state.name), h('div', { class: 'grow' }, words), h('button', { class: 'primary' }, 'Post')),
+    h('div', { class: 'more' }, h('label', {}, 'Link (optional)', link),
+      h('p', { class: 'muted' }, FEED_NOTE + ' To share an activity, open it in the Library.')));
 
   const reply = post => {
     const key = 'reply-' + post.id;
@@ -80,14 +82,22 @@ async function feedView() {
       } }, box, h('button', {}, 'Send'));
   };
 
+  // A small line over each post says what it is, so the feed can be scanned.
+  const kicker = post => {
+    const kind = post.activities ? 'Activity' : !post.link ? null : /^https?:/i.test(post.link) && playerFor(post.link) ? 'Video' : 'Link';
+    const week = post.week_of && 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const text = [kind, week].filter(Boolean).join(' · ');
+    return text && h('div', { class: 'label' }, text);
+  };
+
   const card = post => h('article', { class: 'card post' },
-    byline(post, who(post), when(post), null,
-      post.week_of && h('span', { class: 'badge week-tag' }, 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })),
+    kicker(post),
+    byline(post, who(post), when(post), null, null,
       mayRemove(post) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id)))),
     post.body && h('div', { class: 'words' }, post.body),
     linkBlock(post.link),
-    post.activities && fold('post-act-' + post.id, { class: 'shared' },
-      h('span', {}, h('strong', {}, post.activities.name), ' ', h('span', { class: 'muted' }, blockText(post.activities))),
+    post.activities && fold('post-act-' + post.id, { class: 'shared tile bk-' + post.activities.block },
+      h('span', {}, h('span', { class: 'headline' }, post.activities.name), h('span', { class: 'kind' }, blockText(post.activities)), h('span', { class: 'peek' })),
       activityBody(post.activities)),
     reactionBar(post, names),
     [...(post.post_comments || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(c => h('div', { class: 'note' },

@@ -228,7 +228,6 @@ a.open:hover{text-decoration:underline}
 a.result{text-decoration:none}
 .detail{max-width:720px}
 .detail .item .label{margin-top:8px}
-.week-tag{margin-left:8px;white-space:nowrap}
 .planweek .day .actions button.link{padding-left:0;min-height:44px}
 /* Session Builder */
 .builder{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
@@ -372,3 +371,21 @@ span.bk{display:inline-block;background:var(--bk-soft);color:var(--bk-ink);borde
 .post .note .words,.weektalk .note .words{margin:2px 0 0 38px}
 nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;font-weight:600}
 @media (max-width:700px){ nav .myself{width:auto} nav .me .myself{text-decoration:none} }
+
+/* Feed: a slim box to post from, and shared activities in their block color. */
+.compose .byline{gap:10px}
+.compose textarea{min-height:44px;resize:vertical}
+.compose:not(.open) textarea{height:44px;overflow:hidden;resize:none}
+.compose.open textarea{min-height:84px}
+.compose:not(.open) .more{display:none}
+.compose .more{margin-top:10px}
+.post>.label{margin-bottom:10px}
+.shared.tile{background:var(--bk-soft);color:var(--bk-ink);border-left:6px solid var(--bk-solid);border-radius:10px;padding:12px 14px}
+.shared.tile>summary{color:var(--bk-ink)}
+.shared.tile .headline{display:block}
+.shared.tile .kind{display:block;font-size:13px;font-weight:600}
+.shared.tile>summary{list-style:none;cursor:pointer}
+.shared.tile>summary::-webkit-details-marker{display:none}
+.shared.tile .peek{display:block;margin-top:6px;font-size:13px;text-decoration:underline}
+.shared.tile .peek::after{content:'See how it runs'}
+.shared.tile[open] .peek::after{content:'Close'}
