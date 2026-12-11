@@ -178,3 +178,40 @@ fieldset label.check{margin:4px 0}
   .home{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
   .home .col,.home aside{display:block}
 }
+/* Plan on big screens: the week as a coaching plan, talk beside it */
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.strip button{font:inherit;color:var(--navy);text-align:left;background:#fff;border:0;border-radius:var(--radius);padding:8px 14px;min-height:52px;cursor:pointer}
+.strip button span{display:block;font-size:12px;color:var(--slate-dark)}
+.strip button strong{display:block;font-weight:600;overflow-wrap:anywhere}
+.strip button[aria-current=step]{background:var(--navy);color:#fff}
+.strip button[aria-current=step] span{color:var(--bg)}
+.story{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.story .label{margin-bottom:4px}
+.story .lead{font-weight:600;font-size:17px}
+.story .foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--sage);padding-top:4px}
+.story+.card.add{margin-top:0}
+.builds{background:var(--sage);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;overflow-wrap:anywhere}
+.builds>strong,.builds>div{display:block}
+.builds .label{margin-bottom:4px}
+.planweek .day h3{margin-bottom:4px}
+.planweek .day .doing{margin-top:10px;font-weight:600}
+.planweek .day button.link{padding-left:0;min-height:44px}
+.planweek .week-cards>form{grid-column:1/-1}
+.weektalk h2{margin-bottom:0}
+.weektalk article{border-top:1px solid var(--sage);padding:10px 0}
+.weektalk .note{padding:8px 12px;margin:8px 0}
+.weektalk .say{border-top:1px solid var(--sage);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.weektalk .say textarea{margin-top:4px}
+.post-btn{height:44px;border:0;border-radius:8px;background:var(--orange);color:#1F2740;font:inherit;font-weight:600;cursor:pointer}
+.reactions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.reactions button{min-width:48px;height:44px;border-radius:22px;border:1px solid var(--sage);background:#fff;font:inherit;font-size:18px;cursor:pointer;color:var(--navy)}
+.reactions button span{font-size:13px;font-weight:600;margin-left:4px}
+.reactions button[aria-pressed=true]{border-color:var(--navy);background:var(--sage)}
+@media (max-width:700px){ .reactions{display:none} }
+@media (min-width:1100px){
+  .planweek{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}
+}
+/* Score badges match the Last 5 circles: win filled navy, draw grey, loss outlined. */
+.badge.score{font-weight:700;border:2px solid var(--slate);background:var(--slate);color:#fff}
+.badge.score.W{background:var(--navy);border-color:var(--navy)}
+.badge.score.L{background:#fff;border-color:var(--navy);color:var(--navy)}

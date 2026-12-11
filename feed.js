@@ -43,8 +43,9 @@ function draftBox(key, tag, props) {
 async function feedView() {
   const title = h('h1', {}, 'Feed');
   if (!onTeam()) return [title, h('p', { class: 'muted' }, 'The feed is for this team’s coaches.')];
-  const posts = await q(db.from('posts').select('*,profiles(display_name),activities(*),post_comments(*,profiles(display_name))')
+  const posts = await q(db.from('posts').select('*,profiles(display_name),activities(*),post_comments(*,profiles(display_name)),post_reactions(*)')
     .eq('team_id', state.teamId).order('created_at', { ascending: false }).limit(50));
+  const names = await coachNames();
   const who = row => row.profiles?.display_name || 'Coach';
   const when = row => new Date(row.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const mayRemove = row => row.author_id === state.user.id || isHead();
@@ -86,6 +87,7 @@ async function feedView() {
     post.activities && fold('post-act-' + post.id, { class: 'shared' },
       h('span', {}, h('strong', {}, post.activities.name), ' ', h('span', { class: 'muted' }, blockText(post.activities))),
       activityBody(post.activities)),
+    reactionBar(post, names),
     [...(post.post_comments || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(c => h('div', { class: 'note' },
       h('strong', {}, who(c)), ' ', h('span', { class: 'muted' }, when(c)), h('div', { class: 'words' }, c.body),
       mayRemove(c) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id))))),

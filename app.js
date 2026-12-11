@@ -4,7 +4,7 @@ const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
 const state = { user: null, name: '', teams: [], teamId: null, tab: 'home', flash: null,
-  docClubs: [], open: new Set(), openedSeasons: new Set(), drafts: new Map(), filters: {} };
+  docClubs: [], week: null, open: new Set(), openedSeasons: new Set(), drafts: new Map(), filters: {} };
 
 // Builds elements with text only, so names typed by users are never run as code.
 function h(tag, props, ...kids) {
@@ -375,7 +375,8 @@ async function gamesView() {
         linkBlock(v.url),
         h('div', { class: 'muted' }, 'Added by ' + (v.profiles?.display_name || 'Coach')),
         (v.added_by === state.user.id || isHead()) && removeBtn('this video link', () => q(db.from('game_videos').delete().eq('id', v.id))))),
-      h('form', { class: 'add', onsubmit: e => {
+      // One video per game for now: remove it to add a different one.
+      mine.length === 0 && h('form', { class: 'add', onsubmit: e => {
           e.preventDefault();
           keepPlace(async () => {
             const link = webLink(url.value);
@@ -394,7 +395,7 @@ async function gamesView() {
 
   const row = g => h('div', { class: 'game' }, h('div', { class: 'row' },
     h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : '',
-      scored(g) && h('span', { class: 'badge' }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
+      scored(g) && h('span', { class: 'badge score ' + result(g) }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
       hasPens(g) && h('span', { class: 'badge' }, (g.pens_us > g.pens_them ? 'Won ' : 'Lost ') + g.pens_us + ' to ' + g.pens_them + ' on penalties'),
       g.cancelled && h('span', { class: 'badge' }, 'Cancelled'),
       g.summary && h('div', {}, g.summary),
@@ -464,7 +465,7 @@ async function render() {
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, state.name, h('br'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
-    h('main', { class: state.tab === 'home' ? 'wide' : null },
+    h('main', { class: state.tab === 'home' || (state.tab === 'plan' && bigScreen.matches) ? 'wide' : null },
       h('header', { class: 'pagehead' }, h('div', {}, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),

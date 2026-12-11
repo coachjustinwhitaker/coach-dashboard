@@ -26,7 +26,10 @@ async function planView() {
     const blocks = spiral(dates, newMix, v.ballFirst === 'on');
     // Past sessions stay as they were. Each block keeps the level you moved it to.
     const levelOf = b => sessions.find(s => s.block === b && s.session_on >= today)?.level || 'intro';
-    const rows = dates.map((d, i) => ({ ...ids, session_on: d, block: blocks[i], level: levelOf(blocks[i]) })).filter(r => r.session_on >= today);
+    // A practice's own plan words stay only while it stays on the same block.
+    const kept = (d, b) => { const old = sessions.find(s => s.session_on === d && s.block === b);
+      return { title: old?.title ?? null, aim: old?.aim ?? null, ask: old?.ask ?? null }; };
+    const rows = dates.map((d, i) => ({ ...ids, session_on: d, block: blocks[i], level: levelOf(blocks[i]), ...kept(d, blocks[i]) })).filter(r => r.session_on >= today);
     await q(db.from('seasons').update({ plan_mix: newMix }).eq('id', season.id));
     if (rows.length) await q(db.from('planned_sessions').upsert(rows, { onConflict: 'season_id,session_on' }));
     const keep = new Set(rows.map(r => r.session_on));
@@ -135,7 +138,8 @@ async function planView() {
       h('div', { class: 'grow' }, h('strong', {}, shortDate(s.session_on)), ' ' + BLOCKS[s.block],
         h('div', { class: 'muted' }, [s.block !== 'flex' && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
       isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
-        h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level }).eq('id', s.id)), 'Saved.') },
+        h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level,
+          ...(v.block !== s.block && { title: null, aim: null, ask: null }) }).eq('id', s.id)), 'Saved.') },
           h('strong', {}, shortDate(s.session_on)),
           pick('Block', 'block', Object.entries(BLOCKS), s.block),
           pick('Level', 'level', Object.entries(LEVELS), s.level),
@@ -170,7 +174,7 @@ async function planView() {
         const span = weeks.slice(i, i + (Number(v.span) || 1));
         const value = v.focus.trim();
         if (value) await q(db.from('week_focus').upsert(span.map(w => ({ ...ids, week_of: w, focus: value })), { onConflict: 'season_id,week_of' }));
-        else await q(db.from('week_focus').delete().eq('season_id', season.id).in('week_of', span));
+        else await q(db.from('week_focus').update({ focus: null }).eq('season_id', season.id).in('week_of', span));
       }, 'Saved.') },
       field('Weekly theme', { name: 'focus', value: text }),
       field('For how many weeks', { name: 'span', type: 'number', min: 1, max: 12, value: 1 }),
@@ -188,11 +192,14 @@ async function planView() {
           : h('button', { class: 'link', onclick: () => publish(inWeek, null) }, 'Back to draft')));
   };
 
+  const rebuild = sessions.length > 0 && isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild'), buildForm());
+  if (sessions.length && bigScreen.matches) return weekStory({ season, sessions, focus, items, fb, names, weeks, current, rules, picker, publish, sessionRow, tools: [levelCard, rebuild] });
+
   return [title, sessions.length > 0 && h('p', { class: 'seasonline' }, seasonLine()), picker,
     sessions.length === 0 && h('div', { class: 'card' }, h('h2', {}, 'Build the season'),
       isHead() ? buildForm() : h('p', { class: 'muted' }, 'No plan yet.')),
     levelCard,
     weeks.map((w, i) => past.includes(w) ? null : weekCard(w, i)),
     past.length > 0 && fold('past-' + season.id, { class: 'card' }, 'Past weeks', past.map(w => weekCard(w, weeks.indexOf(w)))),
-    sessions.length > 0 && isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild'), buildForm())];
+    rebuild];
 }
