@@ -61,6 +61,8 @@ async function practiceView(s) {
   const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
   const names = await coachNames();
   const goal = s.aim || weekWords(row, s).developing;
+  const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', s.season_id).order('session_on'));
+  const standards = await loadStandards();
   const past = s.session_on <= today;
 
   state.head = { title: s.title || shortDate(s.session_on),
@@ -71,7 +73,8 @@ async function practiceView(s) {
     h('div', { class: 'card' },
       h('div', { class: 'label' }, 'Session goal'),
       h('div', { class: 'big' }, goal || 'Not set'),
-      s.ask && h('div', {}, 'Ask them: ' + s.ask)),
+      s.ask && h('div', {}, 'Ask them: ' + s.ask),
+      focusLine(s, sessions, standards, 'd-focus-' + s.id)),
     past && h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
     h('div', { class: 'card' },
       h('h2', {}, past ? 'Activity reflection' : 'Activities'),

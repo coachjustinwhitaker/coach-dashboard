@@ -17,6 +17,7 @@ async function planView() {
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
 
   const names = await coachNames();
+  const standards = await loadStandards();
   const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
   const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
   const library = onTeam() ? await libraryRows() : [];
@@ -103,6 +104,7 @@ async function planView() {
           pick('Level', 'level', Object.entries(LEVELS), s.level),
           h('button', { class: 'primary' }, 'Save'),
           h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')),
+    focusLine(s, sessions, standards, 'focus-' + s.id),
     activitiesFold(s),
     s.session_on <= today && fold('after-' + s.id, {}, 'Session reflection', feedbackBlock(s, null, fb, names, false)));
 
@@ -175,7 +177,7 @@ async function planTools(season, rules, breaks) {
     const levelOf = b => sessions.find(s => s.block === b && s.session_on >= today)?.level || 'intro';
     // A practice's own plan words stay only while it stays on the same block.
     const kept = (d, b) => { const old = sessions.find(s => s.session_on === d && s.block === b);
-      return { title: old?.title ?? null, aim: old?.aim ?? null, ask: old?.ask ?? null }; };
+      return { title: old?.title ?? null, aim: old?.aim ?? null, ask: old?.ask ?? null, skills: old?.skills ?? null }; };
     const rows = dates.map((d, i) => ({ ...ids, session_on: d, block: blocks[i], level: levelOf(blocks[i]), ...kept(d, blocks[i]) })).filter(r => r.session_on >= today);
     await q(db.from('seasons').update({ plan_mix: newMix }).eq('id', season.id));
     if (rows.length) await q(db.from('planned_sessions').upsert(rows, { onConflict: 'season_id,session_on' }));
@@ -207,16 +209,30 @@ async function planTools(season, rules, breaks) {
 
   if (!sessions.length) return { tools: isHead() ? h('div', { class: 'card' }, h('h2', {}, 'Build ' + season.name), buildForm())
     : h('p', { class: 'muted' }, 'No plan yet.') };
-  return { map: spiralMap(season, sessions),
+  const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
+  const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
+  const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
+  return { map: spiralMap(season, sessions, phases, open),
+    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), open }),
     tools: [levelCard, isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
 }
 
+// Phase names across the weeks they cover.
+function bandRow(weeks, phases) {
+  const runs = [];
+  for (const w of weeks) {
+    const p = phaseOf(phases, w);
+    if (runs.length && runs[runs.length - 1].p === p) runs[runs.length - 1].n++;
+    else runs.push({ p, n: 1 });
+  }
+  return h('tr', { class: 'band' }, h('th', {}), runs.map(r => h('th', { colSpan: r.n, class: r.p ? 'named' : null }, r.p?.name || '')));
+}
+
 // The whole season at once: a row for each block, a column for each week.
-function spiralMap(season, sessions) {
+function spiralMap(season, sessions, phases, open) {
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const now = mondayOf(todayIso());
   const short = w => new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
   const cell = (block, week) => {
     const here = sessions.filter(s => s.block === block && mondayOf(s.session_on) === week);
     const levels = [...new Set(here.map(s => s.level))];
@@ -226,7 +242,7 @@ function spiralMap(season, sessions) {
         block !== 'flex' && levels.map(l => LEVELS[l]).join(' and ')].filter(Boolean).join(', '), onclick: () => open(week) }, text));
   };
   const table = h('table', {},
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Block'), weeks.map(w => {
+    h('thead', {}, phases.length > 0 && bandRow(weeks, phases), h('tr', {}, h('th', { scope: 'col' }, 'Block'), weeks.map(w => {
       const [month, day] = short(w).split(' ');
       return h('th', { scope: 'col', class: w === now ? 'now' : null }, month, h('span', {}, day));
     }))),

@@ -269,7 +269,7 @@ async function seasonView() {
     const mine = rules.filter(r => r.season_id === s.id);
     const ready = mine.some(r => r.kind === 'practice');
     const plan = ready ? await planTools(s, mine, breaks.filter(b => b.season_id === s.id)) : null;
-    blocks.push(plan?.map, card(s), plan?.tools);
+    blocks.push(plan?.map, plan?.phases, card(s), plan?.tools);
   }
 
   return [h('h1', {}, 'Season'),

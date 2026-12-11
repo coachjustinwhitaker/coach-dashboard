@@ -1,0 +1,78 @@
+'use strict';
+// The methodology's standards, and the focus skills a head coach picks from them.
+
+const FOCUS_MAX = 2;
+
+const ageBand = () => AGE_BAND[(team()?.age_group || '').toLowerCase()];
+// The first time the standards editor opens the app, the written standards go into the database.
+async function loadStandards() {
+  const band = ageBand();
+  if (!band) return [];
+  const read = () => q(db.from('standards').select('*').eq('age', band).order('position'));
+  const rows = await read();
+  if (rows.length || !(await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id))).length) return rows;
+  const file = await fetch('standards.json?v=22');
+  if (!file.ok) return rows;
+  const add = (await file.json()).filter(r => r.age === band);
+  if (!add.length) return rows;
+  await q(db.from('standards').insert(add));
+  return read();
+}
+
+// The standards that apply to one practice: its block at its level.
+const rowsFor = (standards, s) => standards.filter(r => r.block === s.block && r.level === s.level);
+const sameWork = (a, b) => a.block === b.block && a.level === b.level && mondayOf(a.session_on) === mondayOf(b.session_on);
+
+// Focus picked for this practice, or for another one that week doing the same work.
+function focusFor(s, sessions, standards) {
+  const rows = rowsFor(standards, s);
+  const of = x => rows.filter(r => (x.skills || []).includes(r.id));
+  const own = of(s);
+  if (own.length) return own;
+  return sessions.filter(x => sameWork(x, s)).map(of).find(f => f.length) || [];
+}
+
+// When nothing is picked: the skills this team has gone longest without.
+function suggestFocus(s, sessions, standards) {
+  const rows = rowsFor(standards, s);
+  const week = mondayOf(s.session_on);
+  const earlier = sessions.filter(x => x.block === s.block && mondayOf(x.session_on) < week);
+  const last = area => earlier.reduce((at, x) => (x.skills || []).some(id => standards.find(r => r.id === id)?.area === area) && x.session_on > at
+    ? x.session_on : at, '');
+  return [...rows].sort((a, b) => last(a.area).localeCompare(last(b.area)) || a.position - b.position).slice(0, FOCUS_MAX);
+}
+
+const standardList = rows => rows.map(r => h('div', { class: 'standard' }, h('strong', {}, r.area),
+  h('ul', {}, r.bullets.map(b => h('li', {}, b)))));
+
+// Read only: the focus for a practice, with the standards behind a tap.
+function focusLine(s, sessions, standards, key) {
+  const focus = focusFor(s, sessions, standards);
+  if (!focus.length) return null;
+  return fold(key, { class: 'focusline' }, h('span', {}, h('strong', {}, 'Focus: '), focus.map(r => r.area).join(' and ')), standardList(focus));
+}
+
+// Session Builder: the head coach picks, everyone else reads.
+function focusCard(s, sessions, standards) {
+  if (s.block === 'flex') return null;
+  const rows = rowsFor(standards, s);
+  const title = h('h2', {}, 'Focus skills');
+  if (!rows.length) {
+    return h('div', { class: 'card focus' }, title, h('p', { class: 'muted' }, '0 standards loaded for ' + BLOCKS[s.block] + ' at ' + LEVELS[s.level] + '.'));
+  }
+  const picked = focusFor(s, sessions, standards);
+  const shown = picked.length ? picked : isHead() ? suggestFocus(s, sessions, standards) : [];
+  const save = ids => keepPlace(() => q(db.from('planned_sessions').update({ skills: ids }).in('id', sessions.filter(x => sameWork(x, s)).map(x => x.id))));
+  const toggle = r => {
+    const ids = picked.map(x => x.id);
+    save(ids.includes(r.id) ? ids.filter(id => id !== r.id) : [...ids, r.id].slice(-FOCUS_MAX));
+  };
+  return h('div', { class: 'card focus' }, title,
+    h('div', { class: 'muted' }, [LEVELS[s.level], isHead() ? 'Pick up to ' + FOCUS_MAX + '. Applies to this week’s ' + BLOCKS[s.block].split(' ')[0] + ' practices.' : null]
+      .filter(Boolean).join(' · ')),
+    isHead() && h('div', { class: 'chips' }, rows.map(r => h('button', { type: 'button', class: !picked.length && shown.includes(r) ? 'chip suggested' : 'chip',
+      'aria-pressed': String(picked.includes(r)), onclick: () => toggle(r) }, r.area))),
+    isHead() && !picked.length && h('div', { class: 'actions' }, h('span', { class: 'muted' }, 'Suggested, not saved yet.'),
+      h('button', { type: 'button', class: 'secondary', onclick: () => save(shown.map(r => r.id)) }, 'Use suggested')),
+    shown.length ? standardList(shown) : h('p', { class: 'muted' }, 'Not picked yet.'));
+}

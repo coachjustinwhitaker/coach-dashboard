@@ -94,8 +94,10 @@ async function weekStory(c) {
     .eq('team_id', state.teamId).eq('week_of', week).order('created_at')) : [];
 
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const standards = await loadStandards();
+  const phase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', season.id)), week);
   const head = [BLOCKS[first.block], first.block !== 'flex' && LEVELS[first.level]].filter(Boolean).join(' · ');
-  state.head = { title: nameOf(week), sub: ['Week of ' + short(week), head].join(' · '),
+  state.head = { title: nameOf(week), sub: ['Week of ' + short(week), phase?.name, head].filter(Boolean).join(' · '),
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(weeks[at - 1]) }, 'Previous week'),
       current && week !== current && h('button', { type: 'button', class: 'secondary', onclick: () => go(current) }, 'Current week'),
@@ -138,9 +140,17 @@ async function weekStory(c) {
       h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
   };
 
+  const work = mine.filter((s, i) => s.block !== 'flex' && mine.findIndex(x => sameWork(x, s)) === i);
+  const picked = work.map(s => ({ s, rows: focusFor(s, sessions, standards) }));
+  const focusPanel = work.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Focus skills'),
+    picked.map(p => p.rows.length ? focusLine(p.s, sessions, standards, 'focus-' + week + p.s.block + p.s.level)
+      : h('div', { class: 'muted' }, BLOCKS[p.s.block].split(' ')[0] + ': not picked yet.')),
+    isHead() && h('button', { type: 'button', class: 'link', onclick: () => openBuilder(work[0]) }, 'Pick in Session Builder'));
+
   const plan = h('div', { class: 'card story' },
     h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('div', { class: 'lead' }, words.developing || 'Not set.')),
     h('div', {}, h('div', { class: 'label' }, 'Why'), h('div', {}, words.why || 'Not set.')),
+    focusPanel,
     isHead() && h('div', { class: 'foot' }, h('span', { class: 'muted' }, words.fromGuide && words.why ? 'Started from the block guide' : ''),
       h('button', { type: 'button', class: 'link', onclick: e => e.target.closest('.story').replaceWith(editWeek()) }, 'Edit')));
 

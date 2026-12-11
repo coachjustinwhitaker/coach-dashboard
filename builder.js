@@ -46,6 +46,7 @@ async function builderView() {
   const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
   const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
 
+  const standards = await loadStandards();
   const list = inOrder(items.filter(i => i.session_id === s.id));
   const approved = list.filter(i => i.status === 'approved');
   const used = new Set(list.map(i => i.activity_id));
@@ -188,7 +189,7 @@ async function builderView() {
   drawPanel();
   return h('div', { class: 'builder' },
     h('div', { class: 'plan' },
-      tabs, header,
+      tabs, header, focusCard(s, sessions, standards),
       list.map(row),
       !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {
