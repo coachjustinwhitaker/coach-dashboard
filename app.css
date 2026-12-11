@@ -340,3 +340,6 @@ span.bk{display:inline-block;background:var(--bk-soft);color:var(--bk-ink);borde
 .weekdetail>button{align-self:flex-start}
 .weekdetail .theme input{max-width:none}
 .focusrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:6px 0}
+/* Long block names wrap inside the spiral's first column, and get one line where there is room. */
+.spiral span.bk{white-space:normal}
+@media (min-width:1100px){ .spiral tr>:first-child{width:285px;min-width:285px;max-width:285px} }
