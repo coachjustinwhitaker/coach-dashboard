@@ -215,3 +215,11 @@ fieldset label.check{margin:4px 0}
 .badge.score{font-weight:700;border:2px solid var(--slate);background:var(--slate);color:#fff}
 .badge.score.W{background:var(--navy);border-color:var(--navy)}
 .badge.score.L{background:#fff;border-color:var(--navy);color:var(--navy)}
+/* Tap through to a practice or game */
+a.open{color:inherit;text-decoration:none;display:inline-block;min-height:28px}
+a.open:hover{text-decoration:underline}
+.card.tap{cursor:pointer}
+a.flag{color:var(--navy);text-decoration:none;min-height:56px}
+a.result{text-decoration:none}
+.detail{max-width:720px}
+.detail .item .label{margin-top:8px}

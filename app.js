@@ -270,7 +270,7 @@ async function seasonView() {
       : h('details', { class: 'card' }, h('summary', {}, 'Add another season'), newForm))];
 }
 
-async function gamesView() {
+async function gamesView(only) {
   const seasons = await q(db.from('seasons').select('id,name').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const games = await q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on'));
   const VENUES = { home: 'Home', away: 'Away', neutral: 'Neutral' };
@@ -408,6 +408,12 @@ async function gamesView() {
         removeBtn('the game on ' + fmt(g.played_on), () => q(db.from('games').delete().eq('id', g.id))),
         h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')), withNotes(g));
 
+  if (only) {
+    const g = games.find(x => x.id === only);
+    return [h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
+      ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g))];
+  }
+
   const needsScore = games.filter(g => !g.cancelled && !scored(g) && kickedOff(g));
   const upcoming = games.filter(g => !g.cancelled && !scored(g) && !kickedOff(g));
   const past = games.filter(g => g.cancelled || scored(g)).reverse();
@@ -447,11 +453,12 @@ async function render() {
   }
   let body;
   state.head = null; // a screen can give its own title, subtitle and button
-  try { body = [await VIEWS[state.tab][1]()].flat(); }
+  const route = detailRoute();
+  try { body = [await (route ? detailView(route) : VIEWS[state.tab][1]())].flat(); }
   catch (e) { body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
   const heading = body[0]?.tagName === 'H1' ? body.shift() : null;
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
-  const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { state.teamId = e.target.value; state.flash = null; render(); } },
+  const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
   const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam()));
   const main = ['home', 'plan', 'games', 'library']; // on a phone these sit in the bottom bar, the rest under More
@@ -460,7 +467,7 @@ async function render() {
     teamSelect(),
     h('hr'),
     tabs.map(([key, [label]]) => h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === state.tab ? 'page' : null,
-      onclick: () => { state.tab = key; state.flash = null; window.scrollTo(0, 0); render(); } }, label)),
+      onclick: () => goTo(key) }, label)),
     h('button', { class: 'more', 'aria-current': main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, state.name, h('br'), signOut));

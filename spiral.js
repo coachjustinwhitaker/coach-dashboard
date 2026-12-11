@@ -1,7 +1,7 @@
 'use strict';
 // Pure date and block math, no page or database code.
-const BLOCKS = { ball: 'Me & the Ball', teammates: 'Me & my Teammates', defending: 'Me & my Teammates Defending',
-  game: 'Me & the Game', moment: 'Me & the Moment', flex: 'Flex' };
+const BLOCKS = { ball: 'B1 · Me & the Ball', teammates: 'B2 · Me & my Teammates', defending: 'B3 · Me & my Teammates Defending',
+  game: 'B4 · Me & the Game', moment: 'B5 · Me & the Moment', flex: 'Flex' };
 const LEVELS = { intro: 'Introduction', dev: 'Development', app: 'Application' };
 // Starting mix per 36 sessions.
 const DEFAULT_MIX = { ball: 8, teammates: 8, defending: 7, game: 6, moment: 5, flex: 2 };

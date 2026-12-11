@@ -159,8 +159,8 @@ async function weekStory(c) {
       h('div', { class: 'label' }, ['Builds on', 'week of ' + short(before), LEVELS[then[0].level]].join(' · ')),
       h('strong', {}, weekWords(rowOf(before), then[0]).developing || nameOf(before)),
       h('div', {}, !played ? 'Coming up before this one.'
-        : answered ? 'Did they get there? ' + taps.filter(([n]) => n).map(([n, text]) => n + ' ' + text.toLowerCase()).join(', ')
-        : 'Did they get there? 0 answers.'),
+        : answered ? 'Did we achieve the session goals? ' + taps.filter(([n]) => n).map(([n, text]) => n + ' ' + text.toLowerCase()).join(', ')
+        : 'Did we achieve the session goals? 0 answers.'),
       quote && h('div', {}, (names.get(quote.author_id) || 'Coach') + ': “' + (quote.needs_work || quote.comment || quote.went_well) + '”'));
   };
 
@@ -171,16 +171,16 @@ async function weekStory(c) {
       title: v.title.trim() || null, aim: v.aim.trim() || null, ask: v.ask.trim() || null }).eq('id', s.id)), 'Saved.') },
     h('div', { class: 'label' }, dayName(s.session_on)),
     h('label', { class: 'wide' }, 'Short title', h('input', { name: 'title', maxLength: 80, value: s.title || '' })),
-    h('label', { class: 'wide' }, 'What is this practice after?', h('textarea', { name: 'aim', rows: 2, maxLength: 200, value: s.aim || '' })),
+    h('label', { class: 'wide' }, 'Session goal', h('textarea', { name: 'aim', rows: 2, maxLength: 200, value: s.aim || '' })),
     h('label', { class: 'wide' }, 'Question to ask the players', h('textarea', { name: 'ask', rows: 2, maxLength: 200, value: s.ask || '' })),
     h('button', { class: 'primary' }, 'Save'),
     h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
 
   const practiceCard = s => {
     const doing = items.filter(i => i.session_id === s.id && i.status === 'approved').map(i => i.activities?.name).filter(Boolean);
-    return h('div', { class: s.session_on === today ? 'card day today' : 'card day' },
+    return h('div', { class: s.session_on === today ? 'card day today tap' : 'card day tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
-      h('h3', {}, s.title || BLOCKS[s.block]),
+      h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
       s.aim && h('div', {}, s.aim),
       h('div', { class: 'doing' }, doing.length ? doing.join(', ') : h('span', { class: 'muted' }, 'No activities picked yet.')),
       s.ask && h('div', { class: 'muted' }, 'Ask them: ' + s.ask),
@@ -189,9 +189,9 @@ async function weekStory(c) {
   const gameCard = (g, n) => {
     const watch = n === 0 && row?.watch;
     const who = g.opponent ? 'vs ' + g.opponent : 'Opponent not set';
-    return h('div', { class: g.played_on === today ? 'card day today' : 'card day' },
+    return h('div', { class: g.played_on === today ? 'card day today tap' : 'card day tap', onclick: openOnTap('game', g.id) },
       h('div', { class: 'label' }, [dayName(g.played_on), 'Game', g.kickoff && clock(g.kickoff)].filter(Boolean).join(' · ')),
-      h('h3', {}, watch || who),
+      h('h3', {}, h('a', { class: 'open', href: hrefOf('game', g.id) }, (watch || who) + ' ›')),
       watch && h('div', {}, 'One thing to watch.'),
       watch && h('div', { class: 'doing' }, who));
   };

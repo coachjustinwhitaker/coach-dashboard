@@ -120,7 +120,7 @@ async function planView() {
         requested && isHead() && h('button', { class: 'primary', onclick: () => set({ status: 'approved' }) }, 'Approve'),
         (isHead() || (requested && item.requested_by === state.user.id)) && removeBtn(a?.name || 'this activity',
           () => q(db.from('session_activities').delete().eq('id', item.id)))),
-      !requested && s.session_on <= today && feedbackBlock(s, item, fb, names, a?.team_id));
+      !requested && s.session_on <= today && h('div', {}, h('div', { class: 'label' }, 'Activity reflection'), feedbackBlock(s, item, fb, names, a?.team_id)));
   };
 
   const activitiesFold = s => {
@@ -135,7 +135,7 @@ async function planView() {
 
   const sessionRow = s => h('div', { class: 'session' },
     h('div', { class: 'row' },
-      h('div', { class: 'grow' }, h('strong', {}, shortDate(s.session_on)), ' ' + BLOCKS[s.block],
+      h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ' + BLOCKS[s.block], ' ›'),
         h('div', { class: 'muted' }, [s.block !== 'flex' && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
       isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
         h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level,
@@ -146,7 +146,7 @@ async function planView() {
           h('button', { class: 'primary' }, 'Save'),
           h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')),
     activitiesFold(s),
-    s.session_on <= today && fold('after-' + s.id, {}, 'How did the session go?', feedbackBlock(s, null, fb, names, false)));
+    s.session_on <= today && fold('after-' + s.id, {}, 'Session reflection', feedbackBlock(s, null, fb, names, false)));
 
   const publish = (list, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', list.map(s => s.id))),
     when ? 'Published. Coaches can see their activities.' : 'Back to draft.');

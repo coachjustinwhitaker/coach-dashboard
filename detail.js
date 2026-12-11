@@ -1,0 +1,91 @@
+'use strict';
+// One practice or one game on its own screen. The address names it, so the Back button works
+// and a coach can send the link to another coach.
+
+const detailRoute = () => location.hash.match(/^#(practice|game)=([\w-]+)$/);
+const hrefOf = (kind, id) => '#' + kind + '=' + id;
+
+// Leave a practice or game screen without adding to the history.
+function closeDetail() {
+  if (detailRoute()) history.replaceState(null, '', location.pathname + location.search);
+}
+
+let cameFromApp = false;
+window.addEventListener('hashchange', () => {
+  if (!state.user) return;
+  if (detailRoute()) { cameFromApp = true; state.flash = null; }
+  window.scrollTo(0, 0);
+  render();
+});
+
+const backButton = () => h('button', { type: 'button', class: 'secondary', onclick: () => {
+  if (cameFromApp) history.back();
+  else { closeDetail(); render(); }
+} }, 'Back');
+
+// Taps anywhere on a card open it, except on the things inside that do their own job.
+const openOnTap = (kind, id) => e => {
+  if (!e.target.closest('a,button,summary,details,input,select,textarea,form')) location.hash = hrefOf(kind, id);
+};
+
+// The row behind a link, switching to its team if it belongs to another of yours.
+async function linked(table, id) {
+  const row = (await q(db.from(table).select('*').eq('id', id)))[0];
+  if (row && state.teams.some(t => t.id === row.team_id)) { state.teamId = row.team_id; return row; }
+  return null;
+}
+
+async function detailView([, kind, id]) {
+  const row = await linked(kind === 'game' ? 'games' : 'planned_sessions', id);
+  if (!row) {
+    state.head = { title: 'Not found', action: backButton() };
+    return [h('p', { class: 'muted' }, 'That ' + kind + ' is not there any more, or it belongs to a team you are not on.')];
+  }
+  if (kind === 'game') {
+    state.openGame = row.id;
+    state.open.add('film-' + row.id);
+    const body = await gamesView(row.id);
+    state.head = { title: row.opponent ? 'vs ' + row.opponent : 'Game', sub: shortDate(row.played_on), action: backButton() };
+    return body;
+  }
+  return practiceView(row);
+}
+
+async function practiceView(s) {
+  const today = todayIso();
+  const items = (await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')))
+    .filter(i => i.session_id === s.id && i.status === 'approved');
+  const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
+  const week = mondayOf(s.session_on);
+  const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
+  const names = await coachNames();
+  const goal = s.aim || weekWords(row, s).developing;
+  const past = s.session_on <= today;
+
+  state.head = { title: s.title || shortDate(s.session_on),
+    sub: [s.title && shortDate(s.session_on), BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
+    action: backButton() };
+
+  const toPlan = () => {
+    state.week = week;
+    for (const key of ['week-' + s.season_id + week, 's-' + s.id, 'manage-' + week]) state.open.add(key);
+    goTo('plan');
+  };
+
+  return h('div', { class: 'detail' },
+    h('div', { class: 'card' },
+      h('div', { class: 'label' }, 'Session goal'),
+      h('div', { class: 'big' }, goal || 'Not set'),
+      s.ask && h('div', {}, 'Ask them: ' + s.ask)),
+    past && h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
+    h('div', { class: 'card' },
+      h('h2', {}, past ? 'Activity reflection' : 'Activities'),
+      items.map((i, n) => h('div', { class: 'item' },
+        fold('d-item-' + i.id, {}, h('span', {}, h('strong', {}, (n + 1) + '. ' + (i.activities?.name || 'Activity')),
+            h('span', { class: 'muted block' }, [i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id),
+              i.activities?.minutes && i.activities.minutes + ' min'].filter(Boolean).join(' · '))),
+          i.activities && activityBody(i.activities)),
+        past && feedbackBlock(s, i, fb, names, i.activities?.team_id))),
+      !items.length && h('p', { class: 'muted' }, '0 activities picked.'),
+      h('button', { type: 'button', class: 'link', onclick: toPlan }, 'Add or change activities')));
+}

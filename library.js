@@ -37,7 +37,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=18')).json();
+    const rows = await (await fetch('starter-activities.json?v=19')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -239,7 +239,7 @@ async function reviewView() {
     h('h3', {}, 'What coaches said'),
     comments.filter(c => c.activity_id === a.id).map(c => h('div', { class: 'note' },
       h('strong', {}, c.profiles?.display_name || 'Coach'),
-      h('div', { class: 'muted' }, [c.difficulty && DIFFICULTY[c.difficulty], c.objective && 'Objective: ' + REACHED[c.objective]].filter(Boolean).join(' · ')),
+      h('div', { class: 'muted' }, [c.difficulty && DIFFICULTY[c.difficulty], c.objective && 'Coaching points: ' + REACHED[c.objective]].filter(Boolean).join(' · ')),
       h('div', {}, c.comment))),
     fold('review-' + a.id, {}, 'Tidy it up and add to the club library', activityForm(a, async (rec, file) => {
       const copy = { diagram: a.diagram, diagram_caption: a.diagram_caption, space: a.space, kind: a.kind, ages: a.ages, ...rec };
@@ -285,16 +285,16 @@ function feedbackBlock(session, item, all, names, forDoc) {
 
   return h('div', { class: 'feedback' },
     onTeam() && [
-      taps('How difficult was it?', 'difficulty', DIFFICULTY),
-      taps(item ? 'Did they reach the objective?' : 'Did we reach the theme?', 'objective', REACHED),
-      fold(key, {}, item ? (written ? 'Your comment' : 'Add a comment') : (written ? 'Your longer notes' : 'Longer notes (optional)'),
+      taps(item ? 'Did the activity teach the coaching points?' : 'Did we achieve the session goals?', 'objective', REACHED),
+      taps(item ? 'How hard was the activity?' : 'How hard was the session?', 'difficulty', DIFFICULTY),
+      fold(key, {}, written ? 'Your written reflection' : 'Write more (optional)',
         boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
         h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
           + (item ? (forDoc ? ' The DOC can read comments on activities your team wrote.' : '') : ' Coaches on this team can read these.')),
         h('button', { type: 'button', class: 'primary', onclick: () => save(Object.fromEntries(boxes.map(([name, , area]) => [name, area.value.trim() || null]))) },
-          item ? 'Save comment' : 'Save notes'))],
+          item ? 'Save activity reflection' : 'Save session reflection'))],
     others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
-      h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && 'Objective: ' + REACHED[f.objective]].filter(Boolean).join(' · ')),
+      h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),
       [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)
         .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)))));
 }

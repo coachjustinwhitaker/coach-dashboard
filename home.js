@@ -1,7 +1,7 @@
 'use strict';
 // Home: what needs you, what is coming up, how it has been going, what the other coaches said.
 
-const goTo = tab => { state.tab = tab; state.flash = null; window.scrollTo(0, 0); render(); };
+const goTo = tab => { closeDetail(); state.tab = tab; state.flash = null; window.scrollTo(0, 0); render(); };
 const linkTo = (text, tab) => h('button', { type: 'button', class: 'link', onclick: () => goTo(tab) }, text);
 
 async function homeView() {
@@ -39,17 +39,12 @@ async function homeView() {
     .sort((a, b) => a.session.session_on.localeCompare(b.session.session_on)) : [];
   const drafts = isHead() ? sessions.filter(s => !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
 
-  const tapIn = s => {
-    const answered = fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
-    return fold('home-after-' + s.id, { class: 'flag' },
-      h('span', {}, h('strong', {}, 'How did ' + shortDate(s.session_on) + ' go?'), ' ', h('span', { class: 'muted' }, BLOCKS[s.block]),
-        answered && h('span', { class: 'badge' }, 'Answered')),
-      feedbackBlock(s, null, fb, names, false),
-      on(s).filter(i => i.status === 'approved').map(i => h('div', { class: 'item' },
-        h('strong', {}, i.activities?.name || 'Activity'), feedbackBlock(s, i, fb, names, i.activities?.team_id))));
-  };
+  const answered = s => fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
+  const prompt = s => h('a', { class: 'flag row', href: hrefOf('practice', s.id) },
+    h('div', { class: 'grow' }, h('strong', {}, 'Reflect on ' + shortDate(s.session_on)), h('div', { class: 'muted' }, BLOCKS[s.block])),
+    h('span', { 'aria-hidden': 'true' }, '›'));
   const request = ({ item, session }) => h('div', { class: 'ask' },
-    h('div', { class: 'label' }, 'For ' + shortDate(session.session_on)),
+    h('div', { class: 'label' }, h('a', { class: 'open', href: hrefOf('practice', session.id) }, 'For ' + shortDate(session.session_on) + ' ›')),
     fold('home-req-' + item.id, {}, item.activities?.name || 'Activity', item.activities && activityBody(item.activities)),
     h('p', { class: 'muted' }, 'Requested by ' + who(item.requested_by)),
     h('div', { class: 'actions' },
@@ -57,8 +52,8 @@ async function homeView() {
       h('button', { class: 'secondary', onclick: () => { if (confirm('Remove this request?')) keepPlace(() => q(db.from('session_activities').delete().eq('id', item.id))); } }, 'Remove')));
 
   const banners = [
-    unscored.map(g => h('div', { class: 'flag row' }, h('div', { class: 'grow' }, h('strong', {}, 'No score yet'), h('div', { class: 'muted' }, vs(g))), linkTo('Add score', 'games'))),
-    recent.map(tapIn),
+    unscored.map(g => h('div', { class: 'flag row' }, h('div', { class: 'grow' }, h('strong', {}, 'No score yet'), h('div', { class: 'muted' }, vs(g))), h('a', { class: 'open', href: hrefOf('game', g.id) }, 'Add score ›'))),
+    recent.filter(s => !answered(s)).map(prompt),
     drafts.length > 0 && h('div', { class: 'flag row' }, h('div', { class: 'grow' },
       drafts.length + (drafts.length === 1 ? ' practice' : ' practices') + ' in the next 7 days still in draft'), linkTo('Open plan', 'plan'))].flat().filter(Boolean);
 
@@ -67,16 +62,16 @@ async function homeView() {
   const week = mondayOf(nextDay || today);
   const inWeek = d => mondayOf(d) === week;
   const theme = focus.find(f => f.week_of === week)?.focus;
-  const practices = sessions.filter(s => inWeek(s.session_on));
-  const weekGames = live.filter(g => inWeek(g.played_on));
+  const practices = sessions.filter(s => inWeek(s.session_on) && s.session_on >= today);
+  const weekGames = live.filter(g => inWeek(g.played_on) && g.played_on >= today);
   const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const first = practices.find(s => s.session_on >= today) || practices[practices.length - 1];
+  const first = practices[0];
 
   const practiceCard = s => {
     const plan = on(s).filter(i => i.status === 'approved');
-    return h('div', { class: s.session_on === today ? 'card day today' : 'card day' },
+    return h('div', { class: s.session_on === today ? 'card day today tap' : 'card day tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'label' }, [s.session_on === today ? 'Today' : dayName(s.session_on), startsAt(s) && clock(startsAt(s)), !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
-      h('h3', {}, BLOCKS[s.block]),
+      h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, BLOCKS[s.block] + ' ›')),
       s.block !== 'flex' && h('div', { class: 'muted' }, LEVELS[s.level]),
       plan.map((i, n) => {
         const yours = i.owner_id === state.user.id;
@@ -88,9 +83,9 @@ async function homeView() {
       }),
       !plan.length && h('p', { class: 'muted' }, 'No activities picked yet.'));
   };
-  const gameCard = g => h('div', { class: g.played_on === today ? 'card day today' : 'card day' },
+  const gameCard = g => h('div', { class: g.played_on === today ? 'card day today tap' : 'card day tap', onclick: openOnTap('game', g.id) },
     h('div', { class: 'label' }, [g.played_on === today ? 'Today' : dayName(g.played_on), 'Game', g.kickoff && clock(g.kickoff)].filter(Boolean).join(' · ')),
-    h('h3', {}, g.opponent ? 'vs ' + g.opponent : 'Opponent not set'),
+    h('h3', {}, h('a', { class: 'open', href: hrefOf('game', g.id) }, (g.opponent ? 'vs ' + g.opponent : 'Opponent not set') + ' ›')),
     scored(g) && h('div', { class: 'big' }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
     h('div', { class: 'muted' }, [{ home: 'Home', away: 'Away', neutral: 'Neutral' }[g.venue], g.location].filter(Boolean).join(' · ')));
   const weekCards = [...practices.map(s => [s.session_on, practiceCard(s)]), ...weekGames.map(g => [g.played_on, gameCard(g)])]
@@ -102,11 +97,11 @@ async function homeView() {
   const nextGame = live.find(g => !scored(g) && !kickedOff(g));
   const trio = h('div', { class: 'trio' },
     h('div', { class: 'card' }, h('div', { class: 'label' }, 'Last ' + lastFive.length + ', newest on right'),
-      h('div', { class: 'pair' }, lastFive.map(g => h('span', { class: 'result ' + result(g), title: vs(g) }, result(g)))),
+      h('div', { class: 'pair' }, lastFive.map(g => h('a', { class: 'result ' + result(g), href: hrefOf('game', g.id), title: vs(g), 'aria-label': result(g) + ' ' + vs(g) }, result(g)))),
       latest ? h('div', { class: 'muted' }, latest.our_score + ' to ' + latest.their_score + ' ' + vs(latest)) : h('div', { class: 'muted' }, '0 games scored.'),
       linkTo('All games', 'games')),
-    h('div', { class: 'card' }, h('div', { class: 'label' }, 'Next game'),
-      nextGame ? [h('strong', {}, dayName(nextGame.played_on)), h('div', {}, nextGame.opponent ? 'vs ' + nextGame.opponent : 'Opponent not set'),
+    h('div', { class: nextGame ? 'card tap' : 'card', onclick: nextGame && openOnTap('game', nextGame.id) }, h('div', { class: 'label' }, 'Next game'),
+      nextGame ? [h('a', { class: 'open', href: hrefOf('game', nextGame.id) }, h('strong', {}, dayName(nextGame.played_on) + ' ›')), h('div', {}, nextGame.opponent ? 'vs ' + nextGame.opponent : 'Opponent not set'),
         h('div', { class: 'muted' }, [nextGame.kickoff && clock(nextGame.kickoff), { home: 'Home', away: 'Away', neutral: 'Neutral' }[nextGame.venue], nextGame.location].filter(Boolean).join(' · '))]
         : h('div', { class: 'muted' }, 'None scheduled.')),
     h('div', { class: 'card' }, h('div', { class: 'label' }, 'This week’s focus'),
@@ -115,18 +110,18 @@ async function homeView() {
   // From your coaches: newest first, nothing older than 10 days, your own left out.
   const fresh = d => dayNum(d) >= dayNum(today) - 10;
   const heard = [];
-  const say = (at, author, where, text, tab) => { if (text && author !== state.user.id && fresh(at.slice(0, 10))) heard.push({ at, author, where, text, tab }); };
+  const say = (at, author, where, text, tab, href) => { if (text && author !== state.user.id && fresh(at.slice(0, 10))) heard.push({ at, author, where, text, tab, href }); };
   for (const p of posts) {
     say(p.created_at, p.author_id, 'posted', p.body || p.activities?.name || p.link, 'feed');
     for (const c of p.post_comments || []) say(c.created_at, c.author_id, 'replied', c.body, 'feed');
   }
   for (const f of fb) {
     const s = sessions.find(x => x.id === f.session_id);
-    if (s) say(s.session_on, f.author_id, 'on ' + shortDate(s.session_on) + ' practice', f.comment || f.needs_work || f.went_well, 'plan');
+    if (s) say(s.session_on, f.author_id, 'on ' + shortDate(s.session_on) + ' practice', f.comment || f.needs_work || f.went_well, 'plan', hrefOf('practice', s.id));
   }
   for (const n of notes) {
     const g = games.find(x => x.id === n.game_id);
-    if (g) say(g.played_on, n.author_id, 'on ' + (g.opponent ? 'the ' + g.opponent + ' game' : 'a game'), n.note || n.needs_work || n.went_well, 'games');
+    if (g) say(g.played_on, n.author_id, 'on ' + (g.opponent ? 'the ' + g.opponent + ' game' : 'a game'), n.note || n.needs_work || n.went_well, 'games', hrefOf('game', g.id));
   }
   heard.sort((a, b) => b.at.localeCompare(a.at));
 
@@ -148,7 +143,7 @@ async function homeView() {
     mineTeam && h('aside', {},
       requests.length > 0 && h('div', { class: 'asks' }, h('h2', {}, 'Waiting on you'), requests.map(request)),
       h('div', { class: 'talk' }, h('h2', {}, 'From your coaches'),
-        heard.slice(0, 5).map(m => h('button', { type: 'button', class: 'heard', onclick: () => goTo(m.tab) },
+        heard.slice(0, 5).map(m => h('button', { type: 'button', class: 'heard', onclick: () => { if (m.href) location.hash = m.href; else goTo(m.tab); } },
           h('span', {}, h('strong', {}, who(m.author)), ' ', h('span', { class: 'muted' }, m.where)), h('span', { class: 'quote' }, m.text))),
         !heard.length && h('p', { class: 'muted' }, 'Nothing new in the last 10 days.'))));
 }
