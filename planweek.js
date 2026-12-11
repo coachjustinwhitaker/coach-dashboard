@@ -17,7 +17,7 @@ function reactionBar(post, names) {
       title: [label, rows.map(r => names.get(r.user_id) || 'Coach').join(', ')].filter(Boolean).join(': '),
       onclick: () => keepPlace(() => q(mine
         ? db.from('post_reactions').delete().eq('post_id', post.id).eq('user_id', state.user.id).eq('emoji', emoji)
-        : db.from('post_reactions').insert({ post_id: post.id, team_id: state.teamId, emoji }))) },
+        : db.from('post_reactions').insert({ post_id: post.id, team_id: post.team_id || state.teamId, emoji }))) },
       emoji, rows.length ? h('span', {}, String(rows.length)) : null);
   }));
 }
@@ -92,7 +92,7 @@ async function weekStory(c) {
   const games = await q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on'));
   const weekGames = games.filter(g => !g.cancelled && mondayOf(g.played_on) === week);
   const posts = onTeam() ? await q(db.from('posts').select('*,profiles(display_name),post_comments(*,profiles(display_name)),post_reactions(*)')
-    .eq('team_id', state.teamId).eq('week_of', week).order('created_at')) : [];
+    .eq('team_id', state.teamId).eq('week_of', week).eq('club', false).order('created_at')) : [];
 
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const standards = await loadStandards();

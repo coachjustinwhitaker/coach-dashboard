@@ -417,3 +417,5 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
   .runpanel{grid-column:2;grid-row:1 / -1;align-self:start}
   .runrow .when{font-size:13px}
 }
+
+.practice-tabs.scope{max-width:420px;margin-bottom:10px}

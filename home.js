@@ -15,7 +15,7 @@ async function homeView() {
   const rules = await q(of('schedule_rules'));
   const fb = await q(of('feedback'));
   const posts = mineTeam ? await q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
-    .eq('team_id', state.teamId).order('created_at', { ascending: false }).limit(5)) : [];
+    .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : [];
   const names = await coachNames();
   const who = id => names.get(id) || 'Coach';
 

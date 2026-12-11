@@ -2,6 +2,7 @@
 // Team feed. Nothing here is required: coaches post when there is something worth sharing.
 
 const FEED_NOTE = 'Coaches on this team can read this. No medical info or private details about a player.';
+const CLUB_NOTE = 'Every coach in the club can read this. Keep players out of it: no names, nothing private.';
 
 // A web address typed without http:// still works. Anything else is refused.
 function webLink(text) {
@@ -42,32 +43,41 @@ function draftBox(key, tag, props) {
 
 async function feedView() {
   const title = h('h1', {}, 'Feed');
-  if (!onTeam()) return [title, h('p', { class: 'muted' }, 'The feed is for this team’s coaches.')];
-  const posts = await q(db.from('posts').select('*,profiles(display_name),activities(*),post_comments(*,profiles(display_name)),post_reactions(*)')
-    .eq('team_id', state.teamId).order('created_at', { ascending: false }).limit(50));
-  const names = await coachNames();
+  // Two feeds: this team's own, and one for every coach in the club. A director who coaches no team here sees the club one.
+  const clubId = team().club_id;
+  const club = !onTeam() || state.feedScope === 'club';
+  const from = onTeam() ? state.teamId : state.teams.find(t => t.role !== 'view' && t.club_id === clubId)?.id;
+  const query = db.from('posts').select('*,profiles(display_name),activities(*),post_comments(*,profiles(display_name)),post_reactions(*)')
+    .eq('club', club).order('created_at', { ascending: false }).limit(50);
+  const posts = (await q(club ? query.eq('club_id', clubId) : query.eq('team_id', state.teamId))).filter(p => !!p.club === club);
+  const names = new Map([...(state.people || [])].map(([id, p]) => [id, p.display_name]));
+  for (const [id, name] of await coachNames()) names.set(id, name);
+  const scopes = onTeam() && h('div', { class: 'practice-tabs scope' }, [['team', 'This team'], ['club', 'Club']].map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': club === (k === 'club'), onclick: () => { state.feedScope = k; state.flash = null; render(); } }, label)));
   const who = row => row.profiles?.display_name || 'Coach';
   const when = row => new Date(row.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const mayRemove = row => row.author_id === state.user.id || isHead();
+  const mayRemove = (row, post) => row.author_id === state.user.id || (isHead() && post.team_id === state.teamId)
+    || (post.club && state.docClubs.includes(post.club_id));
 
-  const words = draftBox('post-' + state.teamId, 'textarea', { name: 'body', rows: 1, maxLength: 2000, 'aria-label': 'Your post',
-    placeholder: 'Share with the staff' });
-  const link = draftBox('link-' + state.teamId, 'input', { name: 'link', maxLength: 500, inputMode: 'url', autocapitalize: 'none',
+  const draft = (club ? 'club-' : '') + state.teamId;
+  const words = draftBox('post-' + draft, 'textarea', { name: 'body', rows: 1, maxLength: 2000, 'aria-label': 'Your post',
+    placeholder: club ? 'Share with the club' : 'Share with the staff' });
+  const link = draftBox('link-' + draft, 'input', { name: 'link', maxLength: 500, inputMode: 'url', autocapitalize: 'none',
     placeholder: 'YouTube, Vimeo or article link' });
   // The link box and privacy note appear once you start. They stay put, so a click on Post never moves under you.
-  const started = state.drafts.get('post-' + state.teamId) || state.drafts.get('link-' + state.teamId);
+  const started = state.drafts.get('post-' + draft) || state.drafts.get('link-' + draft);
   const composer = h('form', { class: started ? 'card compose open' : 'card compose', onfocusin: e => e.currentTarget.classList.add('open'), onsubmit: e => {
       e.preventDefault();
       keepPlace(async () => {
-        const rec = { team_id: state.teamId, body: words.value.trim() || null, link: webLink(link.value) };
+        const rec = { team_id: from, club, body: words.value.trim() || null, link: webLink(link.value) };
         if (!rec.body && !rec.link) throw new Error('Write something or add a link first.');
         await q(db.from('posts').insert(rec));
-        state.drafts.delete('post-' + state.teamId); state.drafts.delete('link-' + state.teamId);
+        state.drafts.delete('post-' + draft); state.drafts.delete('link-' + draft);
       });
     } },
     h('div', { class: 'byline top' }, avatar(state.user.id, state.name), h('div', { class: 'grow' }, words), h('button', { class: 'primary' }, 'Post')),
     h('div', { class: 'more' }, h('label', {}, 'Link (optional)', link),
-      h('p', { class: 'muted' }, FEED_NOTE + ' To share an activity, open it in the Library.')));
+      h('p', { class: 'muted' }, (club ? CLUB_NOTE : FEED_NOTE) + ' To share an activity, open it in the Library.')));
 
   const reply = post => {
     const key = 'reply-' + post.id;
@@ -76,7 +86,7 @@ async function feedView() {
         e.preventDefault();
         const body = box.value.trim();
         if (body) keepPlace(async () => {
-          await q(db.from('post_comments').insert({ post_id: post.id, team_id: state.teamId, body }));
+          await q(db.from('post_comments').insert({ post_id: post.id, team_id: post.team_id, body }));
           state.drafts.delete(key);
         });
       } }, box, h('button', {}, 'Send'));
@@ -86,14 +96,14 @@ async function feedView() {
   const kicker = post => {
     const kind = post.activities ? 'Activity' : !post.link ? null : /^https?:/i.test(post.link) && playerFor(post.link) ? 'Video' : 'Link';
     const week = post.week_of && 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const text = [kind, week].filter(Boolean).join(' · ');
+    const text = [post.from_team, kind, week].filter(Boolean).join(' · ');
     return text && h('div', { class: 'label' }, text);
   };
 
   const card = post => h('article', { class: 'card post' },
     kicker(post),
     byline(post, who(post), when(post), null, null,
-      mayRemove(post) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id)))),
+      mayRemove(post, post) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id)))),
     post.body && h('div', { class: 'words' }, post.body),
     linkBlock(post.link),
     post.activities && fold('post-act-' + post.id, { class: 'shared tile bk-' + post.activities.block },
@@ -102,20 +112,22 @@ async function feedView() {
     reactionBar(post, names),
     [...(post.post_comments || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(c => h('div', { class: 'note' },
       byline(c, who(c), when(c), 'small', null,
-        mayRemove(c) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id)))),
+        mayRemove(c, post) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id)))),
       h('div', { class: 'words' }, c.body))),
     reply(post));
 
-  return [title, composer, posts.length ? posts.map(card) : h('p', { class: 'muted' }, '0 posts.')];
+  return [title, scopes, from && composer, posts.length ? posts.map(card) : h('p', { class: 'muted' }, '0 posts.')];
 }
 
 // Offered on a library activity: put it in front of the staff and ask what they think.
 function shareToFeed(a) {
   const key = 'share-' + a.id;
   const box = draftBox(key, 'textarea', { rows: 2, maxLength: 2000, 'aria-label': 'Say something', placeholder: 'What does everybody think? (optional)' });
-  return fold(key, {}, 'Share to the team feed', box,
-    h('button', { type: 'button', class: 'primary', onclick: () => keepPlace(async () => {
-      await q(db.from('posts').insert({ team_id: state.teamId, activity_id: a.id, body: box.value.trim() || null }));
-      state.drafts.delete(key); state.open.delete(key);
-    }, 'Shared to the feed.') }, 'Share'));
+  const send = (club, text, cls, done) => h('button', { type: 'button', class: cls, onclick: () => keepPlace(async () => {
+    await q(db.from('posts').insert({ team_id: state.teamId, club, activity_id: a.id, body: box.value.trim() || null }));
+    state.drafts.delete(key); state.open.delete(key);
+  }, done) }, text);
+  return fold(key, {}, 'Share to the feed', box,
+    h('div', { class: 'row' }, send(false, 'Share with my team', 'primary', 'Shared to your team.'),
+      send(true, 'Share with the club', 'secondary', 'Shared to the club.')));
 }
