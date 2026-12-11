@@ -321,7 +321,18 @@ span.bk{display:inline-block;background:var(--bk-soft);color:var(--bk-ink);borde
 .phasetabs button[aria-pressed=true]{border-bottom-color:var(--navy);color:var(--navy);font-weight:700}
 .nowdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:6px;vertical-align:middle}
 .about{margin-bottom:10px}
-.about p{margin:4px 0}
+.about{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+/* A card over the page. On a phone it comes up from the bottom. */
+.popup{border:0;border-radius:var(--radius);padding:0;width:min(520px,calc(100% - 32px));max-height:85vh;background:var(--card);color:var(--navy);overflow:auto}
+.popup::backdrop{background:rgba(31,40,66,.45)}
+.popbody{display:flex;flex-direction:column;gap:14px;padding:18px 20px 22px;overflow-wrap:anywhere}
+.popbody .label{margin-bottom:4px}
+.popbody>button.link{align-self:flex-start;padding-left:0;min-height:44px}
+.pophead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pophead h2{margin:0}
+@media (max-width:700px){
+  .popup{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--radius) var(--radius) 0 0;padding-bottom:env(safe-area-inset-bottom)}
+}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}
 .split aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;margin:0}
 .wk{background:var(--card);border:2px solid transparent;border-radius:var(--radius);margin-bottom:10px;scroll-margin:12px 0 90px}

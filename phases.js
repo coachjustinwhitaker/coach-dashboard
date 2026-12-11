@@ -124,6 +124,24 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
       on && !boardWide.matches && detail(week, p));
   };
 
+  // A card over the page, for reading. Changing a phase happens in Season setup.
+  const aboutPhase = p => {
+    const runs = phaseUses(res, p);
+    const box = h('dialog', { class: 'popup', 'aria-label': p.name, onclose: () => box.remove(),
+      onclick: e => { if (e.target === box) box.close(); } }, // a tap outside
+      h('div', { class: 'popbody' },
+        h('div', { class: 'pophead' }, h('h2', {}, p.name), h('button', { type: 'button', class: 'icon', 'aria-label': 'Close', onclick: () => box.close() }, '×')),
+        h('div', { class: 'muted' }, shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on)),
+        p.aim && h('div', {}, h('div', { class: 'label' }, 'Aim'), h('div', {}, p.aim)),
+        p.success && h('div', {}, h('div', { class: 'label' }, 'Success looks like'), h('div', {}, p.success)),
+        runs.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Resources all phase'), resourceRows(runs, null, true)),
+        isHead() && h('button', { type: 'button', class: 'link', onclick: () => {
+          box.close(); state.open.add('edit-phase-' + p.id); goTo('setup');
+        } }, 'Edit in season setup ›')));
+    root.append(box);
+    box.showModal();
+  };
+
   function draw() {
     const tab = tabs.length ? tabNow() : { weeks };
     const p = tab.p;
@@ -131,13 +149,9 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
     const now = phaseOf(phases, thisWeek);
     const list = h('div', { class: 'weeks' }, tab.weeks.map(w => weekCard(w, chosen, p)), !tab.weeks.length && h('p', { class: 'muted' }, '0 weeks.'));
     const about = p && h('div', { class: 'about' },
-      h('p', { class: 'muted' }, [p.aim, shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on),
+      h('span', { class: 'muted' }, [p.aim, shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on),
         tab.weeks.length === 1 ? '1 week' : tab.weeks.length + ' weeks'].filter(Boolean).join(' · ')),
-      fold('about-' + p.id, {}, 'About this phase',
-        p.success && h('p', {}, h('strong', {}, 'Success looks like: '), p.success),
-        resourceRows(phaseUses(res, p), 'All phase'),
-        addResource(res, { phase_id: p.id }, 'add-phase-res-' + p.id),
-        isHead() && fold('edit-phase-' + p.id, {}, 'Edit phase', phaseForm(season, p))));
+      h('button', { type: 'button', class: 'link', 'aria-haspopup': 'dialog', onclick: () => aboutPhase(p) }, 'About this phase'));
     root.replaceChildren(...[
       h('datalist', { id: 'theme-ideas' }, THEME_IDEAS.map(t => h('option', { value: t }))),
       tabs.length > 0 && h('div', { class: 'phasetabs' }, tabs.map(t => h('button', { type: 'button', 'aria-pressed': String(t === tab),
@@ -152,4 +166,13 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
   }
   draw();
   return root;
+}
+
+// Season setup: where phases are changed and added.
+function phaseSetup(season, phases) {
+  return h('div', { class: 'card' }, h('h2', {}, 'Season phases'),
+    [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on)).map(p =>
+      fold('edit-phase-' + p.id, {}, p.name + ' · ' + shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), phaseForm(season, p))),
+    !phases.length && h('p', { class: 'muted' }, '0 phases.'),
+    fold('new-phase-' + season.id, {}, 'Add a phase', phaseForm(season)));
 }

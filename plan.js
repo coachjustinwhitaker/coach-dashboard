@@ -220,9 +220,8 @@ async function planTools(season, rules, breaks, setup) {
   const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
   const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
-  if (setup) return { tools: [levelCard,
-    isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm()),
-    isHead() && fold('new-phase-' + season.id, { class: 'card' }, 'Add a phase to ' + season.name, phaseForm(season))] };
+  if (setup) return { tools: [isHead() && phaseSetup(season, phases), levelCard,
+    isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
   return { built: true, map: spiralMap(season, sessions, phases, open),
     phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open }) };
 }

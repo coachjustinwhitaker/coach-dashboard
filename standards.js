@@ -13,7 +13,7 @@ async function loadStandards() {
   const read = () => q(db.from('standards').select('*').eq('age', band).order('position'));
   const rows = await read();
   if (rows.length || !(await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id))).length) return rows;
-  const file = await fetch('standards.json?v=30');
+  const file = await fetch('standards.json?v=31');
   if (!file.ok) return rows;
   const add = (await file.json()).filter(r => r.age === band);
   if (!add.length) return rows;

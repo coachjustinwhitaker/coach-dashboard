@@ -18,11 +18,12 @@ const withResource = (res, uses) => uses.map(u => ({ ...u, resource: res.shelf.f
 const weekUses = (res, week) => withResource(res, res.uses.filter(u => u.week_of === week));
 const phaseUses = (res, phase) => phase ? withResource(res, res.uses.filter(u => u.phase_id === phase.id)) : [];
 
-const resourceRows = (items, note) => items.map(u => h('div', { class: 'resource' },
+// readOnly leaves out the Remove button.
+const resourceRows = (items, note, readOnly) => items.map(u => h('div', { class: 'resource' },
   h('div', {}, h('strong', {}, RESOURCE_KINDS[u.resource.kind] + ': '), u.resource.title, u.note && ', ' + u.note,
     note && h('span', { class: 'muted' }, ' · ' + note), isHead() && !u.families && h('span', { class: 'muted' }, ' · Coaches only')),
   u.resource.url && h('a', { href: u.resource.url, target: '_blank', rel: 'noopener noreferrer' }, u.resource.kind === 'watch' ? 'Open the video ↗' : 'Open ↗'),
-  isHead() && removeBtn(u.resource.title + ' from here', () => q(db.from('resource_uses').delete().eq('id', u.id)))));
+  isHead() && !readOnly && removeBtn(u.resource.title + ' from here', () => q(db.from('resource_uses').delete().eq('id', u.id)))));
 
 // Attach something already on the shelf, or add a new thing to it. target is { week_of } or { phase_id }.
 function addResource(res, target, key) {
