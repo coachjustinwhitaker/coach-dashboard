@@ -27,9 +27,10 @@ function avatar(id, name, size) {
   return el;
 }
 
-// Name and date beside the coach's face.
+// Beside the coach's face: the name, with the date under it.
 const byline = (row, name, when, size, ...extra) => h('div', { class: 'byline' }, avatar(row.author_id, name, size),
-  h('div', { class: 'grow' }, h('strong', {}, name), ' ', h('span', { class: 'muted' }, when), extra[0]), extra.slice(1));
+  h('div', { class: 'grow' }, h('strong', {}, name),
+    (when || extra[0]) && h('div', { class: 'when' }, when && h('span', { class: 'muted' }, when), extra[0])), extra.slice(1));
 
 // Cuts a photo to a small square. Redrawing it also drops where and when it was taken.
 async function squarePhoto(file) {
