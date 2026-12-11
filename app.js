@@ -4,7 +4,8 @@ const root = document.getElementById('app');
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const KINDS = { practice: 'Practice', specialty: 'Specialty', game: 'Game' };
 const state = { user: null, name: '', teams: [], teamId: null, tab: 'home', flash: null,
-  docClubs: [], week: null, open: new Set(), openedSeasons: new Set(), drafts: new Map(), filters: {} };
+  docClubs: [], week: null, open: new Set(), openedSeasons: new Set(), drafts: new Map(), filters: {},
+  phaseTab: {}, openWeek: {} };
 
 // Builds elements with text only, so names typed by users are never run as code.
 function h(tag, props, ...kids) {
@@ -166,7 +167,7 @@ const minutes = r => (Date.parse('2000-01-01T' + r.end_time) - Date.parse('2000-
 const hint = text => h('p', { class: 'muted hint' }, text);
 const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), help && hint(help), kids);
 
-async function seasonView() {
+async function seasonView(setup) {
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const rules = await q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from'));
   const breaks = await q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'));
@@ -263,21 +264,38 @@ async function seasonView() {
   const newForm = h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').insert({ team_id: state.teamId, ...seasonRecord(v) }))) },
     seasonFields(), h('button', { class: 'primary' }, 'Add season'));
 
-  // The practice plan for each season sits under its schedule, once practice days are in.
-  const blocks = [];
-  for (const s of seasons) {
+  const addSeason = isHead() && (seasons.length === 0
+    ? h('div', { class: 'card' }, h('h2', {}, 'New season'), newForm)
+    : h('details', { class: 'card' }, h('summary', {}, 'Add another season'), newForm));
+  const chosen = seasons.find(s => s.id === state.seasonId) || seasons[0];
+  const picker = seasons.length > 1 && pick('Season', 'season', seasons.map(s => [s.id, s.name]), chosen.id);
+  if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
+  const planFor = async (s, forSetup) => {
     const mine = rules.filter(r => r.season_id === s.id);
-    const ready = mine.some(r => r.kind === 'practice');
-    const plan = ready ? await planTools(s, mine, breaks.filter(b => b.season_id === s.id)) : null;
-    blocks.push(plan?.map, plan?.phases, card(s), plan?.tools);
+    if (!mine.some(r => r.kind === 'practice')) return null;
+    return planTools(s, mine, breaks.filter(b => b.season_id === s.id), forSetup);
+  };
+
+  // Planning lives on Season. Dates, days, breaks and rebuilding live on Season setup.
+  if (!setup && chosen) {
+    const plan = await planFor(chosen);
+    if (plan?.built) {
+      return [h('h1', {}, 'Season'),
+        h('div', { class: 'toolbar' }, picker || h('strong', {}, chosen.name),
+          h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks')),
+        plan.phases, plan.map];
+    }
   }
 
-  return [h('h1', {}, 'Season'),
+  // Until a season has a plan, Season shows the setup steps.
+  const blocks = [];
+  for (const s of seasons) blocks.push(card(s), (await planFor(s, true))?.tools);
+
+  return [h('h1', {}, setup ? 'Season setup' : 'Season'),
+    setup && h('div', { class: 'toolbar' }, linkTo('‹ Back to season', 'season')),
+    !setup && picker && h('div', { class: 'toolbar' }, picker),
     seasons.length === 0 && h('p', { class: 'muted' }, '0 seasons set up.'),
-    blocks,
-    isHead() && (seasons.length === 0
-      ? h('div', { class: 'card' }, h('h2', {}, 'New season'), newForm)
-      : h('details', { class: 'card' }, h('summary', {}, 'Add another season'), newForm))];
+    blocks, addSeason];
 }
 
 async function gamesView(only) {
@@ -449,7 +467,7 @@ async function gamesView(only) {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { home: ['Home', homeView], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView], review: ['Review', reviewView] };
+const VIEWS = { home: ['Home', homeView], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
 async function render() {
   if (!state.user) return signInScreen();
@@ -470,19 +488,20 @@ async function render() {
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
-  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam()));
+  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam()) && key !== 'setup');
+  const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
   const main = ['home', 'plan', 'games', 'library']; // on a phone these sit in the bottom bar, the rest under More
   const nav = h('nav', {},
     state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, team().name),
     teamSelect(),
     h('hr'),
-    tabs.map(([key, [label]]) => h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === state.tab ? 'page' : null,
+    tabs.map(([key, [label]]) => h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === here ? 'page' : null,
       onclick: () => goTo(key) }, label)),
     h('button', { class: 'more', 'aria-current': main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, state.name, h('br'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
-    h('main', { class: !route && (['home', 'builder'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
+    h('main', { class: !route && (['home', 'builder', 'season'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, h('div', {}, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),

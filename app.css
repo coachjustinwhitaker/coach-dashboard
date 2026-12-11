@@ -277,12 +277,12 @@ button.icon:disabled{opacity:.35;cursor:default}
 .spiral thead th{color:var(--slate-dark);font-weight:400;min-width:34px;line-height:1.2;vertical-align:bottom}
 .spiral thead th span{display:block;font-weight:600}
 .spiral tr>:first-child{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;width:190px;min-width:150px;max-width:190px;padding-right:10px;color:var(--navy);font-weight:600;line-height:1.25}
-.spiral tbody th span{color:var(--slate-dark);font-weight:400;margin-left:6px}
+.spiral tbody th>span:not(.bk){color:var(--slate-dark);font-weight:400;margin-left:6px}
 .spiral td{border-top:1px solid var(--sage);height:46px}
 .spiral .now{background:var(--sage)}
 .spiral td button{width:30px;height:40px;border-radius:6px;font:600 13px var(--font);cursor:pointer;border:2px solid var(--navy)}
-.spiral td button.full{background:var(--navy);color:#fff}
-.spiral td button.one{background:#fff;color:var(--navy)}
+.spiral td button.full{background:var(--bk-solid);border-color:var(--bk-solid);color:#fff}
+.spiral td button.one{background:var(--bk-soft);border-color:var(--bk-solid);color:var(--bk-ink)}
 
 /* Focus skills and season phases */
 .focus .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -293,12 +293,6 @@ button.icon:disabled{opacity:.35;cursor:default}
 .standard ul{margin:4px 0 0;padding-left:20px}
 .standard li{margin-bottom:3px}
 .focusline{margin-top:8px}
-.phase{border-top:1px solid var(--sage);padding:8px 0}
-.weekline{border-radius:8px;padding:8px;margin-top:4px}
-.weekline.now{background:var(--sage)}
-.weekline .name{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
-.theme{display:flex;align-items:center;gap:8px;margin:4px 0}
-.theme input{max-width:360px}
 .resource{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:4px 0;overflow-wrap:anywhere}
 .resources textarea{width:100%}
 label.check{display:flex;align-items:center;gap:8px}
@@ -306,3 +300,43 @@ label.check input{width:auto}
 .spiral .band th{font-weight:600;font-size:12px;text-align:left;white-space:nowrap;color:var(--navy)}
 .spiral .band th.named{border-bottom:3px solid var(--navy)}
 .weekline .name .block{display:block}
+
+/* One color for each block, always next to its name or letter. */
+.bk-ball{--bk-soft:#E4E1FB;--bk-ink:#26215C;--bk-solid:#534AB7}
+.bk-teammates{--bk-soft:#CFEFE2;--bk-ink:#04342C;--bk-solid:#0F6E56}
+.bk-defending{--bk-soft:#F9DACD;--bk-ink:#4A1B0C;--bk-solid:#A8431F}
+.bk-game{--bk-soft:#F7D3DF;--bk-ink:#4B1528;--bk-solid:#993556}
+.bk-moment{--bk-soft:#FBE3B6;--bk-ink:#412402;--bk-solid:#854F0B}
+.bk-flex{--bk-soft:#E4E2DA;--bk-ink:#2C2C2A;--bk-solid:#5F5E5A}
+span.bk{display:inline-block;background:var(--bk-soft);color:var(--bk-ink);border-radius:8px;padding:2px 9px;font:600 12px/1.5 var(--font);white-space:nowrap}
+.practice-tabs button .bk{display:table;margin:2px auto}
+.practice-tabs button{padding:6px 8px}
+
+/* Season: phases, weeks and the open week */
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.toolbar select{min-width:180px}
+.board{margin-bottom:16px}
+.phasetabs{display:flex;border-bottom:2px solid var(--sage);margin-bottom:8px}
+.phasetabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 6px;min-height:44px;font:inherit;color:var(--slate-dark);cursor:pointer}
+.phasetabs button[aria-pressed=true]{border-bottom-color:var(--navy);color:var(--navy);font-weight:700}
+.nowdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:6px;vertical-align:middle}
+.about{margin-bottom:10px}
+.about p{margin:4px 0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}
+.split aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;margin:0}
+.wk{background:var(--card);border:2px solid transparent;border-radius:var(--radius);margin-bottom:10px;scroll-margin:12px 0 90px}
+.wk.on{border-color:var(--navy)}
+.wkhead{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;background:none;border:0;padding:12px 14px;font:inherit;color:var(--navy);text-align:left;cursor:pointer}
+.wktop{display:flex;justify-content:space-between;gap:10px;width:100%}
+.headline{font:700 22px/1.15 var(--display);overflow-wrap:anywhere}
+.headline.empty{color:var(--slate);font-weight:600}
+.bks{display:flex;flex-wrap:wrap;gap:6px}
+.bks span.bk{white-space:normal}
+.weekdetail{display:flex;flex-direction:column;gap:16px;overflow-wrap:anywhere}
+.wk .weekdetail{border-top:1px solid var(--sage);margin:0 14px;padding:14px 0}
+.weekdetail .label{margin-bottom:4px}
+.weekdetail .focus.card{padding:0;background:none}
+.weekdetail .focus h2{margin:8px 0 4px}
+.weekdetail>button{align-self:flex-start}
+.weekdetail .theme input{max-width:none}
+.focusrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:6px 0}

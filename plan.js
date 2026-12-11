@@ -98,7 +98,7 @@ async function planView() {
 
   const sessionRow = s => h('div', { class: 'session' },
     h('div', { class: 'row' },
-      h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ' + BLOCKS[s.block], ' ›'),
+      h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ', blockTag(s.block), ' ›'),
         h('div', { class: 'muted' }, [s.block !== 'flex' && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
       isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
         h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level,
@@ -169,7 +169,7 @@ async function planView() {
 }
 
 // Build or rebuild a season's practices and set block levels. Shown on the Season screen.
-async function planTools(season, rules, breaks) {
+async function planTools(season, rules, breaks, setup) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
   const mix = season.plan_mix || DEFAULT_MIX;
@@ -220,9 +220,11 @@ async function planTools(season, rules, breaks) {
   const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
   const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
-  return { map: spiralMap(season, sessions, phases, open),
-    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open }),
-    tools: [levelCard, isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
+  if (setup) return { tools: [levelCard,
+    isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm()),
+    isHead() && fold('new-phase-' + season.id, { class: 'card' }, 'Add a phase to ' + season.name, phaseForm(season))] };
+  return { built: true, map: spiralMap(season, sessions, phases, open),
+    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open }) };
 }
 
 // Phase names across the weeks they cover.
@@ -245,7 +247,7 @@ function spiralMap(season, sessions, phases, open) {
     const here = sessions.filter(s => s.block === block && mondayOf(s.session_on) === week);
     const levels = [...new Set(here.map(s => s.level))];
     const text = block === 'flex' ? '' : levels.map(l => LEVELS[l][0]).join('');
-    return h('td', { class: week === now ? 'now' : null }, here.length > 0 && h('button', { type: 'button', class: here.length > 1 ? 'full' : 'one',
+    return h('td', { class: week === now ? 'now' : null }, here.length > 0 && h('button', { type: 'button', class: (here.length > 1 ? 'full' : 'one') + ' bk-' + block,
       'aria-label': [BLOCKS[block], 'week of ' + short(week), here.length + (here.length === 1 ? ' practice' : ' practices'),
         block !== 'flex' && levels.map(l => LEVELS[l]).join(' and ')].filter(Boolean).join(', '), onclick: () => open(week) }, text));
   };
@@ -255,7 +257,7 @@ function spiralMap(season, sessions, phases, open) {
       return h('th', { scope: 'col', class: w === now ? 'now' : null }, month, h('span', {}, day));
     }))),
     h('tbody', {}, Object.keys(BLOCKS).filter(k => sessions.some(s => s.block === k)).map(k => h('tr', {},
-      h('th', { scope: 'row' }, BLOCKS[k], h('span', {}, String(sessions.filter(s => s.block === k).length))),
+      h('th', { scope: 'row' }, blockTag(k), h('span', {}, String(sessions.filter(s => s.block === k).length))),
       weeks.map(w => cell(k, w))))));
   const scroll = h('div', { class: 'spiral-scroll' }, table);
   // Start with this week in view when the season is wider than the screen.

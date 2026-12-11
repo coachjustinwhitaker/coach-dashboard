@@ -68,7 +68,8 @@ async function builderView() {
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at + 1]).id) }, 'Next week')) };
 
   const tabs = h('div', { class: 'practice-tabs' }, mine.map(x => h('button', { type: 'button', 'aria-pressed': String(x.id === s.id), onclick: () => go(x.id) },
-    shortDate(x.session_on) + ' · ' + (x.published_at ? 'Published' : 'Draft'))));
+    shortDate(x.session_on) + ' · ' + (x.published_at ? 'Published' : 'Draft'),
+    blockTag(x.block))));
 
   // Title, goal and question.
   const note = h('span', { class: 'muted', role: 'status' });

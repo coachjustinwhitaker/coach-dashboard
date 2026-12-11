@@ -13,7 +13,7 @@ async function loadStandards() {
   const read = () => q(db.from('standards').select('*').eq('age', band).order('position'));
   const rows = await read();
   if (rows.length || !(await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id))).length) return rows;
-  const file = await fetch('standards.json?v=28');
+  const file = await fetch('standards.json?v=29');
   if (!file.ok) return rows;
   const add = (await file.json()).filter(r => r.age === band);
   if (!add.length) return rows;
@@ -47,6 +47,8 @@ function suggestFocus(s, sessions, standards) {
   return [...rows].sort((a, b) => last(a.area).localeCompare(last(b.area)) || a.position - b.position).slice(0, FOCUS_USUAL);
 }
 
+// A block's name in its own color. The color is the same on every screen.
+const blockTag = (block, text) => h('span', { class: 'bk bk-' + block }, text || BLOCKS[block]);
 const standardList = rows => rows.map(r => h('div', { class: 'standard' }, h('strong', {}, r.area),
   h('ul', {}, r.bullets.map(b => h('li', {}, b)))));
 
@@ -68,10 +70,11 @@ function focusFold(week, sessions, standards, key) {
 }
 
 // Session Builder and the week folds: the head coach picks, everyone else reads.
-function focusCard(s, sessions, standards) {
+// bare leaves the written standards out, for screens that keep them behind their own tap.
+function focusCard(s, sessions, standards, bare) {
   if (s.block === 'flex') return null;
   const rows = rowsFor(standards, s);
-  const title = h('h2', {}, 'Focus skills');
+  const title = h('h2', {}, bare ? blockTag(s.block) : 'Focus skills');
   if (!rows.length) {
     return h('div', { class: 'card focus' }, title, h('p', { class: 'muted' }, '0 standards loaded for ' + BLOCKS[s.block] + ' at ' + LEVELS[s.level] + '.'));
   }
@@ -89,5 +92,5 @@ function focusCard(s, sessions, standards) {
       'aria-pressed': String(picked.includes(r)), onclick: () => toggle(r) }, r.area))),
     isHead() && !picked.length && h('div', { class: 'actions' }, h('span', { class: 'muted' }, 'Suggested, not saved yet.'),
       h('button', { type: 'button', class: 'secondary', onclick: () => save(shown.map(r => r.id)) }, 'Use suggested')),
-    shown.length ? standardList(shown) : h('p', { class: 'muted' }, 'Not picked yet.'));
+    bare ? null : shown.length ? standardList(shown) : h('p', { class: 'muted' }, 'Not picked yet.'));
 }

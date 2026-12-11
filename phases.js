@@ -9,9 +9,37 @@ const PHASES = [
 const phaseOf = (phases, week) => phases.find(p => week >= mondayOf(p.starts_on) && week <= p.ends_on);
 const shortDay = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
+// Side by side on a wide screen, stacked otherwise.
+const boardWide = window.matchMedia('(min-width:1100px)');
+boardWide.addEventListener('change', () => { if (state.user && state.tab === 'season') render(); });
+
+function phaseForm(season, p = {}) {
+  return h('form', { class: 'add', onsubmit: onSubmit(async v => {
+      if (v.to < v.from) throw new Error('Last day needs to be on or after the first day.');
+      const rec = { name: v.name.trim(), starts_on: v.from, ends_on: v.to, aim: v.aim.trim() || null, success: v.success.trim() || null };
+      await q(p.id ? db.from('season_phases').update(rec).eq('id', p.id) : db.from('season_phases').insert({ season_id: season.id, team_id: state.teamId, ...rec }));
+    }, 'Saved.') },
+    field('Phase name', { name: 'name', required: true, maxLength: 60, value: p.name || '' }),
+    field('First day', { name: 'from', type: 'date', required: true, value: p.starts_on || '' }),
+    field('Last day', { name: 'to', type: 'date', required: true, value: p.ends_on || '' }),
+    field('Aim (optional)', { name: 'aim', maxLength: 200, value: p.aim || '' }),
+    h('label', { class: 'wide' }, 'Success looks like (optional)', h('textarea', { name: 'success', rows: 2, maxLength: 500, value: p.success || '' })),
+    h('button', { class: 'primary' }, p.id ? 'Save' : 'Add phase'),
+    p.id && removeBtn('this phase', () => q(db.from('season_phases').delete().eq('id', p.id))));
+}
+
+// The season to plan from: one phase at a time, a card for each week, and one week open.
 function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
+  const thisWeek = mondayOf(todayIso());
+  const next = weeks.find(w => w >= thisWeek) || weeks[weeks.length - 1];
+  const ordered = [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  const loose = phases.length ? weeks.filter(w => !phaseOf(phases, w)) : [];
+  const themeOf = w => focus.find(f => f.week_of === w)?.focus || '';
+  const sessionsIn = w => sessions.filter(s => mondayOf(s.session_on) === w);
+  // One entry for each block and level the week works on.
+  const workOf = w => sessionsIn(w).filter((s, i, all) => all.findIndex(x => sameWork(x, s)) === i);
 
   // Split the weeks into thirds. Every date can be changed afterwards.
   const addThree = () => keepPlace(() => {
@@ -24,61 +52,104 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
     })));
   }, 'Phases added.');
 
-  const form = (p = {}) => h('form', { class: 'add', onsubmit: onSubmit(async v => {
-      if (v.to < v.from) throw new Error('Last day needs to be on or after the first day.');
-      const rec = { name: v.name.trim(), starts_on: v.from, ends_on: v.to, aim: v.aim.trim() || null, success: v.success.trim() || null };
-      await q(p.id ? db.from('season_phases').update(rec).eq('id', p.id) : db.from('season_phases').insert({ ...ids, ...rec }));
-    }, 'Saved.') },
-    field('Phase name', { name: 'name', required: true, maxLength: 60, value: p.name || '' }),
-    field('First day', { name: 'from', type: 'date', required: true, value: p.starts_on || '' }),
-    field('Last day', { name: 'to', type: 'date', required: true, value: p.ends_on || '' }),
-    field('Aim (optional)', { name: 'aim', maxLength: 200, value: p.aim || '' }),
-    h('label', { class: 'wide' }, 'Success looks like (optional)', h('textarea', { name: 'success', rows: 2, maxLength: 500, value: p.success || '' })),
-    h('button', { class: 'primary' }, p.id ? 'Save' : 'Add phase'),
-    p.id && removeBtn('this phase', () => q(db.from('season_phases').delete().eq('id', p.id))));
+  const tabs = [...ordered.map(p => ({ id: p.id, name: p.name, p, weeks: weeks.filter(w => phaseOf(phases, w) === p) })),
+    ...(loose.length ? [{ id: 'loose', name: 'Other weeks', weeks: loose }] : [])];
+  const tabNow = () => tabs.find(t => t.id === state.phaseTab[season.id]) || tabs.find(t => t.weeks.includes(next)) || tabs[0];
+  // undefined means nobody has chosen yet, so the current week starts open. '' means closed.
+  const openNow = shown => {
+    const chosen = state.openWeek[season.id];
+    if (chosen === '') return null;
+    if (shown.includes(chosen)) return chosen;
+    return shown.includes(next) ? next : boardWide.matches ? shown[0] : null;
+  };
 
-  const weekRow = week => {
-    const mine = sessions.filter(s => mondayOf(s.session_on) === week);
-    const work = [...new Set(mine.map(s => s.block === 'flex' ? 'Flex' : BLOCKS[s.block].split(' ')[0] + ' ' + LEVELS[s.level]))];
-    const theme = focus.find(f => f.week_of === week)?.focus || '';
-    const count = weekUses(res, week).length;
+  const root = h('div', { class: 'board' });
+
+  const focusStatus = w => {
+    const work = workOf(w).filter(s => s.block !== 'flex');
+    const done = work.filter(s => focusFor(s, sessions, standards).length).length;
+    return !work.length ? '' : !done ? 'No skills yet' : done < work.length ? 'Skills ' + done + ' of ' + work.length : 'Skills picked';
+  };
+  const resourceCount = w => weekUses(res, w).length;
+
+  const detail = (week, p) => {
+    const theme = themeOf(week);
+    const work = workOf(week).filter(s => s.block !== 'flex');
+    const picked = work.flatMap(s => focusFor(s, sessions, standards));
+    const forStandards = picked.length ? picked : isHead() ? work.flatMap(s => suggestFocus(s, sessions, standards)) : [];
     const note = h('span', { class: 'muted', role: 'status' });
     const input = h('input', { value: theme, maxLength: 80, list: 'theme-ideas', placeholder: 'Weekly theme', 'aria-label': 'Theme for the week of ' + shortDay(week),
       onchange: () => {
+        const value = input.value.trim() || null;
         note.textContent = 'Saving…';
-        q(db.from('week_focus').upsert({ ...ids, week_of: week, focus: input.value.trim() || null }, { onConflict: 'season_id,week_of' }))
-          .then(() => { note.textContent = 'Saved'; }, e => { note.textContent = 'Not saved: ' + e.message; });
+        q(db.from('week_focus').upsert({ ...ids, week_of: week, focus: value }, { onConflict: 'season_id,week_of' })).then(() => {
+          const row = focus.find(f => f.week_of === week);
+          if (row) row.focus = value; else focus.push({ ...ids, week_of: week, focus: value });
+          for (const title of root.querySelectorAll('[data-week="' + week + '"] .headline, aside h2.weektitle')) {
+            title.textContent = value || 'No theme yet';
+            title.classList.toggle('empty', !value);
+          }
+          note.textContent = 'Saved';
+        }, e => { note.textContent = 'Not saved: ' + e.message; });
       } });
-    return h('div', { class: week === mondayOf(todayIso()) ? 'weekline now' : 'weekline' },
-      h('button', { type: 'button', class: 'name', onclick: () => open(week) }, h('strong', {}, weekLabel(weeks, week)), week === mondayOf(todayIso()) && h('span', { class: 'tag' }, 'This week'),
-        h('span', { class: 'block' }, work.join(', ') + ' ›')),
-      isHead() ? h('div', { class: 'theme' }, input, note) : h('div', {}, theme || 'No theme'),
-      focusFold(week, sessions, standards, 'focus-season-' + season.id + week),
-      fold('res-' + season.id + week, {}, 'Resources (' + count + ')', weekResources(res, week, phaseOf(phases, week), theme, 'phase-week-' + week)));
+    return h('div', { class: 'weekdetail' },
+      isHead() && h('div', {}, h('div', { class: 'label' }, 'Theme'), h('div', { class: 'theme' }, input, note)),
+      work.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Focus'),
+        work.map(s => {
+          const names = focusFor(s, sessions, standards).map(r => r.area);
+          return h('div', { class: 'focusrow' }, blockTag(s.block), h('span', { class: names.length ? '' : 'muted' }, names.join(', ') || 'Not picked yet'));
+        }),
+        isHead() && fold('pick-' + season.id + week, {}, picked.length ? 'Change focus skills' : 'Pick focus skills',
+          work.map(s => focusCard(s, sessions, standards, true))),
+        forStandards.length > 0 && fold('std-' + season.id + week, {}, picked.length ? 'See standards' : 'See standards for the suggested skills',
+          standardList(forStandards))),
+      h('div', {}, h('div', { class: 'label' }, 'Resources'), weekResources(res, week, p, theme, 'week-' + week)),
+      h('button', { type: 'button', class: 'secondary', onclick: () => open(week) }, 'Practices this week ›'));
   };
 
-  const phase = p => {
-    const mine = weeks.filter(w => phaseOf(phases, w) === p);
-    const now = phaseOf(phases, mondayOf(todayIso())) === p;
-    return fold('phase-' + p.id, { class: 'phase' },
-      h('span', {}, h('strong', {}, p.name), now && h('span', { class: 'tag' }, 'Now'),
-        h('span', { class: 'muted block' }, [!mine.length ? '0 weeks' : mine.length === 1 ? 'Week ' + (weeks.indexOf(mine[0]) + 1) : 'Weeks ' + (weeks.indexOf(mine[0]) + 1) + ' to ' + (weeks.indexOf(mine[mine.length - 1]) + 1),
-          shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), p.aim].filter(Boolean).join(' · '))),
-      p.success && h('p', {}, h('strong', {}, 'Success looks like: '), p.success),
-      resourceRows(phaseUses(res, p), 'All phase'),
-      addResource(res, { phase_id: p.id }, 'add-phase-res-' + p.id),
-      mine.map(weekRow),
-      isHead() && fold('edit-phase-' + p.id, {}, 'Edit phase', form(p)));
+  const weekCard = (week, chosen, p) => {
+    const on = week === chosen;
+    const n = resourceCount(week);
+    const headline = themeOf(week);
+    return h('div', { class: on ? 'wk on' : 'wk', 'data-week': week },
+      h('button', { type: 'button', class: 'wkhead', 'aria-expanded': String(on), onclick: () => {
+        state.openWeek[season.id] = on && !boardWide.matches ? '' : week;
+        draw();
+        if (!on && !boardWide.matches) root.querySelector('[data-week="' + week + '"]')?.scrollIntoView({ block: 'nearest' });
+      } },
+        h('span', { class: 'wktop' }, h('span', { class: 'muted' }, weekLabel(weeks, week), week === thisWeek && h('span', { class: 'tag' }, 'This week')),
+          h('span', { class: 'muted' }, [focusStatus(week), n && n + (n === 1 ? ' resource' : ' resources')].filter(Boolean).join(' · '))),
+        h('span', { class: headline ? 'headline' : 'headline empty' }, headline || 'No theme yet'),
+        h('span', { class: 'bks' }, workOf(week).map(s => blockTag(s.block, s.block === 'flex' ? 'Flex' : BLOCKS[s.block] + ' · ' + LEVELS[s.level])))),
+      on && !boardWide.matches && detail(week, p));
   };
 
-  const ordered = [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
-  const loose = weeks.filter(w => !phaseOf(phases, w));
-  return h('div', { class: 'card phases' }, h('h2', {}, 'Season phases'),
-    h('datalist', { id: 'theme-ideas' }, THEME_IDEAS.map(t => h('option', { value: t }))),
-    ordered.map(phase),
-    !phases.length && h('p', { class: 'muted' }, '0 phases.'),
-    !phases.length && isHead() && weeks.length >= 3 && h('button', { type: 'button', class: 'primary', onclick: addThree }, 'Add preseason, early and peak'),
-    phases.length > 0 && loose.length > 0 && fold('loose-' + season.id, {}, 'Weeks outside a phase (' + loose.length + ')', loose.map(weekRow)),
-    isHead() && fold('new-phase-' + season.id, {}, 'Add a phase', form()),
-    linkTo('Resource shelf ›', 'resources'));
+  function draw() {
+    const tab = tabs.length ? tabNow() : { weeks };
+    const p = tab.p;
+    const chosen = openNow(tab.weeks);
+    const now = phaseOf(phases, thisWeek);
+    const list = h('div', { class: 'weeks' }, tab.weeks.map(w => weekCard(w, chosen, p)), !tab.weeks.length && h('p', { class: 'muted' }, '0 weeks.'));
+    const about = p && h('div', { class: 'about' },
+      h('p', { class: 'muted' }, [p.aim, shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on),
+        tab.weeks.length === 1 ? '1 week' : tab.weeks.length + ' weeks'].filter(Boolean).join(' · ')),
+      fold('about-' + p.id, {}, 'About this phase',
+        p.success && h('p', {}, h('strong', {}, 'Success looks like: '), p.success),
+        resourceRows(phaseUses(res, p), 'All phase'),
+        addResource(res, { phase_id: p.id }, 'add-phase-res-' + p.id),
+        isHead() && fold('edit-phase-' + p.id, {}, 'Edit phase', phaseForm(season, p))));
+    root.replaceChildren(...[
+      h('datalist', { id: 'theme-ideas' }, THEME_IDEAS.map(t => h('option', { value: t }))),
+      tabs.length > 0 && h('div', { class: 'phasetabs' }, tabs.map(t => h('button', { type: 'button', 'aria-pressed': String(t === tab),
+        onclick: () => { state.phaseTab[season.id] = t.id; delete state.openWeek[season.id]; draw(); } }, t.name, t.p && t.p === now && h('span', { class: 'nowdot', title: 'Now' })))),
+      about,
+      !phases.length && isHead() && weeks.length >= 3 && h('div', { class: 'card' }, h('p', {}, 'Split the season into phases.'),
+        h('button', { type: 'button', class: 'primary', onclick: addThree }, 'Add preseason, early and peak')),
+      boardWide.matches ? h('div', { class: 'split' }, list,
+        h('aside', { class: 'card' }, chosen ? [h('div', { class: 'muted' }, weekLabel(weeks, chosen)), h('h2', { class: 'weektitle' }, themeOf(chosen) || 'No theme yet'), detail(chosen, p)] : h('p', { class: 'muted' }, 'Pick a week.')))
+        : list,
+      linkTo('Resource shelf ›', 'resources')].filter(Boolean));
+  }
+  draw();
+  return root;
 }
