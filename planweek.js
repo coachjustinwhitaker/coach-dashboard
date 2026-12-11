@@ -68,11 +68,11 @@ function weekTalk(week, posts, names) {
         });
       } },
       h('label', {}, 'Say something', box),
-      h('button', { class: 'post-btn' }, 'Post')));
+      h('button', { class: 'primary' }, 'Post')));
 }
 
 async function weekStory(c) {
-  const { season, sessions, focus, items, fb, names, weeks, current, rules, picker, publish, sessionRow, tools } = c;
+  const { season, sessions, focus, items, fb, names, weeks, current, rules, picker } = c;
   const today = todayIso();
   if (!weeks.includes(state.week)) state.week = current || weeks[weeks.length - 1];
   const week = state.week;
@@ -98,7 +98,7 @@ async function weekStory(c) {
   state.head = { title: nameOf(week), sub: ['Week of ' + short(week), head].join(' · '),
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(weeks[at - 1]) }, 'Previous week'),
-      current && week !== current && h('button', { type: 'button', class: 'secondary', onclick: () => go(current) }, 'This week'),
+      current && week !== current && h('button', { type: 'button', class: 'secondary', onclick: () => go(current) }, 'Current week'),
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(weeks[at + 1]) }, 'Next week')) };
 
   // The season as a story: weeks in a row with the same name count once.
@@ -167,24 +167,18 @@ async function weekStory(c) {
   const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const startsAt = s => rules.find(r => r.kind === 'practice' && r.weekday === new Date(s.session_on + 'T12:00').getDay())?.start_time;
 
-  const editPractice = s => h('form', { class: 'card add', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({
-      title: v.title.trim() || null, aim: v.aim.trim() || null, ask: v.ask.trim() || null }).eq('id', s.id)), 'Saved.') },
-    h('div', { class: 'label' }, dayName(s.session_on)),
-    h('label', { class: 'wide' }, 'Short title', h('input', { name: 'title', maxLength: 80, value: s.title || '' })),
-    h('label', { class: 'wide' }, 'Session goal', h('textarea', { name: 'aim', rows: 2, maxLength: 200, value: s.aim || '' })),
-    h('label', { class: 'wide' }, 'Question to ask the players', h('textarea', { name: 'ask', rows: 2, maxLength: 200, value: s.ask || '' })),
-    h('button', { class: 'primary' }, 'Save'),
-    h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
-
   const practiceCard = s => {
-    const doing = items.filter(i => i.session_id === s.id && i.status === 'approved').map(i => i.activities?.name).filter(Boolean);
+    const doing = inOrder(items.filter(i => i.session_id === s.id && i.status === 'approved')).map(i => i.activities?.name).filter(Boolean);
     return h('div', { class: s.session_on === today ? 'card day today tap' : 'card day tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
       s.aim && h('div', {}, s.aim),
       h('div', { class: 'doing' }, doing.length ? doing.join(', ') : h('span', { class: 'muted' }, 'No activities picked yet.')),
       s.ask && h('div', { class: 'muted' }, 'Ask them: ' + s.ask),
-      isHead() && h('button', { type: 'button', class: 'link', onclick: e => e.target.closest('.card').replaceWith(editPractice(s)) }, 'Edit'));
+      h('div', { class: 'actions' },
+        onTeam() && h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Open in Session Builder'),
+        items.some(i => i.session_id === s.id && i.status === 'requested') && h('span', { class: 'tag' },
+          items.filter(i => i.session_id === s.id && i.status === 'requested').length + ' requested')));
   };
   const gameCard = (g, n) => {
     const watch = n === 0 && row?.watch;
@@ -198,22 +192,9 @@ async function weekStory(c) {
   const cards = [...mine.map(s => [s.session_on, practiceCard(s)]), ...weekGames.map((g, n) => [g.played_on, gameCard(g, n)])]
     .sort((a, b) => a[0].localeCompare(b[0])).map(([, card]) => card);
 
-  const drafts = mine.filter(s => !s.published_at);
-  const ids = new Set(mine.map(s => s.id));
-  const asked = items.filter(i => ids.has(i.session_id) && i.status === 'requested').length;
-  // Closed to start, so the week reads as a plan and the practices are not listed twice.
-  const manage = fold('manage-' + week, { class: 'card' },
-    h('span', {}, h('strong', {}, 'Activities and publishing'), ' ',
-      drafts.length > 0 && h('span', { class: 'muted' }, drafts.length + ' in draft'),
-      asked > 0 && h('span', { class: 'tag' }, asked + ' requested')),
-    mine.map(sessionRow),
-    isHead() && h('div', { class: 'row' },
-      drafts.length ? h('button', { class: 'primary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week ' + (at + 1))
-        : h('button', { class: 'link', onclick: () => publish(mine, null) }, 'Back to draft')));
-
-  return [h('h1', {}, 'Plan'), picker, strip,
+  return [h('h1', {}, 'This Week'), picker, strip,
     h('div', { class: onTeam() ? 'planweek' : null },
       h('div', {}, plan, before && buildsOn(),
-        h('div', { class: 'label' }, 'This week'), h('div', { class: 'week-cards' }, cards), manage, tools),
+        h('div', { class: 'label' }, 'This week'), h('div', { class: 'week-cards' }, cards)),
       onTeam() && weekTalk(week, posts, names))];
 }

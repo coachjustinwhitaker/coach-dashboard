@@ -146,37 +146,45 @@ fieldset label.check{margin:4px 0}
 .reply{display:flex;gap:8px;margin:10px 0 4px}
 .reply input{flex:1;min-width:0;font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--slate);border-radius:8px}
 .reply button{font:inherit;min-height:44px;padding:6px 16px;border:1px solid var(--slate);border-radius:8px;background:#fff;color:var(--navy);cursor:pointer}
-/* Home, laid out like the mockups */
-.home{display:flex;flex-direction:column}
-.home .col,.home aside{display:contents}
-.banners{order:1}.asks{order:2}.week-cards{order:3}.trio{order:4}.talk{order:5}
+/* Home */
+.home{display:flex;flex-direction:column;gap:4px}
+.home .col{min-width:0}
+.today-card{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border:2px solid var(--navy)}
+.today-card .grow{min-width:220px}
+.today-card h3{font:700 28px/1.15 var(--display);margin:2px 0}
+.today-card .yours{font-weight:600;margin-top:4px}
+a.go{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;background:var(--navy);color:#fff;font-weight:600;text-decoration:none}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 20px}
+.glance .pair{gap:5px;flex-wrap:wrap}
+button.name{background:none;border:0;padding:0;text-align:left;font:inherit;color:var(--navy);cursor:pointer;min-height:44px}
+button.name.big{font:700 22px/1.2 var(--display)}
+.need{display:flex;align-items:center;gap:12px;border-top:1px solid var(--sage);padding:8px 0}
+.need .grow{min-width:0}
+.need button{flex:0 0 auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--orange);flex:0 0 auto}
+.home-feed{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;overflow-wrap:anywhere}
+.home-feed h2{margin-bottom:4px}
+.home-feed article{border-top:1px solid var(--sage);padding:10px 0}
+.say{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.say textarea{margin-top:4px}
+.latest{display:none;width:100%;text-align:left;background:var(--sage);border:0;border-radius:var(--radius);padding:10px 16px;margin-bottom:12px;font:inherit;color:var(--navy);min-height:44px;cursor:pointer;overflow:hidden}
+@media (max-width:700px){
+  .home-feed{display:none}
+  .glance{grid-template-columns:auto minmax(0,1fr);gap:10px 16px}
+  .glance>:last-child{grid-column:1/-1;border-top:1px solid var(--sage);padding-top:8px}
+  .latest{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .today-card a.go{flex:1 0 100%}
+}
 .label{font-size:12px;font-weight:600;color:var(--slate-dark);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
-.flag{background:var(--sage);border-left:6px solid var(--orange);border-radius:var(--radius);padding:10px 16px;margin-bottom:12px}
-.flag.row{display:flex}
-.flag>summary{padding:6px 0;color:var(--navy);min-height:32px}
-.flag .item,.flag .feedback{background:#fff;border-radius:8px;padding:8px 12px;margin:8px 0}
 .week-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:12px;align-items:start}
-.week-cards .card,.trio .card{margin:0}
+.week-cards .card{margin:0}
 .day{border:2px solid transparent}
 .day.today{border-color:var(--navy)}
 .day h3,.big{font:700 22px/1.2 var(--display);margin:0}
 .day summary{padding:5px 0;color:var(--navy);line-height:1.35}
 .day summary strong{font-weight:600}
-.day .yours{border-left:3px solid var(--orange);padding-left:8px;margin-left:-11px}
-.trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
-.trio .pair{gap:5px;margin-bottom:8px}
-.asks,.talk{background:#fff;border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
-.ask,.heard{display:block;width:100%;border:1px solid var(--sage);border-radius:10px;padding:10px 12px;margin-top:10px}
-.ask{border-left:6px solid var(--orange)}
-.ask summary{padding:6px 0;color:var(--navy);font-weight:600}
-.ask .actions{display:flex;gap:8px}
-.ask .actions>button{flex:1;height:44px}
-.heard{background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:44px}
-.heard>span{display:block}
-.heard .quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 @media (min-width:1100px){
-  .home{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
-  .home .col,.home aside{display:block}
+  .home{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
 }
 /* Plan on big screens: the week as a coaching plan, talk beside it */
 .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -200,9 +208,7 @@ fieldset label.check{margin:4px 0}
 .weektalk h2{margin-bottom:0}
 .weektalk article{border-top:1px solid var(--sage);padding:10px 0}
 .weektalk .note{padding:8px 12px;margin:8px 0}
-.weektalk .say{border-top:1px solid var(--sage);padding-top:10px;display:flex;flex-direction:column;gap:8px}
-.weektalk .say textarea{margin-top:4px}
-.post-btn{height:44px;border:0;border-radius:8px;background:var(--orange);color:#1F2740;font:inherit;font-weight:600;cursor:pointer}
+.weektalk .say{border-top:1px solid var(--sage);padding-top:10px;margin:0}
 .reactions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .reactions button{min-width:48px;height:44px;border-radius:22px;border:1px solid var(--sage);background:#fff;font:inherit;font-size:18px;cursor:pointer;color:var(--navy)}
 .reactions button span{font-size:13px;font-weight:600;margin-left:4px}
@@ -219,7 +225,48 @@ fieldset label.check{margin:4px 0}
 a.open{color:inherit;text-decoration:none;display:inline-block;min-height:28px}
 a.open:hover{text-decoration:underline}
 .card.tap{cursor:pointer}
-a.flag{color:var(--navy);text-decoration:none;min-height:56px}
 a.result{text-decoration:none}
 .detail{max-width:720px}
 .detail .item .label{margin-top:8px}
+.week-tag{margin-left:8px;white-space:nowrap}
+.planweek .day .actions button.link{padding-left:0;min-height:44px}
+/* Session Builder */
+.builder{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.practice-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.practice-tabs button{flex:1 1 150px;min-height:44px;border-radius:8px;border:1px solid var(--slate);background:#fff;color:var(--navy);font:inherit;font-weight:600;cursor:pointer}
+.practice-tabs button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.words-card{display:flex;flex-direction:column;gap:8px}
+.words-card>span{align-self:flex-end}
+.words-card>span:empty{display:none}
+.part{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--card);border-radius:var(--radius);padding:8px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+.part.requested{background:#E7EEF9;border:2px solid #4A6FA5}
+.part .num{font:700 22px/1 var(--display);width:18px}
+.part>.name{flex:1 1 180px;min-width:0}
+.part>.name>.muted{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.tools select{width:130px}
+.mins{flex-direction:row;align-items:center;gap:4px}
+.mins input{width:64px;text-align:center}
+button.icon{width:44px;height:44px;border-radius:8px;border:1px solid var(--sage);background:#fff;color:var(--navy);font:600 18px var(--font);cursor:pointer}
+button.icon:disabled{opacity:.35;cursor:default}
+.add-activity{width:100%;min-height:48px;border:2px dashed var(--slate);border-radius:var(--radius);background:none;color:var(--navy);font:inherit;font-weight:600;cursor:pointer;margin-bottom:12px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.builder aside{background:var(--card);border-radius:var(--radius);padding:14px 16px;min-width:0;overflow-wrap:anywhere}
+.builder aside:empty{display:none}
+.builder aside .label{margin:12px 0 4px}
+.lib-row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--sage);padding:6px 0}
+.lib-row .name{flex:1;min-width:0}
+.builder aside h2{margin:10px 0}
+/* Narrow screens: an opened activity covers the screen until closed. */
+.builder aside.peek{position:fixed;inset:0;z-index:10;overflow:auto;border-radius:0;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+@media (min-width:1100px){
+  .builder{grid-template-columns:minmax(0,1fr) 340px}
+  .builder aside,.builder aside.peek{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border-radius:var(--radius);padding:14px 16px;z-index:auto;inset:auto}
+  .builder aside.peek{top:12px}
+}
+@media (max-width:700px){
+  /* Coach, minutes, up, down and remove stay on one line. */
+  .part>.tools{width:100%;margin:0;gap:6px}
+  .part>.tools select{flex:1 1 0;width:auto;min-width:0}
+  .mins input{width:52px;padding:9px 4px}
+}

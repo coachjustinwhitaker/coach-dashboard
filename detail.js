@@ -55,6 +55,7 @@ async function practiceView(s) {
   const today = todayIso();
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')))
     .filter(i => i.session_id === s.id && i.status === 'approved');
+  items.splice(0, items.length, ...inOrder(items));
   const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
   const week = mondayOf(s.session_on);
   const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
@@ -65,12 +66,6 @@ async function practiceView(s) {
   state.head = { title: s.title || shortDate(s.session_on),
     sub: [s.title && shortDate(s.session_on), BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
     action: backButton() };
-
-  const toPlan = () => {
-    state.week = week;
-    for (const key of ['week-' + s.season_id + week, 's-' + s.id, 'manage-' + week]) state.open.add(key);
-    goTo('plan');
-  };
 
   return h('div', { class: 'detail' },
     h('div', { class: 'card' },
@@ -83,9 +78,9 @@ async function practiceView(s) {
       items.map((i, n) => h('div', { class: 'item' },
         fold('d-item-' + i.id, {}, h('span', {}, h('strong', {}, (n + 1) + '. ' + (i.activities?.name || 'Activity')),
             h('span', { class: 'muted block' }, [i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id),
-              i.activities?.minutes && i.activities.minutes + ' min'].filter(Boolean).join(' · '))),
+              minutesFor(i) && minutesFor(i) + ' min'].filter(Boolean).join(' · '))),
           i.activities && activityBody(i.activities)),
         past && feedbackBlock(s, i, fb, names, i.activities?.team_id))),
       !items.length && h('p', { class: 'muted' }, '0 activities picked.'),
-      h('button', { type: 'button', class: 'link', onclick: toPlan }, 'Add or change activities')));
+      h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Add or change activities')));
 }

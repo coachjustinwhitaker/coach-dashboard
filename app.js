@@ -262,9 +262,17 @@ async function seasonView() {
   const newForm = h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').insert({ team_id: state.teamId, ...seasonRecord(v) }))) },
     seasonFields(), h('button', { class: 'primary' }, 'Add season'));
 
+  // The practice plan for each season sits under its schedule, once practice days are in.
+  const blocks = [];
+  for (const s of seasons) {
+    const mine = rules.filter(r => r.season_id === s.id);
+    const ready = mine.some(r => r.kind === 'practice');
+    blocks.push(card(s), ready ? await planTools(s, mine, breaks.filter(b => b.season_id === s.id)) : null);
+  }
+
   return [h('h1', {}, 'Season'),
     seasons.length === 0 && h('p', { class: 'muted' }, '0 seasons set up.'),
-    seasons.map(card),
+    blocks,
     isHead() && (seasons.length === 0
       ? h('div', { class: 'card' }, h('h2', {}, 'New season'), newForm)
       : h('details', { class: 'card' }, h('summary', {}, 'Add another season'), newForm))];
@@ -439,7 +447,7 @@ async function gamesView(only) {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { home: ['Home', homeView], plan: ['Plan', planView], feed: ['Feed', feedView], library: ['Library', libraryView], review: ['Review', reviewView], games: ['Games', gamesView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView] };
+const VIEWS = { home: ['Home', homeView], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', seasonView], review: ['Review', reviewView] };
 
 async function render() {
   if (!state.user) return signInScreen();
@@ -472,7 +480,7 @@ async function render() {
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, state.name, h('br'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
-    h('main', { class: state.tab === 'home' || (state.tab === 'plan' && bigScreen.matches) ? 'wide' : null },
+    h('main', { class: !route && (['home', 'builder'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, h('div', {}, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),

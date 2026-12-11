@@ -37,7 +37,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=19')).json();
+    const rows = await (await fetch('starter-activities.json?v=20')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -266,13 +266,14 @@ function feedbackBlock(session, item, all, names, forDoc) {
       oninput: () => state.drafts.set(key, { ...state.drafts.get(key), [name]: area.value }) });
     return area;
   };
-  const save = change => keepPlace(async () => {
+  const save = (change, post) => keepPlace(async () => {
     const next = { difficulty: mine?.difficulty || null, objective: mine?.objective || null, comment: mine?.comment || null,
       ...(item ? {} : { went_well: mine?.went_well || null, needs_work: mine?.needs_work || null }), ...change };
     if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
     await q(mine ? db.from('feedback').update(next).eq('id', mine.id)
       : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
     if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
+    if (post) await q(db.from('posts').insert(post));
   });
   const taps = (label, column, options) => h('div', { class: 'taps' }, h('span', { class: 'muted' }, label),
     Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value),
@@ -282,6 +283,15 @@ function feedbackBlock(session, item, all, names, forDoc) {
   const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);
   const written = fields.some(([name]) => mine?.[name]);
   const others = rows.filter(f => f.author_id !== state.user.id);
+  const share = h('input', { type: 'checkbox' });
+  const saveWritten = () => {
+    const values = Object.fromEntries(boxes.map(([name, , area]) => [name, area.value.trim() || null]));
+    const wanted = share.checked;
+    const said = boxes.map(([name, label]) => values[name] && (item ? values[name] : label + ': ' + values[name])).filter(Boolean);
+    save(values, wanted && said.length ? { team_id: state.teamId, week_of: mondayOf(session.session_on),
+      ...(item?.activities && !item.activities.retired_at && item.activities.status === 'approved' && { activity_id: item.activity_id }),
+      body: ['Reflection on ' + shortDate(session.session_on) + (item?.activities ? ', ' + item.activities.name : ''), ...said].join('\n').slice(0, 2000) } : null);
+  };
 
   return h('div', { class: 'feedback' },
     onTeam() && [
@@ -291,7 +301,8 @@ function feedbackBlock(session, item, all, names, forDoc) {
         boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
         h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
           + (item ? (forDoc ? ' The DOC can read comments on activities your team wrote.' : '') : ' Coaches on this team can read these.')),
-        h('button', { type: 'button', class: 'primary', onclick: () => save(Object.fromEntries(boxes.map(([name, , area]) => [name, area.value.trim() || null]))) },
+        h('label', { class: 'check' }, share, 'Also post what I wrote to the team feed'),
+        h('button', { type: 'button', class: 'primary', onclick: saveWritten },
           item ? 'Save activity reflection' : 'Save session reflection'))],
     others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),

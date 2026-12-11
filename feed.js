@@ -81,7 +81,8 @@ async function feedView() {
   };
 
   const card = post => h('article', { class: 'card post' },
-    h('div', {}, h('strong', {}, who(post)), ' ', h('span', { class: 'muted' }, when(post))),
+    h('div', {}, h('strong', {}, who(post)), ' ', h('span', { class: 'muted' }, when(post)),
+      post.week_of && h('span', { class: 'badge week-tag' }, 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))),
     post.body && h('div', { class: 'words' }, post.body),
     linkBlock(post.link),
     post.activities && fold('post-act-' + post.id, { class: 'shared' },
