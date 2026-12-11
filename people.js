@@ -4,15 +4,32 @@
 const photoLinks = new Map(); // photo path -> signed address, kept for this visit
 
 async function loadPeople() {
-  const rows = [].concat(await q(db.from('profiles').select('id,display_name,about,photo_path')));
-  state.people = new Map(rows.map(p => [p.id, p]));
+  const [rows, members] = await Promise.all([
+    q(db.from('profiles').select('id,display_name,about,photo_path')),
+    state.teamId ? q(db.from('team_members').select('user_id').eq('team_id', state.teamId)) : []]);
+  state.people = new Map([].concat(rows).map(p => [p.id, p]));
+  state.tones = teamTones([].concat(members).map(m => m.user_id));
 }
 
 const initials = name => (name || '').replace(/\(.*?\)/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2)
   .map(w => w[0].toUpperCase()).join('') || '?';
 
-// The same coach always gets the same color.
-const toneOf = id => [...String(id || '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 6;
+const COLORS = 6;
+const ownTone = id => [...String(id || '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % COLORS;
+
+// Coaches on one team each get a different color (repeats only past six).
+function teamTones(ids) {
+  const used = new Set(), tones = new Map();
+  for (const id of [...ids].sort()) {
+    if (used.size === COLORS) used.clear();
+    let tone = ownTone(id);
+    while (used.has(tone)) tone = (tone + 1) % COLORS;
+    used.add(tone);
+    tones.set(id, tone);
+  }
+  return tones;
+}
+const toneOf = id => state.tones?.get(id) ?? ownTone(id);
 
 function avatar(id, name, size) {
   const person = state.people?.get(id);
