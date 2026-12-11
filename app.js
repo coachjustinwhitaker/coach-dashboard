@@ -289,6 +289,7 @@ async function gamesView() {
     kickoff: v.kickoff || null, location: v.location.trim() || null });
 
   const notes = await q(db.from('game_notes').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at'));
+  const videos = await q(db.from('game_videos').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at'));
   const onTeam = team().role !== 'view';
   const SHOWED = { yes: 'Yes', some: 'Some', no: 'No' };
   const area = (label, name, value) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: 2000, value: value || '' }));
@@ -365,7 +366,32 @@ async function gamesView() {
     return form;
   };
 
-  const withNotes = g => onTeam && !g.cancelled && (scored(g) || kickedOff(g)) && noteList(g);
+  // Game film: links to Veo, Hudl, YouTube and the like. Any coach on the team can add one.
+  const videoList = g => {
+    const mine = videos.filter(v => v.game_id === g.id);
+    const url = draftBox('video-' + g.id, 'input', { maxLength: 500, inputMode: 'url', autocapitalize: 'none', placeholder: 'Veo, Hudl or YouTube link' });
+    const label = draftBox('video-label-' + g.id, 'input', { maxLength: 80, placeholder: 'First half' });
+    return fold('film-' + g.id, { class: 'notes' }, 'Game video (' + mine.length + ')',
+      mine.map(v => h('div', { class: 'note' },
+        h('strong', {}, v.label || 'Video'), ' ', h('span', { class: 'muted' }, 'added by ' + (v.profiles?.display_name || 'Coach')),
+        linkBlock(v.url),
+        (v.added_by === state.user.id || isHead()) && removeBtn('this video link', () => q(db.from('game_videos').delete().eq('id', v.id))))),
+      h('form', { class: 'add', onsubmit: e => {
+          e.preventDefault();
+          keepPlace(async () => {
+            const link = webLink(url.value);
+            if (!link) throw new Error('Paste a video link first.');
+            await q(db.from('game_videos').insert({ game_id: g.id, team_id: state.teamId, url: link, label: label.value.trim() || null }));
+            state.drafts.delete('video-' + g.id); state.drafts.delete('video-label-' + g.id);
+          }, 'Video link added.');
+        } },
+        h('label', { class: 'wide' }, 'Link', url), h('label', { class: 'wide' }, 'Name it (optional)', label),
+        h('button', { class: 'primary' }, 'Add video')),
+      h('p', { class: 'muted' }, 'Coaches on this team can see these links. The video site may ask them to sign in.'));
+  };
+
+  const played = g => onTeam && !g.cancelled && (scored(g) || kickedOff(g));
+  const withNotes = g => played(g) && [videoList(g), noteList(g)];
 
   const row = g => h('div', { class: 'game' }, h('div', { class: 'row' },
     h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : '',

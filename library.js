@@ -4,8 +4,9 @@
 const LED_CAPTAINS = 'Captains';
 const DIFFICULTY = { easy: 'Too easy', moderate: 'Moderate', hard: 'Too difficult' };
 const REACHED = { yes: 'Yes', partly: 'Partly', no: 'No' };
-const AGES = ['u6', 'u8', 'u10', 'u12', 'u14'];
-const AGE_BAND = { u6: 'u6', u7: 'u8', u8: 'u8', u9: 'u10', u10: 'u10', u11: 'u12', u12: 'u12', u13: 'u14', u14: 'u14' };
+const AGES = ['u6', 'u8', 'u10', 'u12', 'u14', 'u16', 'u19'];
+const AGE_BAND = { u6: 'u6', u7: 'u8', u8: 'u8', u9: 'u10', u10: 'u10', u11: 'u12', u12: 'u12', u13: 'u14', u14: 'u14', u15: 'u16', u16: 'u16',
+  u17: 'u19', u18: 'u19', u19: 'u19' };
 
 const isDoc = () => state.docClubs.includes(team()?.club_id);
 const onTeam = () => !!team() && team().role !== 'view';
@@ -36,7 +37,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=13')).json();
+    const rows = await (await fetch('starter-activities.json?v=14')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
