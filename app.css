@@ -420,11 +420,16 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 
 .practice-tabs.scope{max-width:420px;margin-bottom:10px}
 
-.tt0{border-left:8px solid #534AB7!important}.tt1{border-left:8px solid #0F6E56!important}.tt2{border-left:8px solid #A8431F!important}
-.tt3{border-left:8px solid #993556!important}.tt4{border-left:8px solid #185FA5!important}.tt5{border-left:8px solid #854F0B!important}
+.tt0{--tt:#1B6FD1}.tt1{--tt:#E07B00}.tt2{--tt:#7B3FBF}.tt3{--tt:#2F9E44}.tt4{--tt:#D6336C}.tt5{--tt:#5C6B7A}
+.ttbg0{background:#1B6FD1}.ttbg1{background:#E07B00}.ttbg2{background:#7B3FBF}.ttbg3{background:#2F9E44}.ttbg4{background:#D6336C}.ttbg5{background:#5C6B7A}
+.tt0,.tt1,.tt2,.tt3,.tt4,.tt5{border-left:4px solid var(--tt)!important}
 .teamline{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;margin-bottom:2px}
 .teamline .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.clash{margin-top:6px;font-size:14px;color:var(--navy)}
+.clash{margin:2px 0 6px;font-size:14px;color:var(--navy)}
 .clash.hard{font-weight:700;color:#A8431F}
-.need.tt0,.need.tt1,.need.tt2,.need.tt3,.need.tt4,.need.tt5{padding-left:10px}
 .msg.offline{background:#fff3d6;border:1px solid #d9b45a;color:#3d2f00}
+.needgroup{padding:6px 0 2px 10px;margin:8px 0}
+.needgroup .need:first-of-type{border-top:0}
+.glance-all{display:grid;gap:10px}
+.gteam{padding:2px 0 2px 10px}
+.gteam .pair{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}

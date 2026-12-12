@@ -59,7 +59,7 @@ async function allHomeView() {
   };
 
   const tag = e => [dayName(e.on), e.at !== null && clock(String(Math.floor(e.at / 60)).padStart(2, '0') + ':' + String(e.at % 60).padStart(2, '0')), e.kind === 'game' ? 'Game' : 'Practice'].filter(Boolean).join(' · ');
-  const teamLine = id => h('div', { class: 'teamline' }, h('span', { class: 'dot tone' + teamTone(id), 'aria-hidden': 'true' }), name(id));
+  const teamLine = id => h('div', { class: 'teamline' }, h('span', { class: 'dot ttbg' + teamTone(id), 'aria-hidden': 'true' }), name(id));
   const flag = e => { const c = clashOf(e); return c && h('div', { class: c.hard ? 'clash hard' : 'clash' }, (c.hard ? 'Clash: ' : 'Check: ') + c.text); };
   const open = e => () => { location.hash = hrefOf(e.kind, e.row.id); };
   const stripe = id => 'tt' + teamTone(id);
@@ -71,10 +71,9 @@ async function allHomeView() {
     h('a', { class: 'go', href: hrefOf(e.kind, e.row.id) }, e.kind === 'game' ? 'Open game' : 'Open practice')));
 
   // Needs your attention, every team, each row says whose.
-  const need = (id, title, detail, label, go) => h('div', { class: 'need ' + stripe(id) },
-    h('span', { class: 'dot', 'aria-hidden': 'true' }),
-    h('div', { class: 'grow' }, h('strong', {}, title), h('div', { class: 'muted' }, name(id) + ' · ' + detail)),
-    h('button', { type: 'button', class: 'secondary', onclick: go }, label));
+  const need = (id, title, detail, label, go) => ({ team: id, row: h('div', { class: 'need' },
+    h('div', { class: 'grow' }, h('strong', {}, title), h('div', { class: 'muted' }, detail)),
+    h('button', { type: 'button', class: 'secondary', onclick: go }, label)) });
   const nowIso = new Date().toTimeString().slice(0, 5);
   const started = s => s.session_on < today || (s.session_on === today && (!startOf(s) || startOf(s).slice(0, 5) <= nowIso));
   const answered = s => fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
@@ -91,19 +90,38 @@ async function allHomeView() {
       const d = sessions.filter(s => s.team_id === t.id && !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7);
       return d.length ? need(t.id, d.length + (d.length === 1 ? ' practice' : ' practices') + ' still in draft', 'In the next 7 days', 'Open', () => { state.teamId = t.id; openBuilder(d[0]); }) : null;
     }).filter(Boolean)].flat();
+  // Grouped by team, the team named once. Four to start with, the rest a tap away.
+  const LIMIT = 4, shown = state.needsAll ? needs : needs.slice(0, LIMIT);
+  const groups = mine.map(t => [t.id, shown.filter(n => n.team === t.id)]).filter(([, rows]) => rows.length);
   const attention = h('div', { class: 'card needs' },
     h('div', { class: 'label' }, 'Needs your attention · ' + needs.length),
-    needs.length ? needs : h('div', { class: 'muted' }, 'Nothing waiting on you.'));
+    needs.length ? groups.map(([id, rows]) => h('div', { class: 'needgroup ' + stripe(id) }, teamLine(id), rows.map(r => r.row)))
+      : h('div', { class: 'muted' }, 'Nothing waiting on you.'),
+    needs.length > LIMIT && h('button', { type: 'button', class: 'link', onclick: () => { state.needsAll = !state.needsAll; render(); } },
+      state.needsAll ? 'Show fewer' : 'Show all ' + needs.length));
 
-  const coming = events.filter(e => e.on > today).slice(0, 8).map(e => h('div', { class: 'card day tap ' + stripe(e.team), onclick: openOnTap(e.kind, e.row.id) },
-    teamLine(e.team), h('div', { class: 'label' }, tag(e)),
+  const coming = events.filter(e => e.on > today).slice(0, 6).map(e => h('div', { class: 'card day tap ' + stripe(e.team), onclick: openOnTap(e.kind, e.row.id) },
+    teamLine(e.team), flag(e), h('div', { class: 'label' }, tag(e)),
     h('h3', {}, h('a', { class: 'open', href: hrefOf(e.kind, e.row.id) }, e.title + ' ›')),
-    e.more && h('div', { class: 'muted' }, e.more), flag(e)));
+    e.more && h('div', { class: 'muted' }, e.more)));
+
+  // One compact row per team: how the last five went and when the next game is.
+  const result = g => g.our_score > g.their_score ? 'W' : g.our_score < g.their_score ? 'L' : 'D';
+  const glance = h('div', { class: 'card glance-all' }, mine.map(t => {
+    const mineGames = live.filter(g => g.team_id === t.id);
+    const last = mineGames.filter(scored).slice(-5);
+    const next = mineGames.find(g => !scored(g) && g.played_on >= today && (g.played_on > today || !g.kickoff || g.kickoff.slice(0, 5) > nowIso));
+    return h('div', { class: 'gteam ' + stripe(t.id) }, teamLine(t.id),
+      h('div', { class: 'grow' },
+        h('div', { class: 'pair' }, last.length ? last.map(g => h('a', { class: 'result ' + result(g), href: hrefOf('game', g.id),
+          title: vs(g) + ' · ' + shortDate(g.played_on), 'aria-label': result(g) + ' ' + vs(g) + ' ' + shortDate(g.played_on) }, result(g))) : h('span', { class: 'muted' }, '0 games scored')),
+        h('div', { class: 'muted' }, next ? 'Next: ' + [dayName(next.played_on), vs(next), next.kickoff && clock(next.kickoff)].filter(Boolean).join(' · ') : 'No game scheduled')));
+  }));
 
   return h('div', { class: 'home' }, h('div', { class: 'col' },
     scopeSwitch(), todayCards,
     !todayCards.length && h('div', { class: 'card muted' }, 'Nothing today on any of your teams.'),
-    attention,
+    glance, attention,
     h('div', { class: 'label' }, 'Coming up'),
     h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))));
 }
