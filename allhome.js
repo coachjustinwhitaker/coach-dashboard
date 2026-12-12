@@ -21,12 +21,18 @@ async function allHomeView() {
   const mine = myTeams(), ids = mine.map(t => t.id);
   const today = todayIso(), now = minutesNow();
   const recent = isoDay(dayNum(today) - 3);
-  const [sessions, games, rules, fb, items] = await Promise.all([
+  const clubIds = [...new Set(mine.map(t => t.club_id))];
+  const [sessions, games, rules, fb, items, focus, posts, members] = await Promise.all([
     q(db.from('planned_sessions').select('*').in('team_id', ids).gte('session_on', recent).order('session_on')),
     q(db.from('games').select('*').in('team_id', ids).order('played_on')),
     q(db.from('schedule_rules').select('*').in('team_id', ids)),
     q(db.from('feedback').select('*').in('team_id', ids)),
-    q(db.from('session_activities').select('*,activities(name)').in('team_id', ids))]);
+    q(db.from('session_activities').select('*,activities(name)').in('team_id', ids)),
+    q(db.from('week_focus').select('*').in('team_id', ids)),
+    q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
+      .eq('club', true).in('club_id', clubIds).order('created_at', { ascending: false }).limit(5)),
+    q(db.from('team_members').select('user_id,profiles(display_name)').in('team_id', ids))]);
+  const names = new Map(members.map(m => [m.user_id, m.profiles?.display_name || 'Coach']));
   const name = id => mine.find(t => t.id === id)?.name || 'Team';
   const headOf = id => mine.find(t => t.id === id)?.role === 'head';
   const rule = s => rules.find(r => r.team_id === s.team_id && r.season_id === s.season_id && r.kind === 'practice'
@@ -105,23 +111,67 @@ async function allHomeView() {
     h('h3', {}, h('a', { class: 'open', href: hrefOf(e.kind, e.row.id) }, e.title + ' ›')),
     e.more && h('div', { class: 'muted' }, e.more)));
 
-  // One compact row per team: how the last five went and when the next game is.
+  // The same strip a one-team Home has, once for each team: last five, next game, this week's focus.
   const result = g => g.our_score > g.their_score ? 'W' : g.our_score < g.their_score ? 'L' : 'D';
-  const glance = h('div', { class: 'card glance-all' }, mine.map(t => {
-    const mineGames = live.filter(g => g.team_id === t.id);
+  const glanceFor = t => {
+    const mineGames = live.filter(g => g.team_id === t.id), mineSessions = sessions.filter(s => s.team_id === t.id);
     const last = mineGames.filter(scored).slice(-5);
     const next = mineGames.find(g => !scored(g) && g.played_on >= today && (g.played_on > today || !g.kickoff || g.kickoff.slice(0, 5) > nowIso));
-    return h('div', { class: 'gteam ' + stripe(t.id) }, teamLine(t.id),
-      h('div', { class: 'grow' },
-        h('div', { class: 'pair' }, last.length ? last.map(g => h('a', { class: 'result ' + result(g), href: hrefOf('game', g.id),
-          title: vs(g) + ' · ' + shortDate(g.played_on), 'aria-label': result(g) + ' ' + vs(g) + ' ' + shortDate(g.played_on) }, result(g))) : h('span', { class: 'muted' }, '0 games scored')),
-        h('div', { class: 'muted' }, next ? 'Next: ' + [dayName(next.played_on), vs(next), next.kickoff && clock(next.kickoff)].filter(Boolean).join(' · ') : 'No game scheduled')));
-  }));
+    const nextDay = [...mineSessions.map(s => s.session_on), ...mineGames.map(g => g.played_on)].filter(d => d >= today).sort()[0];
+    const week = mondayOf(nextDay || today);
+    const first = mineSessions.find(s => mondayOf(s.session_on) === week && s.block !== 'flex') || mineSessions.find(s => mondayOf(s.session_on) === week);
+    const theme = focus.find(f => f.team_id === t.id && f.week_of === week)?.focus || (first && BLOCKS[first.block]);
+    return h('div', { class: 'card glance ' + stripe(t.id) },
+      h('div', { class: 'glance-head' }, teamLine(t.id)),
+      h('div', {}, h('div', { class: 'label' }, 'Last ' + last.length),
+        last.length ? h('div', { class: 'pair' }, last.map(g => h('a', { class: 'result ' + result(g), href: hrefOf('game', g.id),
+          title: vs(g) + ' · ' + shortDate(g.played_on), 'aria-label': result(g) + ' ' + vs(g) + ' ' + shortDate(g.played_on) }, result(g))))
+          : h('div', { class: 'muted' }, '0 games scored.')),
+      h('div', {}, h('div', { class: 'label' }, 'Next game'),
+        next ? [h('a', { class: 'open', href: hrefOf('game', next.id) }, h('strong', {}, dayName(next.played_on) + ' ›')),
+          h('div', { class: 'muted' }, [vs(next), next.kickoff && clock(next.kickoff), { home: 'Home', away: 'Away', neutral: 'Neutral' }[next.venue]].filter(Boolean).join(' · '))]
+          : h('div', { class: 'muted' }, 'None scheduled.')),
+      h('div', {}, h('div', { class: 'label' }, 'This week’s focus'),
+        theme ? h('button', { type: 'button', class: 'name big', onclick: () => { state.teamId = t.id; state.week = week; goTo('plan'); } }, theme)
+          : h('div', { class: 'muted' }, 'Nothing planned.')));
+  };
+  const glance = mine.map(glanceFor);
+
+  // The club feed, the one place coaches from every team talk. Team posts stay in each team's own feed.
+  const ago = at => { const days = dayNum(today) - dayNum(at.slice(0, 10)); return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : shortDate(at.slice(0, 10)); };
+  const postFrom = mine.find(t => t.id === state.teamId) || mine[0];
+  const box = draftBox('home-club-post', 'textarea', { rows: 2, maxLength: 2000, 'aria-label': 'Say something to the club' });
+  const say = h('form', { class: 'say', onsubmit: e => {
+      e.preventDefault();
+      const body = box.value.trim();
+      if (body) keepPlace(async () => {
+        await q(db.from('posts').insert({ team_id: postFrom.id, club: true, body }));
+        state.drafts.delete('home-club-post');
+      });
+    } },
+    h('label', {}, 'Say something to the club', box),
+    h('button', { class: 'primary' }, 'Post'));
+  const fresh = posts.filter(p => dayNum(p.created_at.slice(0, 10)) >= dayNum(today) - 10);
+  const openClub = () => { state.feedScope = 'club'; goTo('feed'); };
+  const feed = h('aside', { class: fresh.length ? 'home-feed' : 'home-feed quiet' },
+    h('h2', {}, 'Club feed'),
+    fresh.length ? [h('p', { class: 'muted' }, 'Every coach in the club can read this. Keep players out of it.'), say,
+        fresh.map(p => h('article', {},
+          byline(p, p.profiles?.display_name || 'Coach', ago(p.created_at), 'small'),
+          p.from_team && h('div', { class: 'muted' }, p.from_team),
+          p.body && h('div', { class: 'words' }, p.body),
+          !p.body && p.activities && h('div', { class: 'words' }, 'Shared ' + p.activities.name),
+          linkBlock(p.link),
+          reactionBar(p, names),
+          p.post_comments?.length > 0 && h('button', { type: 'button', class: 'link', onclick: openClub }, p.post_comments.length + (p.post_comments.length === 1 ? ' reply' : ' replies')))),
+        h('button', { type: 'button', class: 'link', onclick: openClub }, 'Open the club feed')]
+      : fold('home-club-say', {}, 'Quiet lately. Say something to the club', say));
 
   return h('div', { class: 'home' }, h('div', { class: 'col' },
     scopeSwitch(), todayCards,
     !todayCards.length && h('div', { class: 'card muted' }, 'Nothing today on any of your teams.'),
     glance, attention,
     h('div', { class: 'label' }, 'Coming up'),
-    h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))));
+    h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))),
+    feed);
 }

@@ -433,3 +433,4 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .glance-all{display:grid;gap:10px}
 .gteam{padding:2px 0 2px 10px}
 .gteam .pair{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+.glance-head{grid-column:1/-1}
