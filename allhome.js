@@ -29,8 +29,12 @@ async function allHomeView() {
     q(db.from('feedback').select('*').in('team_id', ids)),
     q(db.from('session_activities').select('*,activities(name)').in('team_id', ids)),
     q(db.from('week_focus').select('*').in('team_id', ids)),
-    q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
-      .eq('club', true).in('club_id', clubIds).order('created_at', { ascending: false }).limit(5)),
+    Promise.all([
+      q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
+        .eq('club', true).in('club_id', clubIds).order('created_at', { ascending: false }).limit(8)),
+      q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
+        .eq('club', false).in('team_id', ids).order('created_at', { ascending: false }).limit(8))])
+      .then(([club, own]) => [...club.filter(p => p.club), ...own.filter(p => !p.club)].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 8)),
     q(db.from('team_members').select('user_id,profiles(display_name)').in('team_id', ids))]);
   const names = new Map(members.map(m => [m.user_id, m.profiles?.display_name || 'Coach']));
   const name = id => mine.find(t => t.id === id)?.name || 'Team';
@@ -139,33 +143,39 @@ async function allHomeView() {
 
   // The club feed, the one place coaches from every team talk. Team posts stay in each team's own feed.
   const ago = at => { const days = dayNum(today) - dayNum(at.slice(0, 10)); return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : shortDate(at.slice(0, 10)); };
-  const postFrom = mine.find(t => t.id === state.teamId) || mine[0];
-  const box = draftBox('home-club-post', 'textarea', { rows: 2, maxLength: 2000, 'aria-label': 'Say something to the club' });
+  // Club posts and each of your teams' own posts in one list, every post saying who can read it.
+  const audience = state.homeAudience && mine.some(t => t.id === state.homeAudience) ? state.homeAudience : 'club';
+  const clubFrom = mine.find(t => t.id === state.teamId) || mine[0];
+  const readers = audience === 'club' ? 'Every coach in the club will see this. Keep players out of it.' : 'Only ' + name(audience) + ' coaches will see this.';
+  const box = draftBox('home-feed-post', 'textarea', { rows: 2, maxLength: 2000, 'aria-label': 'Say something' });
   const say = h('form', { class: 'say', onsubmit: e => {
       e.preventDefault();
       const body = box.value.trim();
       if (body) keepPlace(async () => {
-        await q(db.from('posts').insert({ team_id: postFrom.id, club: true, body }));
-        state.drafts.delete('home-club-post');
+        await q(db.from('posts').insert({ team_id: audience === 'club' ? clubFrom.id : audience, club: audience === 'club', body }));
+        state.drafts.delete('home-feed-post');
       });
     } },
-    h('label', {}, 'Say something to the club', box),
+    h('label', {}, 'Who sees this', h('select', { name: 'audience', onchange: e => { state.homeAudience = e.target.value; render(); } },
+      [['club', 'The whole club'], ...mine.map(t => [t.id, t.name + ' only'])].map(([v, t]) => h('option', { value: v, selected: v === audience }, t)))),
+    h('p', { class: 'muted' }, readers),
+    h('label', {}, 'Say something', box),
     h('button', { class: 'primary' }, 'Post'));
   const fresh = posts.filter(p => dayNum(p.created_at.slice(0, 10)) >= dayNum(today) - 10);
-  const openClub = () => { state.feedScope = 'club'; goTo('feed'); };
+  const openPost = p => () => { if (p.club) state.feedScope = 'club'; else { state.teamId = p.team_id; state.feedScope = 'team'; } goTo('feed'); };
   const feed = h('aside', { class: fresh.length ? 'home-feed' : 'home-feed quiet' },
-    h('h2', {}, 'Club feed'),
-    fresh.length ? [h('p', { class: 'muted' }, 'Every coach in the club can read this. Keep players out of it.'), say,
-        fresh.map(p => h('article', {},
+    h('h2', {}, 'Feed'),
+    fresh.length ? [say,
+        fresh.map(p => h('article', { class: p.club ? null : 'teampost ' + stripe(p.team_id) },
           byline(p, p.profiles?.display_name || 'Coach', ago(p.created_at), 'small'),
-          p.from_team && h('div', { class: 'muted' }, p.from_team),
+          h('div', { class: 'audience' }, p.club ? ['Club', p.from_team && ' · ' + p.from_team] : ['Team only · ', name(p.team_id)]),
           p.body && h('div', { class: 'words' }, p.body),
           !p.body && p.activities && h('div', { class: 'words' }, 'Shared ' + p.activities.name),
           linkBlock(p.link),
           reactionBar(p, names),
-          p.post_comments?.length > 0 && h('button', { type: 'button', class: 'link', onclick: openClub }, p.post_comments.length + (p.post_comments.length === 1 ? ' reply' : ' replies')))),
-        h('button', { type: 'button', class: 'link', onclick: openClub }, 'Open the club feed')]
-      : fold('home-club-say', {}, 'Quiet lately. Say something to the club', say));
+          p.post_comments?.length > 0 && h('button', { type: 'button', class: 'link', onclick: openPost(p) }, p.post_comments.length + (p.post_comments.length === 1 ? ' reply' : ' replies')))),
+        h('button', { type: 'button', class: 'link', onclick: () => { state.feedScope = 'club'; goTo('feed'); } }, 'Open the feed')]
+      : fold('home-club-say', {}, 'Quiet lately. Say something', say));
 
   return h('div', { class: 'home' }, h('div', { class: 'col' },
     scopeSwitch(), todayCards,
