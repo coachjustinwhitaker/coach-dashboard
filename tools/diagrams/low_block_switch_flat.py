@@ -293,10 +293,10 @@ def end_of_field(X,Y,k,width_yd,depth_yd,halfway=False):
        netgoal(c,Y,8*k,16,True)]
     return o
 
-SC=0.62  # players smaller, in proportion to a full half field
+SC=0.55  # players 3 yards across at k=5.5 (Dec 12 size rule)
 def tri(x,y,t=''):
     a,b=18*SC,14*SC
-    return f'<polygon points="{x},{y-a} {x+b+2},{y+b-2} {x-b-2},{y+b-2}" fill="{BLUE}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+5}" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>' if t else '')
+    return f'<polygon points="{x},{y-a} {x+b+2},{y+b-2} {x-b-2},{y+b-2}" fill="{BLUE}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+4}" font-size="{7.5 if len(t)>1 else 8.5}" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>' if t else '')
 def gkr(x,y): return f'<circle cx="{x}" cy="{y}" r="{15*SC+1}" fill="{RED}" stroke="#fff" stroke-width="1.5"/><text x="{x}" y="{y+3.5}" font-size="8" font-weight="800" fill="#fff" text-anchor="middle">GK</text>'
 def ball(x,y): return f'<circle cx="{x}" cy="{y}" r="4" fill="#fff" stroke="{LINE}" stroke-width="1.5"/>'
 smallcone=lambda x,y: sA(x,y,0.5)

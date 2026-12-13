@@ -267,10 +267,33 @@ def nv4(TL,TR,BR,BL):
     o=players(TL,TR,BR,BL)
     for n,(a,b) in enumerate([(TL,TR),(TR,BL),(BL,BR),(BR,TL)],1): o+=[pas(*a,*b),lab(a,b,str(n))]
     return o
+def _sc(s):
+    g=globals()
+    def blue(x,y,t=''):
+        return f'<polygon points="{x},{y-17*s} {x+16*s},{y+12*s} {x-16*s},{y+12*s}" fill="{BLUE}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+5*s+2}" font-size="{7.5 if len(t)>1 else 8.5}" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>' if t else '')
+    def red(x,y,t=''):
+        return f'<circle cx="{x}" cy="{y}" r="{15*s}" fill="{RED}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+3}" font-size="8.5" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>' if t else '')
+    def ghost(x,y): return f'<polygon points="{x},{y-17*s} {x+16*s},{y+12*s} {x-16*s},{y+12*s}" fill="none" stroke="{BLUE}" stroke-width="1.5" stroke-dasharray="3 2"/>'
+    def ball(x,y): return f'<circle cx="{x}" cy="{y}" r="{6*s+1}" fill="#fff" stroke="{LINE}" stroke-width="1.5"/>'
+    def num(x,y,n): return f'<circle cx="{x}" cy="{y}" r="8" fill="#fff" stroke="{LINE}" stroke-width="1.3"/><text x="{x}" y="{y+3.2}" font-size="9" font-weight="700" fill="{LINE}" text-anchor="middle">{n}</text>'
+    def gk(x,y,team='blue'):
+        return (red(x,y) if team=='red' else blue(x,y))+f'<text x="{x}" y="{y+3}" font-size="7" font-weight="800" fill="#fff" text-anchor="middle">GK</text>'
+    g.update(blue=blue,red=red,ghost=ghost,ball=ball,num=num,gk=gk)
+
+_sc(0.75)
+def short(x1,y1,x2,y2,d=22):
+    L=math.hypot(x2-x1,y2-y1); return x1+(x2-x1)*d/L,y1+(y2-y1)*d/L,x2-(x2-x1)*d/L,y2-(y2-y1)*d/L
+def players(TL,TR,BR,BL):
+    o=[blue(TL[0]-28,TL[1]-4)]
+    for p in (TL,TR,BR,BL): o.append(blue(p[0],p[1]))
+    o.append(ball(TL[0]+13,TL[1]+10)); return o
+cone=lambda x,y: sA(x,y,0.6)
+_lab=lab
+def lab(a,b,n,t=0.25,off=14,force=None): return _lab(a,b,n,t,off,force)
 from playwright.sync_api import sync_playwright
 jobs=[('1','1 · Back foot',nv1),('2','2 · 3rd man',nv2),('3','3 · 1-2 combo',clean),('4','4 · Diagonal',nv4)]
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/450); pg.set_viewport_size({'width':450,'height':420})
     for n,t,f in jobs:
-        open(f'sqf3_{n}.svg','w').write(svg(450,420,square(130,90,t,f))); pg.goto('file://'+HERE+f'/sqf3_{n}.svg'); pg.screenshot(path=f'./sqf3_{n}.png')
+        open(f'sqsize75_{n}.svg','w').write(svg(450,420,square(130,90,t,f))); pg.goto('file://'+HERE+f'/sqsize75_{n}.svg'); pg.screenshot(path=f'./sqsize75_{n}.png')
     b.close()

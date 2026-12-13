@@ -270,6 +270,25 @@ def nv4(TL,TR,BR,BL):
 def balls(x,y): return ''.join(ball(x+dx,y+dy) for dx,dy in [(-8,4),(4,4),(16,4),(-2,-7),(10,-7)])
 def edge(x,y,t,rot=False):
     return (f'<text x="{x}" y="{y}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="middle"'+(f' transform="rotate(90 {x} {y})"' if rot else '')+f'>{t}</text>')
+def _sc(s):
+    g=globals()
+    def blue(x,y,t=''):
+        return f'<polygon points="{x},{y-17*s} {x+16*s},{y+12*s} {x-16*s},{y+12*s}" fill="{BLUE}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+5*s+2}" font-size="{7.5 if len(t)>1 else 8.5}" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>' if t else '')
+    def red(x,y,t=''):
+        return f'<circle cx="{x}" cy="{y}" r="{15*s}" fill="{RED}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+3}" font-size="8.5" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>' if t else '')
+    def ghost(x,y): return f'<polygon points="{x},{y-17*s} {x+16*s},{y+12*s} {x-16*s},{y+12*s}" fill="none" stroke="{BLUE}" stroke-width="1.5" stroke-dasharray="3 2"/>'
+    def ball(x,y): return f'<circle cx="{x}" cy="{y}" r="{6*s+1}" fill="#fff" stroke="{LINE}" stroke-width="1.5"/>'
+    def num(x,y,n): return f'<circle cx="{x}" cy="{y}" r="8" fill="#fff" stroke="{LINE}" stroke-width="1.3"/><text x="{x}" y="{y+3.2}" font-size="9" font-weight="700" fill="{LINE}" text-anchor="middle">{n}</text>'
+    def gk(x,y,team='blue'):
+        return (red(x,y) if team=='red' else blue(x,y))+f'<text x="{x}" y="{y+3}" font-size="7" font-weight="800" fill="#fff" text-anchor="middle">GK</text>'
+    g.update(blue=blue,red=red,ghost=ghost,ball=ball,num=num,gk=gk)
+
+_sc(0.75)
+def short(x1,y1,x2,y2,d=22):
+    L=math.hypot(x2-x1,y2-y1); return x1+(x2-x1)*d/L,y1+(y2-y1)*d/L,x2-(x2-x1)*d/L,y2-(y2-y1)*d/L
+cone=lambda x,y: sA(x,y,0.6)
+def coach(x,y): return f'<rect x="{x-11}" y="{y-11}" width="22" height="22" rx="5" fill="{NAVY}"/><text x="{x}" y="{y+4}" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">C</text>'
+def balls(x,y): return ''.join(ball(x+dx,y+dy) for dx,dy in [(-6,3),(3,3),(12,3),(-1.5,-5),(7.5,-5)])
 # ---------- 3v3 with end zones
 x0,y0,W,H,Z=120,40,240,336,56
 B=[f'<rect x="{x0}" y="{y0}" width="{W}" height="{H}" fill="{GRASS}" stroke="{LINE}" stroke-width="2"/>',
@@ -279,40 +298,13 @@ for cx in (x0,x0+W):
     for cy in (y0,y0+Z,y0+H-Z,y0+H): B.append(cone(cx,cy-2))
 G=(x0+145,y0+40)
 B+=[red(x0+105,y0+22), blue(x0+212,y0+18), ghost(*G), run(x0+212,y0+18,*G),
-    blue(x0+60,y0+130), blue(x0+200,y0+170), blue(x0+95,y0+250), ball(x0+108,y0+262),
+    blue(x0+60,y0+130), blue(x0+200,y0+170), blue(x0+95,y0+250), ball(x0+105,y0+259),
     red(x0+160,y0+125), red(x0+150,y0+215), red(x0+45,y0+215),
     blue(x0+175,y0+H-28), red(x0+80,y0+H-30),
     pas(x0+95,y0+250,*G),
     coach(x0-55,y0+H/2), balls(x0-58,y0+H/2+34),
     edge(x0+W/2,y0+H+24,'30 yds'), edge(x0+W+22,y0+H/2,'7 · 28 · 7 yds',True)]
-open('ez.svg','w').write(svg(450,420,''.join(B)))
-# ---------- 4v2 to goal
-x0,y0,W,H=110,60,288,192
-mid=y0+H/2
-B=[f'<rect x="20" y="{y0-34}" width="480" height="{H+80}" fill="#BFE3B4"/>',
-   f'<line x1="20" y1="{y0}" x2="500" y2="{y0}" stroke="#fff" stroke-width="3"/>',
-   f'<rect x="{x0+W/2-80}" y="{y0}" width="160" height="48" fill="none" stroke="#fff" stroke-width="3"/>',
-   f'<rect x="{x0+W/2-176}" y="{y0}" width="352" height="144" fill="none" stroke="#fff" stroke-width="3"/>',
-   f'<circle cx="{x0+W/2}" cy="{y0+96}" r="2.5" fill="#fff"/>',
-   f'<path d="M{x0+W/2-48},{y0+144} A80,80 0 0 0 {x0+W/2+48},{y0+144}" fill="none" stroke="#fff" stroke-width="3"/>',
-   f'<rect x="{x0}" y="{y0}" width="{W}" height="{H}" fill="none" stroke="{LINE}" stroke-width="2" stroke-dasharray="6 5"/>',
-   netgoal(x0+W/2,y0,64,16,True), netgoal(x0+W/2,y0+H,64,16,False)]
-for cx in (x0,x0+W):
-    for cy in (y0,y0+H): B.append(cone(cx,cy-2))
-for i in range(1,8): B.append(cone(x0+i*W/8,mid-2))
-R=(x0+168,y0+62)
-B+=[gk(x0+W/2,y0+16,'red'), gk(x0+W/2,y0+H-14,'blue'),
-    red(x0+85,y0+60), red(x0+225,y0+52),
-    red(x0-28,mid), red(x0+W+28,mid),
-    blue(x0+45,mid+42), blue(x0+250,mid+50), blue(x0+110,mid+58), ball(x0+123,mid+70),
-    blue(x0+215,mid+26), ghost(*R), run(x0+215,mid+26,*R), pas(x0+110,mid+58,R[0]-4,R[1]+14),
-    coach(x0-55,y0+H-10), balls(x0-58,y0+H+24),
-    edge(x0+W/2,y0+H+44,'36 yds'), edge(x0+W+56,mid,'24 yds goal to goal',True),
-    text(x0+8,mid-10,'MIDLINE',11,'start',700,'#4C606A')]
-open('42.svg','w').write(svg(520,360,''.join(B)))
+open('ez75.svg','w').write(svg(450,420,''.join(B)))
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/450)
-    for n,h in (('ez',420),('42',360)):
-        pg.set_viewport_size({'width':450 if n=='ez' else 520,'height':h}); pg.goto('file://'+HERE+f'/{n}.svg'); pg.screenshot(path=f'./{n}.png')
-    b.close()
+    b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/450); pg.set_viewport_size({'width':450,'height':420}); pg.goto('file://'+HERE+'/ez75.svg'); pg.screenshot(path='./ez75.png'); b.close()
