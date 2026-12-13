@@ -32,4 +32,6 @@ Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 1
 
 - `rondo_4v1_flat.py`: Rondo (4v1), about 10 by 10, small-grid player size, one pass and one slide along a line. Writes `r41.png`.
 
+- `rondo_5v1_flat.py`: Rondo 5v1, about 12 by 12, into the middle player and out the far side. Writes `r51.png`.
+
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.
