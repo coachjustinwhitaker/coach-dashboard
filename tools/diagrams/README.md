@@ -22,4 +22,6 @@ Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 1
 
 - `two_lines_finish_flat.py`: 2 Lines vs GK Combination Finish, left side only, numbered players (order of first touch) and numbered passes 1 to 5. Writes `twolines.png`.
 
+- `wide_outlets_flat.py`: 1v1 + Two Active Wide Outlets + GK. Dribble at the defender, wall pass with the right outlet, finish. No pass numbers. Writes `outlets.png`.
+
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.
