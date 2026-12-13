@@ -2,10 +2,10 @@
 
 Draws activity diagrams in the house style. The rules are in the Methodology project doc `claude/diagram-style-guide.md`.
 
-Player size (Dec 12): field diagrams draw players 3 yards across, never more than about 42 px on the 1200 px image. Anywhere activities (squares, rondos, zoned grids with no field lines) draw players about 60 px. Each script sets its size near the top (`_sc(...)` or `SC=`).
+Player size (Dec 12): small grids (squares, rondos, up to about 20 yds) draw players about 60 px on the 1200 px image. Everything bigger, with or without field lines, draws players 3 yards across, never more than about 42 px. Each script sets its size near the top (`_sc(...)` or `SC=`).
 
 - `squares_flat.py`: the four Square Passing variations at the anywhere size. Writes `sqsize75_1..4.png`.
-- `end_zones_flat.py`: 3v3 With End Zones (zoned grid, anywhere size). Writes `ez75.png`.
+- `end_zones_flat.py`: 3v3 With End Zones (zoned grid, 30 yds wide, players at the cap). Writes `ez75.png`.
 - `four_v_two_flat.py`: 4v2 to Goal on the field (real goal, 6-yard and 18-yard boxes, spot and arc to scale, 8 px per yard), players at the field cap. Writes `42size.png`.
 - `low_block_switch_flat.py`: Low Block Switch, three stages on a full half field (80 by 60 yds, 5.5 px per yard), players 3 yards. Writes `lbsA/B/C.png`; run with `CURVE=1` for stage 3 with the curved run (`lbsCcurve.png`, the one in the app).
 - `six_v_three_flat.py`: 6v3 Combination Overload, end of the field cropped to about 36 yards, 6 px per yard, players 3 yards, yellow triangle neutrals. Writes `6v3-overload.png`.
@@ -18,6 +18,6 @@ Start a new diagram by copying the closest one and editing positions. The symbol
 Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 12).
 - `check_in_check_away_flat.py`: Check In, Check Away, Finish. Box and goal cropped tight (8 px per yard), players at the field cap, mirrored setups, the in-between case drawn on the left. Writes `cico.png`.
 
-- `back_to_back_goals_flat.py`: 4v4 Back to Back Goals, turned so Blue attacks up, no field lines (anywhere size), dashed split line, area size label. Writes `b2b.png`.
+- `back_to_back_goals_flat.py`: 4v4 Back to Back Goals, turned so Blue attacks up, no field lines, players at the cap (big area), dashed split line, area size label. Writes `b2b.png`.
 
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.

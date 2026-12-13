@@ -327,14 +327,14 @@ def curve_run(a,c,ctrl):
     return f'<polyline points="{d}" fill="none" stroke="{LINE}" stroke-width="2.2" stroke-dasharray="7 5"/>'+head(*pts[-2],*pts[-1],LINE)
 
 k=10.0; CW=440; CH=500; cx=CW/2; cy=214
-SC=(60/(1200/CW))/30   # anywhere size: players about 60 px on the 1200 px image (no field lines)
+SC=(42/(1200/CW))/30   # big area: 3 yds would be over the cap, so players at the cap, about 42 px on the 1200 px image
 def tri(x,y,t='',col=BLUE,tc='#fff'):
     a,b=18*SC,14*SC
-    return f'<polygon points="{x},{y-a} {x+b+2},{y+b-2} {x-b-2},{y+b-2}" fill="{col}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+5}" font-size="{7.5 if len(t)>1 else 8.5}" font-weight="800" fill="{tc}" text-anchor="middle">{t}</text>' if t else '')
+    return f'<polygon points="{x},{y-a} {x+b+2},{y+b-2} {x-b-2},{y+b-2}" fill="{col}" stroke="#fff" stroke-width="1.5"/>'+(f'<text x="{x}" y="{y+4}" font-size="{6.5 if len(t)>1 else 8}" font-weight="800" fill="{tc}" text-anchor="middle">{t}</text>' if t else '')
 def rc(x,y): return f'<circle cx="{x}" cy="{y}" r="{15*SC+1}" fill="{RED}" stroke="#fff" stroke-width="1.5"/>'
-def gkr(x,y): return rc(x,y)+f'<text x="{x}" y="{y+3}" font-size="7.5" font-weight="800" fill="#fff" text-anchor="middle">GK</text>'
+def gkr(x,y): return rc(x,y)+f'<text x="{x}" y="{y+3}" font-size="6.5" font-weight="800" fill="#fff" text-anchor="middle">GK</text>'
 def ball2(x,y): return f'<circle cx="{x}" cy="{y}" r="3.6" fill="#fff" stroke="{LINE}" stroke-width="1.4"/>'
-def coachs(x,y): s=11; return f'<rect x="{x-s}" y="{y-s}" width="{2*s}" height="{2*s}" rx="5" fill="{NAVY}"/><text x="{x}" y="{y+4}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">C</text>'
+def coachs(x,y): s=9; return f'<rect x="{x-s}" y="{y-s}" width="{2*s}" height="{2*s}" rx="5" fill="{NAVY}"/><text x="{x}" y="{y+4}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">C</text>'
 P=lambda u,v:(cx+u*k, cy+v*k)   # yards from the center spot; Blue attacks the bottom goal, moving up the page
 AW,AH=37,36
 x0,y0=P(-AW/2,-AH/2)

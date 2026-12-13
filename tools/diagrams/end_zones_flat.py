@@ -283,11 +283,11 @@ def _sc(s):
         return (red(x,y) if team=='red' else blue(x,y))+f'<text x="{x}" y="{y+3}" font-size="7" font-weight="800" fill="#fff" text-anchor="middle">GK</text>'
     g.update(blue=blue,red=red,ghost=ghost,ball=ball,num=num,gk=gk)
 
-_sc(0.75)
-def short(x1,y1,x2,y2,d=22):
+_sc(0.53)   # 30-yd area: players at the cap, about 42 px
+def short(x1,y1,x2,y2,d=16):
     L=math.hypot(x2-x1,y2-y1); return x1+(x2-x1)*d/L,y1+(y2-y1)*d/L,x2-(x2-x1)*d/L,y2-(y2-y1)*d/L
-cone=lambda x,y: sA(x,y,0.6)
-def coach(x,y): return f'<rect x="{x-11}" y="{y-11}" width="22" height="22" rx="5" fill="{NAVY}"/><text x="{x}" y="{y+4}" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">C</text>'
+cone=lambda x,y: sA(x,y,0.5)
+def coach(x,y): return f'<rect x="{x-9}" y="{y-9}" width="18" height="18" rx="4" fill="{NAVY}"/><text x="{x}" y="{y+4}" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">C</text>'
 def balls(x,y): return ''.join(ball(x+dx,y+dy) for dx,dy in [(-6,3),(3,3),(12,3),(-1.5,-5),(7.5,-5)])
 # ---------- 3v3 with end zones
 x0,y0,W,H,Z=120,40,240,336,56
@@ -298,7 +298,7 @@ for cx in (x0,x0+W):
     for cy in (y0,y0+Z,y0+H-Z,y0+H): B.append(cone(cx,cy-2))
 G=(x0+145,y0+40)
 B+=[red(x0+105,y0+22), blue(x0+212,y0+18), ghost(*G), run(x0+212,y0+18,*G),
-    blue(x0+60,y0+130), blue(x0+200,y0+170), blue(x0+95,y0+250), ball(x0+105,y0+259),
+    blue(x0+60,y0+130), blue(x0+200,y0+170), blue(x0+95,y0+250), ball(x0+102,y0+257),
     red(x0+160,y0+125), red(x0+150,y0+215), red(x0+45,y0+215),
     blue(x0+175,y0+H-28), red(x0+80,y0+H-30),
     pas(x0+95,y0+250,*G),
