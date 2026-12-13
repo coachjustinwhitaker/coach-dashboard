@@ -436,3 +436,7 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .glance-head{grid-column:1/-1}
 .audience{font-size:13px;font-weight:600;color:var(--muted,#5b6b6f);margin:2px 0}
 .home-feed article.teampost{padding-left:10px;margin-left:0}
+.diagrams{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;-webkit-overflow-scrolling:touch}
+.diagrams figure{flex:0 0 100%;margin:0;scroll-snap-align:start}
+.diagrams .diagram{width:100%;max-height:460px;object-fit:contain}
+.diagram-count{font-size:13px;margin-top:4px}

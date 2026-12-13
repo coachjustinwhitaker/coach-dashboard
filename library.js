@@ -37,7 +37,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=44')).json();
+    const rows = await (await fetch('starter-activities.json?v=45')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -60,12 +60,24 @@ async function shrink(file) {
   finally { URL.revokeObjectURL(url); }
 }
 
+// One diagram, or several separated by ";" (variations), shown as a swipe row with one caption line each.
 function picture(a) {
   if (!a.diagram) return null;
-  const img = h('img', { class: 'diagram', alt: a.diagram_caption || 'Diagram for ' + a.name, loading: 'lazy' });
-  if (a.diagram.startsWith('diagrams/')) { img.src = a.diagram; if (navigator.onLine) fetch(a.diagram).catch(() => {}); } // fetched now so it is kept for later
-  else diagramSrc(a.diagram).then(src => { if (src) img.src = src; });
-  return img;
+  const paths = a.diagram.split(';').map(p => p.trim()).filter(Boolean);
+  const caps = (a.diagram_caption || '').split('\n');
+  const one = (path, i) => {
+    const img = h('img', { class: 'diagram', alt: (paths.length > 1 ? caps[i] : a.diagram_caption) || 'Diagram for ' + a.name, loading: 'lazy' });
+    if (path.startsWith('diagrams/')) { img.src = path; if (navigator.onLine) fetch(path).catch(() => {}); } // fetched now so it is kept for later
+    else diagramSrc(path).then(src => { if (src) img.src = src; });
+    return img;
+  };
+  if (paths.length === 1) return one(paths[0], 0);
+  const count = h('div', { class: 'muted diagram-count' }, '1 of ' + paths.length + ' · swipe for more');
+  const strip = h('div', { class: 'diagrams', tabindex: '0', 'aria-label': paths.length + ' diagrams', onscroll: e => {
+    const i = Math.round(e.target.scrollLeft / Math.max(1, e.target.clientWidth));
+    count.textContent = (i + 1) + ' of ' + paths.length + (i + 1 < paths.length ? ' · swipe for more' : '');
+  } }, paths.map((p, i) => h('figure', {}, one(p, i))));
+  return h('div', {}, strip, count);
 }
 
 const playerText = a => a.players_min && a.players_max && a.players_max !== a.players_min ? a.players_min + ' to ' + a.players_max + ' players'
