@@ -6,6 +6,20 @@
 const inOrder = list => [...list].sort((a, b) => (a.position ?? 1e9) - (b.position ?? 1e9) || String(a.created_at).localeCompare(String(b.created_at)));
 const minutesFor = item => item.minutes || item.activities?.minutes || 0;
 
+// Neighbors that share a station_set run at the same time as one station segment, groups rotating.
+// Each one's minutes is the time at that station, so the segment takes the sum.
+const segmentsOf = list => {
+  const out = [];
+  for (const item of list) {
+    const last = out[out.length - 1];
+    if (item.station_set && last?.stations && last.set === item.station_set) last.stations.push(item);
+    else out.push(item.station_set ? { set: item.station_set, stations: [item] } : { item });
+  }
+  return out.map(u => u.stations?.length === 1 ? { item: u.stations[0] } : u); // one station is just an activity
+};
+const segmentMinutes = u => u.stations ? u.stations.reduce((n, i) => n + minutesFor(i), 0) : minutesFor(u.item);
+const unitItems = units => units.flatMap(u => u.stations || [u.item]);
+
 // Words typed into the practice save as you go. Saves run one at a time, and the next redraw waits for them.
 let saving = Promise.resolve();
 const saveWords = (id, change, note) => {
@@ -145,15 +159,39 @@ async function builderView() {
   }
 
   const set = (item, change) => keepPlace(() => q(db.from('session_activities').update(change).eq('id', item.id)));
-  const move = (i, by) => keepPlace(async () => {
-    const next = [...list];
-    [next[i], next[i + by]] = [next[i + by], next[i]];
-    for (const [n, item] of next.entries()) {
-      if (item.position !== n + 1) await q(db.from('session_activities').update({ position: n + 1 }).eq('id', item.id));
-    }
+  const change = (id, values) => q(db.from('session_activities').update(values).eq('id', id));
+  const units = segmentsOf(list);
+  const writeOrder = async rows => {
+    for (const [n, item] of rows.entries()) if (item.position !== n + 1) await change(item.id, { position: n + 1 });
+  };
+  // Moving a station segment moves all of its stations.
+  const move = (k, by) => keepPlace(async () => {
+    const next = [...units];
+    [next[k], next[k + by]] = [next[k + by], next[k]];
+    await writeOrder(unitItems(next));
   });
+  const approvedUnit = u => (u.stations || [u.item]).every(i => i.status === 'approved');
+  // Run this activity at the same time as the one above it (or join the stations above it).
+  const join = k => keepPlace(async () => {
+    const prev = units[k - 1], item = units[k].item;
+    const setNo = prev.stations ? prev.set : Math.max(0, ...list.map(i => i.station_set || 0)) + 1;
+    const mins = minutesFor(prev.stations ? prev.stations[0] : prev.item) || 10;
+    if (!prev.stations) await change(prev.item.id, { station_set: setNo, minutes: mins });
+    await change(item.id, { station_set: setNo, minutes: mins });
+    await writeOrder(unitItems(units));
+  }, 'Running as stations. Set the minutes at each station.');
+  // Back to an activity of its own, placed just after the stations it left.
+  const leave = (u, item) => keepPlace(async () => {
+    const rest = u.stations.filter(x => x !== item);
+    await change(item.id, { station_set: null });
+    if (rest.length === 1) await change(rest[0].id, { station_set: null });
+    const next = [...units];
+    next.splice(units.indexOf(u), 1, { stations: rest }, { item });
+    await writeOrder(unitItems(next));
+  });
+  const icon = (text, label, fn, off) => h('button', { type: 'button', class: 'icon', 'aria-label': label, disabled: off, onclick: fn }, text);
 
-  const row = (item, i) => {
+  const row = (item, k, label, u) => {
     const a = item.activities;
     const name = a?.name || 'Activity';
     const requested = item.status === 'requested';
@@ -161,12 +199,20 @@ async function builderView() {
     const owner = isHead() && h('select', { 'aria-label': 'Coach for ' + name, onchange: e => set(item, { owner_id: e.target.value || null }) },
       h('option', { value: '', selected: !item.owner_id }, 'No coach'),
       [...names.entries()].map(([id, n]) => h('option', { value: id, selected: id === item.owner_id }, n)));
-    const time = isHead() && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 240, inputMode: 'numeric', 'aria-label': 'Minutes for ' + name,
+    const time = isHead() && !u && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 240, inputMode: 'numeric', 'aria-label': 'Minutes for ' + name,
       value: item.minutes ?? a?.minutes ?? '', onchange: e => set(item, { minutes: Number(e.target.value) || null }) }), 'min');
-    const icon = (text, label, fn, off) => h('button', { type: 'button', class: 'icon', 'aria-label': label + ' ' + name, disabled: off, onclick: fn }, text);
     const mayRemove = isHead() || (requested && item.requested_by === state.user.id);
+    const remove = () => {
+      if (!confirm('Remove ' + name + ' from this practice?')) return;
+      keepPlace(async () => {
+        await q(db.from('session_activities').delete().eq('id', item.id));
+        const rest = u ? u.stations.filter(x => x !== item) : [];
+        if (rest.length === 1) await change(rest[0].id, { station_set: null });
+      });
+    };
+    const mayJoin = isHead() && !u && k > 0 && !requested && approvedUnit(units[k - 1]);
     return h('div', { class: requested ? 'part requested' : 'part' },
-      h('span', { class: 'num' }, String(i + 1)),
+      h('span', { class: 'num' }, label),
       h('button', { type: 'button', class: 'name', onclick: () => peek(item.activity_id) }, h('strong', {}, name + ' ›'),
         h('span', { class: 'muted block' }, [requested && 'Asked for by ' + (names.get(item.requested_by) || 'a coach'),
           !isHead() && coach, !isHead() && minutesFor(item) && minutesFor(item) + ' min',
@@ -174,9 +220,29 @@ async function builderView() {
           a?.objective].filter(Boolean).join(' · '))),
       h('div', { class: 'tools' }, requested && isHead() && h('button', { type: 'button', class: 'primary', onclick: () => set(item, { status: 'approved' }) }, 'Approve'),
         owner, time,
-        isHead() && icon('↑', 'Move up', () => move(i, -1), i === 0),
-        isHead() && icon('↓', 'Move down', () => move(i, 1), i === list.length - 1),
-        mayRemove && icon('×', 'Remove', () => { if (confirm('Remove ' + name + ' from this practice?')) keepPlace(() => q(db.from('session_activities').delete().eq('id', item.id))); })));
+        isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
+        isHead() && !u && icon('↓', 'Move down ' + name, () => move(k, 1), k === units.length - 1),
+        mayJoin && h('button', { type: 'button', class: 'link', 'aria-label': 'Run ' + name + ' as a station with the one above',
+          onclick: () => join(k) }, 'Station with above'),
+        isHead() && u && h('button', { type: 'button', class: 'link', onclick: () => leave(u, item) }, 'Take out of stations'),
+        mayRemove && icon('×', 'Remove ' + name, remove)));
+  };
+
+  // A station segment: its stations run at once and the groups rotate through all of them.
+  const stationCard = (u, k) => {
+    const per = minutesFor(u.stations[0]), n = u.stations.length;
+    const time = isHead() && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 60, inputMode: 'numeric',
+      'aria-label': 'Minutes at each station', value: per || '',
+      onchange: e => keepPlace(async () => { for (const i of u.stations) await change(i.id, { minutes: Number(e.target.value) || null }); }) }), 'min each');
+    return h('div', { class: 'stations' },
+      h('div', { class: 'stations-head' },
+        h('span', { class: 'num' }, String(k + 1)),
+        h('div', { class: 'grow' }, h('strong', {}, 'Stations'),
+          h('span', { class: 'muted block' }, [n + ' stations, groups rotate', per && per + ' min each', per && n * per + ' min in all'].filter(Boolean).join(' · '))),
+        h('div', { class: 'tools' }, time,
+          isHead() && icon('↑', 'Move up the stations', () => move(k, -1), k === 0),
+          isHead() && icon('↓', 'Move down the stations', () => move(k, 1), k === units.length - 1))),
+      u.stations.map((item, j) => row(item, k, 'S' + (j + 1), u)));
   };
 
   const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', rows.map(r => r.id))),
@@ -191,7 +257,7 @@ async function builderView() {
   return h('div', { class: 'builder' },
     h('div', { class: 'plan' },
       tabs, header, focusCard(s, sessions, standards),
-      list.map(row),
+      units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {
         peek(null);

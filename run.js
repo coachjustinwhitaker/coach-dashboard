@@ -44,40 +44,63 @@ function markNow() {
 }
 setInterval(markNow, 30000);
 
+// A station segment on the grass: when each rotation starts, where each group goes, then each station.
+function stationsPanel(u, slot, names, facts) {
+  const n = u.stations.length, per = minutesFor(u.stations[0]);
+  const group = g => 'Group ' + String.fromCharCode(65 + g);
+  // Group A starts at station 1, B at 2, and each rotation moves every group on one station.
+  const rotations = Array.from({ length: n }, (_, r) => h('li', {},
+    h('strong', {}, 'Rotation ' + (r + 1) + (slot && per ? ' · ' + timeAt(slot.from + r * per) : '')), h('br'),
+    u.stations.map((_, st) => 'Station ' + (st + 1) + ': ' + group((st - r + n) % n)).join(' · ')));
+  return [h('div', { class: 'headline' }, 'Stations'),
+    h('div', { class: 'muted' }, facts),
+    h('div', { class: 'label' }, 'Rotations'), h('ol', { class: 'rotations' }, rotations),
+    u.stations.map((i, st) => h('div', { class: 'station' },
+      h('div', { class: 'station-tag' }, 'Station ' + (st + 1) + (names.get(i.owner_id) ? ' · ' + (i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id)) : '')),
+      runPanel(i, [per && per + ' min', i.activities && playerText(i.activities)].filter(Boolean).join(' · '))))];
+}
+
 function runList(s, items, times, names) {
   const live = s.session_on === todayIso();
+  const units = segmentsOf(items);
+  const key = u => u.stations ? 'st-' + u.stations[0].id : u.item.id;
   let at = times.from;
-  const slots = items.map(i => {
-    const length = minutesFor(i);
+  const slots = units.map(u => {
+    const length = segmentMinutes(u);
     const slot = at !== null && length ? { from: at, to: at + length } : null;
     at = slot ? slot.to : null; // without a length, later times are unknown
     return slot;
   });
   const current = live ? slots.findIndex(x => x && minutesNow() >= x.from && minutesNow() < x.to) : -1;
-  if (state.runOpen[s.id] === undefined) state.runOpen[s.id] = items[Math.max(current, 0)]?.id || '';
+  if (state.runOpen[s.id] === undefined) state.runOpen[s.id] = units[Math.max(current, 0)] ? key(units[Math.max(current, 0)]) : '';
 
   const rows = [], panels = [];
-  const show = () => items.forEach((i, n) => {
-    const on = state.runOpen[s.id] === i.id;
+  const show = () => units.forEach((u, n) => {
+    const on = state.runOpen[s.id] === key(u);
     rows[n].setAttribute('aria-expanded', on);
     panels[n].classList.toggle('on', on);
   });
-  const parts = items.map((i, n) => {
-    const a = i.activities, slot = slots[n];
-    const who = i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id);
-    const length = minutesFor(i) && minutesFor(i) + ' min';
+  const parts = units.map((u, n) => {
+    const slot = slots[n];
+    const first = u.stations ? u.stations[0] : u.item, a = first.activities;
+    const whoOf = i => i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id);
+    const who = u.stations ? [...new Set(u.stations.map(whoOf).filter(Boolean))].join(', ') : whoOf(u.item);
+    const length = segmentMinutes(u) && (u.stations ? u.stations.length + ' stations · ' + minutesFor(first) + ' min each' : segmentMinutes(u) + ' min');
     rows[n] = h('button', { type: 'button', class: 'runrow bk-' + (a?.block || s.block), onclick: () => {
-        const closing = state.runOpen[s.id] === i.id && !window.matchMedia('(min-width:1000px)').matches;
-        state.runOpen[s.id] = closing ? '' : i.id;
+        const closing = state.runOpen[s.id] === key(u) && !window.matchMedia('(min-width:1000px)').matches;
+        state.runOpen[s.id] = closing ? '' : key(u);
         show();
         if (!closing && rows[n].getBoundingClientRect().top < 0) rows[n].scrollIntoView();
       } },
       h('span', { class: 'num' }, String(n + 1)),
-      h('span', { class: 'grow' }, h('strong', {}, a?.name || 'Activity'), h('span', { class: 'muted block' }, [who, length].filter(Boolean).join(' · '))),
+      h('span', { class: 'grow' }, h('strong', {}, u.stations ? 'Stations: ' + u.stations.map(i => i.activities?.name || 'Activity').join(', ') : a?.name || 'Activity'),
+        h('span', { class: 'muted block' }, [who, length].filter(Boolean).join(' · '))),
       h('span', { class: 'when' }, h('span', { class: 'nowtag' }, 'Now'), slot && h('span', {}, timeAt(slot.from) + ' to ' + timeAt(slot.to))));
     if (live && slot) { rows[n].dataset.from = slot.from; rows[n].dataset.to = slot.to; rows[n].classList.toggle('now', n === current); }
-    const facts = [who, slot && timeAt(slot.from) + ' to ' + timeAt(slot.to), length, a && playerText(a), a?.space && a.space + ' field'].filter(Boolean).join(' · ');
-    panels[n] = h('div', { class: 'runpanel card bk-' + (a?.block || s.block) }, runPanel(i, facts));
+    const when = slot && timeAt(slot.from) + ' to ' + timeAt(slot.to);
+    panels[n] = h('div', { class: 'runpanel card bk-' + (a?.block || s.block) }, u.stations
+      ? stationsPanel(u, slot, names, [when, length].filter(Boolean).join(' · '))
+      : runPanel(u.item, [who, when, length, a && playerText(a), a?.space && a.space + ' field'].filter(Boolean).join(' · ')));
     return [rows[n], panels[n]];
   });
   show();
@@ -87,6 +110,6 @@ function runList(s, items, times, names) {
   const total = h('div', { class: 'runtotal muted' }, planned + (room ? ' of ' + room : '') + ' min planned',
     room > planned ? ' · ' + (room - planned) + ' min open' : '');
   const box = h('div', { class: 'run' }, parts, total);
-  box.style.setProperty('--rows', items.length + 1);
+  box.style.setProperty('--rows', units.length + 1);
   return box;
 }
