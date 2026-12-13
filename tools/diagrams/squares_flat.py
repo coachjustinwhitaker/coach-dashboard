@@ -1,4 +1,5 @@
 # Diagram house style, flattened. Run with python3; needs playwright (chromium).
+import os; HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 import math
 NAVY='#313D5A'; LINE='#2B3440'; GRASS='#E4F4DE'; ZONE='#C3E6B9'; RED='#D93A2B'; BLUE='#2463C4'; YEL='#F2B705'; KEEP='#1F9D55'; CONE='#E8743B'
 def red(x,y,t=''): return f'<circle cx="{x}" cy="{y}" r="15" fill="{RED}" stroke="#fff" stroke-width="2"/>'+(f'<text x="{x}" y="{y+5}" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">{t}</text>' if t else '')
@@ -174,8 +175,8 @@ N+=[f'<rect x="480" y="230" width="380" height="120" fill="{GRASS}" stroke="{LIN
 open('newsym.svg','w').write(svg(900,400,''.join(N)))
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/450); pg.set_viewport_size({'width':450,'height':430}); pg.goto('file://./sq3b.svg'); pg.screenshot(path='./sq3b.png')
-    pg2=b.new_page(device_scale_factor=1.333); pg2.set_viewport_size({'width':900,'height':400}); pg2.goto('file://./newsym.svg'); pg2.screenshot(path='./newsym.png'); b.close()
+    b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/450); pg.set_viewport_size({'width':450,'height':430}); pg.goto('file://'+HERE+'/sq3b.svg'); pg.screenshot(path='./sq3b.png')
+    pg2=b.new_page(device_scale_factor=1.333); pg2.set_viewport_size({'width':900,'height':400}); pg2.goto('file://'+HERE+'/newsym.svg'); pg2.screenshot(path='./newsym.png'); b.close()
 
 import re as _re
 _pas,_run=pas,run
@@ -271,5 +272,5 @@ jobs=[('1','1 · Back foot',nv1),('2','2 · 3rd man',nv2),('3','3 · 1-2 combo',
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/450); pg.set_viewport_size({'width':450,'height':420})
     for n,t,f in jobs:
-        open(f'sqf3_{n}.svg','w').write(svg(450,420,square(130,90,t,f))); pg.goto(f'file://./sqf3_{n}.svg'); pg.screenshot(path=f'./sqf3_{n}.png')
+        open(f'sqf3_{n}.svg','w').write(svg(450,420,square(130,90,t,f))); pg.goto('file://'+HERE+f'/sqf3_{n}.svg'); pg.screenshot(path=f'./sqf3_{n}.png')
     b.close()
