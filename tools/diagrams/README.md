@@ -16,3 +16,6 @@ Start a new diagram by copying the closest one and editing positions. The symbol
 - `drive_two_lanes_flat.py`: Drive With Two Wide Lanes on a half field flipped so Blue's real goal is at the bottom (Blue attacks up), portable goal at the bottom of the center circle, lanes 18 yds wide and 47 long. `V=plain` draws setup only. Writes `drive-center.png`.
 
 Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 12).
+- `check_in_check_away_flat.py`: Check In, Check Away, Finish. Box and goal cropped tight (8 px per yard), players at the field cap, mirrored setups, the in-between case drawn on the left. Writes `cico.png`.
+
+Small goals are Puggs, about 2 yards wide (Dec 12).
