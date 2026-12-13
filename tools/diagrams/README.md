@@ -18,4 +18,6 @@ Start a new diagram by copying the closest one and editing positions. The symbol
 Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 12).
 - `check_in_check_away_flat.py`: Check In, Check Away, Finish. Box and goal cropped tight (8 px per yard), players at the field cap, mirrored setups, the in-between case drawn on the left. Writes `cico.png`.
 
+- `back_to_back_goals_flat.py`: 4v4 Back to Back Goals, turned so Blue attacks up, no field lines (anywhere size), dashed split line, area size label. Writes `b2b.png`.
+
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.
