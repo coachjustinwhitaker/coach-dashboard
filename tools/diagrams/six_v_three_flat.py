@@ -339,7 +339,7 @@ B=[f'<rect x="{X-m}" y="{Y-30}" width="{W+2*m}" height="{D+30}" fill="{FIELD}"/>
    f'<path d="M{X},{Y+k} A{k},{k} 0 0 0 {X+k},{Y}" fill="none" stroke="#fff" stroke-width="2.5"/>',
    f'<path d="M{X+W-k},{Y} A{k},{k} 0 0 0 {X+W},{Y+k}" fill="none" stroke="#fff" stroke-width="2.5"/>',
    netgoal(c,Y,8*k,14,True),
-   netgoal(c-22*k+10,Y+18*k,2*k,6,False), netgoal(c+22*k-10,Y+18*k,2*k,6,False)]   # Puggs, about 2 yds wide
+   netgoal(c-22*k+14,Y+18*k,4*k,7,False), netgoal(c+22*k-14,Y+18*k,4*k,7,False)]   # Puggs drawn at double size (4 yds) so they read on a phone
 bx=lambda x,y:P(18+x,y)   # positions measured from the left edge of the box
 B+=[gkr(*bx(22,1.4)),
     rc(*bx(10.4,7.3)),rc(*bx(22,7.3)),rc(*bx(32.9,7.3)),

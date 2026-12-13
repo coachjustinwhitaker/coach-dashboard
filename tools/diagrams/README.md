@@ -18,4 +18,4 @@ Start a new diagram by copying the closest one and editing positions. The symbol
 Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 12).
 - `check_in_check_away_flat.py`: Check In, Check Away, Finish. Box and goal cropped tight (8 px per yard), players at the field cap, mirrored setups, the in-between case drawn on the left. Writes `cico.png`.
 
-Small goals are Puggs, about 2 yards wide (Dec 12).
+Small goals are Puggs, drawn at double size (about 4 yards) so they read on a phone (Dec 12).
