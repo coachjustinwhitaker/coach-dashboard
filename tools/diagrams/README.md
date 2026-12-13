@@ -24,4 +24,6 @@ Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 1
 
 - `wide_outlets_flat.py`: 1v1 + Two Active Wide Outlets + GK. Dribble at the defender, wall pass with the right outlet, finish. No pass numbers. Writes `outlets.png`.
 
+- `corner_loop_flat.py`: Corner: The Loop, from the right, real box scale, touchline about 35 yds from the middle of the goal. Has `curve_pas` for a lofted delivery. Writes `loop.png`.
+
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.
