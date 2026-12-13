@@ -28,4 +28,6 @@ Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 1
 
 - `corners_flat.py`: Corner: The Bus Queue (`V=bus`) and Corner: Inward Loop (`V=inward`), same layout as The Loop. Writes `bus.png` and `inward.png`.
 
+- `rondo_release_flat.py`: 6v2 Rondo Release to Finish. Whole width of the field to 45 yds, lanes tinted, grid dashed with cones, Puggs on the grid's bottom line. Writes `rondo.png`.
+
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.
