@@ -310,7 +310,7 @@ def drib(x1,y1,x2,y2):
     x1,y1,x2,y2=short(x1,y1,x2,y2); L=math.hypot(x2-x1,y2-y1); a=math.atan2(y2-y1,x2-x1); pts=[]
     n=int(L/2)
     for i in range(n+1):
-        t=i/n*(L-9); w=3.5*math.sin(t/2.6)
+        t=i/n*(L-6); w=3.5*math.sin(t/2.6)*max(0,min(1,(L-12-t)/6))  # wave tapers into a straight tip so the arrowhead sits on the line
         pts.append(f'{x1+t*math.cos(a)-w*math.sin(a):.1f},{y1+t*math.sin(a)+w*math.cos(a):.1f}')
     return f'<polyline points="{" ".join(pts)}" fill="none" stroke="{LINE}" stroke-width="2"/>'+head(x1,y1,x2,y2,LINE)
 def shot(x1,y1,x2,y2):
