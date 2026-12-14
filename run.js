@@ -44,6 +44,60 @@ function markNow() {
 }
 setInterval(markNow, 30000);
 
+// Field map for a station segment, drawn from the plan: a box per station, numbered, with its activity
+// and coach, and arrows for the way the groups move. It's where things go in the plan, not a measured setup.
+const svgNS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs, ...kids) {
+  const el = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== undefined && v !== null && v !== false) el.setAttribute(k, v);
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) el.append(typeof k === 'string' ? document.createTextNode(k) : k);
+  return el;
+}
+// Cell positions in rotation order, so the groups go round the field clockwise.
+const MAP_SPOTS = {
+  2: [[0, 0], [1, 0]],
+  3: [[0, 0], [1, 0], [0.5, 1]],
+  4: [[0, 0], [1, 0], [1, 1], [0, 1]],
+  5: [[0, 0], [1, 0], [2, 0], [1.5, 1], [0.5, 1]],
+  6: [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1]]
+};
+function stationMap(u, names) {
+  const n = u.stations.length;
+  const spots = MAP_SPOTS[n] || u.stations.map((_, i) => [i % 3, Math.floor(i / 3)]);
+  const cols = Math.max(...spots.map(p => p[0])) + 1, rows = Math.max(...spots.map(p => p[1])) + 1;
+  const W = 320, cw = (W - 32) / cols, ch = 104, H = rows * ch + 32;
+  const cut = (t, len) => t.length > len ? t.slice(0, len - 1) + '…' : t;
+  const centers = spots.map(([c, r]) => [16 + c * cw + cw / 2, 16 + r * ch + ch / 2]);
+  const boxes = u.stations.map((i, st) => {
+    const [x, y] = centers[st];
+    const big = i.activities?.space === 'half' || i.activities?.space === 'full';
+    const bw = cw * (big ? 0.86 : 0.72), bh = ch * (big ? 0.82 : 0.7);
+    const coach = i.owner_id === state.user.id ? 'You' : names.get(i.owner_id) || '';
+    return sv('g', { class: 'bk-' + (i.activities?.block || 'flex') },
+      sv('rect', { class: 'st-box', x: x - bw / 2, y: y - bh / 2, width: bw, height: bh, rx: 8 }),
+      sv('text', { class: 'st-num', x, y: y - 8, 'text-anchor': 'middle' }, String(st + 1)),
+      sv('text', { class: 'st-name', x, y: y + 10, 'text-anchor': 'middle' }, cut(i.activities?.name || 'Activity', Math.floor(bw / 6.2))),
+      coach && sv('text', { class: 'st-coach', x, y: y + 24, 'text-anchor': 'middle' }, cut(coach, Math.floor(bw / 5.6))));
+  });
+  // One arrow from each station to the next; the last one back to the first.
+  const arrows = n > 1 && centers.map(([x1, y1], st) => {
+    const [x2, y2] = centers[(st + 1) % n];
+    if (n === 2 && st === 1) return null; // two stations: one double-headed arrow is enough
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+    const gapX = cw * 0.38, gapY = ch * 0.37;
+    const trim = Math.min(Math.abs(ux) > 1e-6 ? gapX / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-6 ? gapY / Math.abs(uy) : Infinity) + 4;
+    return sv('line', { class: 'st-arrow', x1: x1 + ux * trim, y1: y1 + uy * trim, x2: x2 - ux * trim, y2: y2 - uy * trim,
+      'marker-end': 'url(#st-head)', 'marker-start': n === 2 ? 'url(#st-head-back)' : null });
+  });
+  return sv('svg', { class: 'station-map', viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+      'aria-label': 'Station layout: ' + u.stations.map((i, st) => (st + 1) + ' ' + (i.activities?.name || 'Activity')).join(', ') + '. Groups move clockwise from one station to the next.' },
+    sv('defs', {},
+      sv('marker', { id: 'st-head', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' }, sv('path', { class: 'st-head', d: 'M0,0 L10,5 L0,10 z' })),
+      sv('marker', { id: 'st-head-back', viewBox: '0 0 10 10', refX: 2, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' }, sv('path', { class: 'st-head', d: 'M10,0 L0,5 L10,10 z' }))),
+    sv('rect', { class: 'st-field', x: 4, y: 4, width: W - 8, height: H - 8, rx: 6 }),
+    arrows || [], boxes);
+}
+
 // A station segment on the grass: when each rotation starts, where each group goes, then each station.
 function stationsPanel(u, slot, names, facts) {
   const n = u.stations.length, per = minutesFor(u.stations[0]);
@@ -54,6 +108,7 @@ function stationsPanel(u, slot, names, facts) {
     u.stations.map((_, st) => 'Station ' + (st + 1) + ': ' + group((st - r + n) % n)).join(' · ')));
   return [h('div', { class: 'headline' }, 'Stations'),
     h('div', { class: 'muted' }, facts),
+    stationMap(u, names),
     h('div', { class: 'label' }, 'Rotations'), h('ol', { class: 'rotations' }, rotations),
     u.stations.map((i, st) => h('div', { class: 'station' },
       h('div', { class: 'station-tag' }, 'Station ' + (st + 1) + (names.get(i.owner_id) ? ' · ' + (i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id)) : '')),

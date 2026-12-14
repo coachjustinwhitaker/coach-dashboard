@@ -245,6 +245,15 @@ a.result{text-decoration:none}
 .stations-head .tools{display:flex;align-items:center;gap:6px}
 .stations .part{margin-bottom:6px}
 .stations .part .num{font-size:15px;width:24px}
+.station-map{display:block;width:100%;max-width:520px;height:auto;margin:10px auto 4px}
+.station-map .st-field{fill:#BFE3B4;stroke:#fff;stroke-width:3}
+.station-map .st-box{fill:var(--bk-soft);stroke:var(--bk-solid);stroke-width:2}
+.station-map .st-num{font-family:var(--display);font-weight:700;font-size:20px;fill:var(--bk-ink)}
+.station-map text{font-family:var(--font)}
+.station-map .st-name{font-weight:600;font-size:11px;fill:var(--bk-ink)}
+.station-map .st-coach{font-size:10px;fill:var(--bk-ink)}
+.station-map .st-arrow{stroke:#2B3440;stroke-width:2;stroke-dasharray:5 4;fill:none}
+.station-map .st-head{fill:#2B3440}
 .part .num{font:700 22px/1 var(--display);width:18px}
 .part>.name{flex:1 1 180px;min-width:0}
 .part>.name>.muted{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

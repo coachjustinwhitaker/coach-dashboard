@@ -242,7 +242,8 @@ async function builderView() {
         h('div', { class: 'tools' }, time,
           isHead() && icon('↑', 'Move up the stations', () => move(k, -1), k === 0),
           isHead() && icon('↓', 'Move down the stations', () => move(k, 1), k === units.length - 1))),
-      u.stations.map((item, j) => row(item, k, 'S' + (j + 1), u)));
+      u.stations.map((item, j) => row(item, k, 'S' + (j + 1), u)),
+      stationMap(u, names));
   };
 
   const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', rows.map(r => r.id))),
