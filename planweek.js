@@ -91,6 +91,7 @@ async function weekStory(c) {
 
   const games = await q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on'));
   const weekGames = games.filter(g => !g.cancelled && mondayOf(g.played_on) === week);
+  const avail = await loadAvailability(mine.map(x => x.id));
   const posts = onTeam() ? await q(db.from('posts').select('*,profiles(display_name),post_comments(*,profiles(display_name)),post_reactions(*)')
     .eq('team_id', state.teamId).eq('week_of', week).eq('club', false).order('created_at')) : [];
 
@@ -188,6 +189,7 @@ async function weekStory(c) {
       s.aim && h('div', {}, s.aim),
       h('div', { class: 'doing' }, doing.length ? doing.join(', ') : h('span', { class: 'muted' }, 'No activities picked yet.')),
       s.ask && h('div', { class: 'muted' }, 'Ask them: ' + s.ask),
+      names.size > 0 && h('div', { class: 'muted avail-line' }, 'Coaches: ' + availabilityLine(s, avail, names)),
       h('div', { class: 'actions' },
         onTeam() && h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Open in Session Builder'),
         items.some(i => i.session_id === s.id && i.status === 'requested') && h('span', { class: 'tag' },

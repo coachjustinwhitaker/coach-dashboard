@@ -460,3 +460,19 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .diagrams figure{flex:0 0 100%;margin:0;scroll-snap-align:start}
 .diagrams .diagram{width:100%;max-height:460px;object-fit:contain}
 .diagram-count{font-size:13px;margin-top:4px}
+
+/* Coach availability */
+.avail h3{margin:0 0 8px}
+.avail-me{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.avail-me input{flex:1 1 100%}
+.avail-btn{font:inherit;cursor:pointer;border:2px solid #CED4DA;background:#fff;color:var(--navy);border-radius:999px;padding:6px 16px;font-weight:700;min-height:40px}
+.avail-me .avail-btn[aria-pressed=true].avail-in{background:#2F9E44;border-color:#2F9E44;color:#fff}
+.avail-me .avail-btn[aria-pressed=true].avail-maybe{background:#E07B00;border-color:#E07B00;color:#fff}
+.avail-me .avail-btn[aria-pressed=true].avail-out{background:#C92A2A;border-color:#C92A2A;color:#fff}
+.avail-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.avail-group{border-left:4px solid #CED4DA;padding-left:8px}
+.avail-group.in{border-color:#2F9E44}.avail-group.maybe{border-color:#E07B00}.avail-group.out{border-color:#C92A2A}
+.avail-group ul{margin:4px 0 0;padding:0;list-style:none}
+.avail-group li{margin-bottom:2px}
+.warn{color:#C92A2A;font-weight:600}
+.avail-me>.grow{flex:1 1 100%}

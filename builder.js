@@ -55,6 +55,8 @@ async function builderView() {
   const focus = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
   const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
   const names = await coachNames();
+  const avail = await loadAvailability([s.id]);
+  const here = availabilityOf(s, avail, names);
   const library = onTeam() ? await libraryRows() : [];
   const favorites = onTeam() ? await teamFavorites() : new Set();
   const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
@@ -198,7 +200,7 @@ async function builderView() {
     const coach = names.get(item.owner_id);
     const owner = isHead() && h('select', { 'aria-label': 'Coach for ' + name, onchange: e => set(item, { owner_id: e.target.value || null }) },
       h('option', { value: '', selected: !item.owner_id }, 'No coach'),
-      [...names.entries()].map(([id, n]) => h('option', { value: id, selected: id === item.owner_id }, n)));
+      [...names.entries()].map(([id, n]) => h('option', { value: id, selected: id === item.owner_id }, withAvailability(n, id, here))));
     const time = isHead() && !u && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 240, inputMode: 'numeric', 'aria-label': 'Minutes for ' + name,
       value: item.minutes ?? a?.minutes ?? '', onchange: e => set(item, { minutes: Number(e.target.value) || null }) }), 'min');
     const mayRemove = isHead() || (requested && item.requested_by === state.user.id);
@@ -217,7 +219,8 @@ async function builderView() {
         h('span', { class: 'muted block' }, [requested && 'Asked for by ' + (names.get(item.requested_by) || 'a coach'),
           !isHead() && coach, !isHead() && minutesFor(item) && minutesFor(item) + ' min',
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
-          a?.objective].filter(Boolean).join(' · '))),
+          a?.objective].filter(Boolean).join(' · ')),
+        item.owner_id && here.of(item.owner_id)?.status === 'out' && h('span', { class: 'warn block' }, (names.get(item.owner_id) || 'This coach') + ' is out for this practice')),
       h('div', { class: 'tools' }, requested && isHead() && h('button', { type: 'button', class: 'primary', onclick: () => set(item, { status: 'approved' }) }, 'Approve'),
         owner, time,
         isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
@@ -257,7 +260,7 @@ async function builderView() {
   drawPanel();
   return h('div', { class: 'builder' },
     h('div', { class: 'plan' },
-      tabs, header, focusCard(s, sessions, standards),
+      tabs, header, availabilityBox(s, avail, names), focusCard(s, sessions, standards),
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {

@@ -92,11 +92,17 @@ async function homeView() {
     .sort((a, b) => a.session.session_on.localeCompare(b.session.session_on)) : [];
   const unscored = isHead() ? live.filter(g => !scored(g) && kickedOff(g)) : [];
   const drafts = isHead() ? sessions.filter(s => !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
+  // Practices in the next four weeks you haven't said whether you're coming to.
+  const toAnswer = mineTeam ? unanswered(sessions, await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id))) : [];
+  const answerNeed = toAnswer.length === 1
+    ? need('Are you coming? ' + dayName(toAnswer[0].session_on), 'Tell the staff: in, maybe or out', 'Answer', open('practice', toAnswer[0].id))
+    : toAnswer.length > 1 && need(toAnswer.length + ' practices need your answer', 'In the next 4 weeks, first ' + dayName(toAnswer[0].session_on), 'Answer', open('practice', toAnswer[0].id));
   const needs = [
     toReflect.map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', () => { state.practiceMode[s.id] = 'reflect'; open('practice', s.id)(); })),
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
       'For ' + shortDate(session.session_on), 'Review', () => openBuilder(session))),
     unscored.map(g => need('No score yet', vs(g) + ' · ' + shortDate(g.played_on), 'Add score', open('game', g.id))),
+    answerNeed || [],
     drafts.length ? need(drafts.length + (drafts.length === 1 ? ' practice' : ' practices') + ' still in draft', 'In the next 7 days', 'Open', () => openBuilder(drafts[0])) : []].flat();
   const attention = h('div', { class: 'card needs' },
     h('div', { class: 'label' }, 'Needs your attention · ' + needs.length),

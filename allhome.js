@@ -43,6 +43,7 @@ async function allHomeView() {
     && r.weekday === new Date(s.session_on + 'T12:00').getDay() && (!r.effective_from || r.effective_from <= s.session_on) && (!r.effective_to || r.effective_to >= s.session_on));
   const startOf = s => rule(s)?.start_time;
   const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const avail = await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id));
   const live = games.filter(g => !g.cancelled);
   const scored = g => g.our_score !== null && g.our_score !== undefined;
   const vs = g => (g.opponent ? 'vs ' + g.opponent : 'Game');
@@ -96,6 +97,12 @@ async function allHomeView() {
       .map(({ i, s }) => need(i.team_id, 'Activity request: ' + (i.activities?.name || 'an activity'), 'For ' + shortDate(s.session_on), 'Review',
         () => { state.teamId = s.team_id; openBuilder(s); })),
     live.filter(g => !scored(g) && kickedOff(g) && headOf(g.team_id)).map(g => need(g.team_id, 'No score yet', vs(g) + ' · ' + shortDate(g.played_on), 'Add score', open({ kind: 'game', row: g }))),
+    mine.map(t => {
+      const a = unanswered(sessions.filter(s => s.team_id === t.id), avail);
+      return a.length ? need(t.id, a.length === 1 ? 'Are you coming? ' + shortDate(a[0].session_on) : a.length + ' practices need your answer',
+        a.length === 1 ? 'Tell the staff: in, maybe or out' : 'In the next 4 weeks, first ' + shortDate(a[0].session_on), 'Answer',
+        open({ kind: 'practice', row: a[0] })) : null;
+    }).filter(Boolean),
     mine.filter(t => t.role === 'head').map(t => {
       const d = sessions.filter(s => s.team_id === t.id && !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7);
       return d.length ? need(t.id, d.length + (d.length === 1 ? ' practice' : ' practices') + ' still in draft', 'In the next 7 days', 'Open', () => { state.teamId = t.id; openBuilder(d[0]); }) : null;

@@ -60,6 +60,7 @@ async function practiceView(s, quiet) {
   const week = mondayOf(s.session_on);
   const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
   const names = await coachNames(s.team_id);
+  const avail = await loadAvailability([s.id]);
   const goal = s.aim || weekWords(row, s).developing;
   const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', s.season_id).order('session_on'));
   const standards = await loadStandards();
@@ -83,7 +84,7 @@ async function practiceView(s, quiet) {
     h('button', { type: 'button', 'aria-pressed': mode === k, onclick: () => setMode(k) }, label)));
   const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Add or change activities');
 
-  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, goalCard,
+  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, goalCard, availabilityBox(s, avail, names),
     items.length ? runList(s, items, times, names) : h('p', { class: 'muted' }, '0 activities picked.'),
     h('div', { class: 'row' }, change,
       past && h('button', { type: 'button', class: 'secondary', onclick: () => setMode('reflect') }, 'Reflect on this practice')));
