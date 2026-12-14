@@ -67,6 +67,7 @@ async function builderView() {
   const scrim = s.block === 'scrimmage';
   const link = await loadLink(s);
   const guest = !!linkedItems(link);
+  const askers = withLinkedNames(names, link); // a combined practice: the other staff can suggest too
   const list = scrim || guest ? [] : inOrder(items.filter(i => i.session_id === s.id));
   const approved = list.filter(i => i.status === 'approved');
   const used = new Set(list.map(i => i.activity_id));
@@ -220,7 +221,7 @@ async function builderView() {
     return h('div', { class: requested ? 'part requested' : 'part' },
       h('span', { class: 'num' }, label),
       h('button', { type: 'button', class: 'name', onclick: () => peek(item.activity_id) }, h('strong', {}, name + ' ›'),
-        h('span', { class: 'muted block' }, [requested && 'Asked for by ' + (names.get(item.requested_by) || 'a coach'),
+        h('span', { class: 'muted block' }, [requested && 'Asked for by ' + (askers.get(item.requested_by) || 'a coach'),
           !isHead() && coach, !isHead() && minutesFor(item) && minutesFor(item) + ' min',
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
           a?.objective].filter(Boolean).join(' · ')),
@@ -264,7 +265,7 @@ async function builderView() {
   drawPanel();
   return h('div', { class: 'builder' },
     h('div', { class: 'plan' },
-      tabs, practiceControls(s, sessions), header, combineCard(s, link), !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link)), guest ? linkedPlanCard(link) : focusCard(s, sessions, standards),
+      tabs, practiceControls(s, sessions), header, combineCard(s, link), !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link)), guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards),
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {

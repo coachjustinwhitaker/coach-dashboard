@@ -4,14 +4,17 @@
 
 // Everything a practice page needs to know about combining. Never blocks the page.
 async function loadLink(s) {
-  const none = { info: null, asked: [], waiting: [], teams: [] };
+  const none = { info: null, asked: [], waiting: [], teams: [], suggested: [] };
   try {
     const [info, asked, waiting, teams] = await Promise.all([
       q(db.rpc('linked_practice', { p_session: s.id })),
       q(db.from('session_links').select('*').eq('host_session_id', s.id).is('accepted_at', null)),
       isHead() ? q(db.rpc('pending_links')) : [],
       isHead() ? q(db.rpc('combine_teams')) : []]);
-    return { info, asked, teams, waiting: waiting.filter(w => w.guest_team_id === s.team_id && w.session_on === s.session_on) };
+    // On the guest side, what I've suggested for the lead team's plan and haven't heard back on.
+    const suggested = info?.role === 'guest' ? await q(db.from('session_activities').select('*,activities(name)')
+      .eq('session_id', info.other_session_id).eq('requested_by', state.user.id).eq('status', 'requested')) : [];
+    return { info, asked, teams, suggested, waiting: waiting.filter(w => w.guest_team_id === s.team_id && w.session_on === s.session_on) };
   } catch (e) { return none; }
 }
 
@@ -82,8 +85,8 @@ function combineCard(s, link) {
     h('div', { class: 'row' }, pickTeam, h('button', { type: 'button', class: 'secondary', onclick: ask }, 'Ask to combine')));
 }
 
-// Read-only list of the host's activities, for the guest's Session Builder.
-function linkedPlanCard(link) {
+// Read-only list of the host's activities, for the guest's Session Builder. Guest coaches can suggest more.
+function linkedPlanCard(link, library) {
   const items = linkedItems(link);
   if (!items) return null;
   return h('div', { class: 'card' }, h('h2', {}, link.info.other_team + '’s plan'),
@@ -91,5 +94,25 @@ function linkedPlanCard(link) {
         h('strong', {}, (n + 1) + '. ' + (i.activities?.name || 'Activity')),
         minutesFor(i) && h('span', { class: 'muted' }, ' · ' + minutesFor(i) + ' min')),
       i.activities && activityBody(i.activities)))
-      : h('p', { class: 'muted' }, 'No activities picked yet.'));
+      : h('p', { class: 'muted' }, 'No activities picked yet.'),
+    suggestBox(link, library));
+}
+
+// Suggest a club library activity for the lead team's plan. Its head coach accepts or passes.
+function suggestBox(link, library) {
+  const info = link.info;
+  const planned = new Set([...(info.items || []), ...link.suggested].map(i => i.activity_id));
+  const open = (library || []).filter(a => !a.team_id && !a.retired_at && !planned.has(a.id));
+  const choose = pick('Activity', 'activity', open.map(a => [a.id, a.name]), open[0]?.id);
+  const suggest = () => act(() => q(db.from('session_activities').insert({ session_id: info.other_session_id, team_id: info.other_team_id,
+    activity_id: choose.querySelector('select').value, status: 'requested', requested_by: state.user.id, owner_id: null })),
+    'Suggested. ' + info.other_team + '’s head coach decides.');
+  return h('div', { class: 'suggest' },
+    h('div', { class: 'label' }, 'Suggest an activity'),
+    link.suggested.map(i => h('div', { class: 'row' },
+      h('span', { class: 'grow' }, (i.activities?.name || 'Activity') + ' · waiting for ' + info.other_team),
+      h('button', { type: 'button', class: 'link', onclick: () => act(() => q(db.from('session_activities').delete().eq('id', i.id)), 'Suggestion taken back.') }, 'Take back'))),
+    open.length ? h('div', { class: 'row' }, choose, h('button', { type: 'button', class: 'secondary', onclick: suggest }, 'Suggest'))
+      : h('p', { class: 'muted' }, 'Nothing left in the club library to suggest.'),
+    h('p', { class: 'muted' }, 'Only club library activities can be suggested, so both teams can open them.'));
 }

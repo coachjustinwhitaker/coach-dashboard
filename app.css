@@ -506,3 +506,5 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .pregame .add{margin-top:10px}
 .keys ol{margin:4px 0 0 20px;font-weight:600}
 .key-rate{margin:6px 0}
+.suggest{margin-top:14px;border-top:1px solid var(--line, #E3E3DD);padding-top:10px}
+.suggest .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0}
