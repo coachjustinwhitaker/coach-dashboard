@@ -36,4 +36,6 @@ Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 1
 
 - `rondo_6v2_flat.py`: Rondo 6v2, about 15 by 15, no numbers, split pass into a central player and forward. Writes `r62.png`.
 
+- `finishing_circuit_flat.py`: Finishing Circuit, the box cropped tight, three serves into one goal, check away and back for 3 and 6. Writes `fc.png`.
+
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.
