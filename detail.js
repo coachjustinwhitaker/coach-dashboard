@@ -56,12 +56,16 @@ async function practiceView(s, quiet) {
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('team_id', s.team_id).order('created_at')))
     .filter(i => i.session_id === s.id && i.status === 'approved' && s.block !== 'scrimmage');
   items.splice(0, items.length, ...inOrder(items));
+  const link = await loadLink(s);
+  const guest = linkedItems(link);
+  if (guest) items.splice(0, items.length, ...guest); // a combined practice runs the host's plan
   const fb = await q(db.from('feedback').select('*').eq('team_id', s.team_id));
   const week = mondayOf(s.session_on);
   const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
-  const names = await coachNames(s.team_id);
+  const ownNames = await coachNames(s.team_id);
+  const names = withLinkedNames(ownNames, link);
   const avail = await loadAvailability([s.id]);
-  const goal = s.aim || weekWords(row, s).developing;
+  const goal = (guest && link.info.other?.aim) || s.aim || weekWords(row, s).developing;
   const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', s.season_id).order('session_on'));
   const standards = await loadStandards();
   const past = s.session_on <= today;
@@ -71,8 +75,9 @@ async function practiceView(s, quiet) {
   const setMode = m => { state.practiceMode[s.id] = m; window.scrollTo(0, 0); render(); };
   const clocks = times.from !== null && timeAt(times.from) + (times.to !== null ? ' to ' + timeAt(times.to) : '');
 
-  if (!quiet) state.head = { title: s.title || shortDate(s.session_on),
-    sub: [s.cancelled && 'Cancelled', s.title && shortDate(s.session_on), clocks, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
+  const shownTitle = (guest && link.info.other?.title) || s.title;
+  if (!quiet) state.head = { title: shownTitle || shortDate(s.session_on),
+    sub: [s.cancelled && 'Cancelled', guest && 'Combined with ' + link.info.other_team, shownTitle && shortDate(s.session_on), clocks, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
     action: backButton() };
 
   const scrim = s.block === 'scrimmage';
@@ -83,16 +88,16 @@ async function practiceView(s, quiet) {
       focusLine(s, sessions, standards, 'd-focus-' + s.id));
   const tabs = past && h('div', { class: 'practice-tabs' }, [['run', 'Run it'], ['reflect', 'Reflect']].map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': mode === k, onclick: () => setMode(k) }, label)));
-  const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, scrim ? 'Change the note' : 'Add or change activities');
+  const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, scrim ? 'Change the note' : guest ? 'See the plan' : 'Add or change activities');
 
-  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, practiceControls(s, sessions), goalCard, !s.cancelled && availabilityBox(s, avail, names),
+  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, practiceControls(s, sessions), combineCard(s, link), goalCard, !s.cancelled && availabilityBox(s, avail, ownNames, linkedStaff(link)),
     scrim ? null : items.length ? runList(s, items, times, names) : h('p', { class: 'muted' }, '0 activities picked.'),
     h('div', { class: 'row' }, change,
       past && h('button', { type: 'button', class: 'secondary', onclick: () => setMode('reflect') }, 'Reflect on this practice')));
 
   return h('div', { class: 'detail' }, tabs, goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
-    scrim ? h('div', { class: 'row' }, change) : h('div', { class: 'card' },
+    scrim || guest ? h('div', { class: 'row' }, change) : h('div', { class: 'card' },
       h('h2', {}, 'Activity reflection'),
       items.map((i, n) => h('div', { class: 'item' },
         fold('d-item-' + i.id, {}, h('span', {}, h('strong', {}, (n + 1) + '. ' + (i.activities?.name || 'Activity')),

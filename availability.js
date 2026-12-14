@@ -31,7 +31,7 @@ function withAvailability(name, id, a) {
 }
 
 // The Coaches panel: your answer if you coach this team, then everyone grouped.
-function availabilityBox(s, rows, names) {
+function availabilityBox(s, rows, names, other) {
   const a = availabilityOf(s, rows, names);
   const me = a.of(state.user.id);
   const canAnswer = names.has(state.user.id);
@@ -55,7 +55,21 @@ function availabilityBox(s, rows, names) {
       group('In', a.in.map(entry), 'in'),
       group('Maybe', a.maybe.map(entry), 'maybe'),
       group('Out', a.out.map(entry), 'out'),
-      group('No answer', a.none.map(id => h('li', {}, h('strong', {}, nameOf(id)))), 'none')));
+      group('No answer', a.none.map(id => h('li', {}, h('strong', {}, nameOf(id)))), 'none')),
+    other && otherStaff(other, entry => entry, group));
+}
+
+// A combined practice: the other team's coaches, read only. They answer on their own practice.
+function otherStaff(other, _, group) {
+  const a = availabilityOf({ id: other.sessionId }, other.rows, other.names);
+  const nameOf = id => id === state.user.id ? 'You' : other.names.get(id) || 'Coach';
+  const entry = r => h('li', {}, h('strong', {}, nameOf(r.user_id)), r.note && h('span', { class: 'muted' }, ' · ' + r.note));
+  return [h('div', { class: 'label other-staff' }, other.team + ' coaches'),
+    h('div', { class: 'avail-groups' },
+      group('In', a.in.map(entry), 'in'),
+      group('Maybe', a.maybe.map(entry), 'maybe'),
+      group('Out', a.out.map(entry), 'out'),
+      group('No answer', a.none.map(id => h('li', {}, h('strong', {}, nameOf(id)))), 'none'))];
 }
 
 // Practices in the next four weeks this coach hasn't answered.

@@ -97,7 +97,14 @@ async function homeView() {
   const answerNeed = toAnswer.length === 1
     ? need('Are you coming? ' + dayName(toAnswer[0].session_on), 'Tell the staff: in, maybe or out', 'Answer', open('practice', toAnswer[0].id))
     : toAnswer.length > 1 && need(toAnswer.length + ' practices need your answer', 'In the next 4 weeks, first ' + dayName(toAnswer[0].session_on), 'Answer', open('practice', toAnswer[0].id));
+  // Another team asked to combine a practice with yours.
+  let combineAsks = [];
+  if (isHead()) { try { combineAsks = (await q(db.rpc('pending_links'))).filter(w => w.guest_team_id === state.teamId); } catch (e) { /* not worth blocking Home */ } }
   const needs = [
+    combineAsks.map(w => need(w.host_team_name + ' asked to combine', dayName(w.session_on) + ' · both teams would run their plan', 'Review', () => {
+      const mine = sessions.find(x => x.session_on === w.session_on);
+      if (mine) open('practice', mine.id)(); else { state.flash = { text: 'Your team has no practice that day.', error: true }; render(); }
+    })),
     toReflect.map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', () => { state.practiceMode[s.id] = 'reflect'; open('practice', s.id)(); })),
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
       'For ' + shortDate(session.session_on), 'Review', () => openBuilder(session))),
