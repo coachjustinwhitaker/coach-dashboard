@@ -499,3 +499,10 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .combined .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
 .combined summary{cursor:pointer;font-weight:600}
 .other-staff{margin-top:14px}
+/* Game day */
+.pg-step{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line, #E3E3DD)}
+.pg-num{font:700 18px/1.2 var(--display);min-width:20px}
+.pg-tools{display:flex;gap:4px;align-items:center}
+.pregame .add{margin-top:10px}
+.keys ol{margin:4px 0 0 20px;font-weight:600}
+.key-rate{margin:6px 0}

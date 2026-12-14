@@ -316,13 +316,15 @@ async function gamesView(only) {
   const notes = await q(db.from('game_notes').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at'));
   const videos = await q(db.from('game_videos').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at'));
   const onTeam = team().role !== 'view';
+  const pregame = await loadPregame(state.teamId);
+  const library = isHead() ? await libraryRows() : [];
   const SHOWED = { yes: 'Yes', some: 'Some', no: 'No' };
   const area = (label, name, value) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: 2000, value: value || '' }));
 
   const noteForm = (g, n = {}) => h('form', { class: 'add', onsubmit: onSubmit(v => {
       const rec = { went_well: v.went_well.trim() || null, needs_work: v.needs_work.trim() || null,
-        note: v.note.trim() || null, focus_showed: v.focus_showed || null };
-      if (!Object.values(rec).some(Boolean)) throw new Error('Write something first.');
+        note: v.note.trim() || null, focus_showed: v.focus_showed || null, key_ratings: keyRatingsFrom(g, v) };
+      if (!Object.values(rec).some(x => Array.isArray(x) ? x.some(Boolean) : x)) throw new Error('Write something first.');
       return q(n.id ? db.from('game_notes').update(rec).eq('id', n.id)
         : db.from('game_notes').insert({ ...rec, game_id: g.id, team_id: state.teamId }));
     }, 'Notes saved.') },
@@ -330,6 +332,7 @@ async function gamesView(only) {
     area('What needs work', 'needs_work', n.needs_work),
     h('fieldset', {}, h('legend', {}, 'Did our focus show up?'), Object.entries(SHOWED).map(([k, v]) =>
       h('label', { class: 'check' }, h('input', { type: 'radio', name: 'focus_showed', value: k, checked: n.focus_showed === k }), v))),
+    keyRatingFields(g, n),
     area('Anything else', 'note', n.note),
     h('button', { class: 'primary' }, n.id ? 'Save changes' : 'Add my notes'));
 
@@ -340,7 +343,7 @@ async function gamesView(only) {
       h('summary', {}, 'Game notes (' + mine.length + ')'),
       mine.map(n => h('div', { class: 'note' },
         h('strong', {}, n.profiles?.display_name || 'Coach'),
-        [['Went well', n.went_well], ['Needs work', n.needs_work], ['Focus showed up', SHOWED[n.focus_showed]], ['Also', n.note]]
+        [['Went well', n.went_well], ['Needs work', n.needs_work], ['Focus showed up', SHOWED[n.focus_showed]], ...keyRatingLines(g, n), ['Also', n.note]]
           .filter(([, v]) => v).map(([k, v]) => h('div', {}, h('span', { class: 'muted' }, k + ': '), v)),
         n.author_id === state.user.id && h('button', { class: 'link', onclick: e => e.target.closest('.note').replaceWith(noteForm(g, n)) }, 'Edit'),
         (n.author_id === state.user.id || isHead()) && removeBtn('these notes', () => q(db.from('game_notes').delete().eq('id', n.id))))),
@@ -424,6 +427,7 @@ async function gamesView(only) {
       hasPens(g) && h('span', { class: 'badge' }, (g.pens_us > g.pens_them ? 'Won ' : 'Lost ') + g.pens_us + ' to ' + g.pens_them + ' on penalties'),
       g.cancelled && h('span', { class: 'badge' }, 'Cancelled'),
       g.summary && h('div', {}, g.summary),
+      !scored(g) && !g.cancelled && g.keys?.length > 0 && h('div', {}, h('span', { class: 'muted' }, 'Keys: '), g.keys.join(' · ')),
       h('div', { class: 'muted' }, [TYPES[g.game_type], VENUES[g.venue] || 'Home or away not set', g.kickoff && clock(g.kickoff), g.location].filter(Boolean).join(', '))),
     isHead() && scored(g) && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(scoreForm(g)) }, 'Score'),
     isHead() && g.cancelled && h('button', { class: 'link', onclick: () => act(() => q(db.from('games').update({ cancelled: false }).eq('id', g.id))) }, 'Restore'),
@@ -435,8 +439,10 @@ async function gamesView(only) {
 
   if (only) {
     const g = games.find(x => x.id === only);
-    return [h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
-      ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g))];
+    const before = !g.cancelled && !scored(g);
+    const keys = !g.cancelled && keysCard(g);
+    return [before && keys, before && routineCard(pregame, g, library), h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
+      ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g)), !before && keys];
   }
 
   const needsScore = games.filter(g => !g.cancelled && !scored(g) && kickedOff(g));
@@ -451,6 +457,7 @@ async function gamesView(only) {
 
   return [h('h1', {}, 'Games'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
+    (isHead() || teamRoutine(pregame).length > 0) && routineCard(pregame, null, library),
     form,
     needsScore.length > 0 && h('div', { class: 'card' }, h('h2', {}, needsScore.length === 1 ? 'How did it go?' : needsScore.length + ' games need a score'),
       needsScore.map(g => isHead() ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g))),
