@@ -61,7 +61,7 @@ function focusLine(s, sessions, standards, key) {
 
 // A week's focus skills, opened in place. One picker for each block the week works on.
 function focusFold(week, sessions, standards, key) {
-  const mine = sessions.filter(s => mondayOf(s.session_on) === week && s.block !== 'flex');
+  const mine = sessions.filter(s => mondayOf(s.session_on) === week && isBlock(s.block));
   const work = mine.filter((s, i) => mine.findIndex(x => sameWork(x, s)) === i);
   if (!work.length) return null;
   const names = [...new Set(work.flatMap(s => focusFor(s, sessions, standards).map(r => r.area)))];
@@ -72,7 +72,7 @@ function focusFold(week, sessions, standards, key) {
 // Session Builder and the week folds: the head coach picks, everyone else reads.
 // bare leaves the written standards out, for screens that keep them behind their own tap.
 function focusCard(s, sessions, standards, bare) {
-  if (s.block === 'flex') return null;
+  if (!isBlock(s.block)) return null;
   const rows = rowsFor(standards, s);
   const title = h('h2', {}, bare ? blockTag(s.block) : 'Focus skills');
   if (!rows.length) {

@@ -66,7 +66,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
   const root = h('div', { class: 'board' });
 
   const focusStatus = w => {
-    const work = workOf(w).filter(s => s.block !== 'flex');
+    const work = workOf(w).filter(s => isBlock(s.block));
     const done = work.filter(s => focusFor(s, sessions, standards).length).length;
     return !work.length ? '' : !done ? 'No skills yet' : done < work.length ? 'Skills ' + done + ' of ' + work.length : 'Skills picked';
   };
@@ -74,7 +74,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
 
   const detail = (week, p) => {
     const theme = themeOf(week);
-    const work = workOf(week).filter(s => s.block !== 'flex');
+    const work = workOf(week).filter(s => isBlock(s.block));
     const picked = work.flatMap(s => focusFor(s, sessions, standards));
     const forStandards = picked.length ? picked : isHead() ? work.flatMap(s => suggestFocus(s, sessions, standards)) : [];
     const note = h('span', { class: 'muted', role: 'status' });
@@ -120,7 +120,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
         h('span', { class: 'wktop' }, h('span', { class: 'muted' }, weekLabel(weeks, week), week === thisWeek && h('span', { class: 'tag' }, 'This week')),
           h('span', { class: 'muted' }, [focusStatus(week), n && n + (n === 1 ? ' resource' : ' resources')].filter(Boolean).join(' · '))),
         h('span', { class: headline ? 'headline' : 'headline empty' }, headline || 'No theme yet'),
-        h('span', { class: 'bks' }, workOf(week).map(s => blockTag(s.block, s.block === 'flex' ? 'Flex' : BLOCKS[s.block] + ' · ' + LEVELS[s.level])))),
+        h('span', { class: 'bks' }, workOf(week).map(s => blockTag(s.block, isBlock(s.block) ? BLOCKS[s.block] + ' · ' + LEVELS[s.level] : BLOCKS[s.block])))),
       on && !boardWide.matches && detail(week, p));
   };
 

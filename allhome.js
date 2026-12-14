@@ -54,7 +54,7 @@ async function allHomeView() {
   const events = [
     ...sessions.filter(s => s.session_on >= today).map(s => ({ kind: 'practice', row: s, team: s.team_id, on: s.session_on,
       at: minutesAt(startOf(s)), span: spanOf(minutesAt(startOf(s)), minutesAt(rule(s)?.end_time), 90),
-      title: s.title || BLOCKS[s.block], more: [s.title && BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · ') })),
+      title: s.title || BLOCKS[s.block], more: [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · ') })),
     ...live.filter(g => g.played_on >= today).map(g => ({ kind: 'game', row: g, team: g.team_id, on: g.played_on,
       at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120), title: vs(g),
       more: [{ home: 'Home', away: 'Away', neutral: 'Neutral' }[g.venue], g.location].filter(Boolean).join(' · ') }))]
@@ -130,7 +130,7 @@ async function allHomeView() {
     const next = mineGames.find(g => !scored(g) && g.played_on >= today && (g.played_on > today || !g.kickoff || g.kickoff.slice(0, 5) > nowIso));
     const nextDay = [...mineSessions.map(s => s.session_on), ...mineGames.map(g => g.played_on)].filter(d => d >= today).sort()[0];
     const week = mondayOf(nextDay || today);
-    const first = mineSessions.find(s => mondayOf(s.session_on) === week && s.block !== 'flex') || mineSessions.find(s => mondayOf(s.session_on) === week);
+    const first = mineSessions.find(s => mondayOf(s.session_on) === week && isBlock(s.block)) || mineSessions.find(s => mondayOf(s.session_on) === week);
     const theme = focus.find(f => f.team_id === t.id && f.week_of === week)?.focus || (first && BLOCKS[first.block]);
     return h('div', { class: 'card glance ' + stripe(t.id) },
       h('div', { class: 'glance-head' }, teamLine(t.id)),

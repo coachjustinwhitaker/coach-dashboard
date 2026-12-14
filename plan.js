@@ -39,7 +39,7 @@ async function planView() {
       h('option', { value: '' }, 'Choose one'),
       group('Team favorites', open.filter(a => favorites.has(a.id))),
       group(BLOCKS[s.block], open.filter(a => !favorites.has(a.id) && inBlock(a, s.block) && fits(a))),
-      Object.keys(BLOCKS).filter(k => k !== s.block).map(k => group(BLOCKS[k],
+      ACTIVITY_BLOCKS.map(([k]) => k).filter(k => k !== s.block).map(k => group(BLOCKS[k],
         open.filter(a => !favorites.has(a.id) && a.block === k && a.block2 !== s.block && fits(a)))),
       group('Other age groups', open.filter(a => !favorites.has(a.id) && !fits(a)))));
   };
@@ -99,7 +99,7 @@ async function planView() {
   const sessionRow = s => h('div', { class: 'session' },
     h('div', { class: 'row' },
       h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ', blockTag(s.block), ' ›'),
-        h('div', { class: 'muted' }, [s.block !== 'flex' && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
+        h('div', { class: 'muted' }, [isBlock(s.block) && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
       isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
         h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level,
           ...(v.block !== s.block && { title: null, aim: null, ask: null }) }).eq('id', s.id)), 'Saved.') },
@@ -207,7 +207,7 @@ async function planTools(season, rules, breaks, setup) {
   const upcoming = sessions.filter(s => s.session_on >= today);
   const levelCard = upcoming.length > 0 && h('details', { class: 'card', open: state.levelsOpen, ontoggle: e => { state.levelsOpen = e.target.open; } }, h('summary', {}, 'Block levels: Introduction, Development, Application'),
     h('p', { class: 'muted' }, 'Move a block up when the team is ready. It changes that block’s upcoming sessions.'),
-    h('div', { class: 'grid' }, Object.keys(BLOCKS).filter(k => k !== 'flex' && upcoming.some(s => s.block === k)).map(k => {
+    h('div', { class: 'grid' }, Object.keys(BLOCKS).filter(k => isBlock(k) && upcoming.some(s => s.block === k)).map(k => {
       const box = pick(BLOCKS[k], k, Object.entries(LEVELS), upcoming.find(s => s.block === k).level);
       if (!isHead()) box.querySelector('select').disabled = true;
       box.addEventListener('change', e => act(() => q(db.from('planned_sessions').update({ level: e.target.value })
@@ -245,10 +245,10 @@ function spiralMap(season, sessions, phases, open) {
   const cell = (block, week) => {
     const here = sessions.filter(s => s.block === block && mondayOf(s.session_on) === week);
     const levels = [...new Set(here.map(s => s.level))];
-    const text = block === 'flex' ? '' : levels.map(l => LEVELS[l][0]).join('');
+    const text = !isBlock(block) ? '' : levels.map(l => LEVELS[l][0]).join('');
     return h('td', { class: week === now ? 'now' : null }, here.length > 0 && h('button', { type: 'button', class: (here.length > 1 ? 'full' : 'one') + ' bk-' + block,
       'aria-label': [BLOCKS[block], 'week of ' + short(week), here.length + (here.length === 1 ? ' practice' : ' practices'),
-        block !== 'flex' && levels.map(l => LEVELS[l]).join(' and ')].filter(Boolean).join(', '), onclick: () => open(week) }, text));
+        isBlock(block) && levels.map(l => LEVELS[l]).join(' and ')].filter(Boolean).join(', '), onclick: () => open(week) }, text));
   };
   const table = h('table', {},
     h('thead', {}, phases.length > 0 && bandRow(weeks, phases), h('tr', {}, h('th', { scope: 'col' }, 'Block'), weeks.map(w => {

@@ -63,7 +63,7 @@ async function homeView() {
   const nextGame = live.find(g => !scored(g) && !kickedOff(g));
   const nextDay = [...sessions.map(s => s.session_on), ...live.map(g => g.played_on)].filter(d => d >= today).sort()[0];
   const week = mondayOf(nextDay || today);
-  const first = sessions.find(s => mondayOf(s.session_on) === week && s.block !== 'flex') || sessions.find(s => mondayOf(s.session_on) === week);
+  const first = sessions.find(s => mondayOf(s.session_on) === week && isBlock(s.block)) || sessions.find(s => mondayOf(s.session_on) === week);
   const theme = focus.find(f => f.week_of === week)?.focus || (first && BLOCKS[first.block]);
   const glance = h('div', { class: 'card glance' },
     h('div', {}, h('div', { class: 'label' }, 'Last ' + lastFive.length),
@@ -113,7 +113,7 @@ async function homeView() {
     ...sessions.filter(s => s.session_on > today).map(s => [s.session_on, h('div', { class: 'card day tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), 'Practice'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
-      h('div', { class: 'muted' }, [s.title && BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · ')))]),
+      h('div', { class: 'muted' }, [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · ')))]),
     ...live.filter(g => g.played_on > today).map(g => [g.played_on, h('div', { class: 'card day tap', onclick: openOnTap('game', g.id) },
       h('div', { class: 'label' }, [dayName(g.played_on), g.kickoff && clock(g.kickoff), 'Game'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('game', g.id) }, vs(g) + ' ›')),

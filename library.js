@@ -116,8 +116,8 @@ function activityForm(a, onSave, label) {
       keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
     } },
     field('Name', { name: 'name', required: true, maxLength: 120, value: a.name || '' }),
-    pick('Main block', 'block', Object.entries(BLOCKS), a.block || 'ball'),
-    pick('Also works for (optional)', 'block2', [['', 'No second block'], ...Object.entries(BLOCKS)], a.block2 || ''),
+    pick('Main block', 'block', ACTIVITY_BLOCKS, a.block || 'ball'),
+    pick('Also works for (optional)', 'block2', [['', 'No second block'], ...ACTIVITY_BLOCKS], a.block2 || ''),
     h('fieldset', {}, h('legend', {}, 'Levels it works for'), Object.entries(LEVELS).map(([k, v]) =>
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
     area('Objective: what should players be able to do?', 'objective', true, 2),
@@ -204,7 +204,7 @@ async function libraryView() {
 
   const search = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search activities', value: state.search || '',
     oninput: e => { state.search = e.target.value; draw(); } });
-  const block = pick('Block', 'block', [['', 'All blocks'], ...Object.entries(BLOCKS)], state.blockFilter || '');
+  const block = pick('Block', 'block', [['', 'All blocks'], ...ACTIVITY_BLOCKS], state.blockFilter || '');
   block.addEventListener('change', e => { state.blockFilter = e.target.value; draw(); });
   const filter = (label, key, options) => {
     const el = pick(label, key, options, key === 'age' ? age() : f[key] || '');

@@ -322,6 +322,7 @@ label.check input{width:auto}
 .bk-game{--bk-soft:#F7D3DF;--bk-ink:#4B1528;--bk-solid:#993556}
 .bk-moment{--bk-soft:#FBE3B6;--bk-ink:#412402;--bk-solid:#854F0B}
 .bk-flex{--bk-soft:#E4E2DA;--bk-ink:#2C2C2A;--bk-solid:#5F5E5A}
+.bk-scrimmage{--bk-soft:#E6EEF6;--bk-ink:#1B2B4B;--bk-solid:#3E5C86}
 span.bk{display:inline-block;background:var(--bk-soft);color:var(--bk-ink);border-radius:8px;padding:2px 9px;font:600 12px/1.5 var(--font);white-space:nowrap}
 .practice-tabs button .bk{display:table;margin:2px auto}
 .practice-tabs button{padding:6px 8px}
@@ -479,4 +480,5 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .cancelled-note{border-left:4px solid #C92A2A}
 .practice-ctl summary{cursor:pointer;font-weight:600}
 .practice-ctl .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.practice-ctl label[hidden]{display:none}
 .link.danger{color:#C92A2A}

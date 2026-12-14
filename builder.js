@@ -63,11 +63,13 @@ async function builderView() {
   const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
 
   const standards = await loadStandards();
-  const list = inOrder(items.filter(i => i.session_id === s.id));
+  // A scrimmage has no activities. Any it had stay saved and come back if it changes back.
+  const scrim = s.block === 'scrimmage';
+  const list = scrim ? [] : inOrder(items.filter(i => i.session_id === s.id));
   const approved = list.filter(i => i.status === 'approved');
   const used = new Set(list.map(i => i.activity_id));
   // Heads can always change a practice. Assistants can ask for activities while it is a draft.
-  const mayAdd = onTeam() && (isHead() || !s.published_at);
+  const mayAdd = !scrim && onTeam() && (isHead() || !s.published_at);
 
   // How long this practice is, from the weekly schedule.
   const rule = rules.find(r => r.kind === 'practice' && r.weekday === new Date(s.session_on + 'T12:00').getDay()
@@ -78,7 +80,7 @@ async function builderView() {
 
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   state.head = { title: 'Session Builder',
-    sub: [weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level]].filter(Boolean).join(' · '),
+    sub: [weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level]].filter(Boolean).join(' · '),
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at - 1]).id) }, 'Previous week'),
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at + 1]).id) }, 'Next week')) };
@@ -100,9 +102,9 @@ async function builderView() {
   const guide = weekWords(focus, s).developing;
   const header = h('div', { class: 'card words-card' },
     words('Title', 'title', 80, BLOCKS[s.block]),
-    words('Session goal', 'aim', 200, guide),
+    scrim ? words('Note', 'aim', 200, 'Teams, rules, anything the staff should know') : words('Session goal', 'aim', 200, guide),
     words('Question to ask the players', 'ask', 200),
-    !isHead() && !s.title && !s.aim && h('div', {}, h('div', { class: 'label' }, 'Session goal'), h('div', {}, guide || 'Not set')),
+    !scrim && !isHead() && !s.title && !s.aim && h('div', {}, h('div', { class: 'label' }, 'Session goal'), h('div', {}, guide || 'Not set')),
     isHead() && note);
 
   // The side panel: the library, or one activity opened up. Drawn on its own so the plan does not move.
@@ -129,7 +131,7 @@ async function builderView() {
       const star = found.filter(a => favorites.has(a.id));
       const block = found.filter(a => !favorites.has(a.id) && inBlock(a, s.block) && fits(a));
       const rest = found.filter(a => !favorites.has(a.id) && !(inBlock(a, s.block) && fits(a)));
-      results.replaceChildren(...[group('Team favorites', star), group(s.block === 'flex' ? 'Flex' : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
+      results.replaceChildren(...[group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
         rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
         !found.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
     };
@@ -156,7 +158,7 @@ async function builderView() {
     const item = list.find(i => i.activity_id === state.peek);
     const a = item?.activities || library.find(x => x.id === state.peek);
     panel.className = a ? 'peek' : '';
-    panel.replaceChildren(...(a ? activityPanel(a, item) : onTeam() ? libraryPanel() : []).flat(3).filter(Boolean));
+    panel.replaceChildren(...(a ? activityPanel(a, item) : scrim ? [h('h2', {}, 'Scrimmage'), h('p', { class: 'muted' }, 'No activities. Put the teams and any rules in the note.')] : onTeam() ? libraryPanel() : []).flat(3).filter(Boolean));
     if (a) panel.scrollTop = 0;
   }
 
@@ -262,13 +264,13 @@ async function builderView() {
     h('div', { class: 'plan' },
       tabs, practiceControls(s, sessions), header, !s.cancelled && availabilityBox(s, avail, names), focusCard(s, sessions, standards),
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
-      !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
+      !scrim && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {
         peek(null);
         panel.querySelector('input[type=search]')?.focus();
         panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       } }, isHead() ? '+ Add activity' : '+ Request an activity'),
-      h('div', { class: 'foot' }, timeLine,
+      h('div', { class: 'foot' }, scrim ? h('div', { class: 'grow' }) : timeLine,
         s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week'),

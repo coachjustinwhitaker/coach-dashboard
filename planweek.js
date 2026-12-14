@@ -81,7 +81,7 @@ async function weekStory(c) {
   const go = w => { state.week = w; state.flash = null; render(); };
 
   const inWeek = w => sessions.filter(s => mondayOf(s.session_on) === w);
-  const firstOf = w => inWeek(w).find(s => s.block !== 'flex') || inWeek(w)[0];
+  const firstOf = w => inWeek(w).find(s => isBlock(s.block)) || inWeek(w)[0];
   const rowOf = w => focus.find(f => f.week_of === w);
   const nameOf = w => rowOf(w)?.focus || BLOCKS[firstOf(w).block];
   const mine = inWeek(week);
@@ -99,7 +99,7 @@ async function weekStory(c) {
   const standards = await loadStandards();
   const phase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', season.id)), week);
   const res = await loadResources(season.id);
-  const head = [BLOCKS[first.block], first.block !== 'flex' && LEVELS[first.level]].filter(Boolean).join(' · ');
+  const head = [BLOCKS[first.block], isBlock(first.block) && LEVELS[first.level]].filter(Boolean).join(' · ');
   state.head = { title: nameOf(week), sub: ['Week ' + (at + 1) + ' of ' + weeks.length, short(week), phase?.name, head].filter(Boolean).join(' · '),
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(weeks[at - 1]) }, 'Previous week'),
@@ -143,7 +143,7 @@ async function weekStory(c) {
       h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
   };
 
-  const work = mine.filter((s, i) => s.block !== 'flex' && mine.findIndex(x => sameWork(x, s)) === i);
+  const work = mine.filter((s, i) => isBlock(s.block) && mine.findIndex(x => sameWork(x, s)) === i);
   const picked = work.map(s => ({ s, rows: focusFor(s, sessions, standards) }));
   const focusPanel = work.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Focus skills'),
     picked.map(p => p.rows.length ? focusLine(p.s, sessions, standards, 'focus-' + week + p.s.block + p.s.level)
@@ -159,7 +159,7 @@ async function weekStory(c) {
       h('button', { type: 'button', class: 'link', onclick: e => e.target.closest('.story').replaceWith(editWeek()) }, 'Edit')));
 
   // Builds on: the last week before this one that worked on the same block.
-  const before = first.block !== 'flex' && weeks.slice(0, at).reverse().find(w => inWeek(w).some(s => s.block === first.block));
+  const before = isBlock(first.block) && weeks.slice(0, at).reverse().find(w => inWeek(w).some(s => s.block === first.block));
   const buildsOn = () => {
     const then = inWeek(before).filter(s => s.block === first.block);
     const ids = new Set(then.map(s => s.id));

@@ -83,7 +83,21 @@ function practiceControls(s, sessions) {
     if (!confirm('Move this practice and its plan to ' + day(to) + '? Coaches will be asked again if they can make it.')) return;
     set({ session_on: to }, 'Moved to ' + day(to) + '. Coaches were asked again.');
   };
-  return h('details', { class: 'card practice-ctl' }, h('summary', {}, 'Cancel or move this practice'),
+  // Change what kind of practice it is: a block, Flex or a Scrimmage.
+  const kind = pick('Practice type', 'block', Object.entries(BLOCKS), s.block);
+  const level = pick('Level', 'level', Object.entries(LEVELS), s.level);
+  const showLevel = () => { level.hidden = !isBlock(kind.querySelector('select').value); };
+  kind.querySelector('select').addEventListener('change', showLevel);
+  showLevel();
+  const retype = () => {
+    const block = kind.querySelector('select').value, lv = level.querySelector('select').value;
+    if (block === s.block && lv === s.level) return;
+    const toScrim = block === 'scrimmage' && s.block !== 'scrimmage';
+    if (block !== s.block && (s.title || s.aim || s.ask) && !confirm('Change the type? The title, goal and question are cleared.' + (toScrim ? ' Its activities are kept and come back if you change it back.' : ''))) return;
+    set({ block, level: lv, ...(block !== s.block && { title: null, aim: null, ask: null }) }, block === 'scrimmage' ? 'Now a scrimmage.' : 'Changed to ' + BLOCKS[block] + '.');
+  };
+  return h('details', { class: 'card practice-ctl' }, h('summary', {}, 'Change, move or cancel this practice'),
+    h('div', { class: 'row' }, kind, level, h('button', { type: 'button', class: 'secondary', onclick: retype }, 'Change type')),
     h('div', { class: 'row' },
       h('label', {}, 'Move to ', when), h('button', { type: 'button', class: 'secondary', onclick: move }, 'Move practice')),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'link danger', onclick: () => {
