@@ -70,7 +70,7 @@ async function allHomeView() {
   };
 
   const tag = e => [dayName(e.on), e.at !== null && clock(String(Math.floor(e.at / 60)).padStart(2, '0') + ':' + String(e.at % 60).padStart(2, '0')), e.kind === 'game' ? 'Game' : 'Practice'].filter(Boolean).join(' · ');
-  const teamLine = id => h('div', { class: 'teamline' }, h('span', { class: 'dot ttbg' + teamTone(id), 'aria-hidden': 'true' }), name(id));
+  const teamLine = id => h('div', { class: 'teamline' }, teamLogo(mine.find(t => t.id === id), 'line-logo') || h('span', { class: 'dot ttbg' + teamTone(id), 'aria-hidden': 'true' }), name(id));
   const flag = e => { const c = clashOf(e); return c && h('div', { class: c.hard ? 'clash hard' : 'clash' }, (c.hard ? 'Clash: ' : 'Check: ') + c.text); };
   const open = e => () => { location.hash = hrefOf(e.kind, e.row.id); };
   const stripe = id => 'tt' + teamTone(id);

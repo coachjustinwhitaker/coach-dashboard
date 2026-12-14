@@ -92,3 +92,56 @@ function profileCard() {
       await removeOld(me.photo_path);
     }, 'Photo removed.') }, 'Remove photo'));
 }
+
+// Team logos: one small picture per team, set by its head coach.
+const logoLinks = new Map();
+function teamLogo(t, cls) {
+  if (!t?.logo_path) return null;
+  const el = h('span', { class: 'logo ' + (cls || ''), 'aria-hidden': 'true' });
+  if (!logoLinks.has(t.logo_path)) {
+    logoLinks.set(t.logo_path, db.storage.from('logos').createSignedUrl(t.logo_path, 3600).then(({ data }) => data?.signedUrl || null).catch(() => null));
+  }
+  logoLinks.get(t.logo_path).then(url => { if (url) el.replaceChildren(h('img', { src: url, alt: '' })); else el.remove(); });
+  return el;
+}
+
+// Fits a logo inside a square without cutting it, keeping a see-through background.
+async function squareLogo(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = 256 / Math.max(img.naturalWidth, img.naturalHeight);
+    const w = Math.round(img.naturalWidth * scale), ht = Math.round(img.naturalHeight * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    canvas.getContext('2d').drawImage(img, (256 - w) / 2, (256 - ht) / 2, w, ht);
+    return await new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error('Could not read that picture.')), 'image/png'));
+  } catch (e) { throw new Error('Could not read that picture. Try a PNG or JPG.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+function teamLogoCard() {
+  const t = team();
+  const file = h('input', { type: 'file', accept: 'image/*', 'aria-label': 'Logo file' });
+  const removeOld = path => path && db.storage.from('logos').remove([path]);
+  return h('div', { class: 'card' }, h('h2', {}, 'Team logo'),
+    h('div', { class: 'byline' }, teamLogo(t, 'big-logo') || h('span', { class: 'logo big-logo empty' }, 'No logo'),
+      h('div', { class: 'grow muted' }, 'Shows beside the team name. Your coaches and the club’s director of coaching see it. A square picture with a clear or white background works best.')),
+    h('form', { class: 'add', onsubmit: onSubmit(async () => {
+        if (!file.files[0]) throw new Error('Pick a picture first.');
+        const path = t.id + '/' + crypto.randomUUID() + '.png';
+        await q(db.storage.from('logos').upload(path, await squareLogo(file.files[0]), { contentType: 'image/png' }));
+        await q(db.from('teams').update({ logo_path: path }).eq('id', t.id));
+        await removeOld(t.logo_path);
+        await loadTeams();
+      }, 'Logo saved.') },
+      h('label', {}, t.logo_path ? 'New logo' : 'Logo', file),
+      h('button', { class: 'primary' }, 'Save logo')),
+    t.logo_path && h('button', { type: 'button', class: 'link', onclick: () => act(async () => {
+      await q(db.from('teams').update({ logo_path: null }).eq('id', t.id));
+      await removeOld(t.logo_path);
+      await loadTeams();
+    }, 'Logo removed.') }, 'Remove logo'));
+}

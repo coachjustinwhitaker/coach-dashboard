@@ -62,7 +62,7 @@ function signInScreen() {
 
 async function loadTeams() {
   const mine = await q(db.from('team_members').select('team_id,role').eq('user_id', state.user.id));
-  const teams = await q(db.from('teams').select('id,name,age_group,club_id').order('name'));
+  const teams = await q(db.from('teams').select('id,name,age_group,club_id,logo_path').order('name'));
   state.teams = teams.map(t => ({ ...t, role: mine.find(m => m.team_id === t.id)?.role || 'view' }));
   if (!team()) state.teamId = state.teams[0]?.id || null;
   const clubs = await q(db.from('club_members').select('club_id').eq('user_id', state.user.id));
@@ -155,6 +155,7 @@ async function coachesView() {
         field('Email', { name: 'email', type: 'email', required: true }),
         pick('Role', 'role', [['assistant', 'Assistant'], ['head', 'Head coach']]),
         h('button', { class: 'primary' }, 'Invite'))),
+    isHead() && teamLogoCard(),
     profileCard()];
 }
 
@@ -513,7 +514,7 @@ async function render() {
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
-    state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, team().name),
+    state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name),
     teamSelect(),
     h('hr'),
     tabs.map(([key, [label]]) => [h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === here && !running ? 'page' : null,
@@ -524,7 +525,7 @@ async function render() {
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('coaches') }, avatar(state.user.id, state.name, 'small'), state.name), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
-      h('header', { class: 'pagehead' }, h('div', {}, teamSelect(),
+      h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
       offlineBanner(), flash(), body)));
