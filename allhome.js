@@ -23,7 +23,7 @@ async function allHomeView() {
   const recent = isoDay(dayNum(today) - 3);
   const clubIds = [...new Set(mine.map(t => t.club_id))];
   const [sessions, games, rules, fb, items, focus, posts, members] = await Promise.all([
-    q(db.from('planned_sessions').select('*').in('team_id', ids).gte('session_on', recent).order('session_on')),
+    q(db.from('planned_sessions').select('*').in('team_id', ids).gte('session_on', recent).order('session_on')).then(r => r.filter(s => !s.cancelled)),
     q(db.from('games').select('*').in('team_id', ids).order('played_on')),
     q(db.from('schedule_rules').select('*').in('team_id', ids)),
     q(db.from('feedback').select('*').in('team_id', ids)),

@@ -476,3 +476,7 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .avail-group li{margin-bottom:2px}
 .warn{color:#C92A2A;font-weight:600}
 .avail-me>.grow{flex:1 1 100%}
+.cancelled-note{border-left:4px solid #C92A2A}
+.practice-ctl summary{cursor:pointer;font-weight:600}
+.practice-ctl .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.link.danger{color:#C92A2A}

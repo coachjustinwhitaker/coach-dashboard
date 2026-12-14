@@ -72,7 +72,7 @@ async function practiceView(s, quiet) {
   const clocks = times.from !== null && timeAt(times.from) + (times.to !== null ? ' to ' + timeAt(times.to) : '');
 
   if (!quiet) state.head = { title: s.title || shortDate(s.session_on),
-    sub: [s.title && shortDate(s.session_on), clocks, BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
+    sub: [s.cancelled && 'Cancelled', s.title && shortDate(s.session_on), clocks, BLOCKS[s.block], s.block !== 'flex' && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · '),
     action: backButton() };
 
   const goalCard = h('div', { class: 'card' },
@@ -84,7 +84,7 @@ async function practiceView(s, quiet) {
     h('button', { type: 'button', 'aria-pressed': mode === k, onclick: () => setMode(k) }, label)));
   const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Add or change activities');
 
-  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, goalCard, availabilityBox(s, avail, names),
+  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, practiceControls(s, sessions), goalCard, !s.cancelled && availabilityBox(s, avail, names),
     items.length ? runList(s, items, times, names) : h('p', { class: 'muted' }, '0 activities picked.'),
     h('div', { class: 'row' }, change,
       past && h('button', { type: 'button', class: 'secondary', onclick: () => setMode('reflect') }, 'Reflect on this practice')));

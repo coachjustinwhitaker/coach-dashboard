@@ -260,7 +260,7 @@ async function builderView() {
   drawPanel();
   return h('div', { class: 'builder' },
     h('div', { class: 'plan' },
-      tabs, header, availabilityBox(s, avail, names), focusCard(s, sessions, standards),
+      tabs, practiceControls(s, sessions), header, !s.cancelled && availabilityBox(s, avail, names), focusCard(s, sessions, standards),
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {

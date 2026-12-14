@@ -184,12 +184,12 @@ async function weekStory(c) {
   const practiceCard = s => {
     const doing = inOrder(items.filter(i => i.session_id === s.id && i.status === 'approved')).map(i => i.activities?.name).filter(Boolean);
     return h('div', { class: s.session_on === today ? 'card day today tap' : 'card day tap', onclick: openOnTap('practice', s.id) },
-      h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
+      h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), s.cancelled ? 'Cancelled' : !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
       s.aim && h('div', {}, s.aim),
       h('div', { class: 'doing' }, doing.length ? doing.join(', ') : h('span', { class: 'muted' }, 'No activities picked yet.')),
       s.ask && h('div', { class: 'muted' }, 'Ask them: ' + s.ask),
-      names.size > 0 && h('div', { class: 'muted avail-line' }, 'Coaches: ' + availabilityLine(s, avail, names)),
+      names.size > 0 && !s.cancelled && h('div', { class: 'muted avail-line' }, 'Coaches: ' + availabilityLine(s, avail, names)),
       h('div', { class: 'actions' },
         onTeam() && h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, 'Open in Session Builder'),
         items.some(i => i.session_id === s.id && i.status === 'requested') && h('span', { class: 'tag' },

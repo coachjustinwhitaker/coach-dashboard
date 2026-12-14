@@ -8,7 +8,7 @@ async function homeView() {
   const mineTeam = onTeam();
   const today = todayIso();
   const of = table => db.from(table).select('*').eq('team_id', state.teamId);
-  const sessions = await q(of('planned_sessions').order('session_on'));
+  const sessions = (await q(of('planned_sessions').order('session_on'))).filter(s => !s.cancelled); // a cancelled practice is off Home
   const games = await q(of('games').order('played_on'));
   const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
   const focus = await q(of('week_focus'));

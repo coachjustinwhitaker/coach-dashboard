@@ -64,3 +64,29 @@ function unanswered(sessions, rows, today = todayIso()) {
   return sessions.filter(s => !s.cancelled && s.session_on >= today && s.session_on <= until
     && !rows.some(r => r.session_id === s.id && r.user_id === state.user.id));
 }
+
+// Cancel or move a practice (head coaches). Moving takes the whole plan with it and asks coaches again.
+function practiceControls(s, sessions) {
+  if (!isHead() || s.team_id !== state.teamId) return s.cancelled ? h('div', { class: 'card cancelled-note' }, h('strong', {}, 'Cancelled.'), ' This practice is off.') : null;
+  const set = (change, done) => keepPlace(() => q(db.from('planned_sessions').update(change).eq('id', s.id)), done);
+  if (s.cancelled) return h('div', { class: 'card cancelled-note' }, h('strong', {}, 'Cancelled. '), 'This practice is off. Its plan is kept.',
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'secondary', onclick: () => set({ cancelled: false }, 'Practice restored.') }, 'Restore practice')));
+  const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const when = h('input', { type: 'date', 'aria-label': 'Move to', value: s.session_on });
+  const move = () => {
+    const to = when.value;
+    if (!to || to === s.session_on) return;
+    if (sessions.some(x => x.id !== s.id && x.season_id === s.season_id && x.session_on === to)) {
+      state.flash = { text: 'There is already a practice on ' + day(to) + '. Move or cancel that one first.', error: true };
+      return render();
+    }
+    if (!confirm('Move this practice and its plan to ' + day(to) + '? Coaches will be asked again if they can make it.')) return;
+    set({ session_on: to }, 'Moved to ' + day(to) + '. Coaches were asked again.');
+  };
+  return h('details', { class: 'card practice-ctl' }, h('summary', {}, 'Cancel or move this practice'),
+    h('div', { class: 'row' },
+      h('label', {}, 'Move to ', when), h('button', { type: 'button', class: 'secondary', onclick: move }, 'Move practice')),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'link danger', onclick: () => {
+      if (confirm('Cancel this practice? It stays in the season, marked cancelled, and you can restore it.')) set({ cancelled: true }, 'Practice cancelled.');
+    } }, 'Cancel practice')));
+}
