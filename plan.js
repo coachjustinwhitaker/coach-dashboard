@@ -245,6 +245,7 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     const exact = v.exact === 'on';
     const mixOut = exact ? Object.fromEntries(Object.keys(DEFAULT_MIX).map(k => [k, Number(v[k]) || 0]))
       : { ...Object.fromEntries(PLAN_BLOCKS.map(k => [k, Math.round(DEFAULT_MIX[k] * EMPHASIS[v['em_' + k]] * 10) / 10])), flex: v.keepFlex === 'on' ? DEFAULT_MIX.flex : 0 };
+    state.justBuilt = season.id; // the season map deals its blocks in once, right after a build
     return buildPlan(season, rules, breaks, everything, { mix: mixOut, weeks: Number(v.weeks) || 16, ballFirst: v.ballFirst === 'on' });
   };
 
@@ -301,7 +302,8 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
   const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
   // The guided setup's Block plan step: the emphasis form up front, then levels.
-  if (mixStep) return { tools: [isHead() && h('div', { class: 'card' }, h('h2', {}, 'Where should the work go?'), buildForm()), levelCard] };
+  if (mixStep) return { tools: [isHead() && h('div', { class: 'card' }, h('h2', {}, 'Where should the work go?'), buildForm()),
+    spiralMap(season, sessions, phases, open), levelCard] };
   if (setup) return { tools: [isHead() && phaseSetup(season, phases), levelCard,
     isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
   return { built: true, map: spiralMap(season, sessions, phases, open),
@@ -324,13 +326,19 @@ function spiralMap(season, sessions, phases, open) {
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const now = mondayOf(todayIso());
   const short = w => new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  // Right after a build, the squares drop in week by week: the spiral, shown rather than explained.
+  const deal = state.justBuilt === season.id;
+  if (deal) state.justBuilt = null;
   const cell = (block, week) => {
     const here = sessions.filter(s => s.block === block && mondayOf(s.session_on) === week);
     const levels = [...new Set(here.map(s => s.level))];
     const text = !isBlock(block) ? '' : levels.map(l => LEVELS[l][0]).join('');
-    return h('td', { class: week === now ? 'now' : null }, here.length > 0 && h('button', { type: 'button', class: (here.length > 1 ? 'full' : 'one') + ' bk-' + block,
+    if (!here.length) return h('td', { class: week === now ? 'now' : null });
+    const tile = h('button', { type: 'button', class: (here.length > 1 ? 'full' : 'one') + ' bk-' + block,
       'aria-label': [BLOCKS[block], 'week of ' + short(week), here.length + (here.length === 1 ? ' practice' : ' practices'),
-        isBlock(block) && levels.map(l => LEVELS[l]).join(' and ')].filter(Boolean).join(', '), onclick: () => open(week) }, text));
+        isBlock(block) && levels.map(l => LEVELS[l]).join(' and ')].filter(Boolean).join(', '), onclick: () => open(week) }, text);
+    if (deal) tile.style.setProperty('--i', weeks.indexOf(week)); // CSSOM, allowed under the page's content rules
+    return h('td', { class: week === now ? 'now' : null }, tile);
   };
   const table = h('table', {},
     h('thead', {}, phases.length > 0 && bandRow(weeks, phases), h('tr', {}, h('th', { scope: 'col' }, 'Block'), weeks.map(w => {
@@ -346,6 +354,6 @@ function spiralMap(season, sessions, phases, open) {
     const col = table.querySelector('thead th.now');
     if (col) scroll.scrollLeft = Math.max(0, col.offsetLeft - scroll.clientWidth / 2);
   });
-  return h('div', { class: 'card spiral' }, h('h2', {}, 'Block spiral · ' + season.name), scroll,
+  return h('div', { class: 'card spiral' + (deal ? ' deal' : '') }, h('h2', {}, 'Block spiral · ' + season.name), scroll,
     h('p', { class: 'muted' }, 'I Introduction, D Development, A Application. Solid is two or more practices that week, light is one. Tap a square to see that week.'));
 }
