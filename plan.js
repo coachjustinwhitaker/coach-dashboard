@@ -355,5 +355,5 @@ function spiralMap(season, sessions, phases, open) {
     if (col) scroll.scrollLeft = Math.max(0, col.offsetLeft - scroll.clientWidth / 2);
   });
   return h('div', { class: 'card spiral' + (deal ? ' deal' : '') }, h('h2', {}, 'Block spiral · ' + season.name), scroll,
-    h('p', { class: 'muted' }, 'I Introduction, D Development, A Application. Solid is two or more practices that week, light is one. Tap a square to see that week.'));
+    h('p', { class: 'muted' }, 'I Introduction, D Development, A Application. A heavier outline means two or more practices that week. Tap a square to see that week.'));
 }

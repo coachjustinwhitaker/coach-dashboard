@@ -73,6 +73,11 @@ function spiral(dates, mix, ballFirst, fixed = {}) {
     let pool = started.length ? started : open;
     const fresh = pool.filter(k => k !== out[i - 1]);
     if (fresh.length) pool = fresh;
+    // Once a week where possible: skip blocks already in this week, unless that empties the pool.
+    const week = mondayOf(dates[i]);
+    const inWeek = new Set(out.filter((b, j) => b && mondayOf(dates[j]) === week));
+    const unused = pool.filter(k => !inWeek.has(k));
+    if (unused.length) pool = unused;
     // Pick the block furthest behind where it should be by now.
     const behind = k => {
       const from = (OPENS_AT[k] || 0) * n;

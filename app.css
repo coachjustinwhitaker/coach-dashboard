@@ -295,7 +295,7 @@ button.icon:disabled{opacity:.35;cursor:default}
 .spiral td{border-top:1px solid var(--sage);height:46px}
 .spiral .now{background:var(--sage)}
 .spiral td button{width:30px;height:40px;border-radius:6px;font:600 13px var(--font);cursor:pointer;border:2px solid var(--navy)}
-.spiral td button.full{background:var(--bk-solid);border-color:var(--bk-solid);color:#fff}
+.spiral td button.full{background:var(--bk-soft);border:4px solid var(--bk-solid);color:var(--bk-ink);box-shadow:inset 0 0 0 1px var(--bk-solid)}
 .spiral td button.one{background:var(--bk-soft);border-color:var(--bk-solid);color:var(--bk-ink)}
 
 /* Focus skills and season phases */
