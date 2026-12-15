@@ -18,7 +18,7 @@
   "block": "ball",
   "level": "intro",
   "area": "Controlling",
-  "position": 1,
+  "position": 2,
   "bullets": [
    "Treat first touch as a decision, not just control",
    "Receive across the body to begin opening up the field",
@@ -31,7 +31,7 @@
   "block": "ball",
   "level": "intro",
   "area": "Protecting",
-  "position": 2,
+  "position": 4,
   "bullets": [
    "Shield and protect the ball when no forward option exists",
    "Use the body between the ball and the defender",
@@ -44,7 +44,7 @@
   "block": "ball",
   "level": "intro",
   "area": "Driving",
-  "position": 3,
+  "position": 6,
   "bullets": [
    "Attack the ball under pressure, move toward it rather than waiting",
    "Push into open space when it is available",
@@ -57,7 +57,7 @@
   "block": "ball",
   "level": "intro",
   "area": "Dribbling",
-  "position": 4,
+  "position": 8,
   "bullets": [
    "Use a first action, touch or feint, to create space",
    "Begin recognizing obvious 1v1 moments",
@@ -70,11 +70,24 @@
   "block": "ball",
   "level": "intro",
   "area": "Passing",
-  "position": 5,
+  "position": 10,
   "bullets": [
    "Play forward when possible, support when not",
    "Use one touch when the pass dictates it",
    "Begin passing accurately with both feet under light pressure"
+  ]
+ },
+ {
+  "id": "u14-b1-shooting-intro",
+  "age": "u14",
+  "block": "ball",
+  "level": "intro",
+  "area": "Shooting",
+  "position": 11,
+  "bullets": [
+   "Strike the ball cleanly with the inside foot and the laces",
+   "Shoot with either foot, not only the strong one",
+   "Keep the shot low and on target"
   ]
  },
  {
@@ -83,7 +96,7 @@
   "block": "ball",
   "level": "intro",
   "area": "Decision-Making",
-  "position": 6,
+  "position": 12,
   "bullets": [
    "Base the decision on body shape and scan before contact",
    "Recognize forced one-touch situations versus time to take a touch",
@@ -96,7 +109,7 @@
   "block": "teammates",
   "level": "intro",
   "area": "Supporting",
-  "position": 8,
+  "position": 16,
   "bullets": [
    "Offer a clear passing option when a teammate has the ball",
    "Move to avoid standing directly behind a defender",
@@ -109,7 +122,7 @@
   "block": "teammates",
   "level": "intro",
   "area": "Technique for Combination Play",
-  "position": 9,
+  "position": 18,
   "bullets": [
    "Execute basic wall passes at reduced speed",
    "Use a simple supporting movement after passing",
@@ -122,7 +135,7 @@
   "block": "teammates",
   "level": "intro",
   "area": "Decision-Making",
-  "position": 11,
+  "position": 22,
   "bullets": [
    "Recognize the basic choice between combining with a teammate and carrying forward individually",
    "Begin choosing between pass-and-move and carry based on where the defender is",
@@ -135,7 +148,7 @@
   "block": "defending",
   "level": "intro",
   "area": "Perception & Preparation",
-  "position": 12,
+  "position": 24,
   "bullets": [
    "React to losing the ball with immediate urgency",
    "Identify the ball carrier as the first priority",
@@ -148,7 +161,7 @@
   "block": "defending",
   "level": "intro",
   "area": "Covering",
-  "position": 13,
+  "position": 26,
   "bullets": [
    "Recognize the importance of helping a teammate who is pressing",
    "Begin to understand basic cover position behind the ball",
@@ -161,7 +174,7 @@
   "block": "defending",
   "level": "intro",
   "area": "Shape & Line Management",
-  "position": 14,
+  "position": 28,
   "bullets": [
    "Understand that the team defends as a connected group, not individuals",
    "Begin to recognize when the team is too spread out",
@@ -174,7 +187,7 @@
   "block": "defending",
   "level": "intro",
   "area": "Defensive Decision-Making",
-  "position": 15,
+  "position": 30,
   "bullets": [
    "Understand the basic choice between pressing and delaying",
    "Begin to recover goal-side when beaten",
@@ -187,7 +200,7 @@
   "block": "game",
   "level": "intro",
   "area": "Perception & Awareness",
-  "position": 16,
+  "position": 32,
   "bullets": [
    "Recognize the moment possession has changed",
    "Identify the immediate attacking or defensive cue that follows",
@@ -200,7 +213,7 @@
   "block": "game",
   "level": "intro",
   "area": "Reaction & Speed",
-  "position": 17,
+  "position": 34,
   "bullets": [
    "React quickly after losing or winning the ball",
    "Accelerate toward the ball or space without hesitation",
@@ -213,7 +226,7 @@
   "block": "game",
   "level": "intro",
   "area": "Decision-Making",
-  "position": 18,
+  "position": 36,
   "bullets": [
    "Choose between fast attack and holding possession after a regain",
    "Recognize when the press has failed and the team must recover",
@@ -226,7 +239,7 @@
   "block": "moment",
   "level": "intro",
   "area": "Recognizing the Moment",
-  "position": 19,
+  "position": 38,
   "bullets": [
    "Identify when in shooting or final-pass range",
    "Notice goal location and basic pressure",
@@ -239,7 +252,7 @@
   "block": "moment",
   "level": "intro",
   "area": "Executing Final Actions",
-  "position": 21,
+  "position": 42,
   "bullets": [
    "Use inside foot or simple laces technique to finish",
    "Complete uncontested headers or rebounds",
@@ -252,7 +265,7 @@
   "block": "moment",
   "level": "intro",
   "area": "Composure & Ownership",
-  "position": 22,
+  "position": 44,
   "bullets": [
    "Willing to shoot or play the final pass",
    "Accept missed chances without frustration",
@@ -265,7 +278,7 @@
   "block": "ball",
   "level": "dev",
   "area": "Perception & Preparation",
-  "position": 23,
+  "position": 46,
   "bullets": [
    "Scan twice before every reception: once for pressure, once for the next pass or run",
    "Body shape oriented to see the largest number of options before receiving, not just the nearest one",
@@ -278,7 +291,7 @@
   "block": "ball",
   "level": "app",
   "area": "Perception & Preparation",
-  "position": 24,
+  "position": 48,
   "bullets": [
    "Scan and prepare while a defender is actively closing, not against a static picture",
    "Recognize disguised pressure, a defender showing late or from a blind angle, and adjust body shape in the moment it appears"
@@ -290,7 +303,7 @@
   "block": "ball",
   "level": "dev",
   "area": "Controlling",
-  "position": 25,
+  "position": 50,
   "bullets": [
    "First touch redirects the ball into space, not just to the foot",
    "Receive across the body to open up the field in one motion",
@@ -303,7 +316,7 @@
   "block": "ball",
   "level": "app",
   "area": "Controlling",
-  "position": 26,
+  "position": 52,
   "bullets": [
    "Make the first-touch decision in real time against a defender who is committed and moving at speed, not jogging into a passive challenge",
    "Recover from a heavy or imperfect touch without panicking or losing the ball"
@@ -315,7 +328,7 @@
   "block": "ball",
   "level": "dev",
   "area": "Protecting",
-  "position": 27,
+  "position": 54,
   "bullets": [
    "Shield with the body positioned between the ball and the defender, not just turned away from it",
    "Recognize when holding possession is the right call versus when it is just delaying the inevitable",
@@ -328,7 +341,7 @@
   "block": "ball",
   "level": "app",
   "area": "Protecting",
-  "position": 28,
+  "position": 56,
   "bullets": [
    "Make the shield-or-release decision in real time against a fast-closing, fully committed defender",
    "Protect the ball and recover composure after a heavy touch instead of losing it under pressure"
@@ -340,7 +353,7 @@
   "block": "ball",
   "level": "dev",
   "area": "Driving",
-  "position": 29,
+  "position": 58,
   "bullets": [
    "Push the ball into space at speed when it is available, head up and aware of the next decision",
    "Know the difference between driving to beat a press and driving recklessly into traffic",
@@ -353,7 +366,7 @@
   "block": "ball",
   "level": "app",
   "area": "Driving",
-  "position": 30,
+  "position": 60,
   "bullets": [
    "Execute the driving run against a defender who has scouted the tendency and is sitting on it",
    "Read when to abandon the drive and recycle the ball when the picture has closed, without forcing it"
@@ -365,7 +378,7 @@
   "block": "ball",
   "level": "dev",
   "area": "Dribbling",
-  "position": 31,
+  "position": 62,
   "bullets": [
    "Use a move to beat a defender 1v1 when the picture calls for it, not as a habit",
    "Change of pace and direction to create real separation",
@@ -378,7 +391,7 @@
   "block": "ball",
   "level": "app",
   "area": "Dribbling",
-  "position": 32,
+  "position": 64,
   "bullets": [
    "Execute the 1v1 move against a defender who has scouted the tendency and is set to stop it",
    "Read when to abandon the dribble and recycle possession when the picture has closed, without forcing it"
@@ -390,11 +403,24 @@
   "block": "ball",
   "level": "dev",
   "area": "Passing",
-  "position": 33,
+  "position": 66,
   "bullets": [
    "Weight and accuracy on both feet under pressure, not just the strong foot",
    "Disguise the pass with body shape so the defender cannot read it early",
    "Play first time when the picture demands it, not just when it is comfortable"
+  ]
+ },
+ {
+  "id": "u14-b1-shooting-dev-comp",
+  "age": "u14",
+  "block": "ball",
+  "level": "dev",
+  "area": "Shooting",
+  "position": 67,
+  "bullets": [
+   "Shoot off a first touch that sets up the strike",
+   "Strike a moving ball, including volleys and half-volleys",
+   "Get the shot away quickly when a defender closes"
   ]
  },
  {
@@ -403,10 +429,22 @@
   "block": "ball",
   "level": "app",
   "area": "Passing",
-  "position": 34,
+  "position": 68,
   "bullets": [
    "Execute the disguised or first-time pass against a defender actively trying to read body shape and intercept",
    "Find the secure release under pressure even when the first option is taken away"
+  ]
+ },
+ {
+  "id": "u14-b1-shooting-app-comp",
+  "age": "u14",
+  "block": "ball",
+  "level": "app",
+  "area": "Shooting",
+  "position": 69,
+  "bullets": [
+   "Strike with power and control from distance when the space opens",
+   "Shoot through a defender closing the angle without slowing down to set up"
   ]
  },
  {
@@ -415,7 +453,7 @@
   "block": "ball",
   "level": "dev",
   "area": "Decision-Making",
-  "position": 35,
+  "position": 70,
   "bullets": [
    "Make the right decision fast, not just the right decision",
    "Recognize the picture before the ball arrives so the decision is already half-made",
@@ -428,7 +466,7 @@
   "block": "ball",
   "level": "app",
   "area": "Decision-Making",
-  "position": 36,
+  "position": 72,
   "bullets": [
    "Make a correct, fast decision when the picture changes after the first scan, the defender arrives sooner than expected, a lane closes late",
    "Adjust under pressure without hesitation or panic, trusting the preparation already done"
@@ -440,7 +478,7 @@
   "block": "teammates",
   "level": "intro",
   "area": "Perception & Preparation",
-  "position": 37,
+  "position": 74,
   "bullets": [
    "Scan beyond the ball to identify nearby teammates",
    "Recognize simple support positions: behind, beside, and ahead of the ball",
@@ -453,7 +491,7 @@
   "block": "teammates",
   "level": "dev",
   "area": "Perception & Preparation",
-  "position": 38,
+  "position": 76,
   "bullets": [
    "Scan to identify numbers-up situations before they develop",
    "Recognize defensive pressure cues that signal the need to combine rather than carry",
@@ -466,7 +504,7 @@
   "block": "teammates",
   "level": "app",
   "area": "Perception & Preparation",
-  "position": 39,
+  "position": 78,
   "bullets": [
    "CBs + Defensive Mid: Recognize when the back line is under press and identify the Defensive Mid as the first release; read when the press is broken and the CB can drive forward.",
    "CBs + Fullbacks/Wing Backs + Defensive Mid: Scan to identify which wide player has pushed forward and which has held, and adjust position to maintain coverage and options behind the ball.",
@@ -480,7 +518,7 @@
   "block": "teammates",
   "level": "dev",
   "area": "Supporting",
-  "position": 40,
+  "position": 80,
   "bullets": [
    "Provide support at the correct angle, distance, and timing for the specific pressure the ball carrier faces",
    "Move to open space rather than toward the ball when the ball carrier has time",
@@ -493,7 +531,7 @@
   "block": "teammates",
   "level": "app",
   "area": "Supporting",
-  "position": 41,
+  "position": 82,
   "bullets": [
    "CBs + Defensive Mid: The Defensive Mid drops into the space between the CBs under the press; the CBs split wide to create the triangle and force the press to commit to one side.",
    "CBs + Fullbacks/Wing Backs + Defensive Mid: When the CB has the ball, the Fullback/Wing Back provides the wide outlet and the Defensive Mid provides the central option; the CB reads which channel is open.",
@@ -507,7 +545,7 @@
   "block": "teammates",
   "level": "dev",
   "area": "Technique for Combination Play",
-  "position": 42,
+  "position": 84,
   "bullets": [
    "Execute wall passes, overlaps, and simple third-man runs at game speed",
    "Use first touch to set up the next combination action, not just to control",
@@ -520,7 +558,7 @@
   "block": "teammates",
   "level": "app",
   "area": "Technique for Combination Play",
-  "position": 43,
+  "position": 86,
   "bullets": [
    "CBs + Defensive Mid: Execute the short combination under high press with one or two touches; technique must be clean enough that the press cannot recover between passes.",
    "CBs + Fullbacks/Wing Backs + Defensive Mid: The Fullback/Wing Back receives and plays back into the Defensive Mid with a first-time pass, then continues the run; quick enough that the defender cannot track both ball and run simultaneously.",
@@ -534,7 +572,7 @@
   "block": "teammates",
   "level": "intro",
   "area": "Passing & Movement",
-  "position": 44,
+  "position": 88,
   "bullets": [
    "Pass and then move to a new supporting position rather than watching the pass",
    "Offer a clear option when a teammate has the ball",
@@ -547,7 +585,7 @@
   "block": "teammates",
   "level": "dev",
   "area": "Passing & Movement",
-  "position": 45,
+  "position": 90,
   "bullets": [
    "Pass with purpose and move immediately to unbalance the defensive shape",
    "Time the run after passing so it arrives when the ball is ready to come back",
@@ -560,7 +598,7 @@
   "block": "teammates",
   "level": "app",
   "area": "Passing & Movement",
-  "position": 46,
+  "position": 92,
   "bullets": [
    "CBs + Defensive Mid: After playing into the Defensive Mid, the CB moves to continue the build-up as a forward option or covers the space vacated if the Def Mid turns and drives.",
    "CBs + Fullbacks/Wing Backs + Defensive Mid: After the Fullback/Wing Back passes into the Defensive Mid, they continue the run forward; the movement after the pass is the combination, not the pass itself.",
@@ -574,7 +612,7 @@
   "block": "teammates",
   "level": "dev",
   "area": "Decision-Making",
-  "position": 47,
+  "position": 94,
   "bullets": [
    "Decide quickly whether to combine, carry, or play forward based on the defensive shape in front",
    "Recognize overload situations and choose the combination that exploits them",
@@ -587,7 +625,7 @@
   "block": "teammates",
   "level": "app",
   "area": "Decision-Making",
-  "position": 48,
+  "position": 96,
   "bullets": [
    "CBs + Defensive Mid: Decide whether to play through the Defensive Mid or carry forward as a CB penetration based on where the press has committed; if the press commits to the Def Mid, the CB drives into the vacated space.",
    "CBs + Fullbacks/Wing Backs + Defensive Mid: The Fullback/Wing Back decides whether to combine short with the CB or play long into the Attacking Mid based on whether the Defensive Mid is marked; the decision is made before receiving, not after.",
@@ -601,7 +639,7 @@
   "block": "defending",
   "level": "dev",
   "area": "Perception & Preparation",
-  "position": 49,
+  "position": 98,
   "bullets": [
    "Scan to recognize pressing triggers before the ball arrives at the target",
    "Identify dangerous spaces: central channels, shooting lanes, space in behind",
@@ -614,7 +652,7 @@
   "block": "defending",
   "level": "app",
   "area": "Perception & Preparation",
-  "position": 50,
+  "position": 100,
   "bullets": [
    "Strikers + Attacking Mids: Recognize the pressing trigger, a heavy touch, a backward pass, a pass into a closed body shape, and initiate the press instantly.",
    "Wingers + Fullbacks/Wing Backs: Scan to see both the ball and the switch option before showing the opponent inside.",
@@ -628,7 +666,7 @@
   "block": "defending",
   "level": "dev",
   "area": "Covering",
-  "position": 51,
+  "position": 102,
   "bullets": [
    "Provide cover at the correct distance and angle for the specific press in front",
    "Recognize when to slide across to cover a teammate who has stepped",
@@ -643,7 +681,7 @@
   "block": "defending",
   "level": "app",
   "area": "Covering",
-  "position": 52,
+  "position": 104,
   "bullets": [
    "Strikers + Attacking Mids: The second Striker or AM covers the passing lane the first press has shown the opponent away from, closing the release before it happens.",
    "Wingers + Fullbacks/Wing Backs: The Fullback/Wing Back covers in behind the Winger's press, ready for the ball played in behind or square.",
@@ -658,7 +696,7 @@
   "block": "defending",
   "level": "dev",
   "area": "Shape & Line Management",
-  "position": 53,
+  "position": 106,
   "bullets": [
    "Maintain compactness vertically and horizontally as a unit",
    "Shift as a group toward the ball rather than defending in isolation",
@@ -671,7 +709,7 @@
   "block": "defending",
   "level": "app",
   "area": "Shape & Line Management",
-  "position": 54,
+  "position": 108,
   "bullets": [
    "Strikers + Attacking Mids: Set the height of the press and manage the distance to the midfield line so the block doesn't get split.",
    "Wingers + Fullbacks/Wing Backs: Maintain width discipline so the team stays compact centrally without conceding the flank entirely.",
@@ -685,7 +723,7 @@
   "block": "defending",
   "level": "dev",
   "area": "Defensive Decision-Making",
-  "position": 55,
+  "position": 110,
   "bullets": [
    "Decide when to step, delay, or recover based on the picture in front",
    "Shift as a unit toward the ball rather than making an individual decision",
@@ -698,7 +736,7 @@
   "block": "defending",
   "level": "app",
   "area": "Defensive Decision-Making",
-  "position": 56,
+  "position": 112,
   "bullets": [
    "Strikers + Attacking Mids: Decide whether to press the ball or screen the pass based on whether the press can arrive before the ball is released.",
    "Wingers + Fullbacks/Wing Backs: Decide whether to show inside or outside based on team shape and where cover is positioned.",
@@ -712,7 +750,7 @@
   "block": "game",
   "level": "dev",
   "area": "Perception & Awareness",
-  "position": 57,
+  "position": 114,
   "bullets": [
    "Understand the difference between playing fast and recovering shape, and recognize which the moment demands",
    "Choose action instead of freezing when the picture is unclear",
@@ -725,7 +763,7 @@
   "block": "game",
   "level": "app",
   "area": "Perception & Awareness",
-  "position": 58,
+  "position": 116,
   "bullets": [
    "Att → Def: Counter-Press Trigger: Recognize instantly whether the team is positioned to win the ball back within the first few seconds.",
    "Att → Def: Recovery: Recognize when the counter-press is not on and sprint into recovery shape without waiting to be told.",
@@ -739,7 +777,7 @@
   "block": "game",
   "level": "dev",
   "area": "Reaction & Speed",
-  "position": 59,
+  "position": 118,
   "bullets": [
    "Identify numbers-up or numbers-down situations in the transition moment",
    "Recognize when space is available to attack immediately",
@@ -752,7 +790,7 @@
   "block": "game",
   "level": "app",
   "area": "Reaction & Speed",
-  "position": 60,
+  "position": 120,
   "bullets": [
    "Att → Def: Counter-Press Trigger: Sprint to close the ball within the first two to three seconds, cutting off the easiest release.",
    "Att → Def: Recovery: Sprint into a compact shape that protects the most dangerous space, prioritizing position over the ball.",
@@ -766,7 +804,7 @@
   "block": "game",
   "level": "dev",
   "area": "Decision-Making",
-  "position": 61,
+  "position": 122,
   "bullets": [
    "Read transition cues in real time: numbers, space, and risk",
    "Recognize the team's game state, whether the moment calls for risk or control",
@@ -779,7 +817,7 @@
   "block": "game",
   "level": "app",
   "area": "Decision-Making",
-  "position": 62,
+  "position": 124,
   "bullets": [
    "Att → Def: Counter-Press Trigger: Decide whether to commit to the press or drop into shape based on numbers around the ball, not habit.",
    "Att → Def: Recovery: Decide the priority order of what to protect first, central danger, then the ball.",
@@ -793,7 +831,7 @@
   "block": "moment",
   "level": "dev",
   "area": "Recognizing the Moment",
-  "position": 63,
+  "position": 126,
   "bullets": [
    "Read defender distance and goalkeeper position before acting",
    "Distinguish between shooting, passing, or recycling",
@@ -806,7 +844,7 @@
   "block": "moment",
   "level": "app",
   "area": "Recognizing the Moment",
-  "position": 64,
+  "position": 128,
   "bullets": [
    "Strikers + Wingers: The Finish: Recognize the exact moment a shooting window opens under closing pressure, often less than a second.",
    "Attacking Mids + Wingers: The Final Pass: Recognize when a teammate has separated and the passing lane is live before the defender recovers.",
@@ -820,7 +858,7 @@
   "block": "moment",
   "level": "intro",
   "area": "Preparation & Body Shape",
-  "position": 65,
+  "position": 130,
   "bullets": [
    "Set body to face goal when receiving near the box",
    "Use a settling touch to prepare for a shot or pass",
@@ -833,7 +871,7 @@
   "block": "moment",
   "level": "dev",
   "area": "Preparation & Body Shape",
-  "position": 66,
+  "position": 132,
   "bullets": [
    "Adjust body shape to shoot with one or two touches",
    "Prepare for first-time finishes when appropriate",
@@ -846,7 +884,7 @@
   "block": "moment",
   "level": "app",
   "area": "Preparation & Body Shape",
-  "position": 67,
+  "position": 134,
   "bullets": [
    "Strikers + Wingers: The Finish: Prepare the body to strike while still moving at speed, with a defender or goalkeeper closing the angle.",
    "Attacking Mids + Wingers: The Final Pass: Prepare the body to disguise the final pass so the defender cannot read through ball versus cutback.",
@@ -860,7 +898,7 @@
   "block": "moment",
   "level": "dev",
   "area": "Executing Final Actions",
-  "position": 68,
+  "position": 136,
   "bullets": [
    "Finish under light-to-moderate defensive pressure",
    "Execute volleys and half-volleys in live play",
@@ -873,7 +911,7 @@
   "block": "moment",
   "level": "app",
   "area": "Executing Final Actions",
-  "position": 69,
+  "position": 138,
   "bullets": [
    "Strikers + Wingers: The Finish: Finish through contact and tight windows with limited touches, taking on the defender 1v1 to create or score when the picture calls for it.",
    "Attacking Mids + Wingers: The Final Pass: Execute the through ball or combination pass that breaks the last line under high pressure.",
@@ -887,7 +925,7 @@
   "block": "moment",
   "level": "dev",
   "area": "Composure & Ownership",
-  "position": 70,
+  "position": 140,
   "bullets": [
    "Stay composed as pressure and stakes increase",
    "Take responsibility for decisive moments",
@@ -900,7 +938,7 @@
   "block": "moment",
   "level": "app",
   "area": "Composure & Ownership",
-  "position": 71,
+  "position": 142,
   "bullets": [
    "Strikers + Wingers: The Finish: Build the habit of refocusing immediately after a missed chance, through repetition.",
    "Attacking Mids + Wingers: The Final Pass: Take ownership of the risk in playing the final ball, reinforced by how it is coached: praise the attempted through ball that gets intercepted as much as the one that connects, so the decision to try stays the same regardless of outcome.",
@@ -914,7 +952,7 @@
   "block": "defending",
   "level": "intro",
   "area": "Denying the Finish",
-  "position": 72,
+  "position": 144,
   "bullets": [
    "Get narrow and close the center near goal",
    "Pressure the player on the ball so he cannot shoot or cross freely",
@@ -929,7 +967,7 @@
   "block": "defending",
   "level": "dev",
   "area": "Denying the Finish",
-  "position": 73,
+  "position": 146,
   "bullets": [
    "Deny the cross into space or to a player",
    "Stop the opponent from passing or running to receive behind the defensive line"
@@ -941,7 +979,7 @@
   "block": "defending",
   "level": "app",
   "area": "Denying the Finish",
-  "position": 74,
+  "position": 148,
   "bullets": [
    "Engage and commit on a chance on goal without being eliminated by the dribble",
    "Defend the cross as a group: weak-side fullback connects to the back line and center backs stay central",

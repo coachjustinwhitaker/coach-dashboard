@@ -176,7 +176,7 @@ const PLAN_BLOCKS = ['ball', 'teammates', 'defending', 'game', 'moment'];
 const EMPHASIS = { less: 0.6, normal: 1, more: 1.4 };
 const EMPHASIS_LABEL = { less: 'Less', normal: 'Normal', more: 'More' };
 // Matched to the U13-14 standards' skill areas (Dec 15). Set these per age when other ages load.
-const BLOCK_TRAINS = { ball: 'Scanning, first touch, dribbling', teammates: 'Support, passing and moving, combining',
+const BLOCK_TRAINS = { ball: 'Scanning, first touch, dribbling, shooting', teammates: 'Support, passing and moving, combining',
   defending: 'Cover, team shape, denying the finish', game: 'Reacting when the ball changes hands', moment: 'Seeing the chance and finishing it' };
 const emphasisOf = (mix, k) => { const r = (mix?.[k] ?? DEFAULT_MIX[k]) / DEFAULT_MIX[k]; return r < 0.8 ? 'less' : r > 1.2 ? 'more' : 'normal'; };
 
