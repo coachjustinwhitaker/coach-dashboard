@@ -231,9 +231,14 @@ async function builderView() {
     const name = a?.name || 'Activity';
     const requested = item.status === 'requested';
     const coach = names.get(item.owner_id);
-    const owner = isHead() && h('select', { 'aria-label': 'Coach for ' + name, onchange: e => set(item, { owner_id: e.target.value || null }) },
-      h('option', { value: '', selected: !item.owner_id }, 'No coach'),
-      [...names.entries()].map(([id, n]) => h('option', { value: id, selected: id === item.owner_id }, withAvailability(n, id, here))));
+    // Who runs it: a coach, or captains or a player (the coach who owns it still oversees).
+    const owner = isHead() && h('select', { 'aria-label': 'Who runs ' + name, onchange: e => {
+        const [kind, value] = [e.target.value.slice(0, 2), e.target.value.slice(2)];
+        set(item, kind === 'p:' ? { led_by: value } : { owner_id: value || null, led_by: null });
+      } },
+      h('option', { value: 'c:', selected: !item.owner_id && !item.led_by }, 'No coach'),
+      h('optgroup', { label: 'Coaches' }, [...names.entries()].map(([id, n]) => h('option', { value: 'c:' + id, selected: !item.led_by && id === item.owner_id }, withAvailability(n, id, here)))),
+      item.status === 'approved' && h('optgroup', { label: 'Players lead' }, leaders.map(l => h('option', { value: 'p:' + l, selected: item.led_by === l }, l))));
     const time = isHead() && !u && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 240, inputMode: 'numeric', 'aria-label': 'Minutes for ' + name,
       value: item.minutes ?? a?.minutes ?? '', onchange: e => set(item, { minutes: Number(e.target.value) || null }) }), 'min');
     const mayRemove = isHead() || (requested && item.requested_by === state.user.id);
