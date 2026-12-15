@@ -171,6 +171,14 @@ async function planView() {
 
 // Build or rebuild a season's practices and set block levels. Shown on the Season screen.
 // Lay the blocks over the practice dates. Past sessions stay as they were; each block keeps its level.
+// The plan form's emphasis choices and the plain line under each block. Justin edits the lines.
+const PLAN_BLOCKS = ['ball', 'teammates', 'defending', 'game', 'moment'];
+const EMPHASIS = { less: 0.6, normal: 1, more: 1.4 };
+const EMPHASIS_LABEL = { less: 'Less', normal: 'Normal', more: 'More' };
+const BLOCK_TRAINS = { ball: 'First touch, dribbling, shooting', teammates: 'Passing, combining, support',
+  defending: 'Pressure, cover, team shape', game: 'The moment the ball changes hands', moment: 'Turning chances into goals' };
+const emphasisOf = (mix, k) => { const r = (mix?.[k] ?? DEFAULT_MIX[k]) / DEFAULT_MIX[k]; return r < 0.8 ? 'less' : r > 1.2 ? 'more' : 'normal'; };
+
 async function buildPlan(season, rules, breaks, allSessions, { mix, weeks = 16, ballFirst = true }) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const sessions = allSessions.filter(x => !isSpecialty(x)); // the block plan never touches specialty sessions
@@ -224,24 +232,55 @@ async function syncSpecialty(season, rules, breaks, existing) {
   if (stale.length) await q(db.from('planned_sessions').delete().in('id', stale));
 }
 
-async function planTools(season, rules, breaks, setup) {
+async function planTools(season, rules, breaks, setup, mixStep = false) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const everything = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
   const sessions = everything.filter(x => !isSpecialty(x)); // the season map and levels are the block plan only
   const mix = season.plan_mix || DEFAULT_MIX;
   const today = todayIso();
-  const build = v => buildPlan(season, rules, breaks, everything, {
-    mix: Object.fromEntries(Object.keys(DEFAULT_MIX).map(k => [k, Number(v[k]) || 0])), weeks: Number(v.weeks) || 16, ballFirst: v.ballFirst === 'on' });
+  // Emphasis, not numbers: Less, Normal or More per block, worked out from the default mix.
+  // The exact numbers sit under a fold for coaches who want them; open, they win.
+  const build = v => {
+    const exact = v.exact === 'on';
+    const mixOut = exact ? Object.fromEntries(Object.keys(DEFAULT_MIX).map(k => [k, Number(v[k]) || 0]))
+      : { ...Object.fromEntries(PLAN_BLOCKS.map(k => [k, Math.round(DEFAULT_MIX[k] * EMPHASIS[v['em_' + k]] * 10) / 10])), flex: v.keepFlex === 'on' ? DEFAULT_MIX.flex : 0 };
+    return buildPlan(season, rules, breaks, everything, { mix: mixOut, weeks: Number(v.weeks) || 16, ballFirst: v.ballFirst === 'on' });
+  };
 
-  const buildForm = () => h('form', { onsubmit: e => {
-      if (sessions.length && !confirm('Rebuild? This replaces upcoming sessions, including your edits. Activities on dates you no longer practice are removed.')) { e.preventDefault(); return; }
-      onSubmit(build, 'Plan built.')(e);
-    } },
-    h('p', { class: 'muted' }, 'Share of sessions per block. These are proportions, scaled to however many practices you have.'),
-    h('div', { class: 'grid' }, Object.keys(DEFAULT_MIX).map(k => field(BLOCKS[k], { name: k, type: 'number', min: 0, max: 99, value: mix[k] ?? 0 }))),
-    !season.ends_on && h('div', { class: 'grid' }, field('Weeks to plan (no last day set)', { name: 'weeks', type: 'number', min: 1, max: 52, value: 16, required: true })),
-    h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'ballFirst', checked: true }), 'Open the first 2 weeks with Me & the Ball'),
-    h('button', { class: 'primary' }, sessions.length ? 'Rebuild plan' : 'Build plan'));
+  const buildForm = () => {
+    const end = () => season.ends_on || isoDay(dayNum(mondayOf(season.starts_on)) + (Number(form.elements.weeks?.value) || 16) * 7 - 1);
+    const counts = PLAN_BLOCKS.map(() => h('span', { class: 'muted em-count' }));
+    const exactBox = h('input', { type: 'checkbox', name: 'exact', hidden: true });
+    const exactFold = h('details', { class: 'wide', ontoggle: e => { exactBox.checked = e.target.open; update(); } },
+      h('summary', {}, 'Set exact numbers instead'),
+      hint('Share of practices per block, scaled to however many practices you have.'),
+      h('div', { class: 'grid' }, Object.keys(DEFAULT_MIX).map(k => field(BLOCKS[k], { name: k, type: 'number', min: 0, max: 99, step: 0.1, value: mix[k] ?? 0 }))));
+    const update = () => {
+      if (exactBox.checked) return counts.forEach(c => { c.textContent = ''; });
+      const v = Object.fromEntries(new FormData(form));
+      const m = { ...Object.fromEntries(PLAN_BLOCKS.map(k => [k, DEFAULT_MIX[k] * EMPHASIS[v['em_' + k]]])), flex: v.keepFlex === 'on' ? DEFAULT_MIX.flex : 0 };
+      const share = scaleMix(m, practiceDates(season.starts_on, end(), rules, breaks).length);
+      PLAN_BLOCKS.forEach((k, i) => { counts[i].textContent = 'About ' + (share[k] || 0) + ' practices'; });
+    };
+    const rows = PLAN_BLOCKS.map((k, i) => h('div', { class: 'em-row', role: 'radiogroup', 'aria-label': BLOCKS[k] },
+      h('div', { class: 'em-name' }, blockTag(k)), h('span', { class: 'muted em-what' }, BLOCK_TRAINS[k]),
+      h('div', { class: 'em-pick' }, Object.keys(EMPHASIS).map(e => h('label', { class: 'em-opt' },
+        h('input', { type: 'radio', name: 'em_' + k, value: e, checked: emphasisOf(mix, k) === e }), EMPHASIS_LABEL[e]))),
+      counts[i]));
+    const form = h('form', { onsubmit: e => {
+        if (sessions.length && !confirm('Rebuild? Practices you have planned or changed stay as they are. The rest are rearranged.')) { e.preventDefault(); return; }
+        onSubmit(build, 'Plan built.')(e);
+      }, oninput: () => update() },
+      h('p', { class: 'muted' }, 'Where does your team need the most work? Normal everywhere is a balanced season.'),
+      rows,
+      !season.ends_on && h('div', { class: 'grid' }, field('Weeks to plan (no last day set)', { name: 'weeks', type: 'number', min: 1, max: 52, value: 16, required: true })),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'keepFlex', checked: (mix.flex ?? DEFAULT_MIX.flex) > 0 }), 'Save the last 2 practices for players to choose'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'ballFirst', checked: true }), 'Start the season with two weeks of Me & the Ball'),
+      exactFold, exactBox,
+      h('button', { class: 'primary' }, sessions.length ? 'Rebuild plan' : 'Build plan'));
+    update();
+    return form;
+  };
 
   const upcoming = sessions.filter(s => s.session_on >= today);
   const levelCard = upcoming.length > 0 && h('details', { class: 'card', open: state.levelsOpen, ontoggle: e => { state.levelsOpen = e.target.open; } }, h('summary', {}, 'Block levels: Introduction, Development, Application'),
@@ -254,11 +293,13 @@ async function planTools(season, rules, breaks, setup) {
       return box;
     })));
 
-  if (!sessions.length) return { tools: isHead() ? h('div', { class: 'card' }, h('h2', {}, 'Build ' + season.name), buildForm())
+  if (!sessions.length) return { tools: isHead() ? h('div', { class: 'card' }, h('h2', {}, 'Build ' + season.name + ': where should the work go?'), buildForm())
     : h('p', { class: 'muted' }, 'No plan yet.') };
   const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
   const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
+  // The guided setup's Block plan step: the emphasis form up front, then levels.
+  if (mixStep) return { tools: [isHead() && h('div', { class: 'card' }, h('h2', {}, 'Where should the work go?'), buildForm()), levelCard] };
   if (setup) return { tools: [isHead() && phaseSetup(season, phases), levelCard,
     isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
   return { built: true, map: spiralMap(season, sessions, phases, open),

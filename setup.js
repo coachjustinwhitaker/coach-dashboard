@@ -7,7 +7,7 @@
 const SETUP_STEPS = [
   { key: 'team', title: 'Team', help: 'Name, motto and logo. You can change these any time on the Team tab.', optional: true },
   { key: 'quick', title: 'Season', help: 'Dates and practice days, then any breaks, part-season days or specialty sessions.' },
-  { key: 'plan', title: 'Block plan', help: 'How many practices each block gets. The default suits your age group; build it and change it later if you like.' },
+  { key: 'plan', title: 'Block plan', help: 'Choose where your team needs more or less work. Normal everywhere is a balanced season.' },
   { key: 'phases', title: 'Phases and themes', help: 'Optional. Group the season into phases and give weeks a theme. Easy to come back to on Season.', optional: true },
   { key: 'roster', title: 'Roster', help: 'Paste your roster from a spreadsheet or add players one at a time. Only names, number and a parent email are kept.' },
   { key: 'coaches', title: 'Coaches', help: 'Invite your assistants. They get a sign-in email and join the team.', optional: true },
@@ -95,8 +95,8 @@ async function setupView() {
   else if (stepDef.key === 'team') body = [teamCard(), teamLogoCard()];
   else if (stepDef.key === 'plan' || stepDef.key === 'phases') {
     const breaks = await q(db.from('season_breaks').select('*').eq('season_id', st.season.id));
-    const p = await planTools(st.season, st.rules, breaks, stepDef.key === 'plan');
-    body = stepDef.key === 'plan' ? [st.done.plan && h('p', { class: 'ok' }, 'Plan built. You can change the levels or rebuild below.'), p.tools]
+    const p = await planTools(st.season, st.rules, breaks, stepDef.key === 'plan', stepDef.key === 'plan');
+    body = stepDef.key === 'plan' ? [st.done.plan && h('p', { class: 'ok' }, 'Your plan is built with a balanced season. Change the emphasis and rebuild if your team needs it.'), p.tools]
       : [phaseSetup(st.season, await q(db.from('season_phases').select('*').eq('season_id', st.season.id))), p.phases];
   } else if (stepDef.key === 'roster') body = (await rosterView()).slice(1);
   else body = (await coachesView()).filter(el => el?.querySelector?.('h2')?.textContent?.match(/Coaches|Invite/));

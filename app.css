@@ -553,3 +553,13 @@ table.cmp td.cmp-new{background:#FFF6EB}
 .build-row{margin-top:8px}
 summary>h2,summary>h3{display:inline;margin:0}
 .bk-specialty{--bk-soft:#EFE7F6;--bk-ink:#3D2457;--bk-solid:#7A55A0}
+.em-row{border-top:1px solid var(--line,#DDE);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.em-row .em-name{grid-column:1}
+.em-row .em-what{grid-column:1;font-size:14px}
+.em-row .em-pick{grid-column:2;grid-row:1 / span 2;display:flex;border:1px solid var(--line,#CCD);border-radius:999px;overflow:hidden}
+.em-opt{position:relative;padding:6px 14px;cursor:pointer;font-size:14px}
+.em-opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.em-opt:has(input:checked){background:var(--navy,#1B2B4B);color:#fff}
+.em-opt:has(input:focus-visible){outline:2px solid var(--navy,#1B2B4B);outline-offset:-3px}
+.em-row .em-count{grid-column:1;font-size:13px}
+@media (max-width:600px){.em-row{grid-template-columns:1fr}.em-row .em-pick{grid-column:1;grid-row:auto;justify-self:start}}
