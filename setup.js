@@ -73,11 +73,12 @@ async function setupBanner() {
 
 async function setupView() {
   if (!isHead()) return [h('h1', {}, 'Set up'), h('p', { class: 'muted' }, 'Only the head coach sets up the season.')];
+  state.pendingImport = null; // a preview from another screen never counts
   const st = await setupStatus();
   const SETUP = setupSteps();
   const n = Math.max(0, SETUP.findIndex(s => s.key === state.setupStep));
   const stepDef = SETUP[n];
-  const go = k => { state.setupStep = SETUP[k].key; render(); window.scrollTo(0, 0); };
+  const go = k => { state.setupStep = SETUP[k].key; if (state.keepFlash) { state.flash = state.keepFlash; state.keepFlash = null; } render(); window.scrollTo(0, 0); };
   const needsSeason = ['plan', 'phases'].includes(stepDef.key) && !st.season;
   const needsDays = ['plan', 'phases'].includes(stepDef.key) && !st.done.schedule;
   const needsPlan = stepDef.key === 'phases' && !st.done.plan;
@@ -109,7 +110,16 @@ async function setupView() {
     n > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(n - 1) }, 'Back'),
     h('div', { class: 'grow' }),
     stepDef.optional && !st.done[stepDef.key] && h('button', { type: 'button', class: 'link', onclick: () => { markSetup(stepDef.key); last ? goTo('home') : go(n + 1); } }, 'Skip for now'),
-    h('button', { type: 'button', class: 'primary', onclick: () => {
+    h('button', { type: 'button', class: 'primary', onclick: async () => {
+      const waiting = stepDef.key === 'roster' && state.pendingImport;
+      if (waiting) {
+        state.pendingImport = null;
+        if (confirm(waiting.count + (waiting.count === 1 ? ' player in the preview isn\'t' : ' players in the preview aren\'t') + ' added yet. Add them now?\n\nOK adds them. Cancel moves on without them.')) {
+          await waiting.save();
+          if (state.lastFlash?.error) return; // stay put so the problem shows
+          state.keepFlash = state.lastFlash;
+        }
+      }
       if (stepDef.optional) markSetup(stepDef.key);
       if (last) { goTo('home'); state.flash = { text: 'Setup done. You can change any of it later.' }; } else go(n + 1);
     } }, last ? 'Finish' : 'Next'));

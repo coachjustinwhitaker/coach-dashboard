@@ -130,6 +130,7 @@ function rosterImportCard(players, emailOf, pos = { seasonId: null, of: new Map(
 
   const show = () => {
     const { list, ignored, header, more } = importRows(box.value, players);
+    state.pendingImport = null;
     if (!list.length) return preview.replaceChildren();
     const fresh = list.filter(r => r.status === 'new');
     // An update only changes number or email when the import has one that differs.
@@ -139,7 +140,7 @@ function rosterImportCard(players, emailOf, pos = { seasonId: null, of: new Map(
     for (const r of list) if (r.status === 'update' && !changes.includes(r)) r.status = 'same';
     const savePos = (id, r) => pos.seasonId && r.primary && q(db.from('player_positions').upsert({ player_id: id, season_id: pos.seasonId,
       team_id: state.teamId, primary_pos: r.primary, secondary_pos: r.secondary }));
-    const save = () => act(async () => {
+    const save = () => { state.pendingImport = null; return act(async () => {
       for (const r of fresh) {
         const p = await q(db.from('players').insert({ first_name: r.first_name, last_name: r.last_name, jersey: r.jersey,
           club_id: team().club_id, home_team_id: state.teamId }).select('id').single());
@@ -152,7 +153,9 @@ function rosterImportCard(players, emailOf, pos = { seasonId: null, of: new Map(
         if (posChanged(r)) await savePos(r.match.id, r);
       }
     }, [fresh.length && fresh.length + (fresh.length === 1 ? ' player added' : ' players added'),
-        changes.length && changes.length + ' updated'].filter(Boolean).join(', ') + '.');
+        changes.length && changes.length + ' updated'].filter(Boolean).join(', ') + '.'); };
+    // Setup's Next asks before leaving players in the preview unsaved.
+    if (fresh.length + changes.length > 0) state.pendingImport = { count: fresh.length + changes.length, save };
     preview.replaceChildren(...[
       h('p', { class: 'muted' }, header ? 'Read the column names from your first row.' : 'No column names found, so columns were matched by what is in them. Check the preview.'),
       ignored.length > 0 && h('p', { class: 'muted' }, 'Not kept: ' + ignored.join(', ') + '. Only names, number, one parent email and positions are saved.'),

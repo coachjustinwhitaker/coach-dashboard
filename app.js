@@ -35,6 +35,7 @@ async function q(promise) {
 async function act(fn, done) {
   try { await fn(); state.flash = done ? { text: done } : null; }
   catch (e) { state.flash = { text: String(e.message).replace(/^TypeError: /, ''), error: true }; }
+  state.lastFlash = state.flash; // what the last action said, for a caller that moves on right after
   await render();
 }
 const onSubmit = (fn, done) => e => {
