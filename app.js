@@ -57,7 +57,7 @@ function signInScreen() {
     }, 'Check your email for the sign-in link.') },
       field('Email', { name: 'email', type: 'email', required: true, autocomplete: 'email' }),
       h('p', {}, h('button', { class: 'primary' }, 'Email me a sign-in link'))),
-    h('p', { class: 'muted' }, APP_CONFIG.label)));
+    h('p', { class: 'muted' }, APP_CONFIG.label, ' · ', h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))));
 }
 
 async function loadTeams() {
@@ -67,6 +67,7 @@ async function loadTeams() {
   if (!team()) state.teamId = state.teams[0]?.id || null;
   const clubs = await q(db.from('club_members').select('club_id').eq('user_id', state.user.id));
   state.docClubs = clubs.map(c => c.club_id);
+  if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
   const me = await q(db.from('profiles').select('display_name').eq('id', state.user.id).single());
   state.name = me.display_name;
 }
@@ -473,7 +474,8 @@ async function gamesView(only) {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard()]], guide: ['Set up', setupView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
+  requests: ['Team requests', requestsView], guide: ['Set up', setupView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
 // The Practice button: today's practice or the next one, across every team you coach.
 async function upcomingPractices() {
@@ -501,13 +503,7 @@ async function openPractice() {
 async function render() {
   if (!state.user) return signInScreen();
   const signOut = h('button', { onclick: () => db.auth.signOut() }, 'Sign out');
-  if (!team()) {
-    root.replaceChildren(h('div', { class: 'signin' }, flash(), h('div', { class: 'card' },
-      h('h2', {}, 'No team yet'),
-      h('p', {}, 'Ask your head coach to invite ' + state.user.email + ', then reload.'),
-      h('button', { class: 'link', onclick: () => db.auth.signOut() }, 'Sign out'))));
-    return;
-  }
+  if (!team()) return noTeamScreen(); // invited, or asking to start a team
   let body;
   state.head = null; // a screen can give its own title, subtitle and button
   try { await loadPeople(); } catch (e) { state.people = new Map(); } // faces are never worth blocking a screen
@@ -518,7 +514,7 @@ async function render() {
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
-  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me' && key !== 'guide');
+  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me' && key !== 'guide' && (key !== 'requests' || state.editor));
   const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
