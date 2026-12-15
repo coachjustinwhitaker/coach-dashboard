@@ -38,7 +38,7 @@ function phaseForm(season, p = {}, milestones = []) {
 }
 
 // The season to plan from: one phase at a time, a card for each week, and one week open.
-function phaseCard({ season, sessions, phases, focus, standards, res, open, own = [] }) {
+function phaseCard({ season, sessions, phases, focus, standards, res, open, own = [], games = [] }) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const thisWeek = mondayOf(todayIso());
@@ -80,6 +80,11 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
     return !work.length ? '' : !done ? 'No skills yet' : done < work.length ? 'Skills ' + done + ' of ' + work.length : 'Skills picked';
   };
   const resourceCount = w => weekUses(res, w).length;
+  // Games in a week: a starred one is what the season builds toward.
+  const gamesIn = w => games.filter(g => mondayOf(g.played_on) === w);
+  const gameDay = g => new Date(g.played_on + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const gameLine = g => h('span', { class: g.milestone ? 'wkgame milestone' : 'wkgame' },
+    (g.milestone ? '★ ' : '') + gameDay(g) + ' · ' + (g.milestone ? milestoneName(g) : [MILESTONE_TYPES[g.game_type] || 'Game', g.opponent && 'vs ' + g.opponent].filter(Boolean).join(' ')));
   // The blocks a week works on, in practice order; a Flex week counts as flex.
   const blocksOf = w => [...new Set(sessionsIn(w).filter(s => !s.cancelled && !isSpecialty(s)).map(s => s.block))];
   // Fill every week without a theme with one that matches its blocks, none used twice. Typed ones stay.
@@ -120,6 +125,8 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
         }, e => { note.textContent = 'Not saved: ' + e.message; });
       } });
     return h('div', { class: 'weekdetail' },
+      gamesIn(week).length > 0 && h('div', {}, h('div', { class: 'label' }, gamesIn(week).length === 1 ? 'Game' : 'Games'),
+        gamesIn(week).map(g => h('div', {}, h('a', { href: hrefOf('game', g.id), class: g.milestone ? 'wkgame milestone' : 'wkgame' }, gameLine(g).textContent + ' ›')))),
       isHead() && h('div', {}, h('div', { class: 'label' }, 'Theme'), h('div', { class: 'theme' }, input, note),
         h('datalist', { id: 'theme-ideas-' + week }, themesFor(blocksOf(week), own).map(t => h('option', { value: t })))),
       work.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Focus'),
@@ -148,7 +155,8 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
         h('span', { class: 'wktop' }, h('span', { class: 'muted' }, weekLabel(weeks, week), week === thisWeek && h('span', { class: 'tag' }, 'This week')),
           h('span', { class: 'muted' }, [focusStatus(week), n && n + (n === 1 ? ' resource' : ' resources')].filter(Boolean).join(' · '))),
         h('span', { class: headline ? 'headline' : 'headline empty' }, headline || 'No theme yet'),
-        h('span', { class: 'bks' }, workOf(week).map(s => blockTag(s.block, isBlock(s.block) ? BLOCKS[s.block] + ' · ' + LEVELS[s.level] : BLOCKS[s.block])))),
+        h('span', { class: 'bks' }, workOf(week).map(s => blockTag(s.block, isBlock(s.block) ? BLOCKS[s.block] + ' · ' + LEVELS[s.level] : BLOCKS[s.block]))),
+        gamesIn(week).length > 0 && h('span', { class: 'wkgames' }, gamesIn(week).map(gameLine))),
       on && !boardWide.matches && detail(week, p));
   };
 
@@ -177,6 +185,8 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
     const now = phaseOf(phases, thisWeek);
     const list = h('div', { class: 'weeks' }, tab.weeks.map(w => weekCard(w, chosen, p)), !tab.weeks.length && h('p', { class: 'muted' }, '0 weeks.'));
     const about = p && h('div', { class: 'about' },
+      p && games.filter(g => g.milestone && g.played_on >= p.starts_on && g.played_on <= p.ends_on).map(g =>
+        h('span', { class: 'buildsto' }, '★ Builds to ' + milestoneName(g) + ' · ' + shortDay(g.played_on))),
       h('span', { class: 'muted' }, [p.aim, shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on),
         tab.weeks.length === 1 ? '1 week' : tab.weeks.length + ' weeks'].filter(Boolean).join(' · ')),
       h('button', { type: 'button', class: 'link', 'aria-haspopup': 'dialog', onclick: () => aboutPhase(p) }, 'About this phase'));
