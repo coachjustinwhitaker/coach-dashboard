@@ -52,7 +52,7 @@ async function setupStatus() {
     roster: players.length > 0,
     coaches: marks.has('coaches') || members.length > 1 || invites.length > 0,
   };
-  done.quick = done.season && done.schedule && done.plan;
+  done.quick = done.season && done.schedule && (fullSetup() || done.plan); // the detailed setup has its own Block plan step
   return { season, rules: rules.filter(r => r.season_id === sid), done, count: setupSteps().filter(s => done[s.key]).length };
 }
 

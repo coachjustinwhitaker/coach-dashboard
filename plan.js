@@ -251,10 +251,12 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     const end = () => season.ends_on || isoDay(dayNum(mondayOf(season.starts_on)) + (Number(form.elements.weeks?.value) || 16) * 7 - 1);
     const counts = PLAN_BLOCKS.map(() => h('span', { class: 'muted em-count' }));
     const exactBox = h('input', { type: 'checkbox', name: 'exact', hidden: true });
-    const exactFold = h('details', { class: 'wide', ontoggle: e => { exactBox.checked = e.target.open; update(); } },
-      h('summary', {}, 'Set exact numbers instead'),
+    const exactFold = h('details', { class: 'wide exact-fold', ontoggle: e => { exactBox.checked = e.target.open; update(); } },
+      h('summary', {}, 'More options: exact numbers and the opening weeks'),
       hint('Share of practices per block, scaled to however many practices you have.'),
-      h('div', { class: 'grid' }, Object.keys(DEFAULT_MIX).map(k => field(BLOCKS[k], { name: k, type: 'number', min: 0, max: 99, step: 0.1, value: mix[k] ?? 0 }))));
+      h('div', { class: 'grid' }, Object.keys(DEFAULT_MIX).map(k => field(BLOCKS[k], { name: k, type: 'number', min: 0, max: 99, step: 0.1, value: mix[k] ?? 0 }))),
+      // On by default and applied either way: B1 opens each of the first two weeks, B2 and B3 fill the other slots.
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'ballFirst', checked: true }), 'Open each of the first two weeks with Me & the Ball'));
     const update = () => {
       if (exactBox.checked) return counts.forEach(c => { c.textContent = ''; });
       const v = Object.fromEntries(new FormData(form));
@@ -275,7 +277,6 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
       rows,
       !season.ends_on && h('div', { class: 'grid' }, field('Weeks to plan (no last day set)', { name: 'weeks', type: 'number', min: 1, max: 52, value: 16, required: true })),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'keepFlex', checked: (mix.flex ?? DEFAULT_MIX.flex) > 0 }), 'Save the last 2 practices for players to choose'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'ballFirst', checked: true }), 'Start the season with two weeks of Me & the Ball'),
       exactFold, exactBox,
       h('button', { class: 'primary' }, sessions.length ? 'Rebuild plan' : 'Build plan'));
     update();

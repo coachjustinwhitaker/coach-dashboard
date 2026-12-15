@@ -563,3 +563,5 @@ summary>h2,summary>h3{display:inline;margin:0}
 .em-opt:has(input:focus-visible){outline:2px solid var(--navy,#1B2B4B);outline-offset:-3px}
 .em-row .em-count{grid-column:1;font-size:13px}
 @media (max-width:600px){.em-row{grid-template-columns:1fr}.em-row .em-pick{grid-column:1;grid-row:auto;justify-self:start}}
+.exact-fold{margin:6px 0 16px}
+.exact-fold .check{margin-top:10px}
