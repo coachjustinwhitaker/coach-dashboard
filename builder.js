@@ -85,7 +85,8 @@ async function builderView() {
 
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   state.head = { title: 'Session Builder',
-    sub: [weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level]].filter(Boolean).join(' · '),
+    sub: [[weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level]].filter(Boolean).join(' · '),
+      !s.cancelled && names.size > 0 && h('div', { class: 'coming' }, 'Coaches · ' + availabilityNames(s, avail, names))],
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at - 1]).id) }, 'Previous week'),
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at + 1]).id) }, 'Next week')) };
@@ -304,7 +305,7 @@ async function builderView() {
   drawPanel();
   const plan = h('div', { class: 'plan' },
       // Who's coming sits at the top: it shapes who leads what. Then focus, words, the activities. Rare changes at the bottom.
-      tabs, !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link), true), guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
+      tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {

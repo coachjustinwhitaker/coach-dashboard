@@ -628,3 +628,6 @@ a.wkgame{text-decoration:none}
 .grip{border:0;background:none;color:var(--slate);font-size:20px;line-height:1;padding:6px 4px;cursor:grab;touch-action:none;align-self:center}
 .grip:active{cursor:grabbing}
 .dragging{position:relative;z-index:5;box-shadow:0 8px 24px rgba(49,61,90,.25);opacity:.96}
+.pagehead .coming{font-size:14px;margin-top:2px;color:var(--slate-dark)}
+.rsvp{display:flex;align-items:center;gap:8px;margin:6px 0}
+.session-coaches{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:4px 0}

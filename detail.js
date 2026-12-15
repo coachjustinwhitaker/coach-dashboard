@@ -25,7 +25,7 @@ const backButton = () => h('button', { type: 'button', class: 'secondary', oncli
 
 // Taps anywhere on a card open it, except on the things inside that do their own job.
 const openOnTap = (kind, id) => e => {
-  if (!e.target.closest('a,button,summary,details,input,select,textarea,form')) location.hash = hrefOf(kind, id);
+  if (!e.target.closest('a,button,summary,details,input,select,textarea,form,label')) location.hash = hrefOf(kind, id);
 };
 
 // The row behind a link, switching to its team if it belongs to another of yours.

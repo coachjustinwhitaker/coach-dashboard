@@ -17,6 +17,7 @@ async function planView() {
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
 
   const names = await coachNames();
+  const avail = await loadAvailability(sessions.filter(x => x.session_on >= todayIso()).map(x => x.id));
   const standards = await loadStandards();
   const res = await loadResources(season.id);
   const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
@@ -108,6 +109,7 @@ async function planView() {
           pick('Level', 'level', Object.entries(LEVELS), s.level),
           h('button', { class: 'primary' }, 'Save'),
           h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')),
+    s.session_on >= todayIso() && h('div', { class: 'session-coaches' }, h('span', { class: 'muted' }, 'Coaches · ' + availabilityNames(s, avail, names)), rsvpPill(s, avail, names)),
     activitiesFold(s),
     s.session_on <= today && fold('after-' + s.id, {}, 'Session reflection', feedbackBlock(s, null, fb, names, false)));
 

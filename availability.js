@@ -39,6 +39,35 @@ function availabilityLine(s, rows, names) {
     a.out.length && a.out.length + ' out', a.none.length && a.none.length + ' no answer'].filter(Boolean).join(' · ');
 }
 
+// Names, for a read-only line: "In: You, Sam · Out: Jim · No answer: Alex".
+function availabilityNames(s, rows, names) {
+  const a = availabilityOf(s, rows, names);
+  const nameOf = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
+  const who = list => list.map(x => nameOf(x.user_id || x)).join(', ');
+  return [a.in.length && 'In: ' + who(a.in), a.maybe.length && 'Maybe: ' + who(a.maybe), a.out.length && 'Out: ' + who(a.out),
+    a.none.length && 'No answer: ' + who(a.none)].filter(Boolean).join(' · ');
+}
+
+// Save my answer. Saying Out while leading something: tell them it's seen, so nobody texts around it.
+async function saveAnswer(s, me, change) {
+  await q(db.from('coach_availability').upsert({
+    session_id: s.id, team_id: s.team_id, user_id: state.user.id, status: me?.status || 'in', note: me?.note ?? null,
+    ...change, updated_at: new Date().toISOString() }));
+  if (change.status !== 'out') return;
+  const lead = await q(db.from('session_activities').select('id').eq('session_id', s.id).eq('owner_id', state.user.id).eq('status', 'approved'));
+  if (lead.length) state.keepFlash = { text: 'Got it. You lead ' + lead.length + (lead.length === 1 ? ' activity' : ' activities') + ' that day. Your head coach will see it and can reassign.' };
+}
+
+// My In · Maybe · Out for one practice, for This Week and Home.
+function rsvpPill(s, rows, names) {
+  if (!names.has(state.user.id) || s.cancelled) return null;
+  const me = rows.find(r => r.session_id === s.id && r.user_id === state.user.id);
+  return h('div', { class: 'rsvp' }, h('span', { class: 'muted' }, 'You:'),
+    h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Are you coming ' + new Date(s.session_on + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '?' },
+      Object.entries(AVAIL).map(([st, label]) => h('label', { class: 'seg-opt' },
+        h('input', { type: 'radio', name: 'rsvp-' + s.id, value: st, checked: me?.status === st, onchange: () => keepPlace(() => saveAnswer(s, me, { status: st })) }), label))));
+}
+
 // Marks a coach's name in a picker: "Sam (out)".
 function withAvailability(name, id, a) {
   const st = a.of(id)?.status;
@@ -50,15 +79,7 @@ function availabilityBox(s, rows, names, other, compact = false) {
   const a = availabilityOf(s, rows, names);
   const me = a.of(state.user.id);
   const canAnswer = names.has(state.user.id);
-  const save = change => keepPlace(async () => {
-    await q(db.from('coach_availability').upsert({
-      session_id: s.id, team_id: s.team_id, user_id: state.user.id, status: me?.status || 'in', note: me?.note ?? null,
-      ...change, updated_at: new Date().toISOString() }));
-    if (change.status !== 'out') return;
-    // Saying Out while leading something: tell them it's seen, so nobody needs to text around it.
-    const lead = await q(db.from('session_activities').select('id').eq('session_id', s.id).eq('owner_id', state.user.id).eq('status', 'approved'));
-    if (lead.length) state.keepFlash = { text: 'Got it. You lead ' + lead.length + (lead.length === 1 ? ' activity' : ' activities') + ' that day. Your head coach will see it and can reassign.' };
-  });
+  const save = change => keepPlace(() => saveAnswer(s, me, change));
   const nameOf = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
   const entry = r => h('li', {}, h('strong', {}, nameOf(r.user_id)), r.note && h('span', { class: 'muted' }, ' · ' + r.note));
   const group = (label, list, cls) => h('div', { class: 'avail-group ' + cls },
