@@ -235,9 +235,29 @@ async function seasonExtras(st) {
       effective_from: v.from || s.starts_on, effective_to: v.until || null, ...extra };
   };
 
-  const changes = h('div', { class: 'card' }, h('h2', {}, 'Breaks and schedule changes'),
-    hint('Your season plan updates when you add or remove one.'),
-    step('Breaks', null,
+  const part = h('div', { class: 'card' }, h('h2', {}, 'Part-season practices'),
+    hint('A practice day for only part of the season, like Fridays from March on.'),
+      partDays.map(r => dayRow(r, DAYS[r.weekday] + ' practice')),
+      h('form', { class: 'add', onsubmit: save(v => {
+          if (!v.from && !v.until) throw new Error('A practice for the whole season goes in the practice days above. Set Starting or Until.');
+          return q(db.from('schedule_rules').insert(dayRecord(v, { kind: 'practice' })));
+        }, 'Practice day added.') },
+        dayFields(),
+        field('Starting', { name: 'from', type: 'date' }),
+        field('Until', { name: 'until', type: 'date' }),
+        h('button', { class: 'primary' }, 'Add practice day')));
+
+  const special = h('div', { class: 'card' }, h('h2', {}, 'Specialty sessions'),
+    hint('Extra trainings outside your regular schedule, like keeper training or speed work. They show on Home and the week but don\'t change your season plan.'),
+    specials.map(r => dayRow(r, 'Specialty · ' + (r.title || 'Session') + ' · ' + DAYS[r.weekday])),
+    h('form', { class: 'add', onsubmit: save(v => q(db.from('schedule_rules').insert(dayRecord(v, { kind: 'specialty', title: v.title.trim() }))), 'Specialty session added.') },
+      field('Name', { name: 'title', required: true, maxLength: 80, placeholder: 'Keeper training' }),
+      dayFields(),
+      field('Starting (optional)', { name: 'from', type: 'date' }),
+      field('Until (optional)', { name: 'until', type: 'date' }),
+      h('button', { class: 'primary' }, 'Add specialty session')));
+  const breakCard = h('div', { class: 'card' }, h('h2', {}, 'Breaks'),
+    hint('No practices or specialty sessions on these days. Your season plan updates when you add or remove one.'),
       breaks.map(b => h('div', { class: 'row' }, h('div', { class: 'grow' }, b.note || 'Break',
         h('div', { class: 'muted' }, fmt(b.starts_on) + ' to ' + fmt(b.ends_on))), drop('this break', () => q(db.from('season_breaks').delete().eq('id', b.id))))),
       h('form', { class: 'add', onsubmit: save(v => {
@@ -247,28 +267,8 @@ async function seasonExtras(st) {
         field('Name', { name: 'note', placeholder: 'Spring break' }),
         field('First day off', { name: 'from', type: 'date', required: true }),
         field('Last day off', { name: 'to', type: 'date', required: true }),
-        h('button', { class: 'primary' }, 'Add break'))),
-    step('Practice days for part of the season', 'Like adding Fridays from March on.',
-      partDays.map(r => dayRow(r, DAYS[r.weekday] + ' practice')),
-      h('form', { class: 'add', onsubmit: save(v => {
-          if (!v.from && !v.until) throw new Error('A practice for the whole season goes in the practice days above. Set Starting or Until.');
-          return q(db.from('schedule_rules').insert(dayRecord(v, { kind: 'practice' })));
-        }, 'Practice day added.') },
-        dayFields(),
-        field('Starting', { name: 'from', type: 'date' }),
-        field('Until', { name: 'until', type: 'date' }),
-        h('button', { class: 'primary' }, 'Add practice day'))));
-
-  const special = h('div', { class: 'card' }, h('h2', {}, 'Specialty sessions'),
-    hint('Extra trainings outside your regular schedule, like keeper training or speed work. They show on Home and the week but don\'t change your season plan.'),
-    specials.map(r => dayRow(r, (r.title || 'Specialty') + ' · ' + DAYS[r.weekday])),
-    h('form', { class: 'add', onsubmit: save(v => q(db.from('schedule_rules').insert(dayRecord(v, { kind: 'specialty', title: v.title.trim() }))), 'Specialty session added.') },
-      field('Name', { name: 'title', required: true, maxLength: 80, placeholder: 'Keeper training' }),
-      dayFields(),
-      field('Starting (optional)', { name: 'from', type: 'date' }),
-      field('Until (optional)', { name: 'until', type: 'date' }),
-      h('button', { class: 'primary' }, 'Add specialty session')));
-  return [changes, special];
+        h('button', { class: 'primary' }, 'Add break')));
+  return [part, special, breakCard];
 }
 
 // A one-off practice on any day: saved as a one-day schedule entry so it survives rebuilds.
