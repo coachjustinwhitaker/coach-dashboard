@@ -161,9 +161,11 @@ async function homeView() {
   const latestLine = latest && h('button', { type: 'button', class: 'latest', onclick: () => goTo('feed') },
     h('strong', {}, (latest.profiles?.display_name || 'Coach') + ': '), said(latest) + ' ›');
 
+  // Until the season, schedule, plan and roster are in, setup stays on top of Home.
+  const banner = await setupBanner();
   return h('div', { class: 'home' },
     h('div', { class: 'col' },
-      scopeSwitch(), todayCards, glance, latestLine, attention,
+      scopeSwitch(), banner, todayCards, glance, latestLine, attention,
       h('div', { class: 'label' }, 'Coming up'),
       h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))),
     feed);
