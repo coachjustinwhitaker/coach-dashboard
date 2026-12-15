@@ -1,12 +1,12 @@
 'use strict';
 // Guided setup for a head coach: one step per screen, saved as it goes, resumable.
-// Order (Justin, Dec 14): team, season, schedule, block plan, phases and themes, roster, coaches.
+// Order (Justin, Dec 14): team, season, block plan, phases and themes, roster, coaches.
+// Season and schedule are one screen, the same one the simple setup uses (Dec 15).
 // Coaches come last so the head coach gets through the setup before inviting anyone.
 
 const SETUP_STEPS = [
   { key: 'team', title: 'Team', help: 'Name, motto and logo. You can change these any time on the Team tab.', optional: true },
-  { key: 'season', title: 'Season', help: 'Name the season and set the first practice. The last day can wait.' },
-  { key: 'schedule', title: 'Schedule', help: 'Add each day you practice, your usual game day, and any breaks.' },
+  { key: 'quick', title: 'Season', help: 'Dates and practice days, then any breaks, part-season days or specialty sessions.' },
   { key: 'plan', title: 'Block plan', help: 'How many practices each block gets. The default suits your age group; build it and change it later if you like.' },
   { key: 'phases', title: 'Phases and themes', help: 'Optional. Group the season into phases and give weeks a theme. Easy to come back to on Season.', optional: true },
   { key: 'roster', title: 'Roster', help: 'Paste your roster from a spreadsheet or add players one at a time. Only names, number and a parent email are kept.' },
@@ -78,12 +78,12 @@ async function setupView() {
   const n = Math.max(0, SETUP.findIndex(s => s.key === state.setupStep));
   const stepDef = SETUP[n];
   const go = k => { state.setupStep = SETUP[k].key; render(); window.scrollTo(0, 0); };
-  const needsSeason = ['schedule', 'plan', 'phases'].includes(stepDef.key) && !st.season;
+  const needsSeason = ['plan', 'phases'].includes(stepDef.key) && !st.season;
   const needsDays = ['plan', 'phases'].includes(stepDef.key) && !st.done.schedule;
   const needsPlan = stepDef.key === 'phases' && !st.done.plan;
   const switchMode = h('p', { class: 'mode-switch' }, h('button', { type: 'button', class: 'link', onclick: () => {
       setFullSetup(!fullSetup());
-      state.setupStep = fullSetup() ? 'season' : 'quick';
+      state.setupStep = 'quick';
       render(); window.scrollTo(0, 0);
     } }, fullSetup() ? 'Back to simple setup' : 'More details: block mix, levels, phases, breaks'));
 
@@ -91,10 +91,8 @@ async function setupView() {
   if (needsSeason) body = h('p', { class: 'warn' }, 'Set up the season first.');
   else if (needsDays) body = h('p', { class: 'warn' }, 'Add at least one practice day in the schedule first.');
   else if (needsPlan) body = h('p', { class: 'warn' }, 'Build the block plan first.');
-  else if (stepDef.key === 'quick') body = await quickSeason(st);
+  else if (stepDef.key === 'quick') body = [await quickSeason(st), fullSetup() && st.season && await seasonExtras(st)];
   else if (stepDef.key === 'team') body = [teamCard(), teamLogoCard()];
-  else if (stepDef.key === 'season') body = seasonStep(st.season);
-  else if (stepDef.key === 'schedule') body = await seasonView(true, 'schedule');
   else if (stepDef.key === 'plan' || stepDef.key === 'phases') {
     const breaks = await q(db.from('season_breaks').select('*').eq('season_id', st.season.id));
     const p = await planTools(st.season, st.rules, breaks, stepDef.key === 'plan');
@@ -120,27 +118,11 @@ async function setupView() {
   return [chips, hint(stepDef.help), body, nav, switchMode];
 }
 
-// Create the season, or change its name and dates.
-function seasonStep(s) {
-  const f = (label, props) => field(label, props);
-  return h('div', { class: 'card' }, h('h2', {}, s ? s.name : 'New season'),
-    h('form', { class: 'add', onsubmit: onSubmit(async v => {
-        if (v.to && v.to < v.from) throw new Error('The last day needs to be after the first practice.');
-        const rec = { name: v.name.trim(), starts_on: v.from, ends_on: v.to || null };
-        if (s) await q(db.from('seasons').update(rec).eq('id', s.id));
-        else { const row = await q(db.from('seasons').insert({ team_id: state.teamId, ...rec }).select('id').single()); state.seasonId = row.id; }
-      }, s ? 'Season saved.' : 'Season added. Next: the schedule.') },
-      f('Season name', { name: 'name', required: true, placeholder: 'Spring', value: s?.name || '' }),
-      f('First practice', { name: 'from', type: 'date', required: true, value: s?.starts_on || '' }),
-      f('Last day (optional)', { name: 'to', type: 'date', value: s?.ends_on || '' }),
-      h('button', { class: 'primary' }, s ? 'Save season' : 'Add season')));
-}
-
 // The simple season step: name, dates, practice days and times, game day. One button builds it all.
 // The block mix, levels (all Introduction) and the Me & the Ball opening are chosen for the coach.
 async function quickSeason(st) {
   const s = st.season;
-  const practice = st.rules.filter(r => r.kind === 'practice');
+  const practice = st.rules.filter(r => isRegular(r, s));
   const game = st.rules.find(r => r.kind === 'game');
   const first = practice[0];
   const order = [1, 2, 3, 4, 5, 6, 0];
@@ -166,7 +148,9 @@ async function quickSeason(st) {
     if (s) {
       await q(db.from('seasons').update(rec).eq('id', s.id));
       season = await q(db.from('seasons').select('*').eq('id', s.id).single());
-      await q(db.from('schedule_rules').delete().eq('season_id', s.id).in('kind', ['practice', 'game']));
+      // Only the weekly days this screen owns. Part-season days and specialty sessions stay.
+      const mine = st.rules.filter(r => isRegular(r, s) || r.kind === 'game').map(r => r.id);
+      if (mine.length) await q(db.from('schedule_rules').delete().in('id', mine));
     } else {
       season = await q(db.from('seasons').insert({ team_id: state.teamId, ...rec }).select('*').single());
       state.seasonId = season.id;
@@ -174,18 +158,19 @@ async function quickSeason(st) {
     const ids = { season_id: season.id, team_id: state.teamId, effective_from: season.starts_on, effective_to: null };
     const rows = picked.map(i => ({ ...ids, kind: 'practice', weekday: i, start_time: times(i).start, end_time: times(i).end, location: v.location.trim() || null }));
     if (v.game !== '') rows.push({ ...ids, kind: 'game', weekday: Number(v.game), start_time: null, end_time: null, location: null });
-    const rules = await q(db.from('schedule_rules').insert(rows).select('*'));
+    await q(db.from('schedule_rules').insert(rows));
+    const rules = await q(db.from('schedule_rules').select('*').eq('season_id', season.id));
     const breaks = await q(db.from('season_breaks').select('*').eq('season_id', season.id));
     const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', season.id));
     await buildPlan(season, rules, breaks, sessions, { mix: season.plan_mix || DEFAULT_MIX });
-    state.setupStep = 'roster';
+    state.setupStep = fullSetup() ? 'quick' : 'roster';
   };
   const form = h('form', { class: 'add', onsubmit: e => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(e.target));
       if (st.done.plan && !confirm('Rebuild ' + s.name + '? This replaces the practice days and upcoming practices. Plans on practices that keep the same block stay.')) return;
       e.target.querySelector('button.primary').disabled = true;
-      act(() => save(v), 'Season built. Next: your roster.');
+      act(() => save(v), fullSetup() ? 'Season built. Add breaks or extra days below, or move on.' : 'Season built. Next: your roster.');
     } },
     field('Season name', { name: 'name', required: true, placeholder: 'Spring', value: s?.name || '' }),
     field('First practice', { name: 'from', type: 'date', required: true, value: s?.starts_on || '' }),
@@ -203,4 +188,61 @@ async function quickSeason(st) {
   return h('div', { class: 'card' }, h('h2', {}, s ? s.name : 'New season'),
     st.done.quick && h('p', { class: 'ok' }, 'Built. Change anything here and rebuild, or move on.'),
     form);
+}
+
+// A weekly practice for the whole season: what the season screen sets. Anything else is an extra.
+const isRegular = (r, s) => r.kind === 'practice' && !r.effective_to && (!s || r.effective_from <= s.starts_on);
+
+// Rebuild the plan after a break or day changes, if there is one. Same-block plans stay.
+async function rebuildPlan(seasonId) {
+  const season = await q(db.from('seasons').select('*').eq('id', seasonId).single());
+  const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', seasonId));
+  if (!sessions.length) return;
+  const rules = await q(db.from('schedule_rules').select('*').eq('season_id', seasonId));
+  const breaks = await q(db.from('season_breaks').select('*').eq('season_id', seasonId));
+  await buildPlan(season, rules, breaks, sessions, { mix: season.plan_mix || DEFAULT_MIX });
+}
+
+// More details only: breaks, days for part of the season and specialty sessions. Each change rebuilds the plan.
+async function seasonExtras(st) {
+  const s = st.season;
+  const ids = { season_id: s.id, team_id: state.teamId };
+  const breaks = await q(db.from('season_breaks').select('*').eq('season_id', s.id).order('starts_on'));
+  const extras = st.rules.filter(r => r.kind !== 'game' && !isRegular(r, s));
+  const save = (fn, done) => onSubmit(async v => { await fn(v); await rebuildPlan(s.id); }, done);
+  const drop = (what, fn) => removeBtn(what, async () => { await fn(); await rebuildPlan(s.id); });
+  const when = r => [r.end_time && clock(r.start_time) + ' to ' + clock(r.end_time), r.location,
+    r.effective_from > s.starts_on && 'from ' + fmt(r.effective_from), r.effective_to && 'until ' + fmt(r.effective_to)].filter(Boolean).join(', ');
+  return h('div', { class: 'card' }, h('h2', {}, 'Breaks and extra days'),
+    hint('The plan rebuilds when you add or remove one. Plans on practices that keep the same block stay.'),
+    step('Breaks', null,
+      breaks.map(b => h('div', { class: 'row' }, h('div', { class: 'grow' }, b.note || 'Break',
+        h('div', { class: 'muted' }, fmt(b.starts_on) + ' to ' + fmt(b.ends_on))), drop('this break', () => q(db.from('season_breaks').delete().eq('id', b.id))))),
+      h('form', { class: 'add', onsubmit: save(v => {
+          if (v.to < v.from) throw new Error('The last day off needs to be after the first.');
+          return q(db.from('season_breaks').insert({ ...ids, starts_on: v.from, ends_on: v.to, note: v.note.trim() || null }));
+        }, 'Break added.') },
+        field('Name', { name: 'note', placeholder: 'Spring break' }),
+        field('First day off', { name: 'from', type: 'date', required: true }),
+        field('Last day off', { name: 'to', type: 'date', required: true }),
+        h('button', { class: 'primary' }, 'Add break'))),
+    step('Extra days', 'A day for only part of the season, or a specialty session like keeper training. Specialty sessions get no block.',
+      extras.map(r => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, DAYS[r.weekday]), ' ' + KINDS[r.kind],
+        h('div', { class: 'muted' }, when(r))), drop(DAYS[r.weekday] + ' ' + KINDS[r.kind], () => q(db.from('schedule_rules').delete().eq('id', r.id))))),
+      h('form', { class: 'add', onsubmit: save(v => {
+          if (v.end <= v.start) throw new Error('End time needs to be after start time.');
+          if (v.until && v.until < (v.from || s.starts_on)) throw new Error('Until needs to be after Starting.');
+          if (v.kind === 'practice' && !v.from && !v.until) throw new Error('A practice for the whole season goes in the practice days above. Set Starting or Until.');
+          return q(db.from('schedule_rules').insert({ ...ids, kind: v.kind, weekday: Number(v.weekday), start_time: v.start, end_time: v.end,
+            location: v.location.trim() || null, effective_from: v.from || s.starts_on, effective_to: v.until || null }));
+        }, 'Day added.') },
+        pick('Day', 'weekday', [1, 2, 3, 4, 5, 6, 0].map(i => [i, DAYS[i]]), 5),
+        pick('Type', 'kind', [['practice', 'Practice'], ['specialty', 'Specialty']]),
+        h('div', { class: 'pair' },
+          field('Start time', { name: 'start', type: 'time', required: true, value: '17:30' }),
+          field('End time', { name: 'end', type: 'time', required: true, value: '19:00' })),
+        field('Location (optional)', { name: 'location' }),
+        field('Starting (optional)', { name: 'from', type: 'date' }),
+        field('Until (optional)', { name: 'until', type: 'date' }),
+        h('button', { class: 'primary' }, 'Add day'))));
 }
