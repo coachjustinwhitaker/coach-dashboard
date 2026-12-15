@@ -632,3 +632,7 @@ a.wkgame{text-decoration:none}
 .rsvp{display:flex;align-items:center;gap:8px;margin:6px 0}
 .session-coaches{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:4px 0}
 .add-to-practice{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.add-to-practice select{flex:1;min-width:200px;max-width:380px}
+.prog-tag{display:block;font-size:12px;font-weight:600;color:var(--navy);margin-top:2px}
+.prog-pick{width:20px;height:20px;align-self:center;margin:0 6px}
+.prog-bar input{width:100%;margin:6px 0}
+.save-prog{display:block;margin:0 0 6px auto}

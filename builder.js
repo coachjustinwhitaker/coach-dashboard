@@ -76,6 +76,12 @@ async function builderView() {
   const used = new Set(list.map(i => i.activity_id));
   // Heads can always change a practice. Assistants can ask for activities while it is a draft.
   const mayAdd = !scrim && !guest && onTeam() && (isHead() || !s.published_at);
+  // Progressions: saved sequences of activities, club wide.
+  const progs = await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'));
+  const progOf = id => progs.find(p => p.id === id);
+  const stepsOf = p => [...(p.progression_steps || [])].sort((a, b) => a.position - b.position);
+  const actName = id => library.find(a => a.id === id)?.name || 'Activity';
+  const picking = state.progPick?.session === s.id ? state.progPick : null;
 
   // How long this practice is, from the weekly schedule.
   const rule = [sessionRule(s, rules)].find(r => r?.end_time);
@@ -146,6 +152,22 @@ async function builderView() {
       const rest = found.filter(a => !favorites.has(a.id) && !shown.has(a.id) && !(inBlock(a, s.block) && fits(a)));
       // Filters: Suggested is the groups below; the others are one list.
       const view = state.builderFilter || 'suggested';
+      if (view === 'progressions') {
+        const shown = progs.filter(p => !text || (p.name + ' ' + stepsOf(p).map(x => actName(x.activity_id)).join(' ')).toLowerCase().includes(text));
+        const addAll = p => keepPlace(async () => {
+          const steps = stepsOf(p);
+          await q(db.from('session_activities').insert(steps.map((x, n) => ({ session_id: s.id, team_id: state.teamId, activity_id: x.activity_id,
+            progression_id: p.id, progression_step: x.position,
+            ...(isHead() ? { status: 'approved', position: list.length + n + 1 } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }))));
+        }, p.name + ' added.');
+        const mins = p => stepsOf(p).reduce((t, x) => t + (library.find(a => a.id === x.activity_id)?.minutes || 0), 0);
+        return results.replaceChildren(...(shown.length ? shown.map(p => h('div', { class: 'lib-row' },
+            h('div', { class: 'name' }, h('strong', {}, p.name),
+              h('span', { class: 'muted block' }, stepsOf(p).map(x => actName(x.activity_id)).join(' → ')),
+              mins(p) > 0 && h('span', { class: 'muted block skills-line' }, stepsOf(p).length + ' steps · about ' + mins(p) + ' min')),
+            mayAdd && h('button', { type: 'button', class: 'secondary', onclick: () => addAll(p) }, isHead() ? 'Add' : 'Request')))
+          : [h('p', { class: 'muted' }, 'No progressions yet. Build a sequence you like, then use "Save activities as a progression" under the plan.')]));
+      }
       if (view !== 'suggested') {
         // Warm-ups open a practice; Closing holds the scrimmages and the huddle.
         const closing = a => inBlock(a, 'scrimmage') || a.kind === 'huddle';
@@ -164,7 +186,7 @@ async function builderView() {
     };
     const search = h('input', { type: 'search', placeholder: 'Search activities', 'aria-label': 'Search activities', value: state.builderSearch || '',
       oninput: e => { state.builderSearch = e.target.value; draw(); } });
-    const FILTERS = { suggested: 'Suggested', warmup: 'Warm-ups', closing: 'Closing', favorites: 'Favorites', all: 'All' };
+    const FILTERS = { suggested: 'Suggested', warmup: 'Warm-ups', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites', all: 'All' };
     const filterRow = h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Show' });
     const drawFilters = () => filterRow.replaceChildren(...Object.entries(FILTERS).map(([k, label]) => h('button', { type: 'button', class: 'chip',
       'aria-pressed': String((state.builderFilter || 'suggested') === k), onclick: () => { state.builderFilter = k; drawFilters(); draw(); } }, label)));
@@ -255,11 +277,15 @@ async function builderView() {
       });
     };
     const mayJoin = isHead() && !u && k > 0 && !requested && approvedUnit(units[k - 1]);
-    const draggable = isHead() && !u && !requested && units.length > 1;
+    const draggable = isHead() && !u && !requested && units.length > 1 && !picking;
+    const prog = item.progression_id && progOf(item.progression_id);
+    const pickBox = picking && !u && !requested && h('input', { type: 'checkbox', class: 'prog-pick', 'aria-label': 'Use ' + name + ' in the progression',
+      checked: picking.ids.has(item.id), onchange: e => { e.target.checked ? picking.ids.add(item.id) : picking.ids.delete(item.id); } });
     return h('div', { class: requested ? 'part requested' : 'part', 'data-unit': u ? null : k },
-      draggable ? grip(name) : null,
+      draggable ? grip(name) : null, pickBox || null,
       h('span', { class: 'num' }, label),
       h('button', { type: 'button', class: 'name', onclick: () => peek(item.activity_id) }, h('strong', {}, name + ' ›'),
+        prog && h('span', { class: 'prog-tag' }, prog.name + ' · step ' + item.progression_step + ' of ' + stepsOf(prog).length),
         h('span', { class: 'muted block' }, [requested && 'Asked for by ' + (askers.get(item.requested_by) || 'a coach'),
           !isHead() && coach, !isHead() && minutesFor(item) && minutesFor(item) + ' min',
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
@@ -302,12 +328,35 @@ async function builderView() {
     h('span', { class: 'muted' }, [length && total < length && (length - total) + ' min open', length && total > length && (total - length) + ' min over',
       untimed && untimed + (untimed === 1 ? ' activity has' : ' activities have') + ' no time'].filter(Boolean).join(' · ')));
 
+  // Tick the activities, name it, save. Steps keep the order they have in this practice.
+  function progressionBar() {
+    const name = h('input', { maxLength: 100, placeholder: 'Name it, like "Combination play: pattern to end zones"', 'aria-label': 'Progression name' });
+    return h('div', { class: 'card callout prog-bar' },
+      h('p', {}, h('strong', {}, 'New progression. '), 'Tick the activities, in the order they run here, then name it.'),
+      name,
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'primary', onclick: () => keepPlace(async () => {
+          const chosen = approved.filter(i => picking.ids.has(i.id));
+          if (chosen.length < 2) throw new Error('Tick at least 2 activities.');
+          if (!name.value.trim()) throw new Error('Give it a name.');
+          const p = await q(db.from('progressions').insert({ club_id: team().club_id, team_id: state.teamId, name: name.value.trim() }).select('id').single());
+          await q(db.from('progression_steps').insert(chosen.map((i, n) => ({ progression_id: p.id, position: n + 1, activity_id: i.activity_id }))));
+          for (const [n, i] of chosen.entries()) await q(db.from('session_activities').update({ progression_id: p.id, progression_step: n + 1 }).eq('id', i.id));
+          state.progPick = null;
+        }, 'Progression saved. Find it under Progressions in the library.') }, 'Save progression'),
+        h('button', { type: 'button', class: 'link', onclick: () => { state.progPick = null; render(); } }, 'Cancel')));
+  }
+
   drawPanel();
   const plan = h('div', { class: 'plan' },
       // Who's coming sits at the top: it shapes who leads what. Then focus, words, the activities. Rare changes at the bottom.
       tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
+      picking && progressionBar(),
+      isHead() && !picking && approved.length >= 2 && h('button', { type: 'button', class: 'link save-prog', onclick: () => {
+        state.progPick = { session: s.id, ids: new Set() }; render();
+      } }, 'Save activities as a progression'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {
         peek(null);
         panel.querySelector('input[type=search]')?.focus();

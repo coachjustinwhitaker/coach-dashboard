@@ -291,7 +291,16 @@ async function libraryView() {
   draw();
 
   const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
+  // The club's progressions: saved sequences. Built in Session Builder; listed and removed here.
+  const progs = await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'));
+  const nameOfAct = id => rows.find(x => x.id === id)?.name || 'Activity';
+  const progCard = progs.length > 0 && fold('progressions', { class: 'card' }, 'Progressions (' + progs.length + ')',
+    hint('Sequences that grow one idea. Add one from Session Builder under Progressions. Save new ones from a practice you built.'),
+    progs.map(pr => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, pr.name),
+        h('div', { class: 'muted' }, [...(pr.progression_steps || [])].sort((x, y) => x.position - y.position).map(x => nameOfAct(x.activity_id)).join(' → '))),
+      (pr.created_by === state.user.id || isHead() || isDoc()) && removeBtn(pr.name, () => q(db.from('progressions').delete().eq('id', pr.id))))));
   return [h('h1', {}, 'Library'),
+    progCard,
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
     publishTools(),
     h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), onlyFavorites, retired, filters,
