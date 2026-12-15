@@ -117,7 +117,7 @@ function skillPicker(a) {
     const areas = [...new Set(blocks.flatMap(b => SKILL_AREAS[b] || []))];
     box.replaceChildren(...[h('legend', {}, 'Skills it trains (up to 3)'),
       ...(areas.length ? areas.map(t => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'skills', value: t, checked: chosen.includes(t) }), t))
-        : [h('span', { class: 'muted' }, 'Warm-ups have no skill areas.')]),
+        : [h('span', { class: 'muted' }, 'Warm-ups and scrimmages have no skill areas.')]),
       state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'skills_checked', checked: !!a.skills_checked }), 'Skills checked')].filter(Boolean));
   };
   draw();

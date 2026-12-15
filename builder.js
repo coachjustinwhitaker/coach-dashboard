@@ -59,6 +59,9 @@ async function builderView() {
   const here = availabilityOf(s, avail, names);
   const library = onTeam() ? await libraryRows() : [];
   const favorites = onTeam() ? await teamFavorites() : new Set();
+  // What this team has added most across its practices: the go-tos, without starring them.
+  const usedCount = new Map();
+  for (const r of await q(db.from('session_activities').select('activity_id').eq('team_id', state.teamId).eq('status', 'approved'))) usedCount.set(r.activity_id, (usedCount.get(r.activity_id) || 0) + 1);
   const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
   const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
 
@@ -143,9 +146,15 @@ async function builderView() {
       // Filters: Suggested is the groups below; the others are one list.
       const view = state.builderFilter || 'suggested';
       if (view !== 'suggested') {
-        const pickOut = view === 'warmup' ? found.filter(a => inBlock(a, 'warmup')) : view === 'favorites' ? found.filter(a => favorites.has(a.id)) : found;
-        const sorted = [...pickOut].sort((x, y) => x.name.localeCompare(y.name));
-        const byBlock = view === 'all' ? ACTIVITY_BLOCKS.map(([k, label]) => group(label, sorted.filter(a => a.block === k))) : group(FILTERS[view], sorted);
+        // Warm-ups open a practice; Closing holds the scrimmages and the huddle.
+        const closing = a => inBlock(a, 'scrimmage') || a.kind === 'huddle';
+        const pickOut = view === 'warmup' ? found.filter(a => inBlock(a, 'warmup')) : view === 'closing' ? found.filter(closing) : view === 'favorites' ? found.filter(a => favorites.has(a.id)) : found;
+        const sorted = [...pickOut].sort((x, y) => (view === 'closing' ? Number(x.kind === 'huddle') - Number(y.kind === 'huddle') : 0) || x.name.localeCompare(y.name));
+        const most = view === 'favorites' ? found.filter(a => !favorites.has(a.id) && (usedCount.get(a.id) || 0) >= 2)
+          .sort((x, y) => usedCount.get(y.id) - usedCount.get(x.id)).slice(0, 8) : [];
+        const byBlock = view === 'all' ? ACTIVITY_BLOCKS.map(([k, label]) => group(label, sorted.filter(a => a.block === k)))
+          : [group(view === 'favorites' ? 'Starred' : FILTERS[view], sorted), group('Your team uses most', most)];
+        if (view === 'favorites' && !pickOut.length && most.length) return results.replaceChildren(...[byBlock].flat(3).filter(Boolean));
         return results.replaceChildren(...[byBlock, !pickOut.length && h('p', { class: 'muted' }, view === 'favorites' ? 'No team favorites yet. Star one in the Library.' : '0 activities.')].flat(3).filter(Boolean));
       }
       results.replaceChildren(...[group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
@@ -154,7 +163,7 @@ async function builderView() {
     };
     const search = h('input', { type: 'search', placeholder: 'Search activities', 'aria-label': 'Search activities', value: state.builderSearch || '',
       oninput: e => { state.builderSearch = e.target.value; draw(); } });
-    const FILTERS = { suggested: 'Suggested', warmup: 'Warm-ups', favorites: 'Favorites', all: 'All' };
+    const FILTERS = { suggested: 'Suggested', warmup: 'Warm-ups', closing: 'Closing', favorites: 'Favorites', all: 'All' };
     const filterRow = h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Show' });
     const drawFilters = () => filterRow.replaceChildren(...Object.entries(FILTERS).map(([k, label]) => h('button', { type: 'button', class: 'chip',
       'aria-pressed': String((state.builderFilter || 'suggested') === k), onclick: () => { state.builderFilter = k; drawFilters(); draw(); } }, label)));
