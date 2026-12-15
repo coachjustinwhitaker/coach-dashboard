@@ -34,7 +34,7 @@ async function setupStatus() {
   const [seasons, rules, sessions, phases, members, invites] = await Promise.all([
     q(db.from('seasons').select('id,name,starts_on,ends_on,plan_mix').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
     of('schedule_rules', 'id,season_id,kind,title,weekday,start_time,end_time,location,effective_from,effective_to'),
-    of('planned_sessions', 'id,season_id'),
+    of('planned_sessions', 'id,season_id,slot'),
     of('season_phases', 'id,season_id'),
     of('team_members', 'user_id'),
     q(db.from('team_invites').select('id').eq('team_id', state.teamId).is('claimed_at', null))]);
@@ -47,7 +47,7 @@ async function setupStatus() {
     team: marks.has('team') || !!(t.logo_path || t.motto),
     season: !!season,
     schedule: rules.some(r => r.season_id === sid && r.kind === 'practice'),
-    plan: sessions.some(s => s.season_id === sid),
+    plan: sessions.some(s => s.season_id === sid && (s.slot || 'team') === 'team'), // specialty sessions are not the block plan
     phases: marks.has('phases') || phases.some(p => p.season_id === sid),
     roster: players.length > 0,
     coaches: marks.has('coaches') || members.length > 1 || invites.length > 0,
