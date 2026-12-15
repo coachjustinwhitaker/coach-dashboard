@@ -468,18 +468,19 @@ async function gamesView(only) {
 
   return [h('h1', {}, 'Games'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
-    (isHead() || teamRoutine(pregame).length > 0) && routineCard(pregame, null, library),
     form,
     needsScore.length > 0 && h('div', { class: 'card' }, h('h2', {}, needsScore.length === 1 ? 'How did it go?' : needsScore.length + ' games need a score'),
       needsScore.map(g => isHead() ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g))),
     list('Upcoming', upcoming),
-    past.length > 0 && list('Played', past),
     isHead() && seasons.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Add a game'),
       h('p', { class: 'muted' }, 'Only the date is required.'),
       h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('games').insert({
           season_id: v.season || seasons[0].id, team_id: state.teamId, ...gameRecord(v) })), 'Game added.') },
         seasons.length > 1 && pick('Season', 'season', seasons.map(x => [x.id, x.name])),
-        gameFields(), h('button', { class: 'primary' }, 'Add game')))];
+        gameFields(), h('button', { class: 'primary' }, 'Add game'))),
+    // The team's pregame routine sits after the games; the played list is history and grows long, so it goes last.
+    (isHead() || teamRoutine(pregame).length > 0) && routineCard(pregame, null, library),
+    past.length > 0 && list('Played', past)];
 }
 
 const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
