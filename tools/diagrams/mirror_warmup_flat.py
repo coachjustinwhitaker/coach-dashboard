@@ -353,7 +353,7 @@ for y in Y:
     for n in range(2): B.append(tri(X0-22-n*26,y,1)); B.append(tri(X1+22+n*26,y,-1))
     # partners mirror each other to the middle, left side above the cones and right side below so they pass,
     # then jog the rest of the way across (dotted) and join the far line
-    B += [run(X0+2,y-21,XM+18,y-21), jog(XM-14,y-21,X1+30,y-21),
+    B += [run(X0-8,y-21,XM+18,y-21), jog(XM-14,y-21,X1+44,y-21),
           run(X1+8,y+16,XM-18,y+16), jog(XM+14,y+16,X0-44,y+16)]
 B.append(f'<text x="{XM}" y="{CH-40}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="middle">Meet in the middle, jog the rest of the way across</text>')
 B.append(f'<text x="{XM}" y="{Y[0]-44}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="middle">15 to 20 yds</text>')
