@@ -72,6 +72,14 @@ async function loadTeams() {
   state.name = me.display_name;
 }
 
+// The season positions belong to: the one picked, else the latest.
+async function seasonPositions() {
+  const seasons = await q(db.from('seasons').select('id').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
+  const seasonId = (seasons.find(x => x.id === state.seasonId) || seasons[0])?.id || null;
+  const rows = seasonId ? await q(db.from('player_positions').select('*').eq('season_id', seasonId)) : [];
+  return { seasonId, of: new Map(rows.map(r => [r.player_id, r])) };
+}
+
 async function rosterView() {
   const players = await q(db.from('players').select('id,first_name,last_name,jersey,active,player_contacts(parent_email)')
     .eq('home_team_id', state.teamId).order('first_name'));
@@ -119,7 +127,7 @@ async function rosterView() {
         if (v.email.trim()) await saveEmail(p.id, v.email);
         state.focus = 'first_name'; // ready for the next player
       }, 'Player added.') }, inputs(), h('button', { class: 'primary' }, 'Add player'))),
-    isHead() && (players.length || state.open.add('roster-import'), rosterImportCard(players, emailOf))];
+    isHead() && (players.length || state.open.add('roster-import'), rosterImportCard(players, emailOf, await seasonPositions()))];
 }
 
 async function coachesView() {

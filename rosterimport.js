@@ -1,6 +1,6 @@
 'use strict';
 // Roster import: paste cells from a spreadsheet or pick a CSV, check the preview, then save.
-// Only first name, last name, number and one parent email are kept. Every other column
+// Only first name, last name, number, one parent email and optional positions are kept. Every other column
 // (birthdays, addresses, phone numbers...) is dropped here in the browser and never sent.
 
 const IMPORT_MAX = 60;
@@ -40,6 +40,8 @@ function readColumns(rows) {
     full: find(c => /^(name|player|playername|fullname)$/.test(c)),
     jersey: find(c => /^(#|no|num|number|jersey|jerseynumber|shirt|uniform|uniformnumber)$/.test(c)),
     email: find(c => /email/.test(c) && /parent|guardian|mom|dad|family|contact/.test(c)),
+    primary: find(c => /^(primary|primaryposition|primarypos|position|pos|mainposition|position1|pos1)$/.test(c)),
+    secondary: find(c => /^(secondary|secondaryposition|secondarypos|position2|pos2|otherposition)$/.test(c)),
   };
   if (cols.email < 0) cols.email = find(c => /email/.test(c));
   const hasHeader = Object.values(cols).some(i => i >= 0);
@@ -48,7 +50,7 @@ function readColumns(rows) {
   // No header: emails and one- or two-digit numbers are easy to spot; the first two text columns are the names.
   const body = rows, width = Math.max(...rows.map(r => r.length));
   const share = (i, test) => body.filter(r => r[i] && test(r[i])).length / body.length;
-  const guess = { first: -1, last: -1, full: -1, jersey: -1, email: -1 };
+  const guess = { first: -1, last: -1, full: -1, jersey: -1, email: -1, primary: -1, secondary: -1 };
   const text = [];
   for (let i = 0; i < width; i++) {
     if (guess.email < 0 && share(i, isEmail) > 0.5) guess.email = i;
@@ -58,6 +60,19 @@ function readColumns(rows) {
   if (text.length >= 2) [guess.first, guess.last] = text;
   else if (text.length === 1) guess.full = text[0];
   return { cols: guess, body, header: null };
+}
+
+// Generic position groups only. Common formation spots fold into their group.
+const POSITIONS = { gk: 'GK', def: 'Defender', mid: 'Midfielder', fwd: 'Forward' };
+const POS_SHORT = { gk: 'GK', def: 'D', mid: 'M', fwd: 'F' };
+function readPosition(v) {
+  const c = (v || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!c) return null;
+  if (/^(gk|g|goalkeeper|keeper|goalie|goal)$/.test(c)) return 'gk';
+  if (/^(d|def|defender|defence|defense|back|cb|lb|rb|fb|wb|lwb|rwb|wingback|sweeper)$/.test(c)) return 'def';
+  if (/^(m|mid|midfield|midfielder|cm|dm|cdm|am|cam|lm|rm)$/.test(c)) return 'mid';
+  if (/^(f|fw|fwd|forward|striker|st|cf|w|wing|winger|lw|rw|attacker|att)$/.test(c)) return 'fwd';
+  return undefined; // given but not recognized
 }
 
 // "Last, First" or "First Last" in one cell.
@@ -84,8 +99,14 @@ function importRows(text, existing) {
     const jersey = /^\d{1,2}$/.test(rawNo) ? Number(rawNo) : null;
     const rawMail = cols.email >= 0 ? (r[cols.email] || '').split(/[;\s]/)[0].toLowerCase() : '';
     const email = isEmail(rawMail) ? rawMail : '';
+    const primary = cols.primary >= 0 ? readPosition(r[cols.primary]) : null;
+    let secondary = cols.secondary >= 0 ? readPosition(r[cols.secondary]) : null;
+    if (secondary && secondary === primary) secondary = null;
     const row = { first_name: first.trim().slice(0, 40), last_name: last.trim().slice(0, 40) || null, jersey, email,
-      notes: [rawNo && jersey === null && 'number left out', rawMail && !email && 'email left out'].filter(Boolean) };
+      primary: primary || null, secondary: primary ? secondary || null : null,
+      notes: [rawNo && jersey === null && 'number left out', rawMail && !email && 'email left out',
+        (primary === undefined || secondary === undefined) && 'position left out',
+        !primary && secondary && 'secondary needs a primary'].filter(Boolean) };
     const k = key(row.first_name, row.last_name);
     if (!row.first_name) row.status = 'skip';
     else if (seen.has(k)) row.status = 'twice';
@@ -100,7 +121,8 @@ function importRows(text, existing) {
   return { list, ignored, header: !!header, more: Math.max(0, body.length - IMPORT_MAX) };
 }
 
-function rosterImportCard(players, emailOf) {
+// pos: { seasonId, of: Map(player id -> saved positions) } for the season positions save to.
+function rosterImportCard(players, emailOf, pos = { seasonId: null, of: new Map() }) {
   const box = h('textarea', { rows: 6, 'aria-label': 'Roster to import', placeholder: 'First name\tLast name\tNumber\tParent email\nSam\tRivera\t7\tparent@example.com' });
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', 'aria-label': 'Roster file' });
   const preview = h('div', { class: 'import-preview' });
@@ -111,26 +133,34 @@ function rosterImportCard(players, emailOf) {
     if (!list.length) return preview.replaceChildren();
     const fresh = list.filter(r => r.status === 'new');
     // An update only changes number or email when the import has one that differs.
-    const changes = list.filter(r => r.status === 'update' && ((r.jersey !== null && r.jersey !== r.match.jersey) || (r.email && r.email !== emailOf(r.match))));
+    const posChanged = r => pos.seasonId && r.primary && (pos.of.get(r.match.id)?.primary_pos !== r.primary || (pos.of.get(r.match.id)?.secondary_pos || null) !== r.secondary);
+    const changes = list.filter(r => r.status === 'update' && ((r.jersey !== null && r.jersey !== r.match.jersey) || (r.email && r.email !== emailOf(r.match)) || posChanged(r)));
+    const anyPos = list.some(r => r.primary);
+    const savePos = (id, r) => pos.seasonId && r.primary && q(db.from('player_positions').upsert({ player_id: id, season_id: pos.seasonId,
+      team_id: state.teamId, primary_pos: r.primary, secondary_pos: r.secondary }));
     const save = () => act(async () => {
       for (const r of fresh) {
         const p = await q(db.from('players').insert({ first_name: r.first_name, last_name: r.last_name, jersey: r.jersey,
           club_id: team().club_id, home_team_id: state.teamId }).select('id').single());
         if (r.email) await q(db.from('player_contacts').upsert({ player_id: p.id, parent_email: r.email }));
+        await savePos(p.id, r);
       }
       for (const r of changes) {
         if (r.jersey !== null && r.jersey !== r.match.jersey) await q(db.from('players').update({ jersey: r.jersey }).eq('id', r.match.id));
         if (r.email && r.email !== emailOf(r.match)) await q(db.from('player_contacts').upsert({ player_id: r.match.id, parent_email: r.email }));
+        if (posChanged(r)) await savePos(r.match.id, r);
       }
     }, [fresh.length && fresh.length + (fresh.length === 1 ? ' player added' : ' players added'),
         changes.length && changes.length + ' updated'].filter(Boolean).join(', ') + '.');
     preview.replaceChildren(...[
       h('p', { class: 'muted' }, header ? 'Read the column names from your first row.' : 'No column names found, so columns were matched by what is in them. Check the preview.'),
-      ignored.length > 0 && h('p', { class: 'muted' }, 'Not kept: ' + ignored.join(', ') + '. Only names, number and one parent email are saved.'),
+      ignored.length > 0 && h('p', { class: 'muted' }, 'Not kept: ' + ignored.join(', ') + '. Only names, number, one parent email and positions are saved.'),
+      anyPos && !pos.seasonId && h('p', { class: 'warn' }, 'Positions are kept per season. Set up the season first and they will save with the import.'),
       h('table', { class: 'import-table' },
-        h('thead', {}, h('tr', {}, ['First', 'Last', '#', 'Parent email', ''].map(t => h('th', {}, t)))),
+        h('thead', {}, h('tr', {}, ['First', 'Last', '#', 'Parent email', anyPos && 'Position', ''].filter(t => t !== false).map(t => h('th', {}, t)))),
         h('tbody', {}, list.map(r => h('tr', { class: 'imp-' + r.status },
           h('td', {}, r.first_name || '—'), h('td', {}, r.last_name || ''), h('td', {}, r.jersey ?? ''), h('td', {}, r.email),
+          anyPos && h('td', {}, r.primary ? POS_SHORT[r.primary] + (r.secondary ? ' / ' + POS_SHORT[r.secondary] : '') : ''),
           h('td', { class: 'muted' }, [LABEL[r.status], ...r.notes].join(' · ')))))),
       more > 0 && h('p', { class: 'warn' }, more + ' more rows left out. Import ' + IMPORT_MAX + ' at a time.'),
       fresh.length + changes.length > 0
@@ -148,6 +178,6 @@ function rosterImportCard(players, emailOf) {
   });
 
   return fold('roster-import', { class: 'card' }, h('h2', {}, 'Import a roster'),
-    h('p', { class: 'muted' }, 'Copy the rows from Excel or Google Sheets and paste them here, or pick a CSV file. You see everything before it saves. Birthdays, addresses and any other columns are dropped and never saved.'),
+    h('p', { class: 'muted' }, 'Copy the rows from Excel or Google Sheets and paste them here, or pick a CSV file. You see everything before it saves. Optional Primary and Secondary columns take GK, Defender, Midfielder or Forward. Birthdays, addresses and any other columns are dropped and never saved.'),
     box, h('label', {}, 'Or pick a CSV file', file), preview);
 }
