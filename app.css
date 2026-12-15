@@ -405,7 +405,7 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .shared.tile>summary::-webkit-details-marker{display:none}
 .shared.tile .peek{display:block;margin-top:6px;font-size:13px;text-decoration:underline}
 .shared.tile .peek::after{content:'See how it runs'}
-.shared.tile[open] .peek::after{content:'Close'}
+.shared.tile[open] > summary .peek::after{content:'Close'}
 
 /* Running a practice: big rows, one activity open. Beside the list on iPad and Mac, under its row on a phone. */
 .detail.running{max-width:1100px}
@@ -636,3 +636,10 @@ a.wkgame{text-decoration:none}
 .prog-pick{width:20px;height:20px;align-self:center;margin:0 6px}
 .prog-bar input{width:100%;margin:6px 0}
 .save-prog{display:block;margin:0 0 6px auto}
+.prog-item{padding:10px 0;border-top:1px solid var(--line)}
+.prog-item:first-of-type{border-top:0}
+.prog-item .add-to-practice{margin-top:8px}
+.prog-share .tile{margin:6px 0}
+.prog-share > .add-to-practice{margin-top:10px}
+.prog-share > summary .peek::after{content:'See the steps'}
+.prog-share[open] > summary .peek::after{content:'Close'}

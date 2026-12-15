@@ -210,10 +210,7 @@ async function libraryView() {
   const updates = await loadUpdates();
   const favorites = await teamFavorites();
   // Upcoming practices this coach can add to, for "Add to a practice" on each card.
-  const today = todayIso();
-  const upcoming = onTeam() ? (await q(db.from('planned_sessions').select('id,session_on,block,level,published_at,cancelled,slot,title')
-    .eq('team_id', state.teamId).gte('session_on', today).lte('session_on', isoDay(dayNum(today) + 42)).order('session_on')))
-    .filter(x => !x.cancelled && x.block !== 'scrimmage' && (isHead() || !x.published_at)) : [];
+  const upcoming = onTeam() ? await upcomingPractices() : [];
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -293,12 +290,17 @@ async function libraryView() {
   const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
   // The club's progressions: saved sequences. Built in Session Builder; listed and removed here.
   const progs = await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'));
-  const nameOfAct = id => rows.find(x => x.id === id)?.name || 'Activity';
   const progCard = progs.length > 0 && fold('progressions', { class: 'card' }, 'Progressions (' + progs.length + ')',
     hint('Sequences that grow one idea. Add one from Session Builder under Progressions. Save new ones from a practice you built.'),
-    progs.map(pr => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, pr.name),
-        h('div', { class: 'muted' }, [...(pr.progression_steps || [])].sort((x, y) => x.position - y.position).map(x => nameOfAct(x.activity_id)).join(' → '))),
-      (pr.created_by === state.user.id || isHead() || isDoc()) && removeBtn(pr.name, () => q(db.from('progressions').delete().eq('id', pr.id))))));
+    progs.map(pr => {
+      const steps = [...(pr.progression_steps || [])].sort((x, y) => x.position - y.position).map(x => rows.find(a => a.id === x.activity_id)).filter(Boolean);
+      return h('div', { class: 'prog-item' },
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, pr.name),
+            h('div', { class: 'muted' }, steps.map(a => a.name).join(' → '))),
+          (pr.created_by === state.user.id || isHead() || isDoc()) && removeBtn(pr.name, () => q(db.from('progressions').delete().eq('id', pr.id)))),
+        onTeam() && addProgressionToPractice(pr, steps, upcoming),
+        onTeam() && shareProgression(pr));
+    }));
   return [h('h1', {}, 'Library'),
     progCard,
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
@@ -401,15 +403,41 @@ function feedbackBlock(session, item, all, names, forDoc) {
         .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)))));
 }
 
+// The next six weeks of practices this coach can add to. Published ones are the head coach's alone.
+async function upcomingPractices() {
+  const today = todayIso();
+  return (await q(db.from('planned_sessions').select('id,session_on,block,level,published_at,cancelled,slot,title')
+    .eq('team_id', state.teamId).gte('session_on', today).lte('session_on', isoDay(dayNum(today) + 42)).order('session_on')))
+    .filter(x => !x.cancelled && x.block !== 'scrimmage' && (isHead() || !x.published_at));
+}
+
+function practicePicker(upcoming, blocks, label) {
+  const fits = x => blocks.includes(x.block);
+  const ordered = [...upcoming.filter(fits), ...upcoming.filter(x => !fits(x))];
+  const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const text = x => day(x.session_on) + ' · ' + (x.title || BLOCKS[x.block]) + (x.title ? ' (' + BLOCKS[x.block].split(' ')[0] + ')' : '');
+  return h('select', { 'aria-label': label }, ordered.map(x => h('option', { value: x.id }, text(x))));
+}
+
+// A whole progression into one practice, steps in order after what is already there.
+function addProgressionToPractice(p, steps, upcoming) {
+  if (!upcoming.length || !steps.length) return null;
+  const sel = practicePicker(upcoming, [steps[0].block, steps[0].block2].filter(Boolean), 'Practice to add ' + p.name + ' to');
+  return h('div', { class: 'add-to-practice' }, sel,
+    h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
+      const have = await q(db.from('session_activities').select('id,activity_id,progression_id').eq('session_id', sel.value));
+      if (have.some(x => x.progression_id === p.id)) throw new Error(p.name + ' is already in that practice.');
+      await q(db.from('session_activities').insert(steps.map((a, n) => ({ session_id: sel.value, team_id: state.teamId, activity_id: a.id,
+        progression_id: p.id, progression_step: n + 1,
+        ...(isHead() ? { status: 'approved', position: have.length + n + 1 } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }))));
+    }, (isHead() ? 'Added ' : 'Asked to add ') + p.name + ' to the practice.') }, isHead() ? 'Add to practice' : 'Ask to add'));
+}
+
 // From the library straight into an upcoming practice: practices on this activity's block first.
 // The head coach adds it; an assistant asks for it on a draft, like in Session Builder.
 function addToPractice(a, upcoming) {
   if (!upcoming.length) return null;
-  const fits = x => x.block === a.block || x.block === a.block2;
-  const ordered = [...upcoming.filter(fits), ...upcoming.filter(x => !fits(x))];
-  const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const label = x => day(x.session_on) + ' · ' + (x.title || BLOCKS[x.block]) + (x.title ? ' (' + BLOCKS[x.block].split(' ')[0] + ')' : '');
-  const sel = h('select', { 'aria-label': 'Practice to add ' + a.name + ' to' }, ordered.map(x => h('option', { value: x.id }, label(x))));
+  const sel = practicePicker(upcoming, [a.block, a.block2].filter(Boolean), 'Practice to add ' + a.name + ' to');
   return h('div', { class: 'add-to-practice' }, sel,
     h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
       const s = upcoming.find(x => x.id === sel.value);

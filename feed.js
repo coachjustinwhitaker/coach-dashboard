@@ -47,11 +47,15 @@ async function feedView() {
   const clubId = team().club_id;
   const club = !onTeam() || state.feedScope === 'club';
   const from = onTeam() ? state.teamId : state.teams.find(t => t.role !== 'view' && t.club_id === clubId)?.id;
-  const query = db.from('posts').select('*,profiles(display_name),activities(*),post_comments(*,profiles(display_name)),post_reactions(*)')
+  const query = db.from('posts').select('*,profiles(display_name),activities(*),progressions(id,name,progression_steps(position,activity_id)),post_comments(*,profiles(display_name)),post_reactions(*)')
     .eq('club', club).order('created_at', { ascending: false }).limit(50);
   const posts = (await q(club ? query.eq('club_id', clubId) : query.eq('team_id', state.teamId))).filter(p => !!p.club === club);
   const names = new Map([...(state.people || [])].map(([id, p]) => [id, p.display_name]));
   for (const [id, name] of await coachNames()) names.set(id, name);
+  // Shared progressions: load their steps' activities, and this team's upcoming practices to add one to.
+  const stepIds = [...new Set(posts.flatMap(p => (p.progressions?.progression_steps || []).map(x => x.activity_id)))];
+  const stepActs = new Map(stepIds.length ? (await q(db.from('activities').select('*').in('id', stepIds))).map(a => [a.id, a]) : []);
+  const upcoming = stepIds.length && onTeam() ? await upcomingPractices() : [];
   const scopes = onTeam() && h('div', { class: 'practice-tabs scope' }, [['team', 'This team'], ['club', 'Club']].map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': club === (k === 'club'), onclick: () => { state.feedScope = k; state.flash = null; render(); } }, label)));
   const who = row => row.profiles?.display_name || 'Coach';
@@ -94,7 +98,7 @@ async function feedView() {
 
   // A small line over each post says what it is, so the feed can be scanned.
   const kicker = post => {
-    const kind = post.activities ? 'Activity' : !post.link ? null : /^https?:/i.test(post.link) && playerFor(post.link) ? 'Video' : 'Link';
+    const kind = post.activities ? 'Activity' : post.progressions ? 'Progression' : !post.link ? null : /^https?:/i.test(post.link) && playerFor(post.link) ? 'Video' : 'Link';
     const week = post.week_of && 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const text = [post.from_team, kind, week].filter(Boolean).join(' · ');
     return text && h('div', { class: 'label' }, text);
@@ -109,6 +113,7 @@ async function feedView() {
     post.activities && fold('post-act-' + post.id, { class: 'shared tile bk-' + post.activities.block },
       h('span', {}, h('span', { class: 'headline' }, post.activities.name), h('span', { class: 'kind' }, blockText(post.activities)), h('span', { class: 'peek' })),
       activityBody(post.activities)),
+    post.progressions && progressionBlock(post.progressions, stepActs, upcoming, 'post-prog-' + post.id),
     reactionBar(post, names),
     [...(post.post_comments || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(c => h('div', { class: 'note' },
       byline(c, who(c), when(c), 'small', null,
@@ -117,6 +122,32 @@ async function feedView() {
     reply(post));
 
   return [title, scopes, from && composer, posts.length ? posts.map(card) : h('p', { class: 'muted' }, '0 posts.')];
+}
+
+// A shared progression: each step opens like an activity; a coach can add the whole sequence to a practice.
+function progressionBlock(p, acts, upcoming, key) {
+  const steps = [...(p.progression_steps || [])].sort((a, b) => a.position - b.position).map(x => acts.get(x.activity_id)).filter(Boolean);
+  const mins = steps.reduce((t, a) => t + (a.minutes || 0), 0);
+  return fold(key, { class: 'shared tile prog-share' },
+    h('span', {}, h('span', { class: 'headline' }, p.name),
+      h('span', { class: 'kind' }, steps.length + ' steps' + (mins ? ' · about ' + mins + ' min' : '')), h('span', { class: 'peek' })),
+    ...steps.map((a, n) => fold(key + '-' + n, { class: 'shared tile bk-' + a.block },
+      h('span', {}, h('span', { class: 'headline' }, 'Step ' + (n + 1) + ' · ' + a.name), h('span', { class: 'kind' }, blockText(a)), h('span', { class: 'peek' })),
+      activityBody(a))),
+    onTeam() && addProgressionToPractice(p, steps, upcoming));
+}
+
+// Offered on a progression in the Library: put it on the team or club feed.
+function shareProgression(p) {
+  const key = 'share-prog-' + p.id;
+  const box = draftBox(key, 'textarea', { rows: 2, maxLength: 2000, 'aria-label': 'Say something', placeholder: 'What is it for? What did you see when you ran it? (optional)' });
+  const send = (club, text, cls, done) => h('button', { type: 'button', class: cls, onclick: () => keepPlace(async () => {
+    await q(db.from('posts').insert({ team_id: state.teamId, club, progression_id: p.id, body: box.value.trim() || null }));
+    state.drafts.delete(key); state.open.delete(key);
+  }, done) }, text);
+  return fold(key, {}, 'Share to the feed', box,
+    h('div', { class: 'row' }, send(true, 'Share with the club', 'primary', 'Shared to the club.'),
+      send(false, 'Share with my team', 'secondary', 'Shared to your team.')));
 }
 
 // Offered on a library activity: put it in front of the staff and ask what they think.
