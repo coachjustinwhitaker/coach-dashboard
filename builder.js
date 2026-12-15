@@ -200,6 +200,9 @@ async function builderView() {
     for (const [n, item] of rows.entries()) if (item.position !== n + 1) await change(item.id, { position: n + 1 });
   };
   // Moving a station segment moves all of its stations.
+  // Drag to reorder: a grip on each card, mouse or finger. The arrows stay for keyboards.
+  const grip = what => h('button', { type: 'button', class: 'grip', 'aria-label': 'Drag to reorder ' + what, title: 'Drag to reorder' }, '⠿');
+  const dragOrder = order => keepPlace(() => writeOrder(unitItems(order.map(k => units[k]))));
   const move = (k, by) => keepPlace(async () => {
     const next = [...units];
     [next[k], next[k + by]] = [next[k + by], next[k]];
@@ -251,7 +254,9 @@ async function builderView() {
       });
     };
     const mayJoin = isHead() && !u && k > 0 && !requested && approvedUnit(units[k - 1]);
-    return h('div', { class: requested ? 'part requested' : 'part' },
+    const draggable = isHead() && !u && !requested && units.length > 1;
+    return h('div', { class: requested ? 'part requested' : 'part', 'data-unit': u ? null : k },
+      draggable ? grip(name) : null,
       h('span', { class: 'num' }, label),
       h('button', { type: 'button', class: 'name', onclick: () => peek(item.activity_id) }, h('strong', {}, name + ' ›'),
         h('span', { class: 'muted block' }, [requested && 'Asked for by ' + (askers.get(item.requested_by) || 'a coach'),
@@ -275,8 +280,9 @@ async function builderView() {
     const time = isHead() && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 60, inputMode: 'numeric',
       'aria-label': 'Minutes at each station', value: per || '',
       onchange: e => keepPlace(async () => { for (const i of u.stations) await change(i.id, { minutes: Number(e.target.value) || null }); }) }), 'min each');
-    return h('div', { class: 'stations' },
+    return h('div', { class: 'stations', 'data-unit': k },
       h('div', { class: 'stations-head' },
+        isHead() && units.length > 1 ? grip('the stations') : null,
         h('span', { class: 'num' }, String(k + 1)),
         h('div', { class: 'grow' }, h('strong', {}, 'Stations'),
           h('span', { class: 'muted block' }, [n + ' stations, groups rotate', per && per + ' min each', per && n * per + ' min in all'].filter(Boolean).join(' · '))),
@@ -296,8 +302,7 @@ async function builderView() {
       untimed && untimed + (untimed === 1 ? ' activity has' : ' activities have') + ' no time'].filter(Boolean).join(' · ')));
 
   drawPanel();
-  return h('div', { class: 'builder' },
-    h('div', { class: 'plan' },
+  const plan = h('div', { class: 'plan' },
       // What you came to do first: focus, words, the activities. Coaches is one line. Rare changes sit at the bottom.
       tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
@@ -313,6 +318,44 @@ async function builderView() {
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week'),
         isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => publish([s], new Date().toISOString()) }, 'Publish practice')),
       !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link), true),
-      combineCard(s, link), practiceControls(s, sessions)),
+      combineCard(s, link), practiceControls(s, sessions));
+  enableDrag(plan, dragOrder);
+  return h('div', { class: 'builder' }, plan,
     panel);
+}
+
+// Pointer drag for cards marked data-unit inside a container. Works with mouse, pen and touch.
+// The card moves with the pointer and swaps past its neighbours; on release onDrop gets the new order of unit numbers.
+function enableDrag(root, onDrop) {
+  root.addEventListener('pointerdown', e => {
+    const handle = e.target.closest('.grip');
+    if (!handle) return;
+    const card = handle.closest('[data-unit]');
+    if (!card) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    const cards = () => [...root.querySelectorAll(':scope > [data-unit]')];
+    const start = cards().map(c => c.dataset.unit).join(',');
+    let lastY = e.clientY;
+    card.classList.add('dragging');
+    const moveTo = ev => {
+      const y = ev.clientY;
+      card.style.setProperty('transform', 'translateY(' + (y - lastY) + 'px)');
+      const list = cards(), at = list.indexOf(card);
+      const prev = list[at - 1], next = list[at + 1];
+      const mid = el => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
+      if (next && y > mid(next)) { const h0 = next.getBoundingClientRect().height; next.after(card); lastY += h0; card.style.setProperty('transform', 'translateY(' + (y - lastY) + 'px)'); }
+      else if (prev && y < mid(prev)) { const h0 = prev.getBoundingClientRect().height; prev.before(card); lastY -= h0; card.style.setProperty('transform', 'translateY(' + (y - lastY) + 'px)'); }
+    };
+    const end = () => {
+      handle.removeEventListener('pointermove', moveTo);
+      card.classList.remove('dragging');
+      card.style.removeProperty('transform');
+      const order = cards().map(c => c.dataset.unit);
+      if (order.join(',') !== start) onDrop(order.map(Number));
+    };
+    handle.addEventListener('pointermove', moveTo);
+    handle.addEventListener('pointerup', end, { once: true });
+    handle.addEventListener('pointercancel', end, { once: true });
+  });
 }

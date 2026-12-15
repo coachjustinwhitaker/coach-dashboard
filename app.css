@@ -624,3 +624,7 @@ a.wkgame{text-decoration:none}
 .avail-compact .avail-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .avail-compact details{margin-top:6px}
 .builder .plan > .foot{margin:4px 0 16px}
+/* Drag to reorder in Session Builder */
+.grip{border:0;background:none;color:var(--slate);font-size:20px;line-height:1;padding:6px 4px;cursor:grab;touch-action:none;align-self:center}
+.grip:active{cursor:grabbing}
+.dragging{position:relative;z-index:5;box-shadow:0 8px 24px rgba(49,61,90,.25);opacity:.96}
