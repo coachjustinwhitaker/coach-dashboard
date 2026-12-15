@@ -529,3 +529,4 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .setup-nav{display:flex;align-items:center;gap:10px;margin:16px 0 30px}
 .setup-banner{border-left:4px solid var(--navy, #1B2B4B)}
 p.ok{color:#2F9E44;font-weight:600}
+.field-facts .badge{margin-left:6px}

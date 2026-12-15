@@ -84,12 +84,25 @@ const playerText = a => a.players_min && a.players_max && a.players_max !== a.pl
   : (a.players_min || a.players_max) && (a.players_min || a.players_max) + ' players';
 const factText = a => [playerText(a), a.minutes && a.minutes + ' min', a.space && a.space + ' field', (a.levels || []).map(l => LEVELS[l]).join(', ')]
   .filter(Boolean).join(' · ');
+// Field facts: size, what it is tied to, goals and keeper, where on the field.
+const ANCHORS = { anywhere: 'Anywhere', goal: 'A goal end', box: 'The box', corner: 'A corner', wide: 'The touchline' };
+const ZONES = { wide: 'Wide channel', half: 'Half space', central: 'Central' };
+const THIRDS = { def: 'Defensive third', mid: 'Middle third', att: 'Attacking third' };
+function fieldText(a) {
+  if (!a.anchor && !a.width_yd) return '';
+  const goals = [a.full_goals && (a.full_goals === 1 ? 'Full-size goal' : a.full_goals + ' full-size goals'),
+    a.small_goals && a.small_goals + (a.small_goals === 1 ? ' small goal' : ' small goals')].filter(Boolean).join(' + ');
+  return [a.width_yd && a.length_yd && a.width_yd + ' x ' + a.length_yd + ' yds', a.anchor && a.anchor !== 'anywhere' && 'At ' + ANCHORS[a.anchor].toLowerCase(),
+    goals || 'No goals', a.keeper && 'Keeper', (a.thirds || []).map(t => THIRDS[t]).join(' or ')].filter(Boolean).join(' · ');
+}
 const teamFavorites = async () => new Set((await q(db.from('activity_favorites').select('activity_id').eq('team_id', state.teamId))).map(r => r.activity_id));
 
 function activityBody(a, onCard) {
   const part = (label, text) => text && h('div', { class: 'part' }, h('h4', {}, label), h('div', { class: 'lines' }, text));
   const facts = onCard ? a.kind : [factText(a), a.kind].filter(Boolean).join(' · ');
-  return h('div', {}, facts && h('p', { class: 'muted' }, facts), picture(a),
+  const onField = fieldText(a);
+  return h('div', {}, facts && h('p', { class: 'muted' }, facts),
+    onField && h('p', { class: 'muted field-facts' }, onField, state.editor && !a.tags_checked && h('span', { class: 'badge' }, 'Drafted')), picture(a),
     part('Objective', a.objective), part('Coaching points', a.coaching_points), part('Setup', a.setup), part('Rules', a.rules),
     part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment));
 }
@@ -110,7 +123,13 @@ function activityForm(a, onSave, label) {
       const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim(),
         setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
         minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
-        space: v.space || null, ages: new FormData(e.target).getAll('ages') };
+        space: v.space || null, ages: new FormData(e.target).getAll('ages'),
+        width_yd: number('width_yd'), length_yd: number('length_yd'), anchor: v.anchor || null,
+        full_goals: v.full_goals === '' || v.full_goals === undefined ? null : Number(v.full_goals), small_goals: v.small_goals === '' || v.small_goals === undefined ? null : Number(v.small_goals),
+        keeper: v.keeper === 'yes', zones: new FormData(e.target).getAll('zones'), thirds: new FormData(e.target).getAll('thirds'),
+        ...(state.editor && { tags_checked: v.tags_checked === 'on' }) };
+      if (!rec.zones.length) rec.zones = null;
+      if (!rec.thirds.length) rec.thirds = null;
       if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) throw new Error('Fewest players is more than most players.');
       e.target.querySelector('button.primary').disabled = true;
       keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
@@ -129,6 +148,19 @@ function activityForm(a, onSave, label) {
       pick('Space', 'space', [['', 'Not set'], ['quarter', 'Quarter field'], ['half', 'Half field'], ['full', 'Full field']], a.space || ''),
       h('fieldset', { class: 'wide' }, h('legend', {}, 'Age groups'), AGES.map(k => h('label', { class: 'check' },
         h('input', { type: 'checkbox', name: 'ages', value: k, checked: (a.ages || (band ? [band] : [])).includes(k) }), k.toUpperCase()))),
+      h('fieldset', { class: 'wide field-tags' }, h('legend', {}, 'On the field'),
+        h('div', { class: 'add' },
+          field('Width (yds)', { name: 'width_yd', type: 'number', min: 1, max: 120, value: a.width_yd ?? '' }),
+          field('Length (yds)', { name: 'length_yd', type: 'number', min: 1, max: 120, value: a.length_yd ?? '' }),
+          pick('Set up at', 'anchor', [['', 'Not set'], ...Object.entries(ANCHORS)], a.anchor || ''),
+          pick('Full-size goals', 'full_goals', [['', 'Not set'], ['0', 'None'], ['1', '1'], ['2', '2']], a.full_goals ?? ''),
+          pick('Small goals', 'small_goals', [['', 'Not set'], ...[0, 1, 2, 3, 4, 5, 6, 8].map(n => [String(n), n ? String(n) : 'None'])], a.small_goals ?? ''),
+          pick('Keeper', 'keeper', [['no', 'No'], ['yes', 'Yes']], a.keeper ? 'yes' : 'no')),
+        h('div', {}, h('span', { class: 'muted' }, 'Where on the field: '), Object.entries(ZONES).map(([k, t]) => h('label', { class: 'check' },
+          h('input', { type: 'checkbox', name: 'zones', value: k, checked: (a.zones || []).includes(k) }), t))),
+        h('div', {}, Object.entries(THIRDS).map(([k, t]) => h('label', { class: 'check' },
+          h('input', { type: 'checkbox', name: 'thirds', value: k, checked: (a.thirds || []).includes(k) }), t))),
+        state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'tags_checked', checked: !!a.tags_checked }), 'Field facts checked')),
       area('Rules', 'rules'), area('Scoring', 'scoring', false, 2), area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions'), area('Equipment', 'equipment', false, 1))),
     h('button', { class: 'primary' }, label || 'Save activity'));
   return form;
@@ -152,6 +184,7 @@ const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
 
 async function libraryView() {
   const rows = await libraryRows();
+  if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
   const names = await coachNames();
   const favorites = await teamFavorites();
   const f = state.filters;
@@ -167,7 +200,9 @@ async function libraryView() {
       && (!f.level || a.levels.includes(f.level))
       && (!f.players || ((!a.players_min || a.players_min <= f.players) && (!a.players_max || a.players_max >= f.players)))
       && (!f.minutes || (a.minutes && a.minutes <= f.minutes))
-      && (!f.gear || !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || ''))
+      && (!f.gear || (a.anchor ? (f.gear === 'none' ? !a.full_goals && !a.small_goals : !a.full_goals)
+        : !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || '')))
+      && (!f.anchor || (f.anchor === 'goal' ? ['goal', 'box'].includes(a.anchor) : a.anchor === f.anchor))
       && (!f.favorites || favorites.has(a.id))
       && (!text || (a.name + ' ' + a.objective).toLowerCase().includes(text)))
       .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
@@ -216,7 +251,8 @@ async function libraryView() {
     filter('Age group', 'age', [['', 'All ages'], ...AGES.map(k => [k, k.toUpperCase()])]),
     filter('Players I have', 'players', [['', 'Any number'], ...Array.from({ length: 21 }, (_, i) => [i + 2, i + 2])]),
     filter('Length', 'minutes', [['', 'Any length'], [10, '10 min or less'], [15, '15 min or less'], [20, '20 min or less']]),
-    filter('Goals', 'gear', [['', 'Any setup'], ['full', 'No full-size goal'], ['none', 'No goals at all']])));
+    filter('Goals', 'gear', [['', 'Any setup'], ['full', 'No full-size goal'], ['none', 'No goals at all']]),
+    filter('Set up at', 'anchor', [['', 'Anywhere or not'], ['anywhere', 'Anywhere on the field'], ['goal', 'A goal end or the box'], ['corner', 'A corner'], ['wide', 'The touchline']])));
   const onlyFavorites = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.favorites,
     onchange: e => { f.favorites = e.target.checked; draw(); } }), 'Team favorites only');
   const retired = rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
