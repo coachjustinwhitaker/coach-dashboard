@@ -97,7 +97,7 @@ async function setupView() {
     const breaks = await q(db.from('season_breaks').select('*').eq('season_id', st.season.id));
     const p = await planTools(st.season, st.rules, breaks, stepDef.key === 'plan', stepDef.key === 'plan');
     body = stepDef.key === 'plan' ? [st.done.plan && h('p', { class: 'ok' }, 'Your plan is built with a balanced season. Change the emphasis and rebuild if your team needs it.'), p.tools]
-      : [phaseSetup(st.season, await q(db.from('season_phases').select('*').eq('season_id', st.season.id))), p.phases];
+      : [phaseSetup(st.season, await q(db.from('season_phases').select('*').eq('season_id', st.season.id)), await loadMilestones()), p.phases];
   } else if (stepDef.key === 'roster') body = (await rosterView()).slice(1);
   else body = (await coachesView()).filter(el => el?.querySelector?.('h2')?.textContent?.match(/Coaches|Invite/));
 

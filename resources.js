@@ -3,10 +3,31 @@
 
 const RESOURCE_KINDS = { read: 'Read', watch: 'Watch', do: 'Do', link: 'Link' };
 // Starting suggestions for weekly themes, from the written season plan. Any words can be typed instead.
-const THEME_IDEAS = ['First Touch & Awareness', 'Defending Starts With Shape', 'Supporting the Ball Carrier', 'Receiving Under Pressure',
-  'Compactness & Cover', 'Combination Play', 'Reading the Transition Moment', 'Speed of Play', 'First Touches in the Box',
-  'Decision-Making Under Pressure', 'Finishing the Attack', 'Pressing Triggers', 'Composure in the Box', 'Tempo Control',
-  'Winning Moments', 'Composure at Speed', 'Game Management', 'Player Ownership'];
+// Weekly theme suggestions, tagged by block (Justin's list, Dec 15). Coaches can always type their own;
+// a team's own typed themes become suggestions for that team only.
+const THEMES = [
+  ['First Touch & Awareness', 'ball'], ['Receiving Under Pressure', 'ball'], ['Decision-Making Under Pressure', 'ball game'], ['Composure at Speed', 'ball'],
+  ['Scan Before You Receive', 'ball'], ['Beat Your Defender', 'ball'], ['Strike It Clean', 'ball'],
+  ['Supporting the Ball Carrier', 'teammates'], ['Combination Play', 'teammates'], ['Speed of Play', 'teammates game'], ['Tempo Control', 'teammates'],
+  ['Angles and Distances', 'teammates'], ['Move After You Pass', 'teammates'], ['The Third Player', 'teammates'],
+  ['Defending Starts With Shape', 'defending'], ['Compactness & Cover', 'defending'], ['Pressing Triggers', 'defending game'],
+  ['Cover the Space Behind', 'defending'], ['Deny the Finish', 'defending'],
+  ['Reading the Transition Moment', 'game'], ['The First Five Seconds', 'game'], ['React First', 'game'], ['Counter Before They Set', 'game'],
+  ['First Touches in the Box', 'moment'], ['Finishing the Attack', 'moment'], ['Composure in the Box', 'moment'], ['Winning Moments', 'moment game'],
+  ['Game Management', 'moment'], ['Arrive in the Box', 'moment'],
+  ['Player Ownership', 'flex']].map(([name, blocks]) => ({ name, blocks: blocks.split(' ') }));
+const THEME_IDEAS = THEMES.map(t => t.name);
+// Themes for a week: those matching its blocks first (its first block counts most), then the team's own, then the rest.
+function themesFor(blocks, own = []) {
+  const score = t => Math.max(-1, ...t.blocks.map(b => blocks.includes(b) ? 10 - blocks.indexOf(b) : -1));
+  const matched = THEMES.filter(t => score(t) >= 0).sort((a, b) => score(b) - score(a)).map(t => t.name);
+  return [...new Set([...matched, ...own, ...THEME_IDEAS])];
+}
+// The team's own themes from any season: what they typed that isn't in the list.
+async function teamThemes() {
+  const rows = await q(db.from('week_focus').select('focus').eq('team_id', state.teamId));
+  return [...new Set(rows.map(r => r.focus?.trim()).filter(f => f && !THEME_IDEAS.includes(f)))];
+}
 
 async function loadResources(seasonId) {
   const shelf = await q(db.from('resources').select('*').eq('team_id', state.teamId).order('title'));

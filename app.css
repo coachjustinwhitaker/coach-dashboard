@@ -569,3 +569,11 @@ summary>h2,summary>h3{display:inline;margin:0}
 .spiral.deal td button{animation:deal .38s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:calc(var(--i,0) * 110ms + 150ms)}
 @keyframes deal{from{opacity:0;transform:translateY(-14px) scale(.5)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.spiral.deal td button{animation:none}}
+.spiral thead th.flagged{color:var(--navy)}
+.spiral thead th .flag{display:block;color:#B7791F;font-size:14px;line-height:1}
+.badge.milestone{background:#FDF3DC;color:#7A4E0B}
+.countdown{border-left:4px solid #D69E2E}
+.themes-help{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.themes-help p{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .chip{border:1px solid #D69E2E;background:#FDF3DC;color:#7A4E0B;border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}

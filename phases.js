@@ -7,13 +7,21 @@ const PHASES = [
   ['Early season', 'Apply under real pressure', 'Decisions holding up at game speed, transitions triggering without prompting, and finishing chances beginning to convert more consistently.'],
   ['Peak season', 'Perform at the highest level', 'Composure in finishing moments, informed choices late in games, communication and ownership without prompting.']];
 const phaseOf = (phases, week) => phases.find(p => week >= mondayOf(p.starts_on) && week <= p.ends_on);
+// Games a season builds toward (migration 040).
+const MILESTONE_TYPES = { league: 'League game', friendly: 'Friendly', state_cup: 'State Cup', tournament: 'Tournament', other: 'Big game' };
+const milestoneName = g => [MILESTONE_TYPES[g.game_type] || 'Big game', g.opponent && 'vs ' + g.opponent].filter(Boolean).join(' ');
+const loadMilestones = () => q(db.from('games').select('id,played_on,game_type,opponent,cancelled,milestone').eq('team_id', state.teamId).eq('milestone', true).eq('cancelled', false).order('played_on'));
 const shortDay = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 // Side by side on a wide screen, stacked otherwise.
 const boardWide = window.matchMedia('(min-width:1100px)');
 boardWide.addEventListener('change', () => { if (state.user && state.tab === 'season') render(); });
 
-function phaseForm(season, p = {}) {
+function phaseForm(season, p = {}, milestones = []) {
+  // A game the season builds toward can end a phase in one tap.
+  const endAt = milestones.filter(g => g.played_on >= season.starts_on && (!season.ends_on || g.played_on <= season.ends_on)).map(g =>
+    h('button', { type: 'button', class: 'chip', onclick: e => { e.target.closest('form').elements.to.value = g.played_on; } },
+      '★ End at ' + milestoneName(g) + ' · ' + shortDay(g.played_on)));
   return h('form', { class: 'add', onsubmit: onSubmit(async v => {
       if (v.to < v.from) throw new Error('Last day needs to be on or after the first day.');
       const rec = { name: v.name.trim(), starts_on: v.from, ends_on: v.to, aim: v.aim.trim() || null, success: v.success.trim() || null };
@@ -22,6 +30,7 @@ function phaseForm(season, p = {}) {
     field('Phase name', { name: 'name', required: true, maxLength: 60, value: p.name || '' }),
     field('First day', { name: 'from', type: 'date', required: true, value: p.starts_on || '' }),
     field('Last day', { name: 'to', type: 'date', required: true, value: p.ends_on || '' }),
+    endAt.length > 0 && h('div', { class: 'wide chips' }, endAt),
     field('Aim (optional)', { name: 'aim', maxLength: 200, value: p.aim || '' }),
     h('label', { class: 'wide' }, 'Success looks like (optional)', h('textarea', { name: 'success', rows: 2, maxLength: 500, value: p.success || '' })),
     h('button', { class: 'primary' }, p.id ? 'Save' : 'Add phase'),
@@ -29,7 +38,7 @@ function phaseForm(season, p = {}) {
 }
 
 // The season to plan from: one phase at a time, a card for each week, and one week open.
-function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
+function phaseCard({ season, sessions, phases, focus, standards, res, open, own = [] }) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const thisWeek = mondayOf(todayIso());
@@ -71,6 +80,24 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
     return !work.length ? '' : !done ? 'No skills yet' : done < work.length ? 'Skills ' + done + ' of ' + work.length : 'Skills picked';
   };
   const resourceCount = w => weekUses(res, w).length;
+  // The blocks a week works on, in practice order; a Flex week counts as flex.
+  const blocksOf = w => [...new Set(sessionsIn(w).filter(s => !s.cancelled && !isSpecialty(s)).map(s => s.block))];
+  // Fill every week without a theme with one that matches its blocks, none used twice. Typed ones stay.
+  const suggestAll = () => keepPlace(async () => {
+    const used = new Set(focus.map(f => f.focus).filter(Boolean));
+    const rows = [];
+    for (const w of weeks) {
+      if (themeOf(w)) continue;
+      const pickT = themesFor(blocksOf(w)).filter(t => THEMES.find(x => x.name === t)?.blocks.some(b => blocksOf(w).includes(b))).find(t => !used.has(t));
+      if (!pickT) continue;
+      used.add(pickT); rows.push({ ...ids, week_of: w, focus: pickT });
+    }
+    if (!rows.length) throw new Error('Every week already has a theme.');
+    await q(db.from('week_focus').upsert(rows, { onConflict: 'season_id,week_of' }));
+  }, 'Themes suggested. Change any of them by typing.');
+  const themesHelp = isHead() && weeks.some(w => !themeOf(w)) && h('div', { class: 'card themes-help' },
+    h('p', {}, h('strong', {}, 'Weekly themes '), h('span', { class: 'muted' }, 'The one idea players hear all week, in the huddle and before drills.')),
+    h('button', { type: 'button', class: 'secondary', onclick: suggestAll }, 'Suggest themes for empty weeks'));
 
   const detail = (week, p) => {
     const theme = themeOf(week);
@@ -78,7 +105,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
     const picked = work.flatMap(s => focusFor(s, sessions, standards));
     const forStandards = picked.length ? picked : isHead() ? work.flatMap(s => suggestFocus(s, sessions, standards)) : [];
     const note = h('span', { class: 'muted', role: 'status' });
-    const input = h('input', { value: theme, maxLength: 80, list: 'theme-ideas', placeholder: 'Weekly theme', 'aria-label': 'Theme for the week of ' + shortDay(week),
+    const input = h('input', { value: theme, maxLength: 80, list: 'theme-ideas-' + week, placeholder: 'Pick or type your own', 'aria-label': 'Theme for the week of ' + shortDay(week),
       onchange: () => {
         const value = input.value.trim() || null;
         note.textContent = 'Saving…';
@@ -93,7 +120,8 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
         }, e => { note.textContent = 'Not saved: ' + e.message; });
       } });
     return h('div', { class: 'weekdetail' },
-      isHead() && h('div', {}, h('div', { class: 'label' }, 'Theme'), h('div', { class: 'theme' }, input, note)),
+      isHead() && h('div', {}, h('div', { class: 'label' }, 'Theme'), h('div', { class: 'theme' }, input, note),
+        h('datalist', { id: 'theme-ideas-' + week }, themesFor(blocksOf(week), own).map(t => h('option', { value: t })))),
       work.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Focus'),
         work.map(s => {
           const names = focusFor(s, sessions, standards).map(r => r.area);
@@ -153,7 +181,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
         tab.weeks.length === 1 ? '1 week' : tab.weeks.length + ' weeks'].filter(Boolean).join(' · ')),
       h('button', { type: 'button', class: 'link', 'aria-haspopup': 'dialog', onclick: () => aboutPhase(p) }, 'About this phase'));
     root.replaceChildren(...[
-      h('datalist', { id: 'theme-ideas' }, THEME_IDEAS.map(t => h('option', { value: t }))),
+      themesHelp,
       tabs.length > 0 && h('div', { class: 'phasetabs' }, tabs.map(t => h('button', { type: 'button', 'aria-pressed': String(t === tab),
         onclick: () => { state.phaseTab[season.id] = t.id; delete state.openWeek[season.id]; draw(); } }, t.name, t.p && t.p === now && h('span', { class: 'nowdot', title: 'Now' })))),
       about,
@@ -169,10 +197,11 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open }) {
 }
 
 // Season setup: where phases are changed and added.
-function phaseSetup(season, phases) {
+function phaseSetup(season, phases, milestones = []) {
   return h('div', { class: 'card' }, h('h2', {}, 'Season phases'),
+    hint('The chapters of your season, like preseason, in season and peak. They group the weeks so the plan has a shape.'),
     [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on)).map(p =>
-      fold('edit-phase-' + p.id, {}, p.name + ' · ' + shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), phaseForm(season, p))),
+      fold('edit-phase-' + p.id, {}, p.name + ' · ' + shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), phaseForm(season, p, milestones))),
     !phases.length && h('p', { class: 'muted' }, '0 phases.'),
-    fold('new-phase-' + season.id, {}, 'Add a phase', phaseForm(season)));
+    fold('new-phase-' + season.id, {}, 'Add a phase', phaseForm(season, {}, milestones)));
 }

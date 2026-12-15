@@ -302,12 +302,13 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
   const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
   // The guided setup's Block plan step: the emphasis form up front, then levels.
+  const milestones = await loadMilestones();
   if (mixStep) return { tools: [isHead() && h('div', { class: 'card' }, h('h2', {}, 'Where should the work go?'), buildForm()),
-    spiralMap(season, sessions, phases, open), levelCard] };
-  if (setup) return { tools: [isHead() && phaseSetup(season, phases), levelCard,
+    spiralMap(season, sessions, phases, open, milestones), levelCard] };
+  if (setup) return { tools: [isHead() && phaseSetup(season, phases, milestones), levelCard,
     isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
-  return { built: true, map: spiralMap(season, sessions, phases, open),
-    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open }) };
+  return { built: true, map: spiralMap(season, sessions, phases, open, milestones),
+    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open, own: await teamThemes() }) };
 }
 
 // Phase names across the weeks they cover.
@@ -322,7 +323,7 @@ function bandRow(weeks, phases) {
 }
 
 // The whole season at once: a row for each block, a column for each week.
-function spiralMap(season, sessions, phases, open) {
+function spiralMap(season, sessions, phases, open, milestones = []) {
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const now = mondayOf(todayIso());
   const short = w => new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -343,7 +344,9 @@ function spiralMap(season, sessions, phases, open) {
   const table = h('table', {},
     h('thead', {}, phases.length > 0 && bandRow(weeks, phases), h('tr', {}, h('th', { scope: 'col' }, 'Block'), weeks.map(w => {
       const [month, day] = short(w).split(' ');
-      return h('th', { scope: 'col', class: w === now ? 'now' : null }, month, h('span', {}, day));
+      const flag = milestones.find(g => mondayOf(g.played_on) === w);
+      return h('th', { scope: 'col', class: [w === now && 'now', flag && 'flagged'].filter(Boolean).join(' ') || null, title: flag ? milestoneName(flag) + ', ' + shortDay(flag.played_on) : null },
+        flag && h('span', { class: 'flag', 'aria-label': 'Building toward ' + milestoneName(flag) }, '★'), month, h('span', {}, day));
     }))),
     h('tbody', {}, Object.keys(BLOCKS).filter(k => sessions.some(s => s.block === k)).map(k => h('tr', {},
       h('th', { scope: 'row' }, blockTag(k), h('span', {}, String(sessions.filter(s => s.block === k).length))),
