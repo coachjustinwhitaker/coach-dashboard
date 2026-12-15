@@ -49,7 +49,9 @@ function suggestFocus(s, sessions, standards) {
 
 // A block's name in its own color. The color is the same on every screen.
 const blockTag = (block, text) => h('span', { class: 'bk bk-' + block }, text || BLOCKS[block]);
-const standardList = rows => rows.map(r => h('div', { class: 'standard' }, h('strong', {}, r.area),
+// One panel per skill area, edged in its block's color, so several read as separate things.
+const standardList = rows => rows.map(r => h('div', { class: 'standard bk-' + r.block },
+  h('div', { class: 'std-head' }, h('strong', {}, r.area), h('span', { class: 'std-level' }, LEVELS[r.level] || '')),
   h('ul', {}, r.bullets.map(b => h('li', {}, b)))));
 
 // Read only: the focus for a practice, with the standards behind a tap.
