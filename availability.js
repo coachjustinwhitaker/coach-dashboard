@@ -98,7 +98,7 @@ function practiceControls(s, sessions) {
     set({ session_on: to }, 'Moved to ' + day(to) + '. Coaches were asked again.');
   };
   // Change what kind of practice it is: a block, Flex or a Scrimmage.
-  const kind = pick('Practice type', 'block', Object.entries(BLOCKS), s.block);
+  const kind = pick('Practice type', 'block', PRACTICE_TYPES, s.block);
   const level = pick('Level', 'level', Object.entries(LEVELS), s.level);
   const showLevel = () => { level.hidden = !isBlock(kind.querySelector('select').value); };
   kind.querySelector('select').addEventListener('change', showLevel);

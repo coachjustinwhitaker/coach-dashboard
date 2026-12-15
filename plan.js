@@ -104,7 +104,7 @@ async function planView() {
         h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level,
           ...(v.block !== s.block && { title: null, aim: null, ask: null }) }).eq('id', s.id)), 'Saved.') },
           h('strong', {}, shortDate(s.session_on)),
-          pick('Block', 'block', Object.entries(BLOCKS), s.block),
+          pick('Block', 'block', PRACTICE_TYPES, s.block),
           pick('Level', 'level', Object.entries(LEVELS), s.level),
           h('button', { class: 'primary' }, 'Save'),
           h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')),

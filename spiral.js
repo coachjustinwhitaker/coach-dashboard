@@ -1,11 +1,13 @@
 'use strict';
 // Pure date and block math, no page or database code.
 const BLOCKS = { ball: 'B1 · Me & the Ball', teammates: 'B2 · Me & my Teammates', defending: 'B3 · Me & my Teammates Defending',
-  game: 'B4 · Me & the Game', moment: 'B5 · Me & the Moment', flex: 'Flex', scrimmage: 'Scrimmage' };
+  game: 'B4 · Me & the Game', moment: 'B5 · Me & the Moment', flex: 'Flex', scrimmage: 'Scrimmage', warmup: 'Warm-up' };
 // Flex and Scrimmage are practice types, not blocks: no level, no standards, no block counts.
-const isBlock = b => b in BLOCKS && b !== 'flex' && b !== 'scrimmage';
+const isBlock = b => b in BLOCKS && b !== 'flex' && b !== 'scrimmage' && b !== 'warmup';
 // What an activity can be filed under (a scrimmage has no activities).
 const ACTIVITY_BLOCKS = Object.entries(BLOCKS).filter(([k]) => k !== 'scrimmage');
+// What a practice can be: the five blocks, Flex or a Scrimmage. Warm-up is only a library category.
+const PRACTICE_TYPES = Object.entries(BLOCKS).filter(([k]) => k !== 'warmup');
 const LEVELS = { intro: 'Introduction', dev: 'Development', app: 'Application' };
 // Starting mix per 36 sessions.
 const DEFAULT_MIX = { ball: 8, teammates: 8, defending: 7, game: 6, moment: 5, flex: 2 };

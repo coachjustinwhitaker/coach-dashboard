@@ -323,6 +323,7 @@ label.check input{width:auto}
 .bk-moment{--bk-soft:#FBE3B6;--bk-ink:#412402;--bk-solid:#854F0B}
 .bk-flex{--bk-soft:#E4E2DA;--bk-ink:#2C2C2A;--bk-solid:#5F5E5A}
 .bk-scrimmage{--bk-soft:#E6EEF6;--bk-ink:#1B2B4B;--bk-solid:#3E5C86}
+.bk-warmup{--bk-soft:#FFF1E0;--bk-ink:#6B3A00;--bk-solid:#E07B00}
 span.bk{display:inline-block;background:var(--bk-soft);color:var(--bk-ink);border-radius:8px;padding:2px 9px;font:600 12px/1.5 var(--font);white-space:nowrap}
 .practice-tabs button .bk{display:table;margin:2px auto}
 .practice-tabs button{padding:6px 8px}

@@ -38,7 +38,8 @@ function routineCard(items, game, library) {
       removeBtn(stepName(i), () => q(db.from('pregame_items').delete().eq('id', i.id)))));
 
   const addForm = () => {
-    const open = (library || []).filter(a => !a.retired_at);
+    // Warm-ups first: they are what a pregame routine is mostly made of.
+    const open = (library || []).filter(a => !a.retired_at).sort((x, y) => (y.block === 'warmup') - (x.block === 'warmup') || x.name.localeCompare(y.name));
     return h('form', { class: 'add row', onsubmit: onSubmit(v => {
         const label = v.label.trim();
         if (!label && !v.activity) throw new Error('Pick an activity or type a step.');
@@ -47,7 +48,7 @@ function routineCard(items, game, library) {
           led_by: v.led_by.trim() || null, position: steps.length + 1 }));
       }, 'Step added.') },
       field('Step', { name: 'label', maxLength: 80, placeholder: 'Dynamic warm-up' }),
-      open.length > 0 && pick('Or from the library', 'activity', [['', 'None'], ...open.map(a => [a.id, a.name])], ''),
+      open.length > 0 && pick('Or from the library', 'activity', [['', 'None'], ...open.map(a => [a.id, (a.block === 'warmup' ? 'Warm-up: ' : '') + a.name])], ''),
       field('Minutes', { name: 'minutes', type: 'number', min: 1, max: 90, inputMode: 'numeric' }),
       field('Led by', { name: 'led_by', maxLength: 60, placeholder: 'Captains' }),
       h('button', { class: 'primary' }, 'Add step'));
