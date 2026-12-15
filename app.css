@@ -589,3 +589,6 @@ a.wkgame{text-decoration:none}
 .standard .std-level{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--bk-ink,#1B2B4B);opacity:.75}
 .standard ul{margin:6px 0 0;padding-left:18px}
 .standard li{margin:3px 0;line-height:1.4}
+.pickrow{display:flex;align-items:center;gap:10px;margin:4px 0}
+.pickrow .muted{min-width:96px}
+.pickrow select{flex:1;max-width:320px}

@@ -110,6 +110,25 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
     h('p', {}, h('strong', {}, 'Weekly themes '), h('span', { class: 'muted' }, 'The one idea players hear all week, in the huddle and before drills.')),
     h('button', { type: 'button', class: 'secondary', onclick: suggestAll }, 'Suggest themes for empty weeks'));
 
+  // Change a practice's block without leaving Season. A hand change locks the practice; Rebalance evens out the rest.
+  const blockPickers = week => {
+    const mine = sessionsIn(week).filter(x => !isSpecialty(x) && !x.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on));
+    if (!mine.length) return null;
+    const dayOf = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    return h('div', {}, h('div', { class: 'label' }, mine.length === 1 ? 'Practice' : 'Practices'),
+      mine.map(x => {
+        const sel = h('select', { 'aria-label': 'Block for ' + dayOf(x.session_on), class: 'bk-pick' },
+          PRACTICE_TYPES.map(([k, label]) => h('option', { value: k, selected: k === x.block }, label)));
+        sel.addEventListener('change', () => {
+          const block = sel.value;
+          if ((x.title || x.aim || x.ask) && !confirm('Change the block? This practice\'s title, goal and question are cleared. Its activities stay saved.')) { sel.value = x.block; return; }
+          keepPlace(() => q(db.from('planned_sessions').update({ block, pinned: true, title: null, aim: null, ask: null }).eq('id', x.id)),
+            dayOf(x.session_on) + ' is now ' + BLOCKS[block] + '. Use Rebalance to even out the season.');
+        });
+        return h('div', { class: 'pickrow' }, h('span', { class: 'muted' }, dayOf(x.session_on)), sel);
+      }));
+  };
+
   const detail = (week, p) => {
     const theme = themeOf(week);
     const work = workOf(week).filter(s => isBlock(s.block));
@@ -133,6 +152,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
     return h('div', { class: 'weekdetail' },
       gamesIn(week).length > 0 && h('div', {}, h('div', { class: 'label' }, gamesIn(week).length === 1 ? 'Game' : 'Games'),
         gamesIn(week).map(g => h('div', {}, h('a', { href: hrefOf('game', g.id), class: g.milestone ? 'wkgame milestone' : 'wkgame' }, gameLine(g).textContent + ' ›')))),
+      isHead() && blockPickers(week),
       isHead() && h('div', {}, h('div', { class: 'label' }, 'Theme'), h('div', { class: 'theme' }, input, note),
         h('datalist', { id: 'theme-ideas-' + week }, themesFor(blocksOf(week), own).map(t => h('option', { value: t })))),
       work.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Focus'),
