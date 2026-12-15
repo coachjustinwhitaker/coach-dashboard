@@ -303,8 +303,8 @@ async function builderView() {
 
   drawPanel();
   const plan = h('div', { class: 'plan' },
-      // What you came to do first: focus, words, the activities. Coaches is one line. Rare changes sit at the bottom.
-      tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
+      // Who's coming sits at the top: it shapes who leads what. Then focus, words, the activities. Rare changes at the bottom.
+      tabs, !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link), true), guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {
@@ -317,7 +317,6 @@ async function builderView() {
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week'),
         isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => publish([s], new Date().toISOString()) }, 'Publish practice')),
-      !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link), true),
       combineCard(s, link), practiceControls(s, sessions));
   enableDrag(plan, dragOrder);
   return h('div', { class: 'builder' }, plan,

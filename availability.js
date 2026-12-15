@@ -66,14 +66,15 @@ function availabilityBox(s, rows, names, other, compact = false) {
     list.length ? h('ul', {}, list) : h('div', { class: 'muted' }, 'Nobody'));
   if (compact) {
     // One line: your answer and the count. Who said what opens on a tap.
-    const count = [a.in.length && a.in.length + ' in', a.maybe.length && a.maybe.length + ' maybe', a.out.length && a.out.length + ' out',
-      a.none.length && a.none.length + ' no answer'].filter(Boolean).join(' · ');
+    const who = list => list.map(x => nameOf(x.user_id || x)).join(', ');
+    const count = [a.in.length && 'In: ' + who(a.in), a.maybe.length && 'Maybe: ' + who(a.maybe), a.out.length && 'Out: ' + who(a.out),
+      a.none.length && 'No answer: ' + who(a.none)].filter(Boolean).join(' · ');
     return h('div', { class: 'card avail avail-compact' },
       h('div', { class: 'avail-line' }, h('strong', {}, 'Coaches'),
         canAnswer && h('div', { class: 'segmented', role: 'radiogroup', 'aria-label': 'Are you coming?' }, Object.entries(AVAIL).map(([st, label]) =>
           h('label', { class: 'seg-opt' }, h('input', { type: 'radio', name: 'avail-' + s.id, value: st, checked: me?.status === st, onchange: () => save({ status: st }) }), label))),
         h('span', { class: 'muted' }, count)),
-      fold('avail-' + s.id, {}, 'Who is coming',
+      fold('avail-' + s.id, {}, 'Notes and details',
         me && h('input', { type: 'text', maxLength: 120, placeholder: 'Add a note, like "late, there by 6"', 'aria-label': 'Note with your answer',
           value: me.note || '', onchange: e => save({ note: e.target.value.trim() || null }) }),
         h('div', { class: 'avail-groups' },
