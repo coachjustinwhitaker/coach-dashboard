@@ -222,6 +222,7 @@ async function seasonExtras(st) {
     : q(db.from('schedule_rules').delete().eq('id', r.id));
   const dayRow = (r, label) => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, label), h('div', { class: 'muted' }, when(r))),
     drop(label + (r.effective_from < today ? ' from today on (sessions that already happened stay)' : ''), () => endDay(r)));
+  const wholeSeason = r => r.effective_from <= s.starts_on && s.ends_on && r.effective_to >= s.ends_on;
   const dayFields = () => [
     pick('Day', 'weekday', [1, 2, 3, 4, 5, 6, 0].map(i => [i, DAYS[i]]), 5),
     h('div', { class: 'pair' },
@@ -237,9 +238,11 @@ async function seasonExtras(st) {
 
   const part = h('div', { class: 'card' }, h('h2', {}, 'Part-season practices'),
     hint('A practice day for only part of the season, like Fridays from March on.'),
-      partDays.map(r => dayRow(r, DAYS[r.weekday] + ' practice')),
+      partDays.map(r => [dayRow(r, DAYS[r.weekday] + ' practice'), wholeSeason(r) && h('p', { class: 'warn' },
+        'Covers the whole season, same as a regular practice day. Remove it here, or untick ' + DAYS[r.weekday] + ' in Practice days if you meant this one.')]),
       h('form', { class: 'add', onsubmit: save(v => {
           if (!v.from && !v.until) throw new Error('A practice for the whole season goes in the practice days above. Set Starting or Until.');
+          if ((v.from || s.starts_on) <= s.starts_on && s.ends_on && v.until && v.until >= s.ends_on) throw new Error('That covers the whole season. Tick the day in Practice days instead.');
           return q(db.from('schedule_rules').insert(dayRecord(v, { kind: 'practice' })));
         }, 'Practice day added.') },
         dayFields(),
