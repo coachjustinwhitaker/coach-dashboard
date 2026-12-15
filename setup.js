@@ -33,7 +33,7 @@ async function setupStatus() {
   const of = (table, cols = 'id') => q(db.from(table).select(cols).eq('team_id', state.teamId));
   const [seasons, rules, sessions, phases, members, invites] = await Promise.all([
     q(db.from('seasons').select('id,name,starts_on,ends_on,plan_mix').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
-    of('schedule_rules', 'id,season_id,kind,weekday,start_time,end_time,location,effective_from,effective_to'),
+    of('schedule_rules', 'id,season_id,kind,title,weekday,start_time,end_time,location,effective_from,effective_to'),
     of('planned_sessions', 'id,season_id'),
     of('season_phases', 'id,season_id'),
     of('team_members', 'user_id'),
