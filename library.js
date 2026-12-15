@@ -209,6 +209,11 @@ async function libraryView() {
   const names = await coachNames();
   const updates = await loadUpdates();
   const favorites = await teamFavorites();
+  // Upcoming practices this coach can add to, for "Add to a practice" on each card.
+  const today = todayIso();
+  const upcoming = onTeam() ? (await q(db.from('planned_sessions').select('id,session_on,block,level,published_at,cancelled,slot,title')
+    .eq('team_id', state.teamId).gte('session_on', today).lte('session_on', isoDay(dayNum(today) + 42)).order('session_on')))
+    .filter(x => !x.cancelled && x.block !== 'scrimmage' && (isHead() || !x.published_at)) : [];
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -249,6 +254,7 @@ async function libraryView() {
       updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
       activityBody(a, true),
       publishButton(a),
+      onTeam() && a.status === 'approved' && !a.retired_at && addToPractice(a, upcoming),
       onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
@@ -384,4 +390,23 @@ function feedbackBlock(session, item, all, names, forDoc) {
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),
       [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)
         .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)))));
+}
+
+// From the library straight into an upcoming practice: practices on this activity's block first.
+// The head coach adds it; an assistant asks for it on a draft, like in Session Builder.
+function addToPractice(a, upcoming) {
+  if (!upcoming.length) return null;
+  const fits = x => x.block === a.block || x.block === a.block2;
+  const ordered = [...upcoming.filter(fits), ...upcoming.filter(x => !fits(x))];
+  const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const label = x => day(x.session_on) + ' · ' + (x.title || BLOCKS[x.block]) + (x.title ? ' (' + BLOCKS[x.block].split(' ')[0] + ')' : '');
+  const sel = h('select', { 'aria-label': 'Practice to add ' + a.name + ' to' }, ordered.map(x => h('option', { value: x.id }, label(x))));
+  return h('div', { class: 'add-to-practice' }, sel,
+    h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
+      const s = upcoming.find(x => x.id === sel.value);
+      const have = await q(db.from('session_activities').select('id,activity_id').eq('session_id', s.id));
+      if (have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
+      await q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: a.id,
+        ...(isHead() ? { status: 'approved', position: have.length + 1 } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }));
+    }, (isHead() ? 'Added to ' : 'Asked to add it to ') + 'the practice.') }, isHead() ? 'Add to practice' : 'Ask to add'));
 }

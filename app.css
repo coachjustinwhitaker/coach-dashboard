@@ -631,3 +631,4 @@ a.wkgame{text-decoration:none}
 .pagehead .coming{font-size:14px;margin-top:2px;color:var(--slate-dark)}
 .rsvp{display:flex;align-items:center;gap:8px;margin:6px 0}
 .session-coaches{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:4px 0}
+.add-to-practice{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.add-to-practice select{flex:1;min-width:200px;max-width:380px}
