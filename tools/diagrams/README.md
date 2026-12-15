@@ -43,3 +43,5 @@ Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 1
 - `linebreak_flat.py`: 3v2 Line-Break and Wide Finish as two swipe images, Phase 1 and Phase 2. Writes `linebreak-1.png` and `linebreak-2.png`. Also writes old symbol sheets.
 
 Small goals (Puggs) are sized against the symbols: about 1.5 player widths, roughly 3 drawn balls, about 4 yards on field diagrams (Dec 12). Field lines and full-size goals are true scale; players, ball, cones and small goals are sized to read.
+
+- `dynamic_warmup_flat.py`: the Lanes warm-ups (Dynamic Warm-Up: Lanes and Plyo Warm-Up: Lanes share it), four lanes of four cones, lines move together and jog back. Writes `dwu.png`.

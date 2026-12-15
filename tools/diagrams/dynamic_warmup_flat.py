@@ -1,4 +1,4 @@
-# Dynamic Prep: two lines 5 to 8 yds apart, out 15 to 20 yds and back. Older symbol sheets are drawn first.
+# Dynamic Warm-Up: four lanes of four cones, each line moves together to the end, jogs back. Older symbol sheets are drawn first.
 import os; HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 # Diagram house style, flattened. Run with python3; needs playwright (chromium).
 import math
@@ -334,26 +334,25 @@ def curve_pas(a,c,ctrl):
     d=" ".join(f"{x:.1f},{y:.1f}" for x,y in pts)
     return f'<polyline points="{d}" fill="none" stroke="{LINE}" stroke-width="2.2"/>'+head(*pts[-2],*pts[-1],LINE)
 
-CW=540; CH=330
+CW=540; CH=404
 SC=(46/(1200/CW))/30
 def tri(x,y,t='',col=BLUE,tc='#fff'):
     a,b=18*SC,14*SC
-    return f'<polygon points="{x+a},{y} {x-b+2},{y-b-2} {x-b+2},{y+b+2}" fill="{col}" stroke="#fff" stroke-width="1.5"/>'   # facing right, the way they run
+    return f'<polygon points="{x+a},{y} {x-b+2},{y-b-2} {x-b+2},{y+b+2}" fill="{col}" stroke="#fff" stroke-width="1.5"/>'   # facing the way they move
 def short(x1,y1,x2,y2,d=20):
     L=math.hypot(x2-x1,y2-y1); d=min(d,L*0.25); return x1+(x2-x1)*d/L,y1+(y2-y1)*d/L,x2-(x2-x1)*d/L,y2-(y2-y1)*d/L
-k=17.5                          # px per yard
-X0=130; X1=X0+18*k; Y=(118, 118+6.5*k)
+k=17.5                       # px per yard
+X0=140; X1=X0+18*k; gap=4*k  # four cones over about 18 yds, lanes about 4 yds apart
+Y=[96+n*gap for n in range(4)]
 B=[f'<rect x="20" y="26" width="{CW-40}" height="{CH-52}" rx="16" fill="{GRASS}"/>']
 for y in Y:
-    for x in (X0,(X0+X1)/2,X1): B.append(sA(x,y+4,0.8))
+    for n in range(4): B.append(sA(X0+n*(X1-X0)/3,y+4,0.8))
     for n in range(3): B.append(tri(X0-22-n*26,y))
-    B.append(run(X0-8,y-12,X1,y-12))                                              # out: the movement of the round
-for y,side in ((Y[0],-1),(Y[1],1)):
-    B.append(curve_run((X1+2,y+side*12),(X0-70,y+side*22),((X0+X1)/2,y+side*46)))   # back on the outside, easy jog
-B.append(f'<text x="{(X0+X1)/2}" y="{CH-32}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="middle">15 to 20 yds out</text>')
-B.append(f'<text x="{X1+26}" y="{(Y[0]+Y[1])/2+4}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="start">5 to 8</text>')
-B.append(f'<text x="{X1+26}" y="{(Y[0]+Y[1])/2+20}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="start">yds</text>')
-open(HERE+'/dyn.svg','w').write(svg(CW,CH,''.join(B)))
+B += [run(X0-8,y-12,X1,y-12) for y in Y]                                              # the line moves together, one movement per trip
+B.append(curve_run((X1+6,Y[-1]+18),(X0-72,Y[-1]+22),((X0+X1)/2,Y[-1]+44)))             # then jog back, next movement
+B.append(f'<text x="{(X0+X1)/2}" y="{CH-38}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="middle">Jog back, then the next movement</text>')
+B.append(f'<text x="{(X0+X1)/2}" y="{Y[0]-30}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="middle">15 to 20 yds</text>')
+open(HERE+'/dwu.svg','w').write(svg(CW,CH,''.join(B)))
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/CW); pg.set_viewport_size({'width':CW,'height':CH}); pg.goto('file://'+HERE+'/dyn.svg'); pg.screenshot(path=HERE+'/dyn.png'); b.close()
+    b=p.chromium.launch(); pg=b.new_page(device_scale_factor=1200/CW); pg.set_viewport_size({'width':CW,'height':CH}); pg.goto('file://'+HERE+'/dwu.svg'); pg.screenshot(path=HERE+'/dwu.png'); b.close()
