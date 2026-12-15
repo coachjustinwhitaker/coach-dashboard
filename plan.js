@@ -101,7 +101,7 @@ async function planView() {
       h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ', blockTag(s.block, isSpecialty(s) ? s.title || BLOCKS.specialty : undefined), ' ›'),
         h('div', { class: 'muted' }, [isBlock(s.block) && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
       isHead() && !isSpecialty(s) && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
-        h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level,
+        h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level, pinned: true,
           ...(v.block !== s.block && { title: null, aim: null, ask: null }) }).eq('id', s.id)), 'Saved.') },
           h('strong', {}, shortDate(s.session_on)),
           pick('Block', 'block', PRACTICE_TYPES, s.block),
@@ -160,12 +160,13 @@ async function planView() {
           : h('button', { class: 'link', onclick: () => publish(inWeek, null) }, 'Back to draft')));
   };
 
-  if (sessions.length && bigScreen.matches) return weekStory({ season, sessions, focus, items, fb, names, weeks, current, rules, picker });
+  const addOne = isHead() && sessions.length > 0 && addPracticeCard(season, rules);
+  if (sessions.length && bigScreen.matches) return [].concat(await weekStory({ season, sessions, focus, items, fb, names, weeks, current, rules, picker }), addOne);
 
   return [title, sessions.length > 0 && h('p', { class: 'seasonline' }, seasonLine()), picker,
     sessions.length === 0 && h('div', { class: 'card' }, h('p', {}, 'No plan yet.'), isHead() && linkTo('Build the season', 'season')),
     weeks.map((w, i) => past.includes(w) ? null : weekCard(w, i)),
-    past.length > 0 && fold('past-' + season.id, { class: 'card' }, 'Past weeks', past.map(w => weekCard(w, weeks.indexOf(w))))];
+    past.length > 0 && fold('past-' + season.id, { class: 'card' }, 'Past weeks', past.map(w => weekCard(w, weeks.indexOf(w)))), addOne];
 }
 
 // Build or rebuild a season's practices and set block levels. Shown on the Season screen.
@@ -178,17 +179,29 @@ async function buildPlan(season, rules, breaks, allSessions, { mix, weeks = 16, 
   const end = season.ends_on || isoDay(dayNum(mondayOf(season.starts_on)) + weeks * 7 - 1);
   const dates = practiceDates(season.starts_on, end, rules, breaks);
   if (!dates.length) throw new Error('No practice days found. Add them under Season first.');
-  const blocks = spiral(dates, mix, ballFirst);
-  const levelOf = b => sessions.find(s => s.block === b && s.session_on >= today)?.level || 'intro';
-  // A practice's own plan words stay only while it stays on the same block.
-  const kept = (d, b) => { const old = sessions.find(s => s.session_on === d && s.block === b);
-    return { title: old?.title ?? null, aim: old?.aim ?? null, ask: old?.ask ?? null, skills: old?.skills ?? null }; };
-  const rows = dates.map((d, i) => ({ ...ids, slot: 'team', session_on: d, block: blocks[i], level: levelOf(blocks[i]), ...kept(d, blocks[i]) })).filter(r => r.session_on >= today);
+  // Planned practices stay as they are: past ones, anything with a plan, and anything set by hand.
+  const upcoming = sessions.filter(s => s.session_on >= today);
+  const withItems = new Set(upcoming.length ? (await q(db.from('session_activities').select('session_id').in('session_id', upcoming.map(s => s.id)))).map(i => i.session_id) : []);
+  const planned = s => s.session_on < today || s.pinned || s.cancelled || s.published_at || s.title || s.aim || s.ask || s.skills?.length
+    || s.block === 'scrimmage' || withItems.has(s.id);
+  const onDay = new Map(sessions.map(s => [s.session_on, s]));
+  const fixed = {};
+  dates.forEach((d, i) => { const s = onDay.get(d); if (s && planned(s)) fixed[i] = s.block; });
+  const blocks = spiral(dates, mix, ballFirst, fixed);
+  const levelOf = b => upcoming.find(s => s.block === b)?.level || 'intro';
+  const rows = dates.map((d, i) => ({ ...ids, slot: 'team', session_on: d, block: blocks[i], level: levelOf(blocks[i]), title: null, aim: null, ask: null, skills: null }))
+    .filter((r, i) => r.session_on >= today && !(i in fixed));
   await q(db.from('seasons').update({ plan_mix: mix }).eq('id', season.id));
   if (rows.length) await q(db.from('planned_sessions').upsert(rows, { onConflict: 'season_id,session_on,slot' }));
-  const keep = new Set(rows.map(r => r.session_on));
-  const stale = sessions.filter(s => s.session_on >= today && !keep.has(s.session_on)).map(s => s.id);
-  if (stale.length) await q(db.from('planned_sessions').delete().in('id', stale));
+  // Upcoming practices on a day that is no longer a practice day: planned ones in a break are cancelled (plan kept),
+  // other planned ones stay where they are (a move or a one-off), the rest go.
+  const keep = new Set(dates);
+  const off = upcoming.filter(s => !keep.has(s.session_on));
+  const inBreak = s => breaks.some(b => s.session_on >= b.starts_on && s.session_on <= b.ends_on);
+  const cancel = off.filter(s => planned(s) && inBreak(s) && !s.cancelled).map(s => s.id);
+  const drop = off.filter(s => !planned(s)).map(s => s.id);
+  if (cancel.length) await q(db.from('planned_sessions').update({ cancelled: true }).in('id', cancel));
+  if (drop.length) await q(db.from('planned_sessions').delete().in('id', drop));
   await syncSpecialty({ ...season, ends_on: end }, rules, breaks, allSessions.filter(isSpecialty));
 }
 

@@ -95,7 +95,7 @@ function practiceControls(s, sessions) {
       return render();
     }
     if (!confirm('Move this practice and its plan to ' + day(to) + '? Coaches will be asked again if they can make it.')) return;
-    set({ session_on: to }, 'Moved to ' + day(to) + '. Coaches were asked again.');
+    set({ session_on: to, pinned: true }, 'Moved to ' + day(to) + '. Coaches were asked again.');
   };
   // A specialty session comes from its own schedule day: it can be cancelled or restored, nothing else.
   if (isSpecialty(s)) return h('details', { class: 'card practice-ctl' }, h('summary', {}, 'Cancel this session'),
@@ -114,7 +114,7 @@ function practiceControls(s, sessions) {
     if (block === s.block && lv === s.level) return;
     const toScrim = block === 'scrimmage' && s.block !== 'scrimmage';
     if (block !== s.block && (s.title || s.aim || s.ask) && !confirm('Change the type? The title, goal and question are cleared.' + (toScrim ? ' Its activities are kept and come back if you change it back.' : ''))) return;
-    set({ block, level: lv, ...(block !== s.block && { title: null, aim: null, ask: null }) }, block === 'scrimmage' ? 'Now a scrimmage.' : 'Changed to ' + BLOCKS[block] + '.');
+    set({ block, level: lv, pinned: true, ...(block !== s.block && { title: null, aim: null, ask: null }) }, block === 'scrimmage' ? 'Now a scrimmage.' : 'Changed to ' + BLOCKS[block] + '.');
   };
   return h('details', { class: 'card practice-ctl' }, h('summary', {}, 'Change, move or cancel this practice'),
     h('div', { class: 'row' }, kind, level, h('button', { type: 'button', class: 'secondary', onclick: retype }, 'Change type')),

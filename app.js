@@ -291,7 +291,7 @@ async function seasonView(setup, only) {
       return [h('h1', {}, 'Season'),
         h('div', { class: 'toolbar' }, picker || h('strong', {}, chosen.name),
           h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks')),
-        plan.phases, plan.map];
+        plan.phases, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id))];
     }
   }
 

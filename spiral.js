@@ -45,11 +45,13 @@ function scaleMix(mix, n) {
   return Object.fromEntries(parts.map(p => [p.k, p.whole]));
 }
 
-// Returns one block per date.
-function spiral(dates, mix, ballFirst) {
+// Returns one block per date. fixed: { index: block } for practices already set (past, planned or set by hand);
+// they count toward the mix and the spiral fills the rest around them.
+function spiral(dates, mix, ballFirst, fixed = {}) {
   const n = dates.length;
   const left = scaleMix(mix, n);
   const out = new Array(n).fill(null);
+  for (const [i, b] of Object.entries(fixed)) { out[i] = b; if (left[b] > 0) left[b]--; }
   const take = (i, block) => { if (out[i] === null && left[block] > 0) { out[i] = block; left[block]--; } };
   // Flex goes at the very end.
   for (let i = n - 1; i >= 0 && left.flex > 0; i--) take(i, 'flex');

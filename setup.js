@@ -270,3 +270,31 @@ async function seasonExtras(st) {
       h('button', { class: 'primary' }, 'Add specialty session')));
   return [changes, special];
 }
+
+// A one-off practice on any day: saved as a one-day schedule entry so it survives rebuilds.
+// "Let the plan choose" leaves the type to the spiral; any other type is locked.
+function addPracticeCard(season, rules) {
+  const last = rules.find(r => r.kind === 'practice' && r.end_time);
+  return fold('add-practice-' + season.id, { class: 'card' }, h('h2', {}, 'Add a practice'),
+    hint('A one-off on a day you don\'t usually practice.'),
+    h('form', { class: 'add', onsubmit: onSubmit(async v => {
+        if (v.on < season.starts_on || (season.ends_on && v.on > season.ends_on)) throw new Error('Pick a day inside ' + season.name + '.');
+        if (v.on < todayIso()) throw new Error('Pick today or a day coming up.');
+        if (v.end <= v.start) throw new Error('End time needs to be after start time.');
+        const there = await q(db.from('planned_sessions').select('id').eq('season_id', season.id).eq('session_on', v.on).eq('slot', 'team'));
+        if (there.length) throw new Error('There is already a practice that day.');
+        await q(db.from('schedule_rules').insert({ season_id: season.id, team_id: state.teamId, kind: 'practice',
+          weekday: new Date(v.on + 'T12:00').getDay(), start_time: v.start, end_time: v.end, location: v.location.trim() || null,
+          effective_from: v.on, effective_to: v.on }));
+        await rebuildPlan(season.id);
+        if (v.type) await q(db.from('planned_sessions').update({ block: v.type, pinned: true })
+          .eq('season_id', season.id).eq('session_on', v.on).eq('slot', 'team'));
+      }, 'Practice added.') },
+      field('Day', { name: 'on', type: 'date', required: true, min: todayIso() }),
+      h('div', { class: 'pair' },
+        field('Start time', { name: 'start', type: 'time', required: true, value: last?.start_time?.slice(0, 5) || '17:30' }),
+        field('End time', { name: 'end', type: 'time', required: true, value: last?.end_time?.slice(0, 5) || '19:00' })),
+      field('Location (optional)', { name: 'location', value: last?.location || '' }),
+      pick('Type', 'type', [['', 'Let the plan choose'], ...PRACTICE_TYPES]),
+      h('button', { class: 'primary' }, 'Add practice')));
+}
