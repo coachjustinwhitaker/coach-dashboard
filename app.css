@@ -551,3 +551,4 @@ table.cmp td.cmp-new{background:#FFF6EB}
 .quick-line{flex:1 1 100%;display:flex}
 .quick-line label:has([name=location]){flex:0 1 420px}
 .build-row{margin-top:8px}
+summary>h2,summary>h3{display:inline;margin:0}
