@@ -196,8 +196,8 @@ async function quickSeason(st) {
       field('End time', { name: 'end', type: 'time', required: true, value: first?.end_time?.slice(0, 5) || '19:00' })),
     h('details', { class: 'wide', open: order.some(differs) }, h('summary', {}, 'Different times on some days?'),
       hint('Leave a day blank to use the times above.'), perDay),
-    field('Location (optional)', { name: 'location', value: first?.location || '' }),
-    pick('Usual game day', 'game', [['', 'None'], ...order.map(i => [i, DAYS[i]])], game ? game.weekday : 6),
+    h('div', { class: 'wide quick-line' }, field('Location (optional)', { name: 'location', value: first?.location || '' })),
+    h('div', { class: 'wide quick-line' }, pick('Usual game day', 'game', [['', 'None'], ...order.map(i => [i, DAYS[i]])], game ? game.weekday : 6)),
     h('div', { class: 'wide build-row' },
       h('button', { class: 'primary' }, s ? 'Rebuild my season' : 'Build my season'),
       h('p', { class: 'muted small' }, 'The app picks the block mix and opens with Me & the Ball. Every block starts at Introduction. No last day plans 16 weeks.')));
