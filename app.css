@@ -543,3 +543,8 @@ table.cmp td.cmp-new{background:#FFF6EB}
 .days{display:flex;flex-wrap:wrap;gap:4px 14px;border:0;padding:0;margin:0}
 .days legend{width:100%;margin-bottom:4px}
 .mode-switch{text-align:center;margin:-14px 0 30px}
+.build-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.build-row p{margin:0;flex:1;min-width:200px;font-size:14px}
+.day-time{align-items:end}
+.day-time strong{min-width:90px;padding-bottom:10px}
+.day-time[hidden]{display:none}

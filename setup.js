@@ -146,10 +146,20 @@ async function quickSeason(st) {
   const order = [1, 2, 3, 4, 5, 6, 0];
   const days = h('fieldset', { class: 'wide days' }, h('legend', {}, 'Practice days'),
     order.map(i => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'day' + i, checked: practice.some(r => r.weekday === i) }), DAYS[i].slice(0, 3))));
+  // Most teams practice at one time. A day that differs gets its own times under the fold.
+  const timeOf = i => practice.find(r => r.weekday === i);
+  const differs = i => { const r = timeOf(i); return r && first && (r.start_time !== first.start_time || r.end_time !== first.end_time); };
+  const perDay = order.map(i => h('div', { class: 'pair day-time', 'data-day': i, hidden: !practice.some(r => r.weekday === i) },
+    h('strong', {}, DAYS[i]),
+    field('Start', { name: 'start' + i, type: 'time', value: differs(i) ? timeOf(i).start_time.slice(0, 5) : '' }),
+    field('End', { name: 'end' + i, type: 'time', value: differs(i) ? timeOf(i).end_time.slice(0, 5) : '' })));
+  const showDays = () => perDay.forEach(row => { row.hidden = !days.querySelector('input[name=day' + row.dataset.day + ']').checked; });
+  days.addEventListener('change', showDays);
   const save = async v => {
     const picked = order.filter(i => v['day' + i] === 'on');
     if (!picked.length) throw new Error('Pick at least one practice day.');
-    if (v.end <= v.start) throw new Error('End time needs to be after start time.');
+    const times = i => ({ start: v['start' + i] || v.start, end: v['end' + i] || v.end });
+    if (picked.some(i => times(i).end <= times(i).start)) throw new Error('End time needs to be after start time.');
     if (v.to && v.to < v.from) throw new Error('The last day needs to be after the first practice.');
     const rec = { name: v.name.trim(), starts_on: v.from, ends_on: v.to || null };
     let season;
@@ -162,7 +172,7 @@ async function quickSeason(st) {
       state.seasonId = season.id;
     }
     const ids = { season_id: season.id, team_id: state.teamId, effective_from: season.starts_on, effective_to: null };
-    const rows = picked.map(i => ({ ...ids, kind: 'practice', weekday: i, start_time: v.start, end_time: v.end, location: v.location.trim() || null }));
+    const rows = picked.map(i => ({ ...ids, kind: 'practice', weekday: i, start_time: times(i).start, end_time: times(i).end, location: v.location.trim() || null }));
     if (v.game !== '') rows.push({ ...ids, kind: 'game', weekday: Number(v.game), start_time: null, end_time: null, location: null });
     const rules = await q(db.from('schedule_rules').insert(rows).select('*'));
     const breaks = await q(db.from('season_breaks').select('*').eq('season_id', season.id));
@@ -184,11 +194,14 @@ async function quickSeason(st) {
     h('div', { class: 'pair' },
       field('Start time', { name: 'start', type: 'time', required: true, value: first?.start_time?.slice(0, 5) || '17:30' }),
       field('End time', { name: 'end', type: 'time', required: true, value: first?.end_time?.slice(0, 5) || '19:00' })),
+    h('details', { class: 'wide', open: order.some(differs) }, h('summary', {}, 'Different times on some days?'),
+      hint('Leave a day blank to use the times above.'), perDay),
     field('Location (optional)', { name: 'location', value: first?.location || '' }),
     pick('Usual game day', 'game', [['', 'None'], ...order.map(i => [i, DAYS[i]])], game ? game.weekday : 6),
-    h('button', { class: 'primary' }, s ? 'Rebuild my season' : 'Build my season'));
+    h('div', { class: 'wide build-row' },
+      h('button', { class: 'primary' }, s ? 'Rebuild my season' : 'Build my season'),
+      h('p', { class: 'muted small' }, 'The app picks the block mix and opens with Me & the Ball. Every block starts at Introduction. No last day plans 16 weeks.')));
   return h('div', { class: 'card' }, h('h2', {}, s ? s.name : 'New season'),
     st.done.quick && h('p', { class: 'ok' }, 'Built. Change anything here and rebuild, or move on.'),
-    form,
-    hint('The app picks how many practices each block gets, starts every block at Introduction and opens with two weeks of Me & the Ball. No last day plans 16 weeks. Breaks, levels and phases are under More details or on Season.'));
+    form);
 }
