@@ -189,7 +189,7 @@ async function quickSeason(st) {
     } },
     field('Season name', { name: 'name', required: true, placeholder: 'Spring', value: s?.name || '' }),
     field('First practice', { name: 'from', type: 'date', required: true, value: s?.starts_on || '' }),
-    field('Last day (optional)', { name: 'to', type: 'date', value: s?.ends_on || '' }),
+    field('Last day (blank plans 16 weeks)', { name: 'to', type: 'date', value: s?.ends_on || '' }),
     days,
     h('div', { class: 'pair' },
       field('Start time', { name: 'start', type: 'time', required: true, value: first?.start_time?.slice(0, 5) || '17:30' }),
@@ -199,8 +199,7 @@ async function quickSeason(st) {
     h('div', { class: 'wide quick-line' }, field('Location (optional)', { name: 'location', value: first?.location || '' })),
     h('div', { class: 'wide quick-line' }, pick('Usual game day', 'game', [['', 'None'], ...order.map(i => [i, DAYS[i]])], game ? game.weekday : 6)),
     h('div', { class: 'wide build-row' },
-      h('button', { class: 'primary' }, s ? 'Rebuild my season' : 'Build my season'),
-      h('p', { class: 'muted small' }, 'The app picks the block mix and opens with Me & the Ball. Every block starts at Introduction. No last day plans 16 weeks.')));
+      h('button', { class: 'primary' }, s ? 'Rebuild my season' : 'Build my season')));
   return h('div', { class: 'card' }, h('h2', {}, s ? s.name : 'New season'),
     st.done.quick && h('p', { class: 'ok' }, 'Built. Change anything here and rebuild, or move on.'),
     form);
