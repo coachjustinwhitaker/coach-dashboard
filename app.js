@@ -117,7 +117,8 @@ async function rosterView() {
         const p = await q(db.from('players').insert({ ...record(v), club_id: team().club_id, home_team_id: state.teamId }).select('id').single());
         if (v.email.trim()) await saveEmail(p.id, v.email);
         state.focus = 'first_name'; // ready for the next player
-      }, 'Player added.') }, inputs(), h('button', { class: 'primary' }, 'Add player')))];
+      }, 'Player added.') }, inputs(), h('button', { class: 'primary' }, 'Add player'))),
+    isHead() && (players.length || state.open.add('roster-import'), rosterImportCard(players, emailOf))];
 }
 
 async function coachesView() {

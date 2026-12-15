@@ -514,3 +514,11 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .swatches{border:0;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px 14px}
 .swatches legend{font-weight:600;margin-bottom:4px;width:100%}
 .swatches .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:middle}
+/* Roster import */
+.import-preview{margin-top:10px}
+.import-table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.import-table th{text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line, #DDD)}
+.import-table td{padding:4px 6px;border-bottom:1px solid #EEE;vertical-align:top}
+.import-table .imp-skip td,.import-table .imp-twice td{opacity:.5}
+.import-table .imp-update td:last-child{color:#E07B00}
+#app textarea[aria-label="Roster to import"]{width:100%;font-family:ui-monospace,monospace;font-size:13px}
