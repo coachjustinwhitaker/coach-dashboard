@@ -64,7 +64,7 @@ async function setupBanner() {
   if (needed.every(k => st.done[k])) return null;
   const steps = setupSteps();
   const next = Math.max(0, steps.findIndex(s => !st.done[s.key]));
-  return h('div', { class: 'card setup-banner' },
+  return h('div', { class: 'card callout setup-banner' },
     h('h2', {}, 'Set up your season'),
     h('p', {}, st.count + ' of ' + steps.length + ' steps done. Next: ' + steps[next].title + '.'),
     h('button', { type: 'button', class: 'primary', onclick: () => { state.setupStep = steps[next].key; goTo('guide'); } },

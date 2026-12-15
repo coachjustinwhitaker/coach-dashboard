@@ -268,7 +268,7 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     };
     const rows = PLAN_BLOCKS.map((k, i) => h('div', { class: 'em-row', role: 'radiogroup', 'aria-label': BLOCKS[k] },
       h('div', { class: 'em-name' }, blockTag(k)), h('span', { class: 'muted em-what' }, BLOCK_TRAINS[k]),
-      h('div', { class: 'em-pick' }, Object.keys(EMPHASIS).map(e => h('label', { class: 'em-opt' },
+      h('div', { class: 'em-pick segmented' }, Object.keys(EMPHASIS).map(e => h('label', { class: 'seg-opt' },
         h('input', { type: 'radio', name: 'em_' + k, value: e, checked: emphasisOf(mix, k) === e }), EMPHASIS_LABEL[e]))),
       counts[i]));
     const form = h('form', { onsubmit: e => {
@@ -309,7 +309,7 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
   const actual = Object.fromEntries(Object.keys(mix).map(k => [k, inMix.filter(x => x.block === k).length]));
   const off = Object.keys(mix).filter(k => Math.abs((actual[k] || 0) - (target[k] || 0)) >= 1);
   const sig = JSON.stringify(actual);
-  const rebalanceCard = isHead() && off.length > 0 && state.rebalanced?.[season.id] !== sig && h('div', { class: 'card rebalance' },
+  const rebalanceCard = isHead() && off.length > 0 && state.rebalanced?.[season.id] !== sig && h('div', { class: 'card callout rebalance' },
     h('p', {}, h('strong', {}, 'Off your mix. '), off.map(k => BLOCKS[k].split(' · ')[0] + ' has ' + (actual[k] || 0) + ', plan ' + (target[k] || 0)).join(' · ')),
     h('p', { class: 'muted' }, 'Rebalancing changes only empty upcoming practices. Anything you planned or set by hand stays.'),
     h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {

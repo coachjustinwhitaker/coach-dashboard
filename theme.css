@@ -7,6 +7,10 @@
 :root{
   --navy:#313D5A; --bg:#F1F6EC; --card:#FFFFFF; --sage:#DEE8D5;
   --slate:#5E747F; --slate-dark:#4C606A; --action:#B85C30; --danger:#A33A2B;
-  --orange:#E8743B;
+  --orange:#E8743B; --line:#CCD3D9;
+  /* Markers for a game the season builds toward. Gold is a marker color, never a button. */
+  --gold:#D69E2E; --gold-mark:#B7791F; --gold-soft:#FDF3DC; --gold-ink:#7A4E0B;
+  /* Season phases on the timeline, in order. */
+  --phase-1:#3E5C86; --phase-2:#2F6F62; --phase-3:#6B4E8A;
   --radius:12px; --font:Inter,-apple-system,sans-serif; --display:'Barlow Condensed','Arial Narrow',sans-serif;
 }

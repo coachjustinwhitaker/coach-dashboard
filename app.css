@@ -524,10 +524,8 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 #app textarea[aria-label="Roster to import"]{width:100%;font-family:ui-monospace,monospace;font-size:13px}
 /* Guided setup */
 .setup-steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0 0 10px}
-.setup-steps .chip{border:1px solid var(--line, #CCD);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}
-.setup-steps .chip[aria-current=step]{background:var(--navy, #1B2B4B);color:#fff;border-color:transparent}
+.setup-steps .chip[aria-current=step]{background:var(--navy);color:#fff;border-color:transparent}
 .setup-nav{display:flex;align-items:center;gap:10px;margin:16px 0 30px}
-.setup-banner{border-left:4px solid var(--navy, #1B2B4B)}
 p.ok{color:#2F9E44;font-weight:600}
 .field-facts .badge{margin-left:6px}
 /* Library updates */
@@ -553,14 +551,10 @@ table.cmp td.cmp-new{background:#FFF6EB}
 .build-row{margin-top:8px}
 summary>h2,summary>h3{display:inline;margin:0}
 .bk-specialty{--bk-soft:#EFE7F6;--bk-ink:#3D2457;--bk-solid:#7A55A0}
-.em-row{border-top:1px solid var(--line,#DDE);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.em-row{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
 .em-row .em-name{grid-column:1}
 .em-row .em-what{grid-column:1;font-size:14px}
-.em-row .em-pick{grid-column:2;grid-row:1 / span 2;display:flex;border:1px solid var(--line,#CCD);border-radius:999px;overflow:hidden}
-.em-opt{position:relative;padding:6px 14px;cursor:pointer;font-size:14px}
-.em-opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.em-opt:has(input:checked){background:var(--navy,#1B2B4B);color:#fff}
-.em-opt:has(input:focus-visible){outline:2px solid var(--navy,#1B2B4B);outline-offset:-3px}
+.em-row .em-pick{grid-column:2;grid-row:1 / span 2}
 .em-row .em-count{grid-column:1;font-size:13px}
 @media (max-width:600px){.em-row{grid-template-columns:1fr}.em-row .em-pick{grid-column:1;grid-row:auto;justify-self:start}}
 .exact-fold{margin:6px 0 16px}
@@ -570,19 +564,17 @@ summary>h2,summary>h3{display:inline;margin:0}
 @keyframes deal{from{opacity:0;transform:translateY(-14px) scale(.5)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.spiral.deal td button{animation:none}}
 .spiral thead th.flagged{color:var(--navy)}
-.spiral thead th .flag{display:block;color:#B7791F;font-size:14px;line-height:1}
-.badge.milestone{background:#FDF3DC;color:#7A4E0B}
-.countdown{border-left:4px solid #D69E2E}
+.spiral thead th .flag{display:block;color:var(--gold-mark);font-size:14px;line-height:1}
+.badge.milestone{background:var(--gold-soft);color:var(--gold-ink)}
 .themes-help{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
 .themes-help p{margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips .chip{border:1px solid #D69E2E;background:#FDF3DC;color:#7A4E0B;border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}
 .wkgames{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}
 .wkgame{font-size:14px;color:var(--slate-dark)}
-.wkgame.milestone{color:#7A4E0B;font-weight:600}
+.wkgame.milestone{color:var(--gold-ink);font-weight:600}
 a.wkgame{text-decoration:none}
-.about .buildsto{display:inline-block;margin-right:12px;padding:2px 10px;border-radius:999px;background:#FDF3DC;color:#7A4E0B;font-weight:600;font-size:14px}
-.rebalance{border-left:4px solid var(--navy,#1B2B4B)}.rebalance p{margin:0 0 8px}
+.about .buildsto{display:inline-block;margin-right:12px;padding:2px 10px;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);font-weight:600;font-size:14px}
+.rebalance p{margin:0 0 8px}
 /* Standards: a panel per skill area, block-colored edge */
 .standard{background:var(--bk-soft,#F4F4F0);border-left:4px solid var(--bk-solid,#1B2B4B);border-radius:8px;padding:10px 12px;margin:0 0 10px}
 .standard .std-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--bk-ink,#1B2B4B)}
@@ -599,15 +591,32 @@ a.wkgame{text-decoration:none}
 .ph-seg{position:absolute;top:0;bottom:0;border:0;border-radius:10px;padding:6px 10px;text-align:left;cursor:pointer;overflow:hidden;color:#fff;font:inherit;display:flex;flex-direction:column;justify-content:center;gap:2px;box-shadow:inset -2px 0 0 #fff}
 .ph-seg strong{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph-seg span{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph-seg.ph-0{background:#3E5C86}.ph-seg.ph-1{background:#2F6F62}.ph-seg.ph-2{background:#6B4E8A}
-.ph-seg.on{outline:3px solid #D69E2E;outline-offset:2px;z-index:2}
+.ph-seg.ph-0{background:var(--phase-1)}.ph-seg.ph-1{background:var(--phase-2)}.ph-seg.ph-2{background:var(--phase-3)}
+.ph-seg.on{outline:3px solid var(--gold);outline-offset:2px;z-index:2}
 .ph-clash{position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(45deg,rgba(200,40,40,.55) 0 6px,rgba(255,255,255,.5) 6px 12px);border-radius:6px}
-.ph-star{position:absolute;top:-26px;transform:translateX(-50%);color:#B7791F;font-size:18px;line-height:1;white-space:nowrap;z-index:3}
+.ph-star{position:absolute;top:-26px;transform:translateX(-50%);color:var(--gold-mark);font-size:18px;line-height:1;white-space:nowrap;z-index:3}
 .ph-star span{font-size:12px;font-weight:600;margin-left:3px}
-.ph-star::after{content:'';position:absolute;left:50%;top:20px;height:64px;border-left:2px dashed #D69E2E}
+.ph-star::after{content:'';position:absolute;left:50%;top:20px;height:64px;border-left:2px dashed var(--gold)}
 .ph-ends{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
-.ph-edit{border-top:1px solid var(--line,#DDE);margin-top:10px;padding-top:10px}
+.ph-edit{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .ph-edit h3{margin:0 0 6px}
 .themes-help{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin:4px 0 12px}
 .themes-help p{margin:0}
 .skill-tags{margin:2px 0}.lib-row .skills-line{font-size:12px}.skill-pick{border:0;padding:0;margin:0}
+
+/* ===== Shared pieces (Dec 15). New screens use these; see claude/coach-dashboard-design.md. ===== */
+/* Chip: a small pill button or label. Add .chip-gold for milestone actions. */
+.chip{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-current=step],.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:transparent}
+.chip.chip-gold{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
+/* Callout: a card with a colored left edge for something to act on. Set --callout for another color. */
+.callout{border-left:4px solid var(--callout,var(--navy))}
+.callout.gold{--callout:var(--gold)}
+/* Segmented choice: two to four options in one pill, one picked. Radio inputs inside .seg-opt labels. */
+.segmented{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;width:max-content}
+.seg-opt{position:relative;padding:6px 14px;cursor:pointer;font-size:14px}
+.seg-opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg-opt:has(input:checked){background:var(--navy);color:#fff}
+.seg-opt:has(input:focus-visible){outline:2px solid var(--navy);outline-offset:-3px}
+/* Form fields: 16px on touch (iPhones zoom in on anything smaller), a little tighter with a mouse. */
+@media (pointer:fine){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:15px;padding:7px 9px}}

@@ -20,7 +20,7 @@ boardWide.addEventListener('change', () => { if (state.user && state.tab === 'se
 function phaseForm(season, p = {}, milestones = [], all = []) {
   // A game the season builds toward can end a phase in one tap.
   const endAt = milestones.filter(g => g.played_on >= season.starts_on && (!season.ends_on || g.played_on <= season.ends_on)).map(g =>
-    h('button', { type: 'button', class: 'chip', onclick: e => { e.target.closest('form').elements.to.value = g.played_on; } },
+    h('button', { type: 'button', class: 'chip chip-gold', onclick: e => { e.target.closest('form').elements.to.value = g.played_on; } },
       '★ End at ' + milestoneName(g) + ' · ' + shortDay(g.played_on)));
   return h('form', { class: 'add', onsubmit: onSubmit(async v => {
       if (v.to < v.from) throw new Error('Last day needs to be on or after the first day.');

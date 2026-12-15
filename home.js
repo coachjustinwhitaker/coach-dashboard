@@ -169,7 +169,7 @@ async function homeView() {
     const days = dayNum(target.played_on) - dayNum(today);
     const left = sessions.filter(s => !isSpecialty(s) && s.session_on >= today && s.session_on < target.played_on).length;
     const when = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 14 ? days + ' days' : Math.round(days / 7) + ' weeks';
-    return h('div', { class: 'card countdown tap', onclick: openOnTap('game', target.id) },
+    return h('div', { class: 'card callout gold countdown tap', onclick: openOnTap('game', target.id) },
       h('div', { class: 'label' }, '★ Building toward'),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('game', target.id) }, milestoneName(target) + ' ›')),
       h('div', { class: 'muted' }, [when, shortDay(target.played_on), left === 1 ? '1 practice to go' : left + ' practices to go'].join(' · ')));
