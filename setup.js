@@ -12,6 +12,16 @@ const SETUP_STEPS = [
   { key: 'roster', title: 'Roster', help: 'Paste your roster from a spreadsheet or add players one at a time. Only names, number and a parent email are kept.' },
   { key: 'coaches', title: 'Coaches', help: 'Invite your assistants. They get a sign-in email and join the team.', optional: true },
 ];
+// Simple by default (Dec 15): one screen builds the season, the app chooses the rest.
+// The full steps stay one tap away under More details.
+const QUICK_STEPS = [
+  { key: 'quick', title: 'Season', help: 'Dates and practice days. The app builds the block plan for you.' },
+  SETUP_STEPS.find(s => s.key === 'roster'),
+  SETUP_STEPS.find(s => s.key === 'coaches'),
+];
+const fullSetup = () => { try { return localStorage.getItem('setup-full') === '1'; } catch (e) { return false; } };
+function setFullSetup(on) { try { localStorage.setItem('setup-full', on ? '1' : '0'); } catch (e) { /* storage off */ } }
+const setupSteps = () => fullSetup() ? SETUP_STEPS : QUICK_STEPS;
 
 // Skipped or finished optional steps, remembered on this device only.
 const skipKey = () => 'setup-done-' + state.teamId;
@@ -42,7 +52,8 @@ async function setupStatus() {
     roster: players.length > 0,
     coaches: marks.has('coaches') || members.length > 1 || invites.length > 0,
   };
-  return { season, rules: rules.filter(r => r.season_id === sid), done, count: SETUP_STEPS.filter(s => done[s.key]).length };
+  done.quick = done.season && done.schedule && done.plan;
+  return { season, rules: rules.filter(r => r.season_id === sid), done, count: setupSteps().filter(s => done[s.key]).length };
 }
 
 // Home shows this until the steps a team cannot run without are done.
@@ -51,28 +62,36 @@ async function setupBanner() {
   const st = await setupStatus();
   const needed = ['season', 'schedule', 'plan', 'roster'];
   if (needed.every(k => st.done[k])) return null;
-  const next = SETUP_STEPS.findIndex(s => !st.done[s.key]);
+  const steps = setupSteps();
+  const next = Math.max(0, steps.findIndex(s => !st.done[s.key]));
   return h('div', { class: 'card setup-banner' },
     h('h2', {}, 'Set up your season'),
-    h('p', {}, st.count + ' of ' + SETUP_STEPS.length + ' steps done. Next: ' + SETUP_STEPS[next].title + '.'),
-    h('button', { type: 'button', class: 'primary', onclick: () => { state.setupStep = SETUP_STEPS[next].key; goTo('guide'); } },
+    h('p', {}, st.count + ' of ' + steps.length + ' steps done. Next: ' + steps[next].title + '.'),
+    h('button', { type: 'button', class: 'primary', onclick: () => { state.setupStep = steps[next].key; goTo('guide'); } },
       st.count ? 'Keep going' : 'Start setup'));
 }
 
 async function setupView() {
   if (!isHead()) return [h('h1', {}, 'Set up'), h('p', { class: 'muted' }, 'Only the head coach sets up the season.')];
   const st = await setupStatus();
-  const n = Math.max(0, SETUP_STEPS.findIndex(s => s.key === state.setupStep));
-  const stepDef = SETUP_STEPS[n];
-  const go = k => { state.setupStep = SETUP_STEPS[k].key; render(); window.scrollTo(0, 0); };
+  const SETUP = setupSteps();
+  const n = Math.max(0, SETUP.findIndex(s => s.key === state.setupStep));
+  const stepDef = SETUP[n];
+  const go = k => { state.setupStep = SETUP[k].key; render(); window.scrollTo(0, 0); };
   const needsSeason = ['schedule', 'plan', 'phases'].includes(stepDef.key) && !st.season;
   const needsDays = ['plan', 'phases'].includes(stepDef.key) && !st.done.schedule;
   const needsPlan = stepDef.key === 'phases' && !st.done.plan;
+  const switchMode = h('p', { class: 'mode-switch' }, h('button', { type: 'button', class: 'link', onclick: () => {
+      setFullSetup(!fullSetup());
+      state.setupStep = fullSetup() ? 'season' : 'quick';
+      render(); window.scrollTo(0, 0);
+    } }, fullSetup() ? 'Back to simple setup' : 'More details: block mix, levels, phases, breaks'));
 
   let body;
   if (needsSeason) body = h('p', { class: 'warn' }, 'Set up the season first.');
   else if (needsDays) body = h('p', { class: 'warn' }, 'Add at least one practice day in the schedule first.');
   else if (needsPlan) body = h('p', { class: 'warn' }, 'Build the block plan first.');
+  else if (stepDef.key === 'quick') body = await quickSeason(st);
   else if (stepDef.key === 'team') body = [teamCard(), teamLogoCard()];
   else if (stepDef.key === 'season') body = seasonStep(st.season);
   else if (stepDef.key === 'schedule') body = await seasonView(true, 'schedule');
@@ -84,10 +103,10 @@ async function setupView() {
   } else if (stepDef.key === 'roster') body = (await rosterView()).slice(1);
   else body = (await coachesView()).filter(el => el?.querySelector?.('h2')?.textContent?.match(/Coaches|Invite/));
 
-  const chips = h('ol', { class: 'setup-steps' }, SETUP_STEPS.map((s, k) => h('li', {},
+  const chips = h('ol', { class: 'setup-steps' }, SETUP.map((s, k) => h('li', {},
     h('button', { type: 'button', class: 'chip', 'aria-current': k === n ? 'step' : null, onclick: () => go(k) },
       (st.done[s.key] ? '✓ ' : (k + 1) + '. ') + s.title))));
-  const last = n === SETUP_STEPS.length - 1;
+  const last = n === SETUP.length - 1;
   const nav = h('div', { class: 'setup-nav' },
     n > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(n - 1) }, 'Back'),
     h('div', { class: 'grow' }),
@@ -97,8 +116,8 @@ async function setupView() {
       if (last) { goTo('home'); state.flash = { text: 'Setup done. You can change any of it later.' }; } else go(n + 1);
     } }, last ? 'Finish' : 'Next'));
 
-  state.head = { title: 'Set up your season', sub: 'Step ' + (n + 1) + ' of ' + SETUP_STEPS.length + ' · ' + stepDef.title };
-  return [chips, hint(stepDef.help), body, nav];
+  state.head = { title: 'Set up your season', sub: 'Step ' + (n + 1) + ' of ' + SETUP.length + ' · ' + stepDef.title };
+  return [chips, hint(stepDef.help), body, nav, switchMode];
 }
 
 // Create the season, or change its name and dates.
@@ -115,4 +134,61 @@ function seasonStep(s) {
       f('First practice', { name: 'from', type: 'date', required: true, value: s?.starts_on || '' }),
       f('Last day (optional)', { name: 'to', type: 'date', value: s?.ends_on || '' }),
       h('button', { class: 'primary' }, s ? 'Save season' : 'Add season')));
+}
+
+// The simple season step: name, dates, practice days and times, game day. One button builds it all.
+// The block mix, levels (all Introduction) and the Me & the Ball opening are chosen for the coach.
+async function quickSeason(st) {
+  const s = st.season;
+  const practice = st.rules.filter(r => r.kind === 'practice');
+  const game = st.rules.find(r => r.kind === 'game');
+  const first = practice[0];
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const days = h('fieldset', { class: 'wide days' }, h('legend', {}, 'Practice days'),
+    order.map(i => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'day' + i, checked: practice.some(r => r.weekday === i) }), DAYS[i].slice(0, 3))));
+  const save = async v => {
+    const picked = order.filter(i => v['day' + i] === 'on');
+    if (!picked.length) throw new Error('Pick at least one practice day.');
+    if (v.end <= v.start) throw new Error('End time needs to be after start time.');
+    if (v.to && v.to < v.from) throw new Error('The last day needs to be after the first practice.');
+    const rec = { name: v.name.trim(), starts_on: v.from, ends_on: v.to || null };
+    let season;
+    if (s) {
+      await q(db.from('seasons').update(rec).eq('id', s.id));
+      season = await q(db.from('seasons').select('*').eq('id', s.id).single());
+      await q(db.from('schedule_rules').delete().eq('season_id', s.id).in('kind', ['practice', 'game']));
+    } else {
+      season = await q(db.from('seasons').insert({ team_id: state.teamId, ...rec }).select('*').single());
+      state.seasonId = season.id;
+    }
+    const ids = { season_id: season.id, team_id: state.teamId, effective_from: season.starts_on, effective_to: null };
+    const rows = picked.map(i => ({ ...ids, kind: 'practice', weekday: i, start_time: v.start, end_time: v.end, location: v.location.trim() || null }));
+    if (v.game !== '') rows.push({ ...ids, kind: 'game', weekday: Number(v.game), start_time: null, end_time: null, location: null });
+    const rules = await q(db.from('schedule_rules').insert(rows).select('*'));
+    const breaks = await q(db.from('season_breaks').select('*').eq('season_id', season.id));
+    const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', season.id));
+    await buildPlan(season, rules, breaks, sessions, { mix: season.plan_mix || DEFAULT_MIX });
+    state.setupStep = 'roster';
+  };
+  const form = h('form', { class: 'add', onsubmit: e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(e.target));
+      if (st.done.plan && !confirm('Rebuild ' + s.name + '? This replaces the practice days and upcoming practices. Plans on practices that keep the same block stay.')) return;
+      e.target.querySelector('button.primary').disabled = true;
+      act(() => save(v), 'Season built. Next: your roster.');
+    } },
+    field('Season name', { name: 'name', required: true, placeholder: 'Spring', value: s?.name || '' }),
+    field('First practice', { name: 'from', type: 'date', required: true, value: s?.starts_on || '' }),
+    field('Last day (optional)', { name: 'to', type: 'date', value: s?.ends_on || '' }),
+    days,
+    h('div', { class: 'pair' },
+      field('Start time', { name: 'start', type: 'time', required: true, value: first?.start_time?.slice(0, 5) || '17:30' }),
+      field('End time', { name: 'end', type: 'time', required: true, value: first?.end_time?.slice(0, 5) || '19:00' })),
+    field('Location (optional)', { name: 'location', value: first?.location || '' }),
+    pick('Usual game day', 'game', [['', 'None'], ...order.map(i => [i, DAYS[i]])], game ? game.weekday : 6),
+    h('button', { class: 'primary' }, s ? 'Rebuild my season' : 'Build my season'));
+  return h('div', { class: 'card' }, h('h2', {}, s ? s.name : 'New season'),
+    st.done.quick && h('p', { class: 'ok' }, 'Built. Change anything here and rebuild, or move on.'),
+    form,
+    hint('The app picks how many practices each block gets, starts every block at Introduction and opens with two weeks of Me & the Ball. No last day plans 16 weeks. Breaks, levels and phases are under More details or on Season.'));
 }

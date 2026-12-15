@@ -540,3 +540,6 @@ table.cmp td.cmp-new{background:#FFF6EB}
 .cmp-img{max-width:160px;display:block;margin:2px 0}
 @media (max-width:700px){table.cmp th:first-child{width:30%}}
 .update-note{color:#B35F00;font-weight:600}
+.days{display:flex;flex-wrap:wrap;gap:4px 14px;border:0;padding:0;margin:0}
+.days legend{width:100%;margin-bottom:4px}
+.mode-switch{text-align:center;margin:-14px 0 30px}
