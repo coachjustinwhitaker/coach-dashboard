@@ -323,7 +323,7 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     rebalanceCard, spiralMap(season, sessions, phases, open, milestones), levelCard] };
   if (setup) return { tools: [isHead() && phaseSetup(season, phases, milestones), levelCard,
     isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
-  return { built: true, map: [rebalanceCard, spiralMap(season, sessions, phases, open, milestones)],
+  return { built: true, rebalance: rebalanceCard, map: spiralMap(season, sessions, phases, open, milestones),
     phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open, own: await teamThemes(),
       games: await q(db.from('games').select('id,played_on,game_type,opponent,kickoff,milestone,cancelled').eq('season_id', season.id).eq('cancelled', false).order('played_on')) }) };
 }

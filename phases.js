@@ -106,9 +106,9 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
     if (!rows.length) throw new Error('Every week already has a theme.');
     await q(db.from('week_focus').upsert(rows, { onConflict: 'season_id,week_of' }));
   }, 'Themes suggested. Change any of them by typing.');
-  const themesHelp = isHead() && weeks.some(w => !themeOf(w)) && h('div', { class: 'card themes-help' },
+  const themesHelp = isHead() && h('div', { class: 'themes-help' },
     h('p', {}, h('strong', {}, 'Weekly themes '), h('span', { class: 'muted' }, 'The one idea players hear all week, in the huddle and before drills.')),
-    h('button', { type: 'button', class: 'secondary', onclick: suggestAll }, 'Suggest themes for empty weeks'));
+    weeks.some(w => !themeOf(w)) && h('button', { type: 'button', class: 'secondary', onclick: suggestAll }, 'Suggest themes for empty weeks'));
 
   // Change a practice's block without leaving Season. A hand change locks the practice; Rebalance evens out the rest.
   const blockPickers = week => {
@@ -233,11 +233,37 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
 }
 
 // Season setup: where phases are changed and added.
+// Season phases as one timeline: a segment per phase sized to its days, the starred games on it,
+// any overlap shown. Tap a segment to edit it underneath.
 function phaseSetup(season, phases, milestones = []) {
-  return h('div', { class: 'card' }, h('h2', {}, 'Season phases'),
-    hint('The chapters of your season, like preseason, in season and peak. They group the weeks so the plan has a shape.'),
-    [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on)).map(p =>
-      fold('edit-phase-' + p.id, {}, p.name + ' · ' + shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), phaseForm(season, p, milestones, phases))),
-    !phases.length && h('p', { class: 'muted' }, '0 phases.'),
-    fold('new-phase-' + season.id, {}, 'Add a phase', phaseForm(season, {}, milestones, phases)));
+  const ordered = [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  const from = [season.starts_on, ...ordered.map(p => p.starts_on)].sort()[0];
+  const to = [season.ends_on || isoDay(dayNum(season.starts_on) + 16 * 7 - 1), ...ordered.map(p => p.ends_on)].sort().pop();
+  const span = Math.max(1, dayNum(to) - dayNum(from) + 1);
+  const at = d => Math.max(0, Math.min(100, (dayNum(d) - dayNum(from)) / span * 100));
+  const place = (el, a, b) => { el.style.setProperty('left', at(a) + '%'); el.style.setProperty('width', Math.max(1.5, at(isoDay(dayNum(b) + 1)) - at(a)) + '%'); return el; };
+  state.editPhase ||= {};
+  const editing = state.editPhase[season.id];
+  const pickPhase = id => { state.editPhase[season.id] = editing === id ? null : id; render(); };
+  const clashes = ordered.slice(1).map((p, k) => [ordered[k], p]).filter(([a, b]) => b.starts_on <= a.ends_on);
+  const bar = h('div', { class: 'ph-bar', role: 'list' },
+    ordered.map((p, k) => place(h('button', { type: 'button', role: 'listitem', class: 'ph-seg ph-' + (k % 3) + (editing === p.id ? ' on' : ''),
+      title: p.name + ', ' + shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), 'aria-pressed': String(editing === p.id), onclick: () => pickPhase(p.id) },
+      h('strong', {}, p.name), h('span', {}, shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on))), p.starts_on, p.ends_on)),
+    clashes.map(([a, b]) => place(h('div', { class: 'ph-clash', 'aria-hidden': 'true' }), b.starts_on, a.ends_on < b.ends_on ? a.ends_on : b.ends_on)),
+    milestones.filter(g => g.played_on >= from && g.played_on <= to).map(g => {
+      const star = h('div', { class: 'ph-star', title: milestoneName(g) + ', ' + shortDay(g.played_on) }, '★', h('span', {}, milestoneName(g)));
+      star.style.setProperty('left', at(g.played_on) + '%');
+      return star;
+    }));
+  const chosen = ordered.find(p => p.id === editing);
+  return h('div', { class: 'card phases-card' },
+    h('div', { class: 'ph-top' }, h('h2', {}, 'Season phases'),
+      h('button', { type: 'button', class: 'link', onclick: () => pickPhase('new') }, editing === 'new' ? 'Close' : '+ Add a phase')),
+    hint('The chapters of your season, like preseason, in season and peak. They group the weeks so the plan has a shape. Tap one to change it.'),
+    ordered.length ? bar : h('p', { class: 'muted' }, 'No phases yet.'),
+    ordered.length > 0 && h('div', { class: 'ph-ends muted' }, h('span', {}, shortDay(from)), h('span', {}, shortDay(to))),
+    clashes.map(([a, b]) => h('p', { class: 'warn' }, b.name + ' overlaps ' + a.name + ' from ' + shortDay(b.starts_on) + ' to ' + shortDay(a.ends_on < b.ends_on ? a.ends_on : b.ends_on) + '. Open ' + a.name + ' and save to fix it.')),
+    chosen && h('div', { class: 'ph-edit' }, h('h3', {}, chosen.name), phaseForm(season, chosen, milestones, phases)),
+    editing === 'new' && h('div', { class: 'ph-edit' }, h('h3', {}, 'New phase'), phaseForm(season, {}, milestones, phases)));
 }
