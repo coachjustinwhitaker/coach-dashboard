@@ -186,6 +186,7 @@ async function libraryView() {
   const rows = await libraryRows();
   if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
   const names = await coachNames();
+  const updates = await loadUpdates();
   const favorites = await teamFavorites();
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
@@ -222,8 +223,11 @@ async function libraryView() {
         a.retired_at && h('span', { class: 'tag' }, 'Retired'),
         a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
         a.team_id && h('span', { class: 'badge' }, 'Our team'),
+        updates.has(a.id) && h('span', { class: 'badge update' }, 'Update available'),
         factText(a) && h('span', { class: 'facts' }, factText(a))),
+      updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
       activityBody(a, true),
+      publishButton(a),
       onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
@@ -259,7 +263,10 @@ async function libraryView() {
     onchange: e => { state.showRetired = e.target.checked; draw(); } }), 'Show retired');
   draw();
 
+  const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
   return [h('h1', {}, 'Library'),
+    waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
+    publishTools(),
     h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), onlyFavorites, retired, filters,
     onTeam() && fold('new-activity', { class: 'card' }, 'New activity',
       activityForm({}, async (rec, file) => {

@@ -530,3 +530,13 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .setup-banner{border-left:4px solid var(--navy, #1B2B4B)}
 p.ok{color:#2F9E44;font-weight:600}
 .field-facts .badge{margin-left:6px}
+/* Library updates */
+.badge.update{background:#E07B00;color:#fff}
+.update-panel{border-left:4px solid #E07B00}
+table.cmp{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+table.cmp th,table.cmp td{text-align:left;vertical-align:top;padding:6px;border-bottom:1px solid #EEE;white-space:pre-wrap}
+table.cmp thead th{font-weight:600;border-bottom:1px solid var(--line, #DDD)}
+table.cmp td.cmp-new{background:#FFF6EB}
+.cmp-img{max-width:160px;display:block;margin:2px 0}
+@media (max-width:700px){table.cmp th:first-child{width:30%}}
+.update-note{color:#B35F00;font-weight:600}
