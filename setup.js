@@ -208,14 +208,20 @@ async function seasonExtras(st) {
   const s = st.season;
   const ids = { season_id: s.id, team_id: state.teamId };
   const breaks = await q(db.from('season_breaks').select('*').eq('season_id', s.id).order('starts_on'));
-  const partDays = st.rules.filter(r => r.kind === 'practice' && !isRegular(r, s));
-  const specials = st.rules.filter(r => r.kind === 'specialty');
+  const today = todayIso();
+  const running = r => !r.effective_to || r.effective_to >= today; // an ended day stays saved for the sessions it already had
+  const partDays = st.rules.filter(r => r.kind === 'practice' && !isRegular(r, s) && running(r));
+  const specials = st.rules.filter(r => r.kind === 'specialty' && running(r));
   const save = (fn, done) => onSubmit(async v => { await fn(v); await rebuildPlan(s.id); }, done);
   const drop = (what, fn) => removeBtn(what, async () => { await fn(); await rebuildPlan(s.id); });
   const when = r => [r.end_time && clock(r.start_time) + ' to ' + clock(r.end_time), r.location,
     r.effective_from > s.starts_on && 'from ' + fmt(r.effective_from), r.effective_to && 'until ' + fmt(r.effective_to)].filter(Boolean).join(', ');
+  // Removing a day that has already run ends it yesterday: sessions that happened stay with the team, upcoming ones go.
+  const endDay = r => r.effective_from < today
+    ? q(db.from('schedule_rules').update({ effective_to: isoDay(dayNum(today) - 1) }).eq('id', r.id))
+    : q(db.from('schedule_rules').delete().eq('id', r.id));
   const dayRow = (r, label) => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, label), h('div', { class: 'muted' }, when(r))),
-    drop(label + (r.kind === 'specialty' ? ' and its sessions' : ''), () => q(db.from('schedule_rules').delete().eq('id', r.id))));
+    drop(label + (r.effective_from < today ? ' from today on (sessions that already happened stay)' : ''), () => endDay(r)));
   const dayFields = () => [
     pick('Day', 'weekday', [1, 2, 3, 4, 5, 6, 0].map(i => [i, DAYS[i]]), 5),
     h('div', { class: 'pair' },
