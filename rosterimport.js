@@ -126,7 +126,7 @@ function rosterImportCard(players, emailOf, pos = { seasonId: null, of: new Map(
   const box = h('textarea', { rows: 6, 'aria-label': 'Roster to import', placeholder: 'First name\tLast name\tNumber\tParent email\nSam\tRivera\t7\tparent@example.com' });
   const file = h('input', { type: 'file', accept: '.csv,.txt,text/csv,text/plain', 'aria-label': 'Roster file' });
   const preview = h('div', { class: 'import-preview' });
-  const LABEL = { new: 'New', update: 'Update', skip: 'Skipped: no first name', twice: 'Skipped: listed twice' };
+  const LABEL = { new: 'New', update: 'Update', same: 'Already on the roster', skip: 'Skipped: no first name', twice: 'Skipped: listed twice' };
 
   const show = () => {
     const { list, ignored, header, more } = importRows(box.value, players);
@@ -136,6 +136,7 @@ function rosterImportCard(players, emailOf, pos = { seasonId: null, of: new Map(
     const posChanged = r => pos.seasonId && r.primary && (pos.of.get(r.match.id)?.primary_pos !== r.primary || (pos.of.get(r.match.id)?.secondary_pos || null) !== r.secondary);
     const changes = list.filter(r => r.status === 'update' && ((r.jersey !== null && r.jersey !== r.match.jersey) || (r.email && r.email !== emailOf(r.match)) || posChanged(r)));
     const anyPos = list.some(r => r.primary);
+    for (const r of list) if (r.status === 'update' && !changes.includes(r)) r.status = 'same';
     const savePos = (id, r) => pos.seasonId && r.primary && q(db.from('player_positions').upsert({ player_id: id, season_id: pos.seasonId,
       team_id: state.teamId, primary_pos: r.primary, secondary_pos: r.secondary }));
     const save = () => act(async () => {
@@ -164,7 +165,7 @@ function rosterImportCard(players, emailOf, pos = { seasonId: null, of: new Map(
           h('td', { class: 'muted' }, [LABEL[r.status], ...r.notes].join(' · ')))))),
       more > 0 && h('p', { class: 'warn' }, more + ' more rows left out. Import ' + IMPORT_MAX + ' at a time.'),
       fresh.length + changes.length > 0
-        ? h('button', { type: 'button', class: 'primary', onclick: save },
+        ? h('button', { type: 'button', class: 'primary', onclick: e => { e.target.disabled = true; save(); } }, // one tap only: a second tap would add everyone twice
             [fresh.length && 'Add ' + fresh.length + (fresh.length === 1 ? ' player' : ' players'), changes.length && (fresh.length ? 'update ' : 'Update ') + changes.length].filter(Boolean).join(' and '))
         : h('p', { class: 'muted' }, 'Nothing new to save.')].filter(Boolean));
   };
