@@ -94,5 +94,5 @@ function focusCard(s, sessions, standards, bare) {
       'aria-pressed': String(picked.includes(r)), onclick: () => toggle(r) }, r.area))),
     isHead() && !picked.length && h('div', { class: 'actions' }, h('span', { class: 'muted' }, 'Suggested, not saved yet.'),
       h('button', { type: 'button', class: 'secondary', onclick: () => save(shown.map(r => r.id)) }, 'Use suggested')),
-    bare ? null : shown.length ? standardList(shown) : h('p', { class: 'muted' }, 'Not picked yet.'));
+    bare ? null : shown.length ? fold('std-focus-' + s.id, {}, 'See standards', standardList(shown)) : h('p', { class: 'muted' }, 'Not picked yet.'));
 }

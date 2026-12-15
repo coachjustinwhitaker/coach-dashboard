@@ -140,14 +140,27 @@ async function builderView() {
       const star = found.filter(a => favorites.has(a.id) && !shown.has(a.id));
       const block = found.filter(a => !favorites.has(a.id) && !shown.has(a.id) && inBlock(a, s.block) && fits(a));
       const rest = found.filter(a => !favorites.has(a.id) && !shown.has(a.id) && !(inBlock(a, s.block) && fits(a)));
+      // Filters: Suggested is the groups below; the others are one list.
+      const view = state.builderFilter || 'suggested';
+      if (view !== 'suggested') {
+        const pickOut = view === 'warmup' ? found.filter(a => inBlock(a, 'warmup')) : view === 'favorites' ? found.filter(a => favorites.has(a.id)) : found;
+        const sorted = [...pickOut].sort((x, y) => x.name.localeCompare(y.name));
+        const byBlock = view === 'all' ? ACTIVITY_BLOCKS.map(([k, label]) => group(label, sorted.filter(a => a.block === k))) : group(FILTERS[view], sorted);
+        return results.replaceChildren(...[byBlock, !pickOut.length && h('p', { class: 'muted' }, view === 'favorites' ? 'No team favorites yet. Star one in the Library.' : '0 activities.')].flat(3).filter(Boolean));
+      }
       results.replaceChildren(...[group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
         rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
         !found.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
     };
     const search = h('input', { type: 'search', placeholder: 'Search activities', 'aria-label': 'Search activities', value: state.builderSearch || '',
       oninput: e => { state.builderSearch = e.target.value; draw(); } });
+    const FILTERS = { suggested: 'Suggested', warmup: 'Warm-ups', favorites: 'Favorites', all: 'All' };
+    const filterRow = h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Show' });
+    const drawFilters = () => filterRow.replaceChildren(...Object.entries(FILTERS).map(([k, label]) => h('button', { type: 'button', class: 'chip',
+      'aria-pressed': String((state.builderFilter || 'suggested') === k), onclick: () => { state.builderFilter = k; drawFilters(); draw(); } }, label)));
+    drawFilters();
     draw();
-    return [h('h2', {}, 'Library'), search, results,
+    return [h('h2', {}, 'Library'), search, filterRow, results,
       mayAdd && fold('write-' + s.id, {}, 'Write a new one', activityForm({ block: s.block, levels: [s.level] }, async (rec, file) => {
         const d = newActivityDefaults();
         const id = await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra });
@@ -271,7 +284,8 @@ async function builderView() {
   drawPanel();
   return h('div', { class: 'builder' },
     h('div', { class: 'plan' },
-      tabs, practiceControls(s, sessions), header, combineCard(s, link), !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link)), guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards),
+      // What you came to do first: focus, words, the activities. Coaches is one line. Rare changes sit at the bottom.
+      tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {
@@ -283,6 +297,8 @@ async function builderView() {
         s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week'),
-        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => publish([s], new Date().toISOString()) }, 'Publish practice'))),
+        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => publish([s], new Date().toISOString()) }, 'Publish practice')),
+      !s.cancelled && availabilityBox(s, avail, names, linkedStaff(link), true),
+      combineCard(s, link), practiceControls(s, sessions)),
     panel);
 }

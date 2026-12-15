@@ -620,3 +620,6 @@ a.wkgame{text-decoration:none}
 .seg-opt:has(input:focus-visible){outline:2px solid var(--navy);outline-offset:-3px}
 /* Form fields: 16px on touch (iPhones zoom in on anything smaller), a little tighter with a mouse. */
 @media (pointer:fine){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:15px;padding:7px 9px}}
+.lib-filters{margin:8px 0 4px}
+.avail-compact .avail-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.avail-compact details{margin-top:6px}
