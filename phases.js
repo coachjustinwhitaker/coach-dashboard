@@ -17,7 +17,7 @@ const shortDay = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { mon
 const boardWide = window.matchMedia('(min-width:1100px)');
 boardWide.addEventListener('change', () => { if (state.user && state.tab === 'season') render(); });
 
-function phaseForm(season, p = {}, milestones = []) {
+function phaseForm(season, p = {}, milestones = [], all = []) {
   // A game the season builds toward can end a phase in one tap.
   const endAt = milestones.filter(g => g.played_on >= season.starts_on && (!season.ends_on || g.played_on <= season.ends_on)).map(g =>
     h('button', { type: 'button', class: 'chip', onclick: e => { e.target.closest('form').elements.to.value = g.played_on; } },
@@ -25,7 +25,13 @@ function phaseForm(season, p = {}, milestones = []) {
   return h('form', { class: 'add', onsubmit: onSubmit(async v => {
       if (v.to < v.from) throw new Error('Last day needs to be on or after the first day.');
       const rec = { name: v.name.trim(), starts_on: v.from, ends_on: v.to, aim: v.aim.trim() || null, success: v.success.trim() || null };
+      // The phase after this one follows: if it started the day after the old end, or now overlaps, it starts the day after the new end.
+      const after = all.filter(x => x.id !== p.id && x.starts_on > v.from).sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0];
+      const dayAfter = d => isoDay(dayNum(d) + 1);
+      const follows = after && (after.starts_on <= v.to || (p.ends_on && after.starts_on === dayAfter(p.ends_on)));
+      if (follows && after.ends_on <= v.to) throw new Error(after.name + ' would be swallowed. End this phase before ' + shortDay(after.ends_on) + ', or remove ' + after.name + ' first.');
       await q(p.id ? db.from('season_phases').update(rec).eq('id', p.id) : db.from('season_phases').insert({ season_id: season.id, team_id: state.teamId, ...rec }));
+      if (follows && after.starts_on !== dayAfter(v.to)) await q(db.from('season_phases').update({ starts_on: dayAfter(v.to) }).eq('id', after.id));
     }, 'Saved.') },
     field('Phase name', { name: 'name', required: true, maxLength: 60, value: p.name || '' }),
     field('First day', { name: 'from', type: 'date', required: true, value: p.starts_on || '' }),
@@ -211,7 +217,7 @@ function phaseSetup(season, phases, milestones = []) {
   return h('div', { class: 'card' }, h('h2', {}, 'Season phases'),
     hint('The chapters of your season, like preseason, in season and peak. They group the weeks so the plan has a shape.'),
     [...phases].sort((a, b) => a.starts_on.localeCompare(b.starts_on)).map(p =>
-      fold('edit-phase-' + p.id, {}, p.name + ' · ' + shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), phaseForm(season, p, milestones))),
+      fold('edit-phase-' + p.id, {}, p.name + ' · ' + shortDay(p.starts_on) + ' to ' + shortDay(p.ends_on), phaseForm(season, p, milestones, phases))),
     !phases.length && h('p', { class: 'muted' }, '0 phases.'),
-    fold('new-phase-' + season.id, {}, 'Add a phase', phaseForm(season, {}, milestones)));
+    fold('new-phase-' + season.id, {}, 'Add a phase', phaseForm(season, {}, milestones, phases)));
 }
