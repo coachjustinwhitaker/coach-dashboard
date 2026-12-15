@@ -623,3 +623,4 @@ a.wkgame{text-decoration:none}
 .lib-filters{margin:8px 0 4px}
 .avail-compact .avail-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .avail-compact details{margin-top:6px}
+.builder .plan > .foot{margin:4px 0 16px}
