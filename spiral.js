@@ -1,13 +1,18 @@
 'use strict';
 // Pure date and block math, no page or database code.
 const BLOCKS = { ball: 'B1 · Me & the Ball', teammates: 'B2 · Me & my Teammates', defending: 'B3 · Me & my Teammates Defending',
-  game: 'B4 · Me & the Game', moment: 'B5 · Me & the Moment', flex: 'Flex', scrimmage: 'Scrimmage', warmup: 'Warm-up' };
+  game: 'B4 · Me & the Game', moment: 'B5 · Me & the Moment', flex: 'Flex', scrimmage: 'Scrimmage', warmup: 'Warm-up', specialty: 'Specialty' };
 // Flex and Scrimmage are practice types, not blocks: no level, no standards, no block counts.
-const isBlock = b => b in BLOCKS && b !== 'flex' && b !== 'scrimmage' && b !== 'warmup';
+const isBlock = b => b in BLOCKS && !['flex', 'scrimmage', 'warmup', 'specialty'].includes(b);
 // What an activity can be filed under (a scrimmage has no activities).
-const ACTIVITY_BLOCKS = Object.entries(BLOCKS).filter(([k]) => k !== 'scrimmage');
+const ACTIVITY_BLOCKS = Object.entries(BLOCKS).filter(([k]) => k !== 'scrimmage' && k !== 'specialty');
 // What a practice can be: the five blocks, Flex or a Scrimmage. Warm-up is only a library category.
-const PRACTICE_TYPES = Object.entries(BLOCKS).filter(([k]) => k !== 'warmup');
+const PRACTICE_TYPES = Object.entries(BLOCKS).filter(([k]) => k !== 'warmup' && k !== 'specialty');
+// A specialty session is an extra training outside the regular schedule, made from its own schedule day.
+const isSpecialty = s => s?.block === 'specialty';
+// The schedule day a session comes from: its own for a specialty session, else the weekly practice that day.
+const sessionRule = (s, rules) => s.rule_id ? rules.find(r => r.id === s.rule_id) : rules.find(r => r.season_id === s.season_id && r.kind === 'practice'
+  && r.weekday === new Date(s.session_on + 'T12:00').getDay() && (!r.effective_from || r.effective_from <= s.session_on) && (!r.effective_to || r.effective_to >= s.session_on));
 const LEVELS = { intro: 'Introduction', dev: 'Development', app: 'Application' };
 // Starting mix per 36 sessions.
 const DEFAULT_MIX = { ball: 8, teammates: 8, defending: 7, game: 6, moment: 5, flex: 2 };

@@ -46,8 +46,7 @@ async function allHomeView() {
   const names = new Map(members.map(m => [m.user_id, m.profiles?.display_name || 'Coach']));
   const name = id => mine.find(t => t.id === id)?.name || 'Team';
   const headOf = id => mine.find(t => t.id === id)?.role === 'head';
-  const rule = s => rules.find(r => r.team_id === s.team_id && r.season_id === s.season_id && r.kind === 'practice'
-    && r.weekday === new Date(s.session_on + 'T12:00').getDay() && (!r.effective_from || r.effective_from <= s.session_on) && (!r.effective_to || r.effective_to >= s.session_on));
+  const rule = s => sessionRule(s, rules.filter(r => r.team_id === s.team_id));
   const startOf = s => rule(s)?.start_time;
   const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const avail = await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id));
@@ -76,7 +75,7 @@ async function allHomeView() {
     return soft ? { hard: false, text: 'Same day as ' + name(soft.team) + ', times not set' } : null;
   };
 
-  const tag = e => [dayName(e.on), e.at !== null && clock(String(Math.floor(e.at / 60)).padStart(2, '0') + ':' + String(e.at % 60).padStart(2, '0')), e.kind === 'game' ? 'Game' : 'Practice'].filter(Boolean).join(' · ');
+  const tag = e => [dayName(e.on), e.at !== null && clock(String(Math.floor(e.at / 60)).padStart(2, '0') + ':' + String(e.at % 60).padStart(2, '0')), e.kind === 'game' ? 'Game' : isSpecialty(e.row) ? 'Specialty' : 'Practice'].filter(Boolean).join(' · ');
   const teamLine = id => h('div', { class: 'teamline' }, teamLogo(mine.find(t => t.id === id), 'line-logo') || h('span', { class: 'dot ttbg' + teamTone(id), 'aria-hidden': 'true' }), name(id));
   const flag = e => { const c = clashOf(e); return c && h('div', { class: c.hard ? 'clash hard' : 'clash' }, (c.hard ? 'Clash: ' : 'Check: ') + c.text); };
   const open = e => () => { location.hash = hrefOf(e.kind, e.row.id); };

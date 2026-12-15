@@ -28,7 +28,7 @@ async function homeView() {
 
   const now = new Date().toTimeString().slice(0, 5);
   // A practice or game today only counts as done once it has started.
-  const startsAt = s => rules.find(r => r.season_id === s.season_id && r.kind === 'practice' && r.weekday === new Date(s.session_on + 'T12:00').getDay())?.start_time;
+  const startsAt = s => sessionRule(s, rules)?.start_time;
   const started = s => s.session_on < today || (s.session_on === today && (!startsAt(s) || startsAt(s).slice(0, 5) <= now));
   const kickedOff = g => g.played_on < today || (g.played_on === today && g.kickoff && g.kickoff.slice(0, 5) <= now);
   const scored = g => g.our_score !== null && g.our_score !== undefined;
@@ -43,7 +43,7 @@ async function homeView() {
   const todayCards = [
     ...sessions.filter(s => s.session_on === today).map(s => h('div', { class: 'card today-card tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'grow' },
-        h('div', { class: 'label' }, ['Today', startsAt(s) && clock(startsAt(s)), 'Practice', !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
+        h('div', { class: 'label' }, ['Today', startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice', !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
         h('h3', {}, s.title || BLOCKS[s.block]),
         h('div', {}, s.aim || wordsFor(s).developing),
         h('div', { class: 'muted' }, doing(s).map(i => i.activities?.name).filter(Boolean).join(' · ') || 'No activities picked yet.'),
@@ -118,7 +118,7 @@ async function homeView() {
   // Coming up: the next few after today.
   const coming = [
     ...sessions.filter(s => s.session_on > today).map(s => [s.session_on, h('div', { class: 'card day tap', onclick: openOnTap('practice', s.id) },
-      h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), 'Practice'].filter(Boolean).join(' · ')),
+      h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
       h('div', { class: 'muted' }, [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · ')))]),
     ...live.filter(g => g.played_on > today).map(g => [g.played_on, h('div', { class: 'card day tap', onclick: openOnTap('game', g.id) },

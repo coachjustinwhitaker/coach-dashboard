@@ -90,13 +90,19 @@ function practiceControls(s, sessions) {
   const move = () => {
     const to = when.value;
     if (!to || to === s.session_on) return;
-    if (sessions.some(x => x.id !== s.id && x.season_id === s.season_id && x.session_on === to)) {
+    if (sessions.some(x => x.id !== s.id && x.season_id === s.season_id && x.session_on === to && (x.slot || 'team') === (s.slot || 'team'))) {
       state.flash = { text: 'There is already a practice on ' + day(to) + '. Move or cancel that one first.', error: true };
       return render();
     }
     if (!confirm('Move this practice and its plan to ' + day(to) + '? Coaches will be asked again if they can make it.')) return;
     set({ session_on: to }, 'Moved to ' + day(to) + '. Coaches were asked again.');
   };
+  // A specialty session comes from its own schedule day: it can be cancelled or restored, nothing else.
+  if (isSpecialty(s)) return h('details', { class: 'card practice-ctl' }, h('summary', {}, 'Cancel this session'),
+    hint('To change the day or time, edit the specialty session in season setup.'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'link danger', onclick: () => {
+      if (confirm('Cancel this session? It stays marked cancelled, and you can restore it.')) set({ cancelled: true }, 'Session cancelled.');
+    } }, 'Cancel session')));
   // Change what kind of practice it is: a block, Flex or a Scrimmage.
   const kind = pick('Practice type', 'block', PRACTICE_TYPES, s.block);
   const level = pick('Level', 'level', Object.entries(LEVELS), s.level);

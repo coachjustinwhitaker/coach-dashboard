@@ -98,9 +98,9 @@ async function planView() {
 
   const sessionRow = s => h('div', { class: 'session' },
     h('div', { class: 'row' },
-      h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ', blockTag(s.block), ' ›'),
+      h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ', blockTag(s.block, isSpecialty(s) ? s.title || BLOCKS.specialty : undefined), ' ›'),
         h('div', { class: 'muted' }, [isBlock(s.block) && LEVELS[s.level], s.published_at ? 'Published' : 'Draft'].filter(Boolean).join(' · '))),
-      isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
+      isHead() && !isSpecialty(s) && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
         h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level,
           ...(v.block !== s.block && { title: null, aim: null, ask: null }) }).eq('id', s.id)), 'Saved.') },
           h('strong', {}, shortDate(s.session_on)),
@@ -170,8 +170,9 @@ async function planView() {
 
 // Build or rebuild a season's practices and set block levels. Shown on the Season screen.
 // Lay the blocks over the practice dates. Past sessions stay as they were; each block keeps its level.
-async function buildPlan(season, rules, breaks, sessions, { mix, weeks = 16, ballFirst = true }) {
+async function buildPlan(season, rules, breaks, allSessions, { mix, weeks = 16, ballFirst = true }) {
   const ids = { season_id: season.id, team_id: state.teamId };
+  const sessions = allSessions.filter(x => !isSpecialty(x)); // the block plan never touches specialty sessions
   const today = todayIso();
   if (!Object.values(mix).some(Boolean)) throw new Error('Give at least one block a number.');
   const end = season.ends_on || isoDay(dayNum(mondayOf(season.starts_on)) + weeks * 7 - 1);
@@ -182,20 +183,41 @@ async function buildPlan(season, rules, breaks, sessions, { mix, weeks = 16, bal
   // A practice's own plan words stay only while it stays on the same block.
   const kept = (d, b) => { const old = sessions.find(s => s.session_on === d && s.block === b);
     return { title: old?.title ?? null, aim: old?.aim ?? null, ask: old?.ask ?? null, skills: old?.skills ?? null }; };
-  const rows = dates.map((d, i) => ({ ...ids, session_on: d, block: blocks[i], level: levelOf(blocks[i]), ...kept(d, blocks[i]) })).filter(r => r.session_on >= today);
+  const rows = dates.map((d, i) => ({ ...ids, slot: 'team', session_on: d, block: blocks[i], level: levelOf(blocks[i]), ...kept(d, blocks[i]) })).filter(r => r.session_on >= today);
   await q(db.from('seasons').update({ plan_mix: mix }).eq('id', season.id));
-  if (rows.length) await q(db.from('planned_sessions').upsert(rows, { onConflict: 'season_id,session_on' }));
+  if (rows.length) await q(db.from('planned_sessions').upsert(rows, { onConflict: 'season_id,session_on,slot' }));
   const keep = new Set(rows.map(r => r.session_on));
   const stale = sessions.filter(s => s.session_on >= today && !keep.has(s.session_on)).map(s => s.id);
+  if (stale.length) await q(db.from('planned_sessions').delete().in('id', stale));
+  await syncSpecialty({ ...season, ends_on: end }, rules, breaks, allSessions.filter(isSpecialty));
+}
+
+// One session per date of each specialty schedule day, skipping breaks. Past ones and any you planned stay.
+async function syncSpecialty(season, rules, breaks, existing) {
+  const today = todayIso();
+  const want = [];
+  for (const r of rules.filter(x => x.kind === 'specialty')) {
+    const dates = practiceDates(r.effective_from > season.starts_on ? r.effective_from : season.starts_on,
+      r.effective_to && r.effective_to < season.ends_on ? r.effective_to : season.ends_on, [{ ...r, kind: 'practice' }], breaks);
+    for (const d of dates) if (d >= today) want.push({ season_id: season.id, team_id: state.teamId, session_on: d, block: 'specialty', level: 'intro',
+      rule_id: r.id, slot: r.id, title: r.title || null, published_at: new Date().toISOString() });
+  }
+  const key = x => x.slot + x.session_on;
+  const have = new Set(existing.map(key));
+  const add = want.filter(w => !have.has(key(w)));
+  if (add.length) await q(db.from('planned_sessions').insert(add));
+  const keep = new Set(want.map(key));
+  const stale = existing.filter(x => x.session_on >= today && !keep.has(key(x))).map(x => x.id);
   if (stale.length) await q(db.from('planned_sessions').delete().in('id', stale));
 }
 
 async function planTools(season, rules, breaks, setup) {
   const ids = { season_id: season.id, team_id: state.teamId };
-  const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
+  const everything = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
+  const sessions = everything.filter(x => !isSpecialty(x)); // the season map and levels are the block plan only
   const mix = season.plan_mix || DEFAULT_MIX;
   const today = todayIso();
-  const build = v => buildPlan(season, rules, breaks, sessions, {
+  const build = v => buildPlan(season, rules, breaks, everything, {
     mix: Object.fromEntries(Object.keys(DEFAULT_MIX).map(k => [k, Number(v[k]) || 0])), weeks: Number(v.weeks) || 16, ballFirst: v.ballFirst === 'on' });
 
   const buildForm = () => h('form', { onsubmit: e => {

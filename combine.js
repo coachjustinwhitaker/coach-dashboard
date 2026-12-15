@@ -36,7 +36,7 @@ function linkedStaff(link) {
 }
 
 function combineCard(s, link) {
-  if (!link || s.cancelled) return null;
+  if (!link || s.cancelled || isSpecialty(s)) return null; // only team practices combine
   const { info, asked, waiting, teams } = link;
   const nameOf = id => teams.find(t => t.id === id)?.name || 'the other team';
   const end = (id, done) => act(() => q(db.from('session_links').delete().eq('id', id)), done);

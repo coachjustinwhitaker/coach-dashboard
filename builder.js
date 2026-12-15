@@ -75,8 +75,7 @@ async function builderView() {
   const mayAdd = !scrim && !guest && onTeam() && (isHead() || !s.published_at);
 
   // How long this practice is, from the weekly schedule.
-  const rule = rules.find(r => r.kind === 'practice' && r.weekday === new Date(s.session_on + 'T12:00').getDay()
-    && r.end_time && s.session_on >= r.effective_from && (!r.effective_to || s.session_on <= r.effective_to));
+  const rule = [sessionRule(s, rules)].find(r => r?.end_time);
   const length = rule ? minutes(rule) : 0;
   const total = approved.reduce((n, i) => n + minutesFor(i), 0);
   const untimed = approved.filter(i => !minutesFor(i)).length;

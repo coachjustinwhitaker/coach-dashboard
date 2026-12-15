@@ -7,9 +7,7 @@ const timeAt = m => new Date(2000, 0, 1, 0, m).toLocaleTimeString(undefined, { h
 
 // When this practice starts and ends, from the team's schedule. Either can be unknown.
 async function practiceTimes(s, items) {
-  const day = new Date(s.session_on + 'T12:00').getDay();
-  const rule = (await q(db.from('schedule_rules').select('*').eq('season_id', s.season_id))).find(r =>
-    r.kind === 'practice' && r.weekday === day && (!r.effective_from || r.effective_from <= s.session_on) && (!r.effective_to || r.effective_to >= s.session_on));
+  const rule = sessionRule(s, await q(db.from('schedule_rules').select('*').eq('season_id', s.season_id)));
   const from = minutesAt(rule?.start_time);
   const total = items.reduce((n, i) => n + minutesFor(i), 0);
   const to = minutesAt(rule?.end_time) ?? (from !== null && total ? from + total : null);

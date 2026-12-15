@@ -179,7 +179,7 @@ async function weekStory(c) {
   };
 
   const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const startsAt = s => rules.find(r => r.kind === 'practice' && r.weekday === new Date(s.session_on + 'T12:00').getDay())?.start_time;
+  const startsAt = s => sessionRule({ season_id: s.season_id, ...s }, rules.map(r => ({ season_id: s.season_id, ...r })))?.start_time;
 
   const practiceCard = s => {
     const doing = inOrder(items.filter(i => i.session_id === s.id && i.status === 'approved')).map(i => i.activities?.name).filter(Boolean);
