@@ -62,7 +62,7 @@ function signInScreen() {
 
 async function loadTeams() {
   const mine = await q(db.from('team_members').select('team_id,role').eq('user_id', state.user.id));
-  const teams = await q(db.from('teams').select('id,name,age_group,club_id,logo_path').order('name'));
+  const teams = await q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color').order('name'));
   state.teams = teams.map(t => ({ ...t, role: mine.find(m => m.team_id === t.id)?.role || 'view' }));
   if (!team()) state.teamId = state.teams[0]?.id || null;
   const clubs = await q(db.from('club_members').select('club_id').eq('user_id', state.user.id));
@@ -126,8 +126,10 @@ async function coachesView() {
   const roleName = r => r === 'head' ? 'Head coach' : 'Assistant';
   const where = (query, m) => query.eq('team_id', state.teamId).eq('user_id', m.user_id);
 
-  return [h('h1', {}, 'Coaches'),
-    h('div', { class: 'card' }, members.map(m => h('div', { class: 'row' },
+  return [h('h1', {}, 'Team'),
+    teamCard(),
+    isHead() && teamLogoCard(),
+    h('div', { class: 'card' }, h('h2', {}, 'Coaches'), members.map(m => h('div', { class: 'row' },
       avatar(m.user_id, m.profiles?.display_name),
       h('div', { class: 'grow' }, h('strong', {}, m.profiles?.display_name || 'Coach'), h('div', { class: 'muted' }, roleName(m.role)),
         state.people.get(m.user_id)?.about && h('div', {}, state.people.get(m.user_id).about)),
@@ -154,9 +156,7 @@ async function coachesView() {
       }, 'Invite sent.') },
         field('Email', { name: 'email', type: 'email', required: true }),
         pick('Role', 'role', [['assistant', 'Assistant'], ['head', 'Head coach']]),
-        h('button', { class: 'primary' }, 'Invite'))),
-    isHead() && teamLogoCard(),
-    profileCard()];
+        h('button', { class: 'primary' }, 'Invite')))];
 }
 
 const clock = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
@@ -471,7 +471,7 @@ async function gamesView(only) {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Coaches', coachesView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard()]], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
 // The Practice button: today's practice or the next one, across every team you coach.
 async function upcomingPractices() {
@@ -516,12 +516,12 @@ async function render() {
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
-  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup');
+  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me');
   const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
-    state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name),
+    state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
     tabs.map(([key, [label]]) => [h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === here && !running ? 'page' : null,
@@ -529,7 +529,7 @@ async function render() {
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
     h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
-    h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('coaches') }, avatar(state.user.id, state.name, 'small'), state.name), signOut));
+    h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),

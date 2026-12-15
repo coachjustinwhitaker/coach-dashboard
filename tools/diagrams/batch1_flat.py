@@ -393,16 +393,33 @@ if V=='otce':
     B.append(drib_path([P(19.4,22.9),P(17.4,22.0),P(15.4,20.6),P(13.4,18.6),P(12.6,16.9),P(12.5,15.0)]))   # round 2's inside, up to the top of the box
     B.append(curve_shot(P(12.2,14.0),P(4.6,2.4),P(10.4,6.6)))                                     # curled shot to the far side
     B.append(f'<text x="{P(-10.6,31)[0]}" y="{P(0,31)[1]}" font-size="11" fill="#4C606A">Left side: mirror</text>')
-elif V=='straight':
+elif V.startswith('straight'):
+    # Three shots a turn, one image each. The shooter starts behind the dummy every time.
     setup(9.4,480,360,46,-24.4)
+    shotn=int(V[-1]) if V[-1].isdigit() else 1
     B=field()
-    B+=[tri(*P(0,13.9)), tri(*P(-18.5,13.0)), tri(*P(18.5,13.0)), tri(*P(0,25.7)), coachs(*P(-16.2,22.0)), pile(*P(-14.4,23.4))]
+    B+=[mann(*P(0,12.2)), tri(*P(-18.5,13.0)), tri(*P(18.5,13.0)), tri(*P(0,25.7)), coachs(*P(-16.2,22.0)), pile(*P(-14.4,23.4))]
     for (x,d),(dx,dy) in (((-18.5,13.0),(8,4)),((18.5,13.0),(-8,4)),((0,25.7),(8,4))):
         bx,by=P(x,d); B.append(ball2(bx+dx,by+dy))
-    a,b=L((-17.0,13.2),(-1.6,13.8)); B+=[pas(*a,*b), num((a[0]+b[0])/2,(a[1]+b[1])/2-11,'1')]
-    a,b=L((0,24.4),(0,15.6)); B+=[pas(*a,*b), num(a[0]+11,(a[1]+b[1])/2,'2')]
-    a,b=L((17.0,13.2),(1.6,13.8)); B+=[pas(*a,*b), num((a[0]+b[0])/2,(a[1]+b[1])/2-11,'3')]
-    B.append(shot(*P(-0.4,12.4),*P(-3.3,0.6)))
+    B.append(tri(*P(0,16.4)))                                     # shooter, behind the dummy
+    if shotn==1:   # move out left, receive from the left server, set touch, shoot
+        B+=[run(*P(-0.8,16.6),*P(-7.4,15.4)),
+            pas(*P(-17.0,13.4),*P(-8.4,14.4)),
+            drib(*P(-7.6,14.4),*P(-6.6,10.2)),
+            shot(*P(-6.4,9.4),*P(-2.6,0.6)),
+            ghost(*P(-6.6,9.6)), run(*P(-7.0,10.8),*P(-1.6,15.6))]   # outline where he shoots, then back behind the dummy
+    elif shotn==2: # receive the ball from behind, turn round the dummy, shoot
+        B+=[pas(*P(0,24.4),*P(0,17.8)),
+            drib_path([P(0.6,15.6),P(3.2,14.8),P(4.6,12.6),P(4.4,9.8)]),
+            shot(*P(4.2,9.0),*P(2.4,0.6)),
+            ghost(*P(4.4,9.2)), curve_run(P(3.0,9.8),P(-2.0,15.8),P(-6.0,9.0))]   # back behind the dummy, round its other side
+    else:          # move out right into space, receive from the right server, set touch, shoot
+        B+=[run(*P(0.8,16.6),*P(7.4,15.4)),
+            pas(*P(17.0,13.4),*P(8.4,14.4)),
+            drib(*P(7.6,14.4),*P(6.6,10.2)),
+            shot(*P(6.4,9.4),*P(2.6,0.6))]
+    lx=P(-24,0)[0]+6
+    B.append(f'<text x="{lx}" y="{P(0,-2.6)[1]}" font-size="13" font-weight="700" fill="#2C3E50">Shot {shotn}</text>')
 elif V=='wallpass':
     setup(12.0,440,430,44,-11.2)
     B=field()

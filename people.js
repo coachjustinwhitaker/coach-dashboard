@@ -145,3 +145,26 @@ function teamLogoCard() {
       await loadTeams();
     }, 'Logo removed.') }, 'Remove logo'));
 }
+
+// Team name, motto and color. The head coach changes them; everyone on the team sees them.
+const TEAM_COLORS = ['Blue', 'Orange', 'Purple', 'Green', 'Pink', 'Slate'];
+function teamCard() {
+  const t = team();
+  if (!isHead()) return h('div', { class: 'card' }, h('h2', {}, t.name), t.motto && h('p', { class: 'motto big' }, t.motto));
+  const swatches = h('fieldset', { class: 'swatches' }, h('legend', {}, 'Team color'),
+    h('label', { class: 'check' }, h('input', { type: 'radio', name: 'color', value: '', checked: t.color == null }), 'Automatic'),
+    TEAM_COLORS.map((c, n) => h('label', { class: 'check' }, h('input', { type: 'radio', name: 'color', value: String(n), checked: t.color === n }),
+      h('span', { class: 'dot ttbg' + n, 'aria-hidden': 'true' }), c)));
+  return h('div', { class: 'card' }, h('h2', {}, 'Team details'),
+    h('form', { class: 'add', onsubmit: onSubmit(async v => {
+        const name = v.name.trim();
+        if (!name) throw new Error('The team needs a name.');
+        await q(db.from('teams').update({ name, motto: v.motto.trim() || null, color: v.color === '' ? null : Number(v.color) }).eq('id', t.id));
+        await loadTeams();
+      }, 'Team saved.') },
+      field('Team name', { name: 'name', required: true, maxLength: 60, value: t.name }),
+      field('Motto', { name: 'motto', maxLength: 80, value: t.motto || '', placeholder: 'One line the team lives by' }),
+      swatches,
+      h('p', { class: 'muted' }, 'The color marks this team on All teams Home. If a coach has two teams on the same color, one is changed for them.'),
+      h('button', { class: 'primary' }, 'Save team')));
+}

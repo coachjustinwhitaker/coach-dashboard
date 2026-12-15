@@ -5,7 +5,14 @@ const myTeams = () => state.teams.filter(t => t.role !== 'view');
 const manyTeams = () => myTeams().length > 1;
 
 // Each of your teams gets its own color, so a card says whose it is at a glance.
-const teamTone = id => teamTones(myTeams().map(t => t.id)).get(id) ?? 0;
+// A team's chosen color comes first; if two of your teams chose the same one, the second gets a free color.
+function teamTone(id) {
+  const used = new Set(), tones = new Map();
+  for (const t of myTeams()) if (t.color != null && !used.has(t.color)) { used.add(t.color); tones.set(t.id, t.color); }
+  const rest = myTeams().filter(t => !tones.has(t.id)).map(t => t.id).sort();
+  for (const t of rest) { let n = ownTone(t); for (let k = 0; k < 6 && used.has(n); k++) n = (n + 1) % 6; used.add(n); tones.set(t, n); }
+  return tones.get(id) ?? 0;
+}
 
 const scopeSwitch = () => manyTeams() && h('div', { class: 'practice-tabs scope' },
   [['all', 'All my teams'], ['team', 'This team']].map(([k, label]) =>

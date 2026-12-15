@@ -508,3 +508,8 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .key-rate{margin:6px 0}
 .suggest{margin-top:14px;border-top:1px solid var(--line, #E3E3DD);padding-top:10px}
 .suggest .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0}
+.motto{font-size:12px;font-weight:500;opacity:.8;margin-top:2px}
+.motto.big{font-size:16px;font-style:italic;opacity:1}
+.swatches{border:0;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:6px 14px}
+.swatches legend{font-weight:600;margin-bottom:4px;width:100%}
+.swatches .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:middle}
