@@ -38,7 +38,7 @@ Dribble lines taper into a straight tip so the arrowhead sits on the line (Dec 1
 
 - `finishing_circuit_flat.py`: Finishing Circuit, the box cropped tight, three serves into one goal, check away and back for 3 and 6. Writes `fc.png`.
 
-- `batch1_flat.py`: set `V=otce` for One-Two, Correction Touch, Engage (dribble round the inside of 2, curled shot) or `V=wallpass` for Wall Pass Combo Finish (players 1, 2, 3; pass numbers kept). `V=straight` is a draft waiting on text changes. Writes `<V>.png`. Also holds earlier symbol and square-passing drafts.
+- `batch1_flat.py`: set `V=otce` for One-Two, Correction Touch, Engage (dribble round the inside of 2, curled shot) or `V=wallpass` for Wall Pass Combo Finish (players 1, 2, 3; pass numbers kept). `V=straight1`, `straight2`, `straight3` draw Straight Finishing, one image per shot (shot outline, run back behind the dummy). Writes `<V>.png`. Also holds earlier symbol and square-passing drafts.
 
 - `linebreak_flat.py`: 3v2 Line-Break and Wide Finish as two swipe images, Phase 1 and Phase 2. Writes `linebreak-1.png` and `linebreak-2.png`. Also writes old symbol sheets.
 
