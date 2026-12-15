@@ -114,7 +114,7 @@ function practiceControls(s, sessions) {
     if (block === s.block && lv === s.level) return;
     const toScrim = block === 'scrimmage' && s.block !== 'scrimmage';
     if (block !== s.block && (s.title || s.aim || s.ask) && !confirm('Change the type? The title, goal and question are cleared.' + (toScrim ? ' Its activities are kept and come back if you change it back.' : ''))) return;
-    set({ block, level: lv, pinned: true, ...(block !== s.block && { title: null, aim: null, ask: null }) }, block === 'scrimmage' ? 'Now a scrimmage.' : 'Changed to ' + BLOCKS[block] + '.');
+    set({ block, level: lv, pinned: true, ...(block !== s.block && { title: null, aim: null, ask: null }) }, (block === 'scrimmage' ? 'Now a scrimmage.' : 'Changed to ' + BLOCKS[block] + '.') + ' To even out the season, use Rebalance on Season.');
   };
   return h('details', { class: 'card practice-ctl' }, h('summary', {}, 'Change, move or cancel this practice'),
     h('div', { class: 'row' }, kind, level, h('button', { type: 'button', class: 'secondary', onclick: retype }, 'Change type')),

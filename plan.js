@@ -303,11 +303,27 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
   const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
   // The guided setup's Block plan step: the emphasis form up front, then levels.
   const milestones = await loadMilestones();
+  // Practices changed by hand pull the season off its mix. Say by how much, and offer to rebalance the empty upcoming ones.
+  const inMix = sessions.filter(x => x.block in mix && !x.cancelled);
+  const target = scaleMix(mix, inMix.length);
+  const actual = Object.fromEntries(Object.keys(mix).map(k => [k, inMix.filter(x => x.block === k).length]));
+  const off = Object.keys(mix).filter(k => Math.abs((actual[k] || 0) - (target[k] || 0)) >= 1);
+  const sig = JSON.stringify(actual);
+  const rebalanceCard = isHead() && off.length > 0 && state.rebalanced?.[season.id] !== sig && h('div', { class: 'card rebalance' },
+    h('p', {}, h('strong', {}, 'Off your mix. '), off.map(k => BLOCKS[k].split(' · ')[0] + ' has ' + (actual[k] || 0) + ', plan ' + (target[k] || 0)).join(' · ')),
+    h('p', { class: 'muted' }, 'Rebalancing changes only empty upcoming practices. Anything you planned or set by hand stays.'),
+    h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
+      state.justBuilt = season.id;
+      await rebuildPlan(season.id);
+      const after = await q(db.from('planned_sessions').select('block,cancelled,slot').eq('season_id', season.id));
+      const now = after.filter(x => (x.slot || 'team') === 'team' && x.block in mix && !x.cancelled);
+      (state.rebalanced ||= {})[season.id] = JSON.stringify(Object.fromEntries(Object.keys(mix).map(k => [k, now.filter(x => x.block === k).length])));
+    }, 'Rebalanced around what you set.') }, 'Rebalance the rest'));
   if (mixStep) return { tools: [isHead() && h('div', { class: 'card' }, h('h2', {}, 'Where should the work go?'), buildForm()),
-    spiralMap(season, sessions, phases, open, milestones), levelCard] };
+    rebalanceCard, spiralMap(season, sessions, phases, open, milestones), levelCard] };
   if (setup) return { tools: [isHead() && phaseSetup(season, phases, milestones), levelCard,
     isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
-  return { built: true, map: spiralMap(season, sessions, phases, open, milestones),
+  return { built: true, map: [rebalanceCard, spiralMap(season, sessions, phases, open, milestones)],
     phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open, own: await teamThemes(),
       games: await q(db.from('games').select('id,played_on,game_type,opponent,kickoff,milestone,cancelled').eq('season_id', season.id).eq('cancelled', false).order('played_on')) }) };
 }
