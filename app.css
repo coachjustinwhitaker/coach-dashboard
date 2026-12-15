@@ -592,3 +592,4 @@ a.wkgame{text-decoration:none}
 .pickrow{display:flex;align-items:center;gap:10px;margin:4px 0}
 .pickrow .muted{min-width:96px}
 .pickrow select{flex:1;max-width:320px}
+@media (pointer:fine){.pickrow select{font-size:14px;padding:5px 8px;max-width:260px}.pickrow{margin:2px 0}}
