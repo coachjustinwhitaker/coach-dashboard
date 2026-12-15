@@ -124,16 +124,23 @@ async function builderView() {
     const results = h('div', {});
     const row = a => h('div', { class: 'lib-row' },
       h('button', { type: 'button', class: 'name', onclick: () => peek(a.id) }, h('strong', {}, a.name + ' ›'),
-        h('span', { class: 'muted block' }, [blockText(a), a.minutes && a.minutes + ' min'].filter(Boolean).join(' · '))),
+        h('span', { class: 'muted block' }, [blockText(a), a.minutes && a.minutes + ' min'].filter(Boolean).join(' · ')),
+        a.skills?.length > 0 && h('span', { class: 'muted block skills-line' }, a.skills.join(', '))),
       addButton(a));
     const group = (label, rows) => rows.length > 0 && [h('div', { class: 'label' }, label), rows.map(row)];
     const draw = () => {
       const text = (state.builderSearch || '').trim().toLowerCase();
       const found = open.filter(a => !text || (a.name + ' ' + a.objective).toLowerCase().includes(text));
-      const star = found.filter(a => favorites.has(a.id));
-      const block = found.filter(a => !favorites.has(a.id) && inBlock(a, s.block) && fits(a));
-      const rest = found.filter(a => !favorites.has(a.id) && !(inBlock(a, s.block) && fits(a)));
-      results.replaceChildren(...[group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
+      // This week's focus skills first: activities in the block that train them, most matches first, then this level.
+      const focusAreas = focusFor(s, sessions, standards).map(r => r.area);
+      const hits = a => (a.skills || []).filter(k => focusAreas.includes(k)).length;
+      const onFocus = focusAreas.length ? found.filter(a => inBlock(a, s.block) && fits(a) && hits(a) > 0)
+        .sort((x, y) => hits(y) - hits(x) || Number((y.levels || []).includes(s.level)) - Number((x.levels || []).includes(s.level))) : [];
+      const shown = new Set(onFocus.map(a => a.id));
+      const star = found.filter(a => favorites.has(a.id) && !shown.has(a.id));
+      const block = found.filter(a => !favorites.has(a.id) && !shown.has(a.id) && inBlock(a, s.block) && fits(a));
+      const rest = found.filter(a => !favorites.has(a.id) && !shown.has(a.id) && !(inBlock(a, s.block) && fits(a)));
+      results.replaceChildren(...[group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
         rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
         !found.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
     };

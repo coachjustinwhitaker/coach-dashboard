@@ -102,9 +102,27 @@ function activityBody(a, onCard) {
   const facts = onCard ? a.kind : [factText(a), a.kind].filter(Boolean).join(' · ');
   const onField = fieldText(a);
   return h('div', {}, facts && h('p', { class: 'muted' }, facts),
-    onField && h('p', { class: 'muted field-facts' }, onField, state.editor && !a.tags_checked && h('span', { class: 'badge' }, 'Drafted')), picture(a),
+    onField && h('p', { class: 'muted field-facts' }, onField, state.editor && !a.tags_checked && h('span', { class: 'badge' }, 'Drafted')),
+    a.skills?.length > 0 && h('p', { class: 'muted skill-tags' }, 'Trains: ' + a.skills.join(', '), state.editor && !a.skills_checked && h('span', { class: 'badge' }, 'Drafted')), picture(a),
     part('Objective', a.objective), part('Coaching points', a.coaching_points), part('Setup', a.setup), part('Rules', a.rules),
     part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment));
+}
+
+// The skill areas an activity trains: those of its block and second block, up to 3. Follows the block pickers.
+function skillPicker(a) {
+  const box = h('fieldset', { class: 'wide skill-pick' });
+  const draw = form => {
+    const blocks = form ? [form.elements.block.value, form.elements.block2.value] : [a.block || 'ball', a.block2];
+    const chosen = form ? new FormData(form).getAll('skills') : a.skills || [];
+    const areas = [...new Set(blocks.flatMap(b => SKILL_AREAS[b] || []))];
+    box.replaceChildren(...[h('legend', {}, 'Skills it trains (up to 3)'),
+      ...(areas.length ? areas.map(t => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'skills', value: t, checked: chosen.includes(t) }), t))
+        : [h('span', { class: 'muted' }, 'Warm-ups have no skill areas.')]),
+      state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'skills_checked', checked: !!a.skills_checked }), 'Skills checked')].filter(Boolean));
+  };
+  draw();
+  queueMicrotask(() => box.closest('form')?.addEventListener('change', e => { if (e.target.name === 'block' || e.target.name === 'block2') draw(e.target.form); }));
+  return box;
 }
 
 // New or edit. onSave gets the finished record.
@@ -127,7 +145,9 @@ function activityForm(a, onSave, label) {
         width_yd: number('width_yd'), length_yd: number('length_yd'), anchor: v.anchor || null,
         full_goals: v.full_goals === '' || v.full_goals === undefined ? null : Number(v.full_goals), small_goals: v.small_goals === '' || v.small_goals === undefined ? null : Number(v.small_goals),
         keeper: v.keeper === 'yes', zones: new FormData(e.target).getAll('zones'), thirds: new FormData(e.target).getAll('thirds'),
-        ...(state.editor && { tags_checked: v.tags_checked === 'on' }) };
+        skills: new FormData(e.target).getAll('skills'),
+        ...(state.editor && { tags_checked: v.tags_checked === 'on', skills_checked: v.skills_checked === 'on' }) };
+      if (rec.skills.length > 3) throw new Error('Pick up to 3 skills it trains.');
       if (!rec.zones.length) rec.zones = null;
       if (!rec.thirds.length) rec.thirds = null;
       if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) throw new Error('Fewest players is more than most players.');
@@ -139,6 +159,7 @@ function activityForm(a, onSave, label) {
     pick('Also works for (optional)', 'block2', [['', 'No second block'], ...ACTIVITY_BLOCKS], a.block2 || ''),
     h('fieldset', {}, h('legend', {}, 'Levels it works for'), Object.entries(LEVELS).map(([k, v]) =>
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
+    skillPicker(a),
     area('Objective: what should players be able to do?', 'objective', true, 2),
     area('Coaching points: what to look for and ask', 'coaching_points', true),
     area('Setup', 'setup'),

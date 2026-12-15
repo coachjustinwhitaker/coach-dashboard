@@ -9,7 +9,7 @@ const UPDATE_FIELDS = [
   ['diagram', 'Diagram'], ['diagram_caption', 'Diagram caption'], ['block', 'Block'], ['block2', 'Also works for'], ['kind', 'Type'],
   ['levels', 'Levels'], ['ages', 'Age groups'], ['space', 'Space'], ['minutes', 'Minutes'], ['players_min', 'Fewest players'], ['players_max', 'Most players'],
   ['width_yd', 'Width'], ['length_yd', 'Length'], ['anchor', 'Set up at'], ['full_goals', 'Full-size goals'], ['small_goals', 'Small goals'],
-  ['keeper', 'Keeper'], ['zones', 'Zones'], ['thirds', 'Thirds']];
+  ['keeper', 'Keeper'], ['zones', 'Zones'], ['thirds', 'Thirds'], ['skills', 'Skills it trains']];
 
 // Once a session, bring every club this coach belongs to up to date.
 async function syncLibraries() {

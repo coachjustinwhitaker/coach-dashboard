@@ -6,6 +6,13 @@ const BLOCKS = { ball: 'B1 · Me & the Ball', teammates: 'B2 · Me & my Teammate
 const isBlock = b => b in BLOCKS && !['flex', 'scrimmage', 'warmup', 'specialty'].includes(b);
 // What an activity can be filed under (a scrimmage has no activities).
 const ACTIVITY_BLOCKS = Object.entries(BLOCKS).filter(([k]) => k !== 'scrimmage' && k !== 'specialty');
+// Skill areas per block (the standards' area names, the same at every age). Activities are tagged with these.
+const SKILL_AREAS = {
+  ball: ['Perception & Preparation', 'Controlling', 'Protecting', 'Driving', 'Dribbling', 'Passing', 'Shooting', 'Decision-Making'],
+  teammates: ['Supporting', 'Technique for Combination Play', 'Decision-Making', 'Perception & Preparation', 'Passing & Movement'],
+  defending: ['Perception & Preparation', 'Covering', 'Shape & Line Management', 'Defensive Decision-Making', 'Denying the Finish'],
+  game: ['Perception & Awareness', 'Reaction & Speed', 'Decision-Making'],
+  moment: ['Recognizing the Moment', 'Executing Final Actions', 'Composure & Ownership', 'Preparation & Body Shape'] };
 // What a practice can be: the five blocks, Flex or a Scrimmage. Warm-up is only a library category.
 const PRACTICE_TYPES = Object.entries(BLOCKS).filter(([k]) => k !== 'warmup' && k !== 'specialty');
 // A specialty session is an extra training outside the regular schedule, made from its own schedule day.
