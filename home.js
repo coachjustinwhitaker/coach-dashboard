@@ -22,7 +22,7 @@ async function homeView() {
   const sub = new Date(today + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   state.head = { title: 'Home', sub };
   if (!sessions.length && !games.length) {
-    return [h('div', { class: 'card' }, h('p', {}, isHead() ? 'Start by setting up the season and the roster.' : 'No plan yet.'),
+    return [await setupBanner() || h('div', { class: 'card' }, h('p', {}, isHead() ? 'Your season has no practices yet.' : 'No plan yet.'),
       isHead() && linkTo('Set up the season', 'season'))];
   }
 

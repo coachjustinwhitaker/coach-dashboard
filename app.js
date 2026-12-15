@@ -165,7 +165,7 @@ const minutes = r => (Date.parse('2000-01-01T' + r.end_time) - Date.parse('2000-
 const hint = text => h('p', { class: 'muted hint' }, text);
 const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), help && hint(help), kids);
 
-async function seasonView(setup) {
+async function seasonView(setup, only) {
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const rules = await q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from'));
   const breaks = await q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'));
@@ -268,6 +268,7 @@ async function seasonView(setup) {
   const chosen = seasons.find(s => s.id === state.seasonId) || seasons[0];
   const picker = seasons.length > 1 && pick('Season', 'season', seasons.map(s => [s.id, s.name]), chosen.id);
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
+  if (only === 'schedule') return chosen ? card(chosen) : h('p', { class: 'warn' }, 'Set up the season first.'); // the guided setup's schedule step
   const planFor = async (s, forSetup) => {
     const mine = rules.filter(r => r.season_id === s.id);
     if (!mine.some(r => r.kind === 'practice')) return null;
@@ -472,7 +473,7 @@ async function gamesView(only) {
         gameFields(), h('button', { class: 'primary' }, 'Add game')))];
 }
 
-const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard()]], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard()]], guide: ['Set up', setupView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
 // The Practice button: today's practice or the next one, across every team you coach.
 async function upcomingPractices() {
@@ -517,7 +518,7 @@ async function render() {
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
-  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me');
+  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me' && key !== 'guide');
   const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it

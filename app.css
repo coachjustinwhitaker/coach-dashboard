@@ -522,3 +522,10 @@ nav .myself{display:flex;align-items:center;gap:8px;width:100%;padding:4px 0;fon
 .import-table .imp-skip td,.import-table .imp-twice td{opacity:.5}
 .import-table .imp-update td:last-child{color:#E07B00}
 #app textarea[aria-label="Roster to import"]{width:100%;font-family:ui-monospace,monospace;font-size:13px}
+/* Guided setup */
+.setup-steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:0 0 10px}
+.setup-steps .chip{border:1px solid var(--line, #CCD);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:14px;cursor:pointer}
+.setup-steps .chip[aria-current=step]{background:var(--navy, #1B2B4B);color:#fff;border-color:transparent}
+.setup-nav{display:flex;align-items:center;gap:10px;margin:16px 0 30px}
+.setup-banner{border-left:4px solid var(--navy, #1B2B4B)}
+p.ok{color:#2F9E44;font-weight:600}
