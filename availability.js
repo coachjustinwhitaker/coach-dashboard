@@ -8,6 +8,21 @@ const loadAvailability = ids => ids.length
   ? q(db.from('coach_availability').select('*').in('session_id', ids))
   : Promise.resolve([]);
 
+// Coaches who said Out but still lead activities in this practice: [{ id, name, items }].
+function outLeaders(s, items, rows, names) {
+  const out = new Set(rows.filter(r => r.session_id === s.id && r.status === 'out').map(r => r.user_id));
+  const mine = items.filter(i => i.session_id === s.id && i.status === 'approved' && i.owner_id && out.has(i.owner_id));
+  return [...new Set(mine.map(i => i.owner_id))].map(id => ({ id, name: id === state.user.id ? 'You' : names.get(id) || 'A coach',
+    items: mine.filter(i => i.owner_id === id).map(i => i.activities?.name || 'an activity') }));
+}
+// A callout on the practice screens: who is out but still leads something.
+function outLeadersCard(s, items, rows, names) {
+  const list = outLeaders(s, items, rows, names);
+  return list.length > 0 && h('div', { class: 'card callout out-leaders' }, list.map(o =>
+    h('p', {}, h('strong', {}, o.name + (o.name === 'You' ? ' are' : ' is') + ' out '), 'but still ' + (o.name === 'You' ? 'lead ' : 'leads ') + o.items.join(', ') + '.')),
+    isHead() && h('p', { class: 'muted' }, 'Reassign in Session Builder.'));
+}
+
 // Who answered what for one practice. names is the team's coaches (id -> name).
 function availabilityOf(s, rows, names) {
   const mine = rows.filter(r => r.session_id === s.id);
@@ -35,9 +50,15 @@ function availabilityBox(s, rows, names, other, compact = false) {
   const a = availabilityOf(s, rows, names);
   const me = a.of(state.user.id);
   const canAnswer = names.has(state.user.id);
-  const save = change => keepPlace(() => q(db.from('coach_availability').upsert({
-    session_id: s.id, team_id: s.team_id, user_id: state.user.id, status: me?.status || 'in', note: me?.note ?? null,
-    ...change, updated_at: new Date().toISOString() })));
+  const save = change => keepPlace(async () => {
+    await q(db.from('coach_availability').upsert({
+      session_id: s.id, team_id: s.team_id, user_id: state.user.id, status: me?.status || 'in', note: me?.note ?? null,
+      ...change, updated_at: new Date().toISOString() }));
+    if (change.status !== 'out') return;
+    // Saying Out while leading something: tell them it's seen, so nobody needs to text around it.
+    const lead = await q(db.from('session_activities').select('id').eq('session_id', s.id).eq('owner_id', state.user.id).eq('status', 'approved'));
+    if (lead.length) state.keepFlash = { text: 'Got it. You lead ' + lead.length + (lead.length === 1 ? ' activity' : ' activities') + ' that day. Your head coach will see it and can reassign.' };
+  });
   const nameOf = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
   const entry = r => h('li', {}, h('strong', {}, nameOf(r.user_id)), r.note && h('span', { class: 'muted' }, ' · ' + r.note));
   const group = (label, list, cls) => h('div', { class: 'avail-group ' + cls },

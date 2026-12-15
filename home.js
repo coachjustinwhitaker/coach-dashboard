@@ -91,6 +91,10 @@ async function homeView() {
     .filter(r => r.session && r.session.session_on >= today)
     .sort((a, b) => a.session.session_on.localeCompare(b.session.session_on)) : [];
   const unscored = isHead() ? live.filter(g => !scored(g) && kickedOff(g)) : [];
+  // Head coach: a coach said Out but still leads activities in an upcoming practice.
+  const soon = isHead() ? sessions.filter(s => s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + AVAIL_DAYS) : [];
+  const soonAvail = soon.length ? await loadAvailability(soon.map(s => s.id)) : [];
+  const outNeeds = soon.flatMap(s => outLeaders(s, items, soonAvail, names).filter(o => o.id !== state.user.id).map(o => ({ s, o })));
   const drafts = isHead() ? sessions.filter(s => !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
   // Practices in the next four weeks you haven't said whether you're coming to.
   const toAnswer = mineTeam ? unanswered(sessions, await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id))) : [];
@@ -109,6 +113,7 @@ async function homeView() {
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
       'For ' + shortDate(session.session_on), 'Review', () => openBuilder(session))),
     unscored.map(g => need('No score yet', vs(g) + ' · ' + shortDate(g.played_on), 'Add score', open('game', g.id))),
+    outNeeds.map(({ s, o }) => need(o.name + ' can\'t make ' + shortDate(s.session_on), 'Leads ' + o.items.join(', '), 'Reassign', () => openBuilder(s))),
     answerNeed || [],
     drafts.length ? need(drafts.length + (drafts.length === 1 ? ' practice' : ' practices') + ' still in draft', 'In the next 7 days', 'Open', () => openBuilder(drafts[0])) : []].flat();
   const attention = h('div', { class: 'card needs' },

@@ -90,12 +90,12 @@ async function practiceView(s, quiet) {
     h('button', { type: 'button', 'aria-pressed': mode === k, onclick: () => setMode(k) }, label)));
   const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, scrim ? 'Change the note' : guest ? 'See the plan' : 'Add or change activities');
 
-  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, practiceControls(s, sessions), combineCard(s, link), goalCard, !s.cancelled && availabilityBox(s, avail, ownNames, linkedStaff(link)),
+  if (mode === 'run') return h('div', { class: 'detail running' }, tabs, !s.cancelled && outLeadersCard(s, items, avail, ownNames), practiceControls(s, sessions), combineCard(s, link), goalCard, !s.cancelled && availabilityBox(s, avail, ownNames, linkedStaff(link)),
     scrim ? null : items.length ? runList(s, items, times, names) : h('p', { class: 'muted' }, '0 activities picked.'),
     h('div', { class: 'row' }, change,
       past && h('button', { type: 'button', class: 'secondary', onclick: () => setMode('reflect') }, 'Reflect on this practice')));
 
-  return h('div', { class: 'detail' }, tabs, goalCard,
+  return h('div', { class: 'detail' }, tabs, outLeadersCard(s, items, avail, names), goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
     scrim || guest ? h('div', { class: 'row' }, change) : h('div', { class: 'card' },
       h('h2', {}, 'Activity reflection'),
