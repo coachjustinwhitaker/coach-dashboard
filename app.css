@@ -702,3 +702,4 @@ a.wkgame{text-decoration:none}
 .prog-steps li{display:list-item}
 .prog-steps li .icon{margin-left:6px}
 .new-prog .row select{flex:1 1 220px;min-width:0}
+.week-res .resource{padding:6px 0}

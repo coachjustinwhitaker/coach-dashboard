@@ -78,6 +78,9 @@ async function builderView() {
 
   const rules = await q(db.from('schedule_rules').select('*').eq('season_id', s.season_id));
   const focus = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
+  // The week's reading and videos (and the phase's), shown while planning.
+  const res = await loadResources(s.season_id);
+  const weekPhase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', s.season_id)), week);
   const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
   const names = await coachNames();
   const avail = await loadAvailability([s.id]);
@@ -331,6 +334,16 @@ async function builderView() {
         mayRemove && icon('×', 'Remove ' + name, remove)));
   };
 
+  // This week's resources (a chapter to read, a clip to watch), with the head coach able to add one here.
+  function weekResourcesCard(res, week, phase) {
+    const own = weekUses(res, week), all = phaseUses(res, phase);
+    if (!own.length && !all.length && !isHead()) return null;
+    return h('div', { class: 'card week-res' }, h('div', { class: 'label' }, 'Resources this week'),
+      resourceRows(own, null, true), resourceRows(all, 'All phase', true),
+      !own.length && !all.length && h('p', { class: 'muted' }, 'Nothing yet. Add a chapter to read or a clip to watch.'),
+      isHead() && addResource(res, { week_of: week }, 'builder-res-' + week));
+  }
+
   // The closing huddle: up to three questions to end on, written for this practice.
   const huddleBox = item => {
     const qs = item.questions || [];
@@ -437,7 +450,7 @@ async function builderView() {
   drawPanel();
   const plan = h('div', { class: 'plan' },
       // Who's coming sits at the top: it shapes who leads what. Then focus, words, the activities. Rare changes at the bottom.
-      tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), header,
+      tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), !guest && weekResourcesCard(res, week, weekPhase), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       picking && progressionBar(),
