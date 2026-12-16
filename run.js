@@ -45,10 +45,28 @@ function runPanel(item, facts) {
     chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),
     a.objective && h('p', { class: 'aim' }, a.objective),
     picture(a),
-    list('Setup', a.setup), rulesPart(a, list), list('Scoring', a.scoring),
+    list('Setup', a.setup), rulesPart(a, list), list('Scoring', a.scoring, 'runpart scoring'),
     a.coaching_points && coachIt(a.coaching_points),
-    list('Make it harder', a.progressions), list('Make it easier', a.regressions), list('Equipment', a.equipment)];
+    adjustPart(a), gearPart(a.equipment)];
 }
+
+// Easier and harder, side by side. Some activities keep both in one field as "Easier: ..." and "Harder: ..." lines.
+function adjustPart(a) {
+  const lines = [...glance(a.progressions || '').map(l => ['up', l]), ...glance(a.regressions || '').map(l => ['down', l])]
+    .map(([way, l]) => /^easier:\s*/i.test(l) ? ['down', l.replace(/^easier:\s*/i, '')] : /^harder:\s*/i.test(l) ? ['up', l.replace(/^harder:\s*/i, '')] : [way, l]);
+  const side = (way, label) => {
+    const these = lines.filter(([w]) => w === way).map(([, l]) => l);
+    return these.length > 0 && h('div', { class: 'adjust-side adjust-' + way }, h('div', { class: 'adjust-label' }, label), h('ul', {}, these.map(l => h('li', {}, l))));
+  };
+  return lines.length > 0 && h('div', { class: 'runpart adjust' }, h('div', { class: 'label' }, 'Adjust it'),
+    h('div', { class: 'adjust-grid' }, side('down', '↓ Easier'), side('up', '↑ Harder')));
+}
+
+const gearPart = text => {
+  const bits = (text || '').split(/[·\n]+/).map(t => t.trim().replace(/\.$/, '')).filter(t => t && !/^none$/i.test(t));
+  return bits.length > 0 && h('div', { class: 'runpart gear' }, h('div', { class: 'label' }, 'Equipment'),
+    h('div', { class: 'chips' }, bits.map(t => h('span', { class: 'fact' }, t))));
+};
 
 // Everything to pack for the practice. Balls, cones and pinnies are folded into one line each, since every
 // activity names them its own way; goals come from the activity facts (the most needed at any one time); the rest as written.
@@ -72,7 +90,7 @@ function packList(items) {
 function packCard(s, items) {
   const { things, goals } = packList(items);
   if (!things.length && !goals.length) return null;
-  return h('div', { class: 'card pack' }, h('div', { class: 'label' }, 'In the car'),
+  return h('div', { class: 'card pack' }, h('div', { class: 'label' }, 'Equipment for this practice'),
     h('div', { class: 'chips' }, [...goals, ...things].map(t => h('span', { class: 'fact' }, t))));
 }
 

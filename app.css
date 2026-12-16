@@ -671,3 +671,19 @@ a.wkgame{text-decoration:none}
 .run-moves .move-how{padding:0 0 10px 24px;color:var(--slate-dark)}
 .run-moves .move.plain{padding:9px 0 9px 24px;font-weight:600}
 .run-moves .move-head{margin:12px 0 2px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--slate)}
+/* Activity sections at the field: a rule above each, scoring and adjust set apart. */
+.runpanel .runpart{border-top:1px solid var(--line);margin-top:16px;padding-top:2px}
+.runpanel .runpart .label{font-weight:800;letter-spacing:.06em;color:var(--navy)}
+.runpanel .runpart.bare,.runpanel .run-rules .runpart{border-top:0;margin-top:0}
+.runpanel .runpart.scoring{background:var(--gold-soft);border:0;border-radius:12px;padding:2px 16px 8px}
+.runpanel .runpart.scoring .label{color:var(--gold-ink)}
+.runpanel .runpart.scoring li::marker{color:var(--gold-mark)}
+.adjust-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.adjust-grid{grid-template-columns:1fr}}
+.adjust-side{background:var(--bg);border-radius:10px;padding:8px 12px}
+.adjust-side ul{padding-left:18px}
+.adjust-label{font-weight:700;font-size:14px;margin-bottom:4px}
+.adjust-down .adjust-label{color:var(--slate-dark)}
+.adjust-up .adjust-label{color:var(--action)}
+.runpanel .gear .chips{margin-top:4px}
+.backlink{background:transparent;border:1px solid currentColor;border-radius:999px;padding:4px 12px;font:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;align-self:flex-start;opacity:.85;min-height:0}

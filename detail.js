@@ -18,10 +18,10 @@ window.addEventListener('hashchange', () => {
   render();
 });
 
-const backButton = () => h('button', { type: 'button', class: 'secondary', onclick: () => {
+const backButton = () => h('button', { type: 'button', class: 'backlink', onclick: () => {
   if (cameFromApp) history.back();
   else { closeDetail(); render(); }
-} }, 'Back');
+} }, '‹ Back');
 
 // Taps anywhere on a card open it, except on the things inside that do their own job.
 const openOnTap = (kind, id) => e => {
