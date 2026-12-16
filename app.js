@@ -502,7 +502,11 @@ async function upcomingPractices() {
 
 async function openPractice() {
   const today = todayIso();
-  const rows = await upcomingPractices();
+  let rows = await upcomingPractices();
+  // A team picked from the team menu (or This team on Home) means that team's practice; it falls back to the
+  // other teams only when this one has nothing coming up. Otherwise whichever team practices first.
+  const ownTeam = state.teamPicked || state.homeScope === 'team';
+  if (ownTeam && rows.some(s => s.team_id === state.teamId)) rows = rows.filter(s => s.team_id === state.teamId);
   if (!rows.length) { goTo('plan'); state.flash = { text: 'No practice coming up yet.' }; return render(); }
   let next = rows.filter(s => s.session_on === rows[0].session_on);
   if (next.length > 1) { // two teams the same day: earliest start first, then the team you are looking at
@@ -526,7 +530,7 @@ async function render() {
   catch (e) { body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
   const heading = body[0]?.tagName === 'H1' ? body.shift() : null;
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
-  const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.flash = null; render(); } },
+  const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.teamPicked = true; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
   const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me' && key !== 'guide' && (key !== 'requests' || state.editor));
   const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
