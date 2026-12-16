@@ -687,3 +687,9 @@ a.wkgame{text-decoration:none}
 .adjust-up .adjust-label{color:var(--action)}
 .runpanel .gear .chips{margin-top:4px}
 .backlink{background:transparent;border:1px solid currentColor;border-radius:999px;padding:4px 12px;font:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;align-self:flex-start;opacity:.85;min-height:0}
+.huddle-qs{flex:1 1 100%;display:grid;gap:6px;margin:4px 0;padding-left:40px}
+.huddle-qs .label{margin:0}
+.huddle-qs.read{padding-left:20px;margin:6px 0}
+.runpanel .coachit.huddle ol{margin:4px 0 8px;padding-left:22px}
+.runpanel .coachit.huddle li{font-size:19px;line-height:1.4;padding:8px 0;border-top:1px solid rgba(255,255,255,.18)}
+.runpanel .coachit.huddle li:first-child{border-top:0}

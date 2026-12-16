@@ -319,6 +319,7 @@ async function builderView() {
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
           a?.objective].filter(Boolean).join(' · ')),
         item.owner_id && here.of(item.owner_id)?.status === 'out' && h('span', { class: 'warn block' }, (names.get(item.owner_id) || 'This coach') + ' is out for this practice')),
+      a?.kind === 'huddle' && huddleBox(item),
       // Links that only some rows have go first, so the controls line up on the right in every row.
       h('div', { class: 'tools' }, requested && isHead() && h('button', { type: 'button', class: 'primary', onclick: () => set(item, { status: 'approved' }) }, 'Approve'),
         mayJoin && h('button', { type: 'button', class: 'link', 'aria-label': 'Run ' + name + ' as a station with the one above',
@@ -328,6 +329,21 @@ async function builderView() {
         isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
         isHead() && !u && icon('↓', 'Move down ' + name, () => move(k, 1), k === units.length - 1),
         mayRemove && icon('×', 'Remove ' + name, remove)));
+  };
+
+  // The closing huddle: up to three questions to end on, written for this practice.
+  const huddleBox = item => {
+    const qs = item.questions || [];
+    if (!isHead()) return qs.length > 0 && h('ol', { class: 'huddle-qs read' }, qs.map(x => h('li', {}, x)));
+    const save = () => {
+      const vals = [...box.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
+      set(item, { questions: vals.length ? vals : null });
+    };
+    const box = h('div', { class: 'huddle-qs' }, h('div', { class: 'label' }, 'Questions to end on'),
+      [0, 1, 2].map(n => h('input', { type: 'text', maxLength: 200, value: qs[n] || '', 'aria-label': 'Huddle question ' + (n + 1),
+        placeholder: n === 0 ? (s.ask || 'What did you see today that matched our focus?') : n === 1 ? 'Second question (optional)' : 'Third question (optional)',
+        onchange: save })));
+    return box;
   };
 
   // A station segment: its stations run at once and the groups rotate through all of them.
