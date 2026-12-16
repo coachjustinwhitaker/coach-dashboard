@@ -334,6 +334,34 @@ async function builderView() {
         mayRemove && icon('×', 'Remove ' + name, remove)));
   };
 
+  // Copy this plan into another upcoming practice: title, goal, question and every activity with its minutes,
+  // leader, stations and huddle questions. A practice that already has a plan is asked about first, then replaced.
+  function copyPlanBox() {
+    const targets = sessions.filter(x => x.id !== s.id && x.session_on >= today && !x.cancelled && (x.slot || 'team') === 'team' && x.block !== 'scrimmage');
+    if (!targets.length) return null;
+    const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const sel = h('select', { 'aria-label': 'Practice to copy this plan to' },
+      targets.map(x => h('option', { value: x.id }, day(x.session_on) + ' · ' + (x.title || BLOCKS[x.block]))));
+    return fold('copy-plan-' + s.id, { class: 'card copy-plan' }, 'Copy this plan to another practice',
+      h('div', { class: 'row' }, sel, h('button', { type: 'button', class: 'secondary', onclick: () => {
+        const t = targets.find(x => x.id === sel.value);
+        const has = items.some(i => i.session_id === t.id) || t.title || t.aim;
+        const asks = [has && day(t.session_on) + ' already has a plan. Replace it with this one?',
+          t.block !== s.block && day(t.session_on) + ' is ' + BLOCKS[t.block] + ' and this plan is ' + BLOCKS[s.block] + '. The practice keeps its type.'].filter(Boolean);
+        if (asks.length && !confirm(asks.join('\n\n') + (has ? '' : '\n\nCopy anyway?'))) return;
+        keepPlace(async () => {
+          await q(db.from('session_activities').delete().eq('session_id', t.id));
+          await q(db.from('planned_sessions').update({ title: s.title, aim: s.aim, ask: s.ask }).eq('id', t.id));
+          const rows = inOrder(list.filter(i => i.status === 'approved'));
+          await q(db.from('session_activities').insert(rows.map((i, n) => ({ session_id: t.id, team_id: state.teamId, activity_id: i.activity_id,
+            status: 'approved', owner_id: i.owner_id, led_by: i.led_by, position: n + 1, minutes: i.minutes, station_set: i.station_set,
+            progression_id: i.progression_id, progression_step: i.progression_step, questions: i.questions }))));
+          state.open.delete('copy-plan-' + s.id);
+        }, 'Copied to ' + day(t.session_on) + '.');
+      } }, 'Copy')),
+      h('p', { class: 'muted' }, 'Copies the title, goal, question and activities with their minutes and leaders.'));
+  }
+
   // This week's resources (a chapter to read, a clip to watch), with the head coach able to add one here.
   function weekResourcesCard(res, week, phase) {
     const own = weekUses(res, week), all = phaseUses(res, phase);
@@ -468,6 +496,7 @@ async function builderView() {
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => tryPublish(drafts) }, 'Publish week'),
         isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => tryPublish([s]) }, 'Publish practice')),
       checking && publishCheckCard(),
+      isHead() && !scrim && !guest && list.length > 0 && copyPlanBox(),
       combineCard(s, link), practiceControls(s, sessions));
   enableDrag(plan, dragOrder);
   return h('div', { class: 'builder' }, plan,
