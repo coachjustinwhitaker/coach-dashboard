@@ -185,11 +185,9 @@ def _():
     B = base()
     B += [pile(*P(3.4, -1.7)), pile(*P(3.4, AL + 1.0))]            # backup balls beside each mini goal
     B += [rc(*P(-6, 9)), rc(*P(6, 12)), rc(*P(-2, 20)), rc(*P(3.6, 1.6)),
-          tri(*P(-9, 17)), tri(*P(9, 22)), tri(*P(1, 27)), tri(*P(10, 6))]
-    off = P(12.5, -1.4)
-    B += [ball2(*off), run(*P(10, 5.4), off[0] - 6, off[1] + 8),     # Blue shot it wide: the shooter goes to get it
-          drib(*P(3.4, 2.4), *P(1, 11.5)), ball2(*P(4.9, 2.6))]                          # Red grabs a backup ball and goes, numbers up
-    return B, 'Blue shoots it well wide. The shooter goes to get it while Red takes a backup ball by the goal and attacks four against three.'
+          tri(*P(-9, 17)), tri(*P(9, 22)), tri(*P(1, 27))]           # Blue's shooter is off getting the ball
+    B += [drib(*P(3.4, 2.4), *P(1, 11.5)), ball2(*P(4.9, 2.6))]     # Red grabs a backup ball and goes, numbers up
+    return B, 'Blue shot it off the field. Red grabs a backup ball by the goal and attacks straight away, four against three, while the shooter gets the ball.'
 
 for slug, f in GAMES.items():
     if WANT and slug not in WANT: continue
