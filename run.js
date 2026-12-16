@@ -17,7 +17,8 @@ async function practiceTimes(s, items) {
 const practiceEnded = (s, times) => s.session_on < todayIso() || (s.session_on === todayIso() && times.to !== null && minutesNow() >= times.to);
 
 // A block of text as short lines you can read at a glance. One sentence, one line.
-const glance = text => text.replace(/([.?!])\s+(?=[A-Z0-9"“])/g, '$1\n').split(/\n+/).map(l => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
+// One sentence per line, but "1. Light Jog" stays one line: a number at the start of a line is not a sentence.
+const glance = text => text.replace(/(?<!(?:^|\n)\s*\d{1,2})([.?!])\s+(?=[A-Z0-9"“])/g, '$1\n').split(/\n+/).map(l => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
 
 function runPanel(item, facts) {
   const a = item.activities;
