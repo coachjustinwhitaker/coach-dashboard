@@ -704,3 +704,8 @@ a.wkgame{text-decoration:none}
 .new-prog .row select{flex:1 1 220px;min-width:0}
 .week-res .resource{padding:6px 0}
 .copy-plan .row select{flex:1 1 220px;min-width:0}
+.routine .routine-part{margin-top:12px}
+.routine ol{padding-left:22px;margin:6px 0}
+.routine li{display:flex;align-items:center;gap:8px;padding:3px 0}
+.routine li .mins input{width:64px}
+.routine .row select{flex:1 1 220px;min-width:0}
