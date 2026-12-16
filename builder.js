@@ -220,6 +220,17 @@ async function builderView() {
             mayAdd && h('button', { type: 'button', class: 'secondary', onclick: () => addAll(p) }, isHead() ? 'Add' : 'Request')))
           : [h('p', { class: 'muted' }, 'No progressions yet. Build a sequence you like, then use "Save activities as a progression" under the plan.')]));
       }
+      if (view === 'opening') {
+        // Play, practice, play: the first Play. Opening SSGs for this practice's block first, then the rest, then plain SSGs.
+        const opener = a => a.kind === 'opening SSG';
+        const plain = a => a.kind === 'SSG' && !isBlock(a.block);
+        const byName = list => [...list].sort((x, y) => x.name.localeCompare(y.name));
+        const fits = byName(found.filter(a => opener(a) && inBlock(a, s.block)));
+        const others = byName(found.filter(a => opener(a) && !inBlock(a, s.block)));
+        return results.replaceChildren(...[isBlock(s.block) && group('Fits ' + BLOCKS[s.block].split(' ')[0], fits),
+          group(isBlock(s.block) ? 'Other opening SSGs' : 'Opening SSGs', others), group('Open play', byName(found.filter(plain))),
+          !fits.length && !others.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
+      }
       if (view !== 'suggested') {
         // Warm-ups open a practice; Closing holds the scrimmages and the huddle.
         const closing = a => inBlock(a, 'scrimmage') || a.kind === 'huddle';
@@ -238,7 +249,7 @@ async function builderView() {
     };
     const search = h('input', { type: 'search', placeholder: 'Search activities', 'aria-label': 'Search activities', value: state.builderSearch || '',
       oninput: e => { state.builderSearch = e.target.value; draw(); } });
-    const FILTERS = { suggested: 'Suggested', warmup: 'Warm-ups', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites', all: 'All' };
+    const FILTERS = { suggested: 'Suggested', warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites', all: 'All' };
     const filterRow = h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Show' });
     const drawFilters = () => filterRow.replaceChildren(...Object.entries(FILTERS).map(([k, label]) => h('button', { type: 'button', class: 'chip',
       'aria-pressed': String((state.builderFilter || 'suggested') === k), onclick: () => { state.builderFilter = k; drawFilters(); draw(); } }, label)));
