@@ -81,10 +81,11 @@ async function practiceView(s, quiet) {
     action: backButton() };
 
   const scrim = s.block === 'scrimmage';
-  const goalCard = h('div', { class: 'card' },
+  // The one idea for the night, set apart so it is the first thing read at the field.
+  const goalCard = h('div', { class: 'card one-idea' },
       h('div', { class: 'label' }, scrim ? 'Scrimmage' : 'Session goal'),
       h('div', { class: 'big' }, scrim ? s.aim || 'No note yet.' : goal || 'Not set'),
-      s.ask && h('div', {}, 'Ask them: ' + s.ask),
+      s.ask && h('div', { class: 'ask-them' }, h('strong', {}, 'Ask them: '), s.ask),
       focusLine(s, sessions, standards, 'd-focus-' + s.id));
   const tabs = past && h('div', { class: 'practice-tabs' }, [['run', 'Run it'], ['reflect', 'Reflect']].map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': mode === k, onclick: () => setMode(k) }, label)));
@@ -93,6 +94,7 @@ async function practiceView(s, quiet) {
   // At the field: the plan first. Who's coming is one line; changing the practice sits at the bottom.
   if (mode === 'run') return h('div', { class: 'detail running' }, tabs, !s.cancelled && outLeadersCard(s, items, avail, ownNames), goalCard,
     !s.cancelled && availabilityBox(s, avail, ownNames, linkedStaff(link), 'line'),
+    !scrim && items.length > 0 && packCard(s, items),
     scrim ? null : items.length ? runList(s, items, times, names) : h('p', { class: 'muted' }, '0 activities picked.'),
     h('div', { class: 'row' }, change,
       past && h('button', { type: 'button', class: 'secondary', onclick: () => setMode('reflect') }, 'Reflect on this practice')),

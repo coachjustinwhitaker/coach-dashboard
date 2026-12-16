@@ -20,19 +20,60 @@ const practiceEnded = (s, times) => s.session_on < todayIso() || (s.session_on =
 // One sentence per line, but "1. Light Jog" stays one line: a number at the start of a line is not a sentence.
 const glance = text => text.replace(/(?<!(?:^|\n)\s*\d{1,2})([.?!])\s+(?=[A-Z0-9"“])/g, '$1\n').split(/\n+/).map(l => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
 
+// Goals an activity needs, as words: "2 goals", "4 small goals", "keepers".
+const goalText = a => [a.full_goals && a.full_goals + (a.full_goals === 1 ? ' goal' : ' goals'),
+  a.small_goals && a.small_goals + (a.small_goals === 1 ? ' small goal' : ' small goals'), a.keeper && 'keepers'].filter(Boolean).join(' · ');
+
+// Coaching points are lines of "cue. Ask: question?". Shown as the cue, with its question under it.
+function coachIt(text) {
+  const pairs = text.split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    const at = l.search(/\bAsk:\s*/i);
+    return at < 0 ? [l, null] : [l.slice(0, at).trim(), l.slice(at).replace(/^Ask:\s*/i, '').trim()];
+  });
+  return h('div', { class: 'coachit' }, h('div', { class: 'label' }, 'Coach it: cue, then ask'),
+    pairs.map(([cue, ask]) => h('div', { class: 'cue' }, cue && h('div', {}, cue), ask && h('div', { class: 'ask' }, ask))));
+}
+
 function runPanel(item, facts) {
   const a = item.activities;
   if (!a) return h('p', { class: 'muted' }, 'That activity is not there any more.');
   // A line that asks the players something is set apart from what the coach looks for.
   const list = (label, text, cls) => text && h('div', { class: cls || 'runpart' }, h('div', { class: 'label' }, label),
-    h('ul', {}, glance(text).map(l => h('li', { class: /^ask\b|\?["”]?$/i.test(l) ? 'ask' : null }, l))));
+    h('ul', {}, glance(text).map(l => h('li', { class: /^\d{1,2}\.\s/.test(l) ? 'numbered' : /^ask\b|\?["”]?$/i.test(l) ? 'ask' : null }, l))));
+  const chips = [...facts, goalText(a)].filter(Boolean);
   return [h('div', { class: 'headline' }, a.name),
-    h('div', { class: 'muted' }, facts),
+    chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),
     a.objective && h('p', { class: 'aim' }, a.objective),
     picture(a),
     list('Setup', a.setup), rulesPart(a, list), list('Scoring', a.scoring),
-    list('Coach it: look for, then ask', a.coaching_points, 'runpart coachit'),
+    a.coaching_points && coachIt(a.coaching_points),
     list('Make it harder', a.progressions), list('Make it easier', a.regressions), list('Equipment', a.equipment)];
+}
+
+// Everything to pack for the practice. Balls, cones and pinnies are folded into one line each, since every
+// activity names them its own way; goals come from the activity facts (the most needed at any one time); the rest as written.
+function packList(items) {
+  const bits = items.flatMap(i => (i.activities?.equipment || '').split(/[·\n]+/)).map(t => t.trim().replace(/\.$/, '')).filter(t => t && !/^none$/i.test(t));
+  const has = re => bits.some(t => re.test(t));
+  const colors = Math.max(0, ...bits.filter(t => /pinnie|bib/i.test(t)).map(t => Number((t.match(/(\d)\s*colou?rs?/i) || [])[1] || 0)));
+  const common = [
+    has(/\bballs?\b/i) && (has(/ball per player|per player/i) ? 'A ball per player' : 'Balls'),
+    has(/cone/i) && 'Cones' + (has(/tall cone/i) ? ', some tall' : ''),
+    has(/pinnie|bib/i) && 'Pinnies' + (colors ? ', ' + colors + ' colors' : '')];
+  const seen = new Map();
+  for (const t of bits) if (!/\bballs?\b|cone|pinnie|bib|goal|keeper|water/i.test(t) && !seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t);
+  // Stations run at once, so their goals add up; one after another, the biggest need counts.
+  const most = key => Math.max(0, ...segmentsOf(items).map(u => (u.stations || [u.item]).reduce((n, i) => n + (i.activities?.[key] || 0), 0)));
+  const full = most('full_goals'), small = most('small_goals');
+  return { things: [...common.filter(Boolean), ...seen.values()], goals: [full && full + (full === 1 ? ' full-size goal' : ' full-size goals'),
+    small && small + (small === 1 ? ' small goal' : ' small goals'), items.some(i => i.activities?.keeper) && 'Keeper gloves'].filter(Boolean) };
+}
+
+function packCard(s, items) {
+  const { things, goals } = packList(items);
+  if (!things.length && !goals.length) return null;
+  return h('div', { class: 'card pack' }, h('div', { class: 'label' }, 'In the car'),
+    h('div', { class: 'chips' }, [...goals, ...things].map(t => h('span', { class: 'fact' }, t))));
 }
 
 // Long rules (a warm-up's 23 movements) fold away at the field so setup, picture and cues come first.
@@ -119,7 +160,7 @@ function stationsPanel(u, slot, names, facts) {
     h('div', { class: 'label' }, 'Rotations'), h('ol', { class: 'rotations' }, rotations),
     u.stations.map((i, st) => h('div', { class: 'station' },
       h('div', { class: 'station-tag' }, 'Station ' + (st + 1) + (names.get(i.owner_id) ? ' · ' + (i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id)) : '')),
-      runPanel(i, [per && per + ' min', i.activities && playerText(i.activities)].filter(Boolean).join(' · '))))];
+      runPanel(i, [per && per + ' min', i.activities && playerText(i.activities)])))];
 }
 
 function runList(s, items, times, names) {
@@ -162,7 +203,7 @@ function runList(s, items, times, names) {
     const when = slot && timeAt(slot.from) + ' to ' + timeAt(slot.to);
     panels[n] = h('div', { class: 'runpanel card bk-' + (a?.block || s.block) }, u.stations
       ? stationsPanel(u, slot, names, [when, length].filter(Boolean).join(' · '))
-      : runPanel(u.item, [who, when, length, a && playerText(a), a?.space && a.space + ' field'].filter(Boolean).join(' · ')));
+      : runPanel(u.item, [who, when, length, a && playerText(a), a?.space && a.space + ' field']));
     return [rows[n], panels[n]];
   });
   show();

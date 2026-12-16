@@ -649,3 +649,16 @@ a.wkgame{text-decoration:none}
 .avail-line-card .avail-me{margin-top:10px}
 .run-rules > summary{font-weight:700;cursor:pointer;padding:6px 0}
 .runpart.bare > .label:empty{display:none}
+/* Field look: the one idea, fact chips, the Coach it block, the pack list. */
+.one-idea{background:var(--gold-soft);border-left:5px solid var(--gold)}
+.one-idea .label{color:var(--gold-ink)}
+.one-idea .ask-them{margin-top:6px}
+.chips.facts{margin:8px 0 4px}
+.fact{display:inline-block;background:var(--sage);color:var(--navy);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;line-height:1.3}
+.pack .chips{margin-top:6px}
+.runpanel .coachit{background:var(--navy);color:#fff;border-radius:12px;padding:4px 16px 10px;margin-top:16px}
+.runpanel .coachit .label{color:#F2C879;margin:12px 0 6px}
+.runpanel .coachit .cue{padding:10px 0;border-top:1px solid rgba(255,255,255,.18)}
+.runpanel .coachit .label + .cue{border-top:0}
+.runpanel .coachit .ask{font-style:italic;color:#F2C879;margin-top:4px}
+.runpanel li.numbered{list-style:none;margin-left:-20px}
