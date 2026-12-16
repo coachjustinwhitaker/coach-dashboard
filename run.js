@@ -76,9 +76,22 @@ function packCard(s, items) {
     h('div', { class: 'chips' }, [...goals, ...things].map(t => h('span', { class: 'fact' }, t))));
 }
 
-// Long rules (a warm-up's 23 movements) fold away at the field so setup, picture and cues come first.
+// Long rules fold away at the field so setup, picture and cues come first. A list of named moves
+// ("1. Light Jog: easy jog to get moving") becomes a tap list: the names to scan, each opening to its line.
 function rulesPart(a, list) {
   if (!a.rules) return null;
+  const lines = a.rules.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  const header = l => /^[^:]{2,40}:$/.test(l);
+  const moves = lines.filter(l => /^\d{1,2}[.)]\s/.test(l));
+  if (moves.length > 5 && lines.every(l => header(l) || /^\d{1,2}[.)]\s/.test(l))) return h('div', { class: 'runpart run-moves' },
+    h('div', { class: 'label' }, 'Rules · ' + moves.length + ' moves'),
+    lines.map((l, n) => {
+      if (header(l)) return h('div', { class: 'move-head' }, l.slice(0, -1));
+      const body = l.replace(/^\d{1,2}[.)]\s*/, ''), at = body.indexOf(': ');
+      const name = (at < 0 ? body : body.slice(0, at)).replace(/\.$/, ''), how = at < 0 ? null : body.slice(at + 2);
+      return how ? fold('run-move-' + a.id + '-' + n, { class: 'move' }, name, h('div', { class: 'move-how' }, how))
+        : h('div', { class: 'move plain' }, name);
+    }));
   const n = glance(a.rules).length;
   if (n <= 5) return list('Rules', a.rules);
   return fold('run-rules-' + a.id, { class: 'runpart run-rules' }, 'Rules · ' + n + ' steps', list('', a.rules, 'runpart bare'));

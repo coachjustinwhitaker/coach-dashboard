@@ -662,3 +662,12 @@ a.wkgame{text-decoration:none}
 .runpanel .coachit .label + .cue{border-top:0}
 .runpanel .coachit .ask{font-style:italic;color:#F2C879;margin-top:4px}
 .runpanel li.numbered{list-style:none;margin-left:-20px}
+.run-moves .move{border-top:1px solid var(--line)}
+.run-moves .move:first-of-type{border-top:0}
+.run-moves .move > summary{list-style:none;cursor:pointer;padding:9px 0;font-weight:600;display:flex;gap:10px;align-items:center}
+.run-moves .move > summary::-webkit-details-marker{display:none}
+.run-moves .move > summary::before{content:'+';color:var(--gold-mark);font-weight:700;width:14px}
+.run-moves .move[open] > summary::before{content:'−'}
+.run-moves .move-how{padding:0 0 10px 24px;color:var(--slate-dark)}
+.run-moves .move.plain{padding:9px 0 9px 24px;font-weight:600}
+.run-moves .move-head{margin:12px 0 2px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--slate)}
