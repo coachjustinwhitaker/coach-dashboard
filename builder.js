@@ -73,7 +73,9 @@ async function builderView() {
   const askers = withLinkedNames(names, link); // a combined practice: the other staff can suggest too
   const list = scrim || guest ? [] : inOrder(items.filter(i => i.session_id === s.id));
   const approved = list.filter(i => i.status === 'approved');
-  const used = new Set(list.map(i => i.activity_id));
+  // Breaks can go in more than once; anything else once per practice.
+  const repeatable = id => library.find(a => a.id === id)?.kind === 'break';
+  const used = new Set(list.map(i => i.activity_id).filter(id => !repeatable(id)));
   // Heads can always change a practice. Assistants can ask for activities while it is a draft.
   const mayAdd = !scrim && !guest && onTeam() && (isHead() || !s.published_at);
   // Progressions: saved sequences of activities, club wide.
@@ -291,13 +293,14 @@ async function builderView() {
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
           a?.objective].filter(Boolean).join(' · ')),
         item.owner_id && here.of(item.owner_id)?.status === 'out' && h('span', { class: 'warn block' }, (names.get(item.owner_id) || 'This coach') + ' is out for this practice')),
+      // Links that only some rows have go first, so the controls line up on the right in every row.
       h('div', { class: 'tools' }, requested && isHead() && h('button', { type: 'button', class: 'primary', onclick: () => set(item, { status: 'approved' }) }, 'Approve'),
-        owner, time,
-        isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
-        isHead() && !u && icon('↓', 'Move down ' + name, () => move(k, 1), k === units.length - 1),
         mayJoin && h('button', { type: 'button', class: 'link', 'aria-label': 'Run ' + name + ' as a station with the one above',
           onclick: () => join(k) }, 'Station with above'),
         isHead() && u && h('button', { type: 'button', class: 'link', onclick: () => leave(u, item) }, 'Take out of stations'),
+        owner, time,
+        isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
+        isHead() && !u && icon('↓', 'Move down ' + name, () => move(k, 1), k === units.length - 1),
         mayRemove && icon('×', 'Remove ' + name, remove)));
   };
 

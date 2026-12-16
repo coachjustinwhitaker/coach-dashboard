@@ -442,7 +442,7 @@ function addToPractice(a, upcoming) {
     h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
       const s = upcoming.find(x => x.id === sel.value);
       const have = await q(db.from('session_activities').select('id,activity_id').eq('session_id', s.id));
-      if (have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
+      if (a.kind !== 'break' && have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
       await q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: a.id,
         ...(isHead() ? { status: 'approved', position: have.length + 1 } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }));
     }, (isHead() ? 'Added to ' : 'Asked to add it to ') + 'the practice.') }, isHead() ? 'Add to practice' : 'Ask to add'));
