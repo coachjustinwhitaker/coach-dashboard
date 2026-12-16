@@ -180,6 +180,17 @@ def _():
           drib(*P(9, 20.4), *P(8, 10)), shot(*P(7.6, 9.4), *P(1, 0.8)), blue_ball(-2, 25)]
     return B, 'The floater (yellow) plays for whoever has the ball and never scores.'
 
+@game('3v3-4v4-ssg')
+def _():
+    B = base()
+    B += [pile(*P(3.4, -1.7)), pile(*P(3.4, AL + 1.0))]            # backup balls beside each mini goal
+    B += [rc(*P(-6, 9)), rc(*P(6, 12)), rc(*P(-2, 20)), rc(*P(3.6, 1.6)),
+          tri(*P(-9, 17)), tri(*P(9, 22)), tri(*P(1, 27)), tri(*P(10, 6))]
+    off = P(12.5, -1.4)
+    B += [ball2(*off), run(*P(10, 5.4), off[0] - 6, off[1] + 8),     # Blue shot it wide: the shooter goes to get it
+          drib(*P(3.4, 2.4), *P(1, 11.5)), ball2(*P(4.9, 2.6))]                          # Red grabs a backup ball and goes, numbers up
+    return B, 'Blue shoots it well wide. The shooter goes to get it while Red takes a backup ball by the goal and attacks four against three.'
+
 for slug, f in GAMES.items():
     if WANT and slug not in WANT: continue
     body, cap = f()
