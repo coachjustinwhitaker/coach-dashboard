@@ -138,7 +138,7 @@ function activityForm(a, onSave, label) {
       const levels = new FormData(e.target).getAll('levels');
       const text = k => v[k]?.trim() || null;
       const number = k => v[k] ? Number(v[k]) : null;
-      const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim(),
+      const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim() || null,
         setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
         minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
         space: v.space || null, ages: new FormData(e.target).getAll('ages'),
@@ -161,7 +161,7 @@ function activityForm(a, onSave, label) {
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
     skillPicker(a),
     area('Objective: what should players be able to do?', 'objective', true, 2),
-    area('Coaching points: what to look for and ask', 'coaching_points', true),
+    area('Coaching points: what to look for and ask', 'coaching_points', a.kind !== 'break'),
     area('Setup', 'setup'),
     h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file),
     fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' },
