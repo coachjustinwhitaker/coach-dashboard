@@ -40,6 +40,8 @@ def field_end(k, CW, show_w, show_d, top=40, halfway=False):
          netgoal(cx, Y, 8 * k, 13, True)]
     return B, P, X, Y, int(Y + show_d * k)
 
+def rcn(x, y, t): return rc(x, y) + f'<text x="{x}" y="{y+3}" font-size="{6.5 if len(t)>1 else 8}" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>'
+
 DRAW = {}
 def d(slug):
     def deco(f): DRAW[slug] = f; return f
@@ -64,11 +66,21 @@ def _():
 
 @d('focus-scrimmage')
 def _():
-    B, P, CW, H = scrimmage_base()
-    # Example bonus (B2): a goal straight after a combination counts double.
+    # On the field: the real goal at the top, a portable full-size goal 60 yds out, the area 40 wide. 7v7.
+    k = 5.8; CW = 440
+    set_size(k, 42, CW)
+    B, P, X, Y, H = field_end(k, CW, 64, 64)
+    x0, _ = P(-20, 0)
+    B.insert(1, f'<rect x="{x0}" y="{Y}" width="{40*k}" height="{60*k}" fill="{GRASS}" opacity=".55"/>')
+    B += [f'<rect x="{x0}" y="{Y}" width="{40*k}" height="{60*k}" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="6 5"/>',
+          netgoal(*P(0, 60), 8 * k, 11, False)]
+    for u, v in ((-20, 0), (20, 0), (-20, 60), (20, 60), (-20, 30), (20, 30)): B.append(smallcone(*P(u, v)))
+    reds = [(-12, 12), (0, 10), (12, 12), (-7, 22), (7, 23), (-15, 32), (14, 31)]
+    blues = [(-13, 48), (0, 50), (13, 48), (-6, 38), (8, 37), (-1, 28), (15, 24)]
+    B += [gkr(*P(0, 1.2)), gkb(*P(0, 58.8))] + [rc(*P(u, v)) for u, v in reds] + [tri(*P(u, v)) for u, v in blues]
     B += [pas(*P(-1, 27.4), *P(14.4, 24.2)), run(*P(-1.2, 27.2), *P(3, 17)),
           pas(*P(14.6, 23.4), *P(3.4, 17.4)), shot(*P(3, 16.6), *P(2.6, 0.6)), ball2(*P(0.3, 29.1))]
-    return B, CW, H, 'The bonus shown is the B2 example: a give and go, then the goal counts double. Pick the bonus from this week\'s focus.'
+    return B, CW, H + 8, 'The bonus shown is the B2 example: a give and go, then the goal counts double. Pick the bonus from this week\'s focus.'
 
 @d('half-field-scrimmage-small-goals')
 def _():
@@ -83,12 +95,15 @@ def _():
          f'<path d="M{cx-6*k},{Y+18*k} A{10*k},{10*k} 0 0 0 {cx+6*k},{Y+18*k}" fill="none" stroke="#fff" stroke-width="3"/>',
          f'<path d="M{cx-10*k},{Y+D} A{10*k},{10*k} 0 0 1 {cx+10*k},{Y+D}" fill="none" stroke="#fff" stroke-width="3"/>',
          netgoal(cx, Y, 8 * k, 13, True), pugg(*P(-15, FD), False), pugg(*P(15, FD), False)]
-    B += [gkr(*P(0, 1.2)), rc(*P(-12, 12)), rc(*P(0, 10)), rc(*P(13, 4.5)), rc(*P(-6, 22)), rc(*P(8, 21))]
-    B += [tri(*P(-16, 30)), tri(*P(-4, 33)), tri(*P(9, 32)), tri(*P(20, 26)), tri(*P(2, 42))]
+    # 7v7: Blue 9, 11, 7, 10, 8, 4, 5 attack; Red GK, 2, 3, 4, 5, 6, 8 defend and counter.
+    B += [gkr(*P(0, 1.2)), rcn(*P(-19, 15), '2'), rcn(*P(23, 16.5), '3'), rcn(*P(-7, 11), '4'), rcn(*P(7, 11), '5'),
+          rcn(*P(-4, 18.5), '6'), rcn(*P(8, 25), '8')]
+    B += [tri(*P(3, 24), '9'), tri(*P(-24, 25), '11'), tri(*P(24, 25), '7'), tri(*P(-4, 31), '10'), tri(*P(9, 36), '8'),
+          tri(*P(-10, 44), '4'), tri(*P(10, 44), '5')]
     B += [coachs(*P(0, 52)), pile(*P(3.2, 53.6)),
-          pas(*P(0, 50.6), *P(1.8, 42.8)), pas(*P(2, 41.4), *P(19.4, 26.8)),
-          drib(*P(20, 25.4), *P(17, 16.5)), shot(*P(16.6, 15.6), *P(3.4, 0.6)), ball2(*P(-1.4, 50.4))]
-    return B, CW, int(Y + D + 14), 'The coach restarts at halfway. Blue go at the big goal; if Red win it, they counter to a small goal.'
+          pas(*P(0, 50.6), *P(8.4, 37.4)), pas(*P(9.6, 35.2), *P(23.4, 26.2)),
+          drib(*P(23.4, 24), *P(16.6, 19.4)), shot(*P(16, 18.6), *P(3.4, 0.6)), ball2(*P(-1.4, 50.4))]
+    return B, CW, int(Y + D + 14), '7v7. The coach restarts at halfway. Blue go at the big goal; if Red win it, they counter to a small goal.'
 
 @d('flying-numbers')
 def _():
@@ -212,12 +227,14 @@ def _():
     set_size(k, 60, CW)
     B, P, X, Y, H = area(k, CW, 20, 24, 'about 20 x 24 yds', top=76, extra_bottom=30)
     B.insert(0, f'<rect x="{X-24}" y="{Y-60}" width="{20*k+48}" height="60" rx="14" fill="{GRASS}"/>')
-    B += [mann(*P(0, 12.4))]
-    # Bottom line drives at the mannequin, wall pass with the wall player on the left, through and out to the far line.
-    B += [tri(*P(-3, 24)), tri(*P(-3, 26.8)), tri(*P(3, 0)), tri(*P(3, -2.8)), tri(*P(-6, 12), col=YEL, tc=LINE), tri(*P(6, 12), col=YEL, tc=LINE)]
-    B += [drib(*P(-3, 23.4), *P(-2, 16.4)), pas(*P(-2.4, 15.6), *P(-5.4, 12.8)), run(*P(-1.6, 15.8), *P(2.8, 13.6)), run(*P(2.8, 13.6), *P(2.2, 8.6)),
-          pas(*P(-5.4, 11.4), *P(1.8, 7.8)), drib(*P(2.4, 7.4), *P(3, 1.4)), ball2(*P(-1.6, 25))]
-    return B, CW, H, 'Drive at the mannequin, play the wall pass, take the return forward and drive out to the far line. The other line goes at the same time with the other wall player.'
+    B += [mann(*P(0, 12.4)),
+          tri(*P(0, 24)), tri(*P(0, 26.8)), tri(*P(0, 0)), tri(*P(0, -2.8)),
+          tri(*P(-8, 12), col=YEL, tc=LINE), tri(*P(8, 12), col=YEL, tc=LINE)]
+    # Drive at the dummy, pass to the wall, go round the dummy, take it back and drive out.
+    B += [drib(*P(0, 23.4), *P(0, 17)), pas(*P(-0.6, 16.6), *P(-7.4, 12.6)),
+          run(*P(0.6, 16.6), *P(3.4, 12.8)), run(*P(3.4, 12.8), *P(1.4, 8.2)),
+          pas(*P(-7.4, 11.4), *P(0.8, 7.8)), drib(*P(1.2, 7.2), *P(0.6, 1.6)), ball2(*P(1.4, 25))]
+    return B, CW, H, 'Drive at the dummy, pass to the wall player, go round the dummy, take the return and drive on.'
 
 for slug, f in DRAW.items():
     if WANT and slug not in WANT: continue
