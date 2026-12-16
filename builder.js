@@ -6,6 +6,31 @@
 const inOrder = list => [...list].sort((a, b) => (a.position ?? 1e9) - (b.position ?? 1e9) || String(a.created_at).localeCompare(String(b.created_at)));
 const minutesFor = item => item.minutes || item.activities?.minutes || 0;
 
+// The publish check: a practice more than this many minutes short or over asks before it goes out.
+const TIME_SLACK = 10;
+// Warm-ups, water breaks, the huddle and stations keep their time; the rest can take or give minutes.
+const flexible = i => !i.station_set && i.activities && i.activities.block !== 'warmup' && !['break', 'huddle'].includes(i.activities.kind);
+// The last game: the last scrimmage, or failing that the last activity that can stretch.
+const lastGame = rows => [...rows].reverse().find(i => flexible(i) && i.activities.block === 'scrimmage') || [...rows].reverse().find(flexible);
+// New minutes for each changed row, as [item, minutes]. Never below 3 minutes; null if it can't be done.
+function fitTime(rows, gap, how) {
+  if (how === 'last') {
+    const g = lastGame(rows);
+    return g && minutesFor(g) + gap >= 3 ? [[g, minutesFor(g) + gap]] : null;
+  }
+  const open = rows.filter(flexible);
+  const pool = open.reduce((n, i) => n + minutesFor(i), 0);
+  if (!open.length || !pool) return null;
+  const shares = open.map(i => [i, Math.trunc(gap * minutesFor(i) / pool)]);
+  let left = gap - shares.reduce((n, [, d]) => n + d, 0);
+  for (const sh of [...shares].sort((a, b) => minutesFor(b[0]) - minutesFor(a[0]))) {
+    if (!left) break;
+    sh[1] += Math.sign(left); left -= Math.sign(left);
+  }
+  const out = shares.filter(([, d]) => d).map(([i, d]) => [i, minutesFor(i) + d]);
+  return out.every(([, m]) => m >= 3) ? out : null;
+}
+
 // Neighbors that share a station_set run at the same time as one station segment, groups rotating.
 // Each one's minutes is the time at that station, so the segment takes the sum.
 const segmentsOf = list => {
@@ -326,6 +351,48 @@ async function builderView() {
 
   const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', rows.map(r => r.id))),
     when ? 'Published. Coaches can see their activities.' : 'Back to draft.');
+  // Before publishing: any practice more than TIME_SLACK minutes short or over gets asked about first.
+  const timing = x => {
+    const r = [sessionRule(x, rules)].find(r => r?.end_time);
+    const rows = inOrder(items.filter(i => i.session_id === x.id && i.status === 'approved'));
+    const gap = r && rows.length ? minutes(r) - rows.reduce((n, i) => n + minutesFor(i), 0) : 0;
+    return { x, rows, gap };
+  };
+  const tryPublish = rows => {
+    const off = rows.filter(x => x.block !== 'scrimmage').map(timing).filter(t => Math.abs(t.gap) > TIME_SLACK);
+    if (!off.length) return publish(rows, new Date().toISOString());
+    state.publishCheck = { ids: rows.map(r => r.id), session: s.id };
+    render();
+  };
+  const checking = state.publishCheck?.session === s.id ? state.publishCheck : null;
+  const fixAndPublish = how => keepPlace(async () => {
+    const rows = mine.filter(x => checking.ids.includes(x.id));
+    for (const t of rows.map(timing).filter(t => Math.abs(t.gap) > TIME_SLACK)) {
+      const plan = fitTime(t.rows, t.gap, how);
+      if (!plan) throw new Error(shortDate(t.x.session_on) + ": there isn't an activity that can take " + (t.gap > 0 ? 'the extra time.' : 'that much off.'));
+      await Promise.all(plan.map(([i, m]) => q(db.from('session_activities').update({ minutes: m }).eq('id', i.id))));
+    }
+    await q(db.from('planned_sessions').update({ published_at: new Date().toISOString() }).in('id', rows.map(r => r.id)));
+    state.publishCheck = null;
+  }, 'Times fixed and published. Coaches can see their activities.');
+  function publishCheckCard() {
+    const rows = mine.filter(x => checking.ids.includes(x.id));
+    const off = rows.map(timing).filter(t => Math.abs(t.gap) > TIME_SLACK);
+    const one = off.length === 1 && off[0];
+    const say = t => Math.abs(t.gap) + ' min ' + (t.gap > 0 ? 'short' : 'over');
+    const g = one && lastGame(one.rows);
+    return h('div', { class: 'card callout gold publish-check' },
+      h('p', {}, h('strong', {}, one ? (rows.length > 1 ? shortDate(one.x.session_on) + ' is ' : 'This practice is ') + say(one) + '. '
+        : off.length + ' practices are off: ' + off.map(t => shortDate(t.x.session_on) + ' ' + say(t)).join(', ') + '. '),
+        'What do you want to do?'),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'primary', onclick: () => fixAndPublish('last') },
+          one && g ? (one.gap > 0 ? 'Give it to ' : 'Take it from ') + g.activities.name : (off.some(t => t.gap > 0) ? 'Give it to the last game' : 'Take it from the last game')),
+        h('button', { type: 'button', class: 'secondary', onclick: () => fixAndPublish('spread') }, 'Spread it out'),
+        h('button', { type: 'button', class: 'secondary', onclick: () => { state.publishCheck = null; publish(rows, new Date().toISOString()); } }, 'Publish as is'),
+        h('button', { type: 'button', class: 'link', onclick: () => { state.publishCheck = null; render(); } }, 'Cancel')),
+      h('p', { class: 'muted' }, 'Spread it out leaves warm-ups, water breaks, stations and the huddle alone.'));
+  }
   const drafts = mine.filter(x => !x.published_at);
   const timeLine = h('div', { class: 'grow' },
     h('strong', { class: 'big' }, length ? total + ' of ' + length + ' min' : total + ' min'), ' ',
@@ -369,8 +436,9 @@ async function builderView() {
       h('div', { class: 'foot' }, scrim || guest ? h('div', { class: 'grow' }) : timeLine,
         s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
-        isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => publish(drafts, new Date().toISOString()) }, 'Publish week'),
-        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => publish([s], new Date().toISOString()) }, 'Publish practice')),
+        isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => tryPublish(drafts) }, 'Publish week'),
+        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => tryPublish([s]) }, 'Publish practice')),
+      checking && publishCheckCard(),
       combineCard(s, link), practiceControls(s, sessions));
   enableDrag(plan, dragOrder);
   return h('div', { class: 'builder' }, plan,
