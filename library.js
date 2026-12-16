@@ -290,8 +290,9 @@ async function libraryView() {
   const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
   // The club's progressions: saved sequences. Built in Session Builder; listed and removed here.
   const progs = await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'));
-  const progCard = progs.length > 0 && fold('progressions', { class: 'card' }, 'Progressions (' + progs.length + ')',
-    hint('Sequences that grow one idea. Add one from Session Builder under Progressions. Save new ones from a practice you built.'),
+  const mayBuild = isHead() || isDoc();
+  const progCard = (progs.length > 0 || mayBuild) && fold('progressions', { class: 'card' }, 'Progressions (' + progs.length + ')',
+    hint('Sequences that grow one idea, step by step. Add one to a practice in one tap, here or in Session Builder.'),
     progs.map(pr => {
       const steps = [...(pr.progression_steps || [])].sort((x, y) => x.position - y.position).map(x => rows.find(a => a.id === x.activity_id)).filter(Boolean);
       return h('div', { class: 'prog-item' },
@@ -300,7 +301,8 @@ async function libraryView() {
           (pr.created_by === state.user.id || isHead() || isDoc()) && removeBtn(pr.name, () => q(db.from('progressions').delete().eq('id', pr.id)))),
         onTeam() && addProgressionToPractice(pr, steps, upcoming),
         onTeam() && shareProgression(pr));
-    }));
+    }),
+    mayBuild && progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested')));
   return [h('h1', {}, 'Library'),
     progCard,
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
@@ -401,6 +403,37 @@ function feedbackBlock(session, item, all, names, forDoc) {
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),
       [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)
         .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)))));
+}
+
+// Build a progression without a practice: pick activities in order (2 to 8), name it, save. Head coaches and the DOC.
+function progressionBuilder(acts) {
+  const key = 'new-prog';
+  const draft = state.progDraft || (state.progDraft = { name: '', ids: [] });
+  const byId = id => acts.find(a => a.id === id);
+  const sorted = [...acts].sort((a, b) => a.name.localeCompare(b.name));
+  const pick = h('select', { 'aria-label': 'Activity to add as the next step' },
+    h('option', { value: '' }, 'Pick an activity…'),
+    ...Object.entries(BLOCKS).filter(([b]) => sorted.some(a => a.block === b)).map(([b, label]) =>
+      h('optgroup', { label }, sorted.filter(a => a.block === b).map(a => h('option', { value: a.id }, a.name)))));
+  const name = h('input', { type: 'text', maxLength: 80, value: draft.name, 'aria-label': 'Progression name',
+    placeholder: 'e.g. Pressing a goal kick', oninput: e => { draft.name = e.target.value; } });
+  const redraw = () => keepPlace(async () => {});
+  return fold(key, { class: 'new-prog' }, 'New progression',
+    h('label', {}, 'Name', name),
+    h('ol', { class: 'prog-steps' }, draft.ids.map((id, n) => h('li', {},
+      h('span', { class: 'grow' }, byId(id)?.name || 'Activity', h('span', { class: 'muted' }, ' · ' + (byId(id)?.minutes || 0) + ' min')),
+      h('button', { type: 'button', class: 'icon', 'aria-label': 'Move step ' + (n + 1) + ' up', disabled: n === 0,
+        onclick: () => { [draft.ids[n - 1], draft.ids[n]] = [draft.ids[n], draft.ids[n - 1]]; redraw(); } }, '↑'),
+      h('button', { type: 'button', class: 'icon', 'aria-label': 'Remove step ' + (n + 1),
+        onclick: () => { draft.ids.splice(n, 1); redraw(); } }, '×')))),
+    draft.ids.length < 8 && h('div', { class: 'row' }, pick,
+      h('button', { type: 'button', class: 'secondary', onclick: () => { if (pick.value) { draft.ids.push(pick.value); redraw(); } } }, 'Add step')),
+    h('button', { type: 'button', class: 'primary', disabled: draft.ids.length < 2, onclick: () => keepPlace(async () => {
+      if (!draft.name.trim()) throw new Error('Give the progression a name.');
+      const [p] = await q(db.from('progressions').insert({ club_id: team().club_id, team_id: isHead() ? state.teamId : null, name: draft.name.trim() }).select());
+      await q(db.from('progression_steps').insert(draft.ids.map((id, n) => ({ progression_id: p.id, position: n + 1, activity_id: id }))));
+      state.progDraft = null; state.open.delete(key);
+    }, 'Progression saved.') }, draft.ids.length < 2 ? 'Add at least 2 steps' : 'Save progression'));
 }
 
 // The next six weeks of practices this coach can add to. Published ones are the head coach's alone.

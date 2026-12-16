@@ -694,3 +694,11 @@ a.wkgame{text-decoration:none}
 .runpanel .coachit.huddle li{font-size:17px;line-height:1.4;padding:6px 0;border-top:1px solid rgba(255,255,255,.18)}
 .runpanel .coachit.huddle li:first-child{border-top:0}
 .default-team{display:grid;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-weight:600}
+.new-prog{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.new-prog label{display:grid;gap:4px;margin:8px 0}
+.prog-steps{padding-left:22px;margin:8px 0}
+.prog-steps li{padding:4px 0}
+.prog-steps li > *{vertical-align:middle}
+.prog-steps li{display:list-item}
+.prog-steps li .icon{margin-left:6px}
+.new-prog .row select{flex:1 1 220px;min-width:0}
