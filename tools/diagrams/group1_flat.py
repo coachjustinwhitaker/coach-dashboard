@@ -107,12 +107,12 @@ if V == 'twopugg':
     B += [coachs(*P(12.8, 16.5)), pile(*P(12.0, 20.0))]
     render('twopugg', CW, int(Y + AL * k + 24 + 40 + 20), B)
 
-def goal_end_field(k, CW, AW=40, AL=30, show_w=58, show_d=36):
+def goal_end_field(k, CW, AW=40, AL=30, show_w=58, show_d=36, top=0):
     """The real goal at the top with its boxes, a 40 by 30 area marked from the goal line, a portable goal at the far end."""
-    X = (CW - show_w * k) / 2; Y = 40
+    X = (CW - show_w * k) / 2; Y = 40 + top * k
     P = lambda u, v: (X + (show_w / 2 + u) * k, Y + v * k)   # u from the middle of the goal, v from the goal line
     cx = X + show_w * k / 2
-    B = [f'<rect x="{X}" y="{Y-26}" width="{show_w*k}" height="{show_d*k+26}" fill="{FIELD}"/>',
+    B = [f'<rect x="{X}" y="{Y-26-top*k}" width="{show_w*k}" height="{show_d*k+26+top*k}" fill="{FIELD}"/>',
          f'<rect x="{P(-AW/2,0)[0]}" y="{Y}" width="{AW*k}" height="{AL*k}" fill="{GRASS}" opacity=".55"/>',
          wl(X, Y, X + show_w * k, Y), wr(cx - 22 * k, Y, 44 * k, 18 * k), wr(cx - 10 * k, Y, 20 * k, 6 * k),
          f'<circle cx="{cx}" cy="{Y+12*k}" r="2" fill="#fff"/>',
@@ -139,39 +139,40 @@ if V == 'ftf':
     render('ftf', CW, int(Y + 36 * k + 10), B)
 
 if V in ('waves1', 'waves2'):
-    # 2v2 waves on the First-Time Finish field. Blue's line waits by Blue's goal (bottom), Red's line by Red's goal (top).
+    # 2v2 waves on the First-Time Finish field. Each team lines up on its own end line, one line each side of its goal.
     k = 8.6; CW = 520
     set_size(k, 42, CW)
-    B, P, X, Y = goal_end_field(k, CW)
+    B, P, X, Y = goal_end_field(k, CW, show_d=39, top=6)
     B += [gkr(*P(0, 1.2)), gkb(*P(0, 28.8))]
-    def lines(red_waiting, blue_waiting):
+    def lines(red_front, blue_front):
+        """Two lines beside each goal. *_front: whether the front player of each line is still there."""
         o = []
-        for n in range(red_waiting): o.append(rc(*P(23 + 3.2 * n, 3)))
-        o.append(pile(*P(22.5, 6.2)))
-        for n in range(blue_waiting): o.append(tri(*P(-23 - 3.2 * n, 27.6)))
-        o.append(pile(*P(-26, 31.4)))
+        for u in (-8, 8):
+            o += [rc(*P(u, -2.6 - 3.0 * n)) for n in range(0 if red_front else 1, 2)]
+            o += [tri(*P(u, 32.6 + 3.0 * n)) for n in range(0 if blue_front else 1, 2)]
+        o += [pile(*P(-13.5, -3.6)), pile(*P(-13.5, 33.2))]
         return o
-    tag = lambda t: f'<rect x="{X+8}" y="{Y-22}" width="74" height="18" rx="5" fill="{NAVY}"/><text x="{X+45}" y="{Y-9}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">{t}</text>'
+    tag = lambda t: f'<rect x="{X+8}" y="{Y-22-6*k}" width="74" height="18" rx="5" fill="{NAVY}"/><text x="{X+45}" y="{Y-9-6*k}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">{t}</text>'
     if V == 'waves1':
-        # Phase 1: two Blue attack Red's goal, two Red defend.
-        B += lines(2, 2) + [tag('Phase 1'),
-              rc(*P(-4, 10)), rc(*P(5, 12)),
-              tri(*P(-6, 22)), tri(*P(6, 24)),
-              drib(*P(-6, 21.4), *P(-7.5, 15.5)),
-              run(*P(6, 23.4), *P(9.5, 14)),
-              pas(*P(-7.2, 15), *P(9, 13.6)),
-              shot(*P(9.2, 13), *P(3.6, 0.6)),
-              ball2(*P(-4.6, 23.2))]
-        render('waves-1', CW, int(Y + 36 * k + 10), B)
+        # Phase 1: the front Blue from each line come on with a ball and attack Red's goal; two Red defend.
+        B += lines(True, False) + [tag('Phase 1'),
+              rc(*P(-4, 11)), rc(*P(5, 13)),
+              tri(*P(-8, 24)), tri(*P(8, 24)),
+              drib(*P(-8, 23.4), *P(-8.5, 16.5)),
+              run(*P(8, 23.4), *P(10.5, 15)),
+              pas(*P(-8.2, 16), *P(10, 14.6)),
+              shot(*P(10.2, 14), *P(3.6, 0.6)),
+              ball2(*P(-6.6, 25.2))]
+        render('waves-1', CW, int(Y + 39 * k + 8), B)
     else:
-        # Phase 2: on the shot, two new Red come on with a ball and attack Blue's goal; the two Blue turn and defend;
-        # the two Red defenders go to the back of Red's line.
-        B += lines(0, 2) + [tag('Phase 2'),
-              rc(*P(20, 4)), rc(*P(14, 2.6)),
-              tri(*P(9, 12)), tri(*P(-7, 15)),
-              drib(*P(19.6, 4.8), *P(13, 12)),
-              run(*P(14.2, 3.4), *P(4, 9)),
-              run(*P(9, 12.6), *P(10.5, 19)), run(*P(-7, 15.6), *P(-2, 21)),
-              f'<g opacity=".3">{rc(*P(-4, 10))}{rc(*P(5, 12))}</g>',   # last wave's defenders, leaving for the back of Red's line
-              ball2(*P(21.2, 5.6))]
-        render('waves-2', CW, int(Y + 36 * k + 10), B)
+        # Phase 2: on the shot, the front Red from each line come on with a ball and attack Blue's goal.
+        # The two Blue turn and defend; last wave's Red defenders go to the back of the Red lines.
+        B += lines(False, False) + [tag('Phase 2'),
+              rc(*P(-8, 5)), rc(*P(8, 5)),
+              drib(*P(-8, 5.6), *P(-9, 13)),
+              run(*P(8, 5.6), *P(11.5, 10.5)),
+              tri(*P(-6, 14)), tri(*P(9, 13.2)),
+              run(*P(-6, 14.6), *P(-4.5, 20.5)), run(*P(9, 13.8), *P(6, 20)),
+              f'<g opacity=".3">{rc(*P(-4, 10.4))}{rc(*P(4, 11.4))}</g>',
+              ball2(*P(-6.6, 6.6))]
+        render('waves-2', CW, int(Y + 39 * k + 8), B)
