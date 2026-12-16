@@ -691,6 +691,6 @@ a.wkgame{text-decoration:none}
 .huddle-qs .label{margin:0}
 .huddle-qs.read{padding-left:20px;margin:6px 0}
 .runpanel .coachit.huddle ol{margin:4px 0 8px;padding-left:22px}
-.runpanel .coachit.huddle li{font-size:19px;line-height:1.4;padding:8px 0;border-top:1px solid rgba(255,255,255,.18)}
+.runpanel .coachit.huddle li{font-size:17px;line-height:1.4;padding:6px 0;border-top:1px solid rgba(255,255,255,.18)}
 .runpanel .coachit.huddle li:first-child{border-top:0}
 .default-team{display:grid;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-weight:600}

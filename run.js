@@ -43,6 +43,7 @@ function runPanel(item, facts) {
   const chips = [...facts, goalText(a)].filter(Boolean);
   // The huddle is only its questions, big enough to read off the phone mid-circle.
   if (a.kind === 'huddle') {
+    chips.splice(0, chips.length, ...facts.filter(f => f && !/players|field$/.test(f)));
     const qs = item.questions?.length ? item.questions : item.sessionAsk ? [item.sessionAsk] : [];
     return [h('div', { class: 'headline' }, a.name),
       chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),
