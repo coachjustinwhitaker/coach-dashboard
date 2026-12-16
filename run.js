@@ -54,6 +54,7 @@ function runPanel(item, facts) {
   }
   return [h('div', { class: 'headline' }, a.name),
     chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),
+    item.note && h('div', { class: 'act-note run' }, h('div', { class: 'label' }, 'Today'), item.note),
     a.objective && h('p', { class: 'aim' }, a.objective),
     picture(a),
     list('Setup', a.setup), rulesPart(a, list), list('Scoring', a.scoring, 'runpart scoring'),

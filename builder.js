@@ -356,11 +356,14 @@ async function builderView() {
           a?.objective].filter(Boolean).join(' · ')),
         item.owner_id && here.of(item.owner_id)?.status === 'out' && h('span', { class: 'warn block' }, (names.get(item.owner_id) || 'This coach') + ' is out for this practice')),
       a?.kind === 'huddle' && huddleBox(item),
+      a?.kind !== 'huddle' && a?.kind !== 'break' && noteBox(item, name),
       // Links that only some rows have go first, so the controls line up on the right in every row.
       h('div', { class: 'tools' }, requested && isHead() && h('button', { type: 'button', class: 'primary', onclick: () => set(item, { status: 'approved' }) }, 'Approve'),
         mayJoin && h('button', { type: 'button', class: 'link', 'aria-label': 'Run ' + name + ' as a station with the one above',
           onclick: () => join(k) }, 'Station with above'),
         isHead() && u && h('button', { type: 'button', class: 'link', onclick: () => leave(u, item) }, 'Take out of stations'),
+        isHead() && !requested && !item.note && !state.open.has('note-' + item.id) && a?.kind !== 'huddle' && a?.kind !== 'break'
+          && h('button', { type: 'button', class: 'link', 'aria-label': 'Add a note to ' + name, onclick: () => { state.open.add('note-' + item.id); render(); } }, 'Add note'),
         owner, time,
         isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
         isHead() && !u && icon('↓', 'Move down ' + name, () => move(k, 1), k === units.length - 1),
@@ -395,7 +398,7 @@ async function builderView() {
   }
 
   // Copy this plan into another upcoming practice: title, goal, question and every activity with its minutes,
-  // leader, stations and huddle questions. A practice that already has a plan is asked about first, then replaced.
+  // leader, stations, notes and huddle questions. A practice that already has a plan is asked about first, then replaced.
   function copyPlanBox() {
     const targets = sessions.filter(x => x.id !== s.id && x.session_on >= today && !x.cancelled && (x.slot || 'team') === 'team' && x.block !== 'scrimmage');
     if (!targets.length) return null;
@@ -415,7 +418,7 @@ async function builderView() {
           const rows = inOrder(list.filter(i => i.status === 'approved'));
           await q(db.from('session_activities').insert(rows.map((i, n) => ({ session_id: t.id, team_id: state.teamId, activity_id: i.activity_id,
             status: 'approved', owner_id: i.owner_id, led_by: i.led_by, position: n + 1, minutes: i.minutes, station_set: i.station_set,
-            progression_id: i.progression_id, progression_step: i.progression_step, questions: i.questions }))));
+            progression_id: i.progression_id, progression_step: i.progression_step, questions: i.questions, note: i.note }))));
           state.open.delete('copy-plan-' + s.id);
         }, 'Copied to ' + day(t.session_on) + '.');
       } }, 'Copy')),
@@ -431,6 +434,18 @@ async function builderView() {
       !own.length && !all.length && h('p', { class: 'muted' }, 'Nothing yet. Add a chapter to read or a clip to watch.'),
       isHead() && addResource(res, { week_of: week }, 'builder-res-' + week));
   }
+
+  // A note on this activity in this practice, like how it ties to the rest of the session. Optional.
+  const noteBox = (item, name) => {
+    if (!isHead()) return item.note && h('p', { class: 'act-note read' }, item.note);
+    if (!item.note && !state.open.has('note-' + item.id)) return null;
+    return h('div', { class: 'act-note' }, h('input', { type: 'text', maxLength: 300, value: item.note || '', 'aria-label': 'Note on ' + name,
+      placeholder: 'How it ties to the rest of the session', onchange: e => {
+        const v = e.target.value.trim();
+        if (!v) state.open.delete('note-' + item.id);
+        set(item, { note: v || null });
+      } }));
+  };
 
   // The closing huddle: up to three questions to end on, written for this practice.
   const huddleBox = item => {
