@@ -60,6 +60,17 @@ async function shrink(file) {
   finally { URL.revokeObjectURL(url); }
 }
 
+// A small first diagram to recognise an activity at a glance in a list. No diagram: a dashed box that says so.
+function thumb(a, onclick) {
+  const first = (a.diagram || '').split(';')[0].trim();
+  const box = h(onclick ? 'button' : 'span', { class: 'thumb' + (first ? '' : ' empty'), 'aria-hidden': 'true', ...(onclick ? { type: 'button', tabindex: '-1', onclick } : {}) });
+  if (!first) { box.append(h('span', {}, 'No diagram')); return box; }
+  const img = h('img', { alt: '', loading: 'lazy' });
+  if (first.startsWith('diagrams/')) img.src = first; else diagramSrc(first).then(src => { if (src) img.src = src; });
+  box.append(img);
+  return box;
+}
+
 // One diagram, or several separated by ";" (variations), shown as a swipe row with one caption line each.
 function picture(a) {
   if (!a.diagram) return null;
@@ -242,12 +253,12 @@ async function libraryView() {
         ? db.from('activity_favorites').delete().eq('team_id', state.teamId).eq('activity_id', a.id)
         : db.from('activity_favorites').insert({ team_id: state.teamId, activity_id: a.id }))); } }, starred ? '★' : '☆');
     return fold('act-' + a.id, { class: 'card activity' },
-      h('span', {}, star, h('strong', {}, a.name), ' ', h('span', { class: 'muted' }, blockText(a)),
+      h('span', { class: 'act-sum' }, thumb(a), h('span', { class: 'act-sum-text' }, star, h('strong', {}, a.name), ' ', h('span', { class: 'muted' }, blockText(a)),
         a.retired_at && h('span', { class: 'tag' }, 'Retired'),
         a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
         a.team_id && h('span', { class: 'badge' }, 'Our team'),
         updates.has(a.id) && h('span', { class: 'badge update' }, 'Update available'),
-        factText(a) && h('span', { class: 'facts' }, factText(a))),
+        factText(a) && h('span', { class: 'facts' }, factText(a)))),
       updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
       activityBody(a, true),
       publishButton(a),

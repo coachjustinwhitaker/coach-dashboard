@@ -183,7 +183,7 @@ async function builderView() {
     const fits = a => !band || !a.ages.length || a.ages.includes(band);
     const open = library.filter(a => !used.has(a.id) && !a.retired_at);
     const results = h('div', {});
-    const row = a => h('div', { class: 'lib-row' },
+    const row = a => h('div', { class: 'lib-row with-thumb' }, thumb(a, () => peek(a.id)),
       h('button', { type: 'button', class: 'name', onclick: () => peek(a.id) }, h('strong', {}, a.name + ' ›'),
         h('span', { class: 'muted block' }, [blockText(a), a.minutes && a.minutes + ' min'].filter(Boolean).join(' · ')),
         a.skills?.length > 0 && h('span', { class: 'muted block skills-line' }, a.skills.join(', '))),
