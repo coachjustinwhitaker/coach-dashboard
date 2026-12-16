@@ -30,9 +30,17 @@ function runPanel(item, facts) {
     h('div', { class: 'muted' }, facts),
     a.objective && h('p', { class: 'aim' }, a.objective),
     picture(a),
-    list('Setup', a.setup), list('Rules', a.rules), list('Scoring', a.scoring),
+    list('Setup', a.setup), rulesPart(a, list), list('Scoring', a.scoring),
     list('Coach it: look for, then ask', a.coaching_points, 'runpart coachit'),
     list('Make it harder', a.progressions), list('Make it easier', a.regressions), list('Equipment', a.equipment)];
+}
+
+// Long rules (a warm-up's 23 movements) fold away at the field so setup, picture and cues come first.
+function rulesPart(a, list) {
+  if (!a.rules) return null;
+  const n = glance(a.rules).length;
+  if (n <= 5) return list('Rules', a.rules);
+  return fold('run-rules-' + a.id, { class: 'runpart run-rules' }, 'Rules · ' + n + ' steps', list('', a.rules, 'runpart bare'));
 }
 
 // Marks what should be happening now. Rows carry their own start and end.

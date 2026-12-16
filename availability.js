@@ -85,6 +85,24 @@ function availabilityBox(s, rows, names, other, compact = false) {
   const group = (label, list, cls) => h('div', { class: 'avail-group ' + cls },
     h('div', { class: 'label' }, label + ' · ' + list.length),
     list.length ? h('ul', {}, list) : h('div', { class: 'muted' }, 'Nobody'));
+  if (compact === 'line') {
+    // At the field: who's coming in one line. Your answer and the details open on a tap.
+    const who = list => list.map(x => nameOf(x.user_id || x)).join(', ');
+    const line = ['In: ' + (who(a.in) || 'nobody'), a.maybe.length && 'Maybe: ' + who(a.maybe), 'Out: ' + (who(a.out) || 'nobody'),
+      a.none.length && 'No answer: ' + who(a.none)].filter(Boolean).join(' · ');
+    return h('div', { class: 'card avail avail-line-card' },
+      fold('avail-line-' + s.id, {}, h('span', {}, h('strong', {}, 'Coaches '), h('span', { class: 'muted' }, line)),
+        canAnswer && h('div', { class: 'avail-me' },
+          h('span', { class: 'grow' }, me ? 'Your answer' : 'Are you coming?'),
+          Object.entries(AVAIL).map(([st, label]) => h('button', { type: 'button', class: 'avail-btn avail-' + st, 'aria-pressed': me?.status === st,
+            onclick: () => save({ status: st }) }, label)),
+          me && h('input', { type: 'text', maxLength: 120, placeholder: 'Add a note, like "late, there by 6"', 'aria-label': 'Note with your answer',
+            value: me.note || '', onchange: e => save({ note: e.target.value.trim() || null }) })),
+        h('div', { class: 'avail-groups' },
+          group('In', a.in.map(entry), 'in'), group('Maybe', a.maybe.map(entry), 'maybe'),
+          group('Out', a.out.map(entry), 'out'), group('No answer', a.none.map(id => h('li', {}, h('strong', {}, nameOf(id)))), 'none')),
+        other && otherStaff(other, entry => entry, group)));
+  }
   if (compact) {
     // One line: your answer and the count. Who said what opens on a tap.
     const who = list => list.map(x => nameOf(x.user_id || x)).join(', ');

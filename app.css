@@ -644,3 +644,8 @@ a.wkgame{text-decoration:none}
 .prog-share > summary .peek::after{content:'See the steps'}
 .prog-share[open] > summary .peek::after{content:'Close'}
 .plan.saving .grip{opacity:.4;cursor:wait}
+.avail-line-card{padding:10px 14px}
+.avail-line-card summary{cursor:pointer}
+.avail-line-card .avail-me{margin-top:10px}
+.run-rules > summary{font-weight:700;cursor:pointer;padding:6px 0}
+.runpart.bare > .label:empty{display:none}
