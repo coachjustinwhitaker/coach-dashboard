@@ -90,7 +90,23 @@ function profileCard() {
     me.photo_path && h('button', { type: 'button', class: 'link', onclick: () => act(async () => {
       await q(db.from('profiles').update({ photo_path: null }).eq('id', state.user.id));
       await removeOld(me.photo_path);
-    }, 'Photo removed.') }, 'Remove photo'));
+    }, 'Photo removed.') }, 'Remove photo'),
+    defaultTeamPicker());
+}
+
+// Which team the app opens on. Only for coaches on more than one team.
+function defaultTeamPicker() {
+  const coached = state.teams.filter(t => t.role !== 'view');
+  if (coached.length < 2) return null;
+  const roleText = { head: 'head coach', assistant: 'assistant' };
+  const auto = coached.find(t => t.role === 'head') || coached[0];
+  return h('label', { class: 'default-team' }, 'Open the app on',
+    h('select', { onchange: e => act(async () => {
+        await q(db.from('profiles').update({ default_team_id: e.target.value || null }).eq('id', state.user.id));
+        state.defaultTeam = e.target.value || null;
+      }, 'Saved. The app opens on that team next time.') },
+      h('option', { value: '', selected: !state.defaultTeam }, 'Automatic (' + auto.name + ')'),
+      coached.map(t => h('option', { value: t.id, selected: t.id === state.defaultTeam }, t.name + (roleText[t.role] ? ' · ' + roleText[t.role] : '')))));
 }
 
 // Team logos: one small picture per team, set by its head coach.

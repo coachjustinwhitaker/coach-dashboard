@@ -65,12 +65,15 @@ async function loadTeams() {
   const mine = await q(db.from('team_members').select('team_id,role').eq('user_id', state.user.id));
   const teams = await q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color').order('name'));
   state.teams = teams.map(t => ({ ...t, role: mine.find(m => m.team_id === t.id)?.role || 'view' }));
-  if (!team()) state.teamId = state.teams[0]?.id || null;
   const clubs = await q(db.from('club_members').select('club_id').eq('user_id', state.user.id));
   state.docClubs = clubs.map(c => c.club_id);
   if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
-  const me = await q(db.from('profiles').select('display_name').eq('id', state.user.id).single());
+  const me = await q(db.from('profiles').select('display_name,default_team_id').eq('id', state.user.id).single());
   state.name = me.display_name;
+  state.defaultTeam = me.default_team_id;
+  // Open on the team the coach chose, else the one they head, else the first.
+  const coached = state.teams.filter(t => t.role !== 'view');
+  if (!team()) state.teamId = (coached.find(t => t.id === me.default_team_id) || coached.find(t => t.role === 'head') || state.teams[0])?.id || null;
 }
 
 // The season positions belong to: the one picked, else the latest.
