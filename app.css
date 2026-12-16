@@ -643,3 +643,4 @@ a.wkgame{text-decoration:none}
 .prog-share > .add-to-practice{margin-top:10px}
 .prog-share > summary .peek::after{content:'See the steps'}
 .prog-share[open] > summary .peek::after{content:'Close'}
+.plan.saving .grip{opacity:.4;cursor:wait}

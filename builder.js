@@ -222,7 +222,8 @@ async function builderView() {
   const change = (id, values) => q(db.from('session_activities').update(values).eq('id', id));
   const units = segmentsOf(list);
   const writeOrder = async rows => {
-    for (const [n, item] of rows.entries()) if (item.position !== n + 1) await change(item.id, { position: n + 1 });
+    // All at once, not one after another: a long practice saved row by row felt stuck after a drag.
+    await Promise.all(rows.map((item, n) => item.position !== n + 1 ? change(item.id, { position: n + 1 }) : null));
   };
   // Moving a station segment moves all of its stations.
   // Drag to reorder: a grip on each card, mouse or finger. The arrows stay for keyboards.
@@ -379,35 +380,46 @@ async function builderView() {
 // Pointer drag for cards marked data-unit inside a container. Works with mouse, pen and touch.
 // The card moves with the pointer and swaps past its neighbours; on release onDrop gets the new order of unit numbers.
 function enableDrag(root, onDrop) {
+  let active = null;
   root.addEventListener('pointerdown', e => {
     const handle = e.target.closest('.grip');
-    if (!handle) return;
+    if (!handle || active || root.classList.contains('saving')) return;
     const card = handle.closest('[data-unit]');
     if (!card) return;
     e.preventDefault();
-    handle.setPointerCapture(e.pointerId);
     const cards = () => [...root.querySelectorAll(':scope > [data-unit]')];
     const start = cards().map(c => c.dataset.unit).join(',');
     let lastY = e.clientY;
     card.classList.add('dragging');
+    const shift = y => card.style.setProperty('transform', 'translateY(' + (y - lastY) + 'px)');
     const moveTo = ev => {
+      if (ev.pointerId !== e.pointerId) return;
       const y = ev.clientY;
-      card.style.setProperty('transform', 'translateY(' + (y - lastY) + 'px)');
+      shift(y);
       const list = cards(), at = list.indexOf(card);
       const prev = list[at - 1], next = list[at + 1];
       const mid = el => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
-      if (next && y > mid(next)) { const h0 = next.getBoundingClientRect().height; next.after(card); lastY += h0; card.style.setProperty('transform', 'translateY(' + (y - lastY) + 'px)'); }
-      else if (prev && y < mid(prev)) { const h0 = prev.getBoundingClientRect().height; prev.before(card); lastY -= h0; card.style.setProperty('transform', 'translateY(' + (y - lastY) + 'px)'); }
+      if (next && y > mid(next)) { lastY += next.getBoundingClientRect().height; next.after(card); shift(y); }
+      else if (prev && y < mid(prev)) { lastY -= prev.getBoundingClientRect().height; prev.before(card); shift(y); }
     };
-    const end = () => {
-      handle.removeEventListener('pointermove', moveTo);
+    // Listen on the window, not the handle: moving the card in the page can drop the browser's hold on the
+    // pointer, and then the release never reached the handle and the drag froze.
+    const end = ev => {
+      if (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', moveTo);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('blur', end);
       card.classList.remove('dragging');
       card.style.removeProperty('transform');
+      active = null;
       const order = cards().map(c => c.dataset.unit);
-      if (order.join(',') !== start) onDrop(order.map(Number));
+      if (order.join(',') !== start) { root.classList.add('saving'); onDrop(order.map(Number)); }
     };
-    handle.addEventListener('pointermove', moveTo);
-    handle.addEventListener('pointerup', end, { once: true });
-    handle.addEventListener('pointercancel', end, { once: true });
+    active = end;
+    window.addEventListener('pointermove', moveTo);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('blur', end);
   });
 }
