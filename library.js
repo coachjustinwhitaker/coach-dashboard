@@ -300,7 +300,8 @@ async function libraryView() {
 
   const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
   // The club's progressions: saved sequences. Built in Session Builder; listed and removed here.
-  const progs = await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'));
+  const progs = (await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')))
+    .filter(p => !p.hidden_at);
   const mayBuild = isHead() || isDoc();
   const progCard = (progs.length > 0 || mayBuild) && fold('progressions', { class: 'card' }, 'Progressions (' + progs.length + ')',
     hint('Sequences that grow one idea, step by step. Add one to a practice in one tap, here or in Session Builder.'),
@@ -308,8 +309,16 @@ async function libraryView() {
       const steps = [...(pr.progression_steps || [])].sort((x, y) => x.position - y.position).map(x => rows.find(a => a.id === x.activity_id)).filter(Boolean);
       return h('div', { class: 'prog-item' },
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, pr.name),
+            pr.master_slug && h('span', { class: 'tag' }, 'Library'),
             h('div', { class: 'muted' }, steps.map(a => a.name).join(' → '))),
-          (pr.created_by === state.user.id || isHead() || isDoc()) && removeBtn(pr.name, () => q(db.from('progressions').delete().eq('id', pr.id)))),
+          // Library progressions come back on the next sync if deleted, so the club hides them instead.
+          pr.master_slug
+            ? isDoc() && !state.editor && h('button', { type: 'button', class: 'link', onclick: () => {
+                if (!confirm('Hide ' + pr.name + ' for the whole club?')) return;
+                keepPlace(() => q(db.from('progressions').update({ hidden_at: new Date().toISOString() }).eq('id', pr.id)), 'Hidden.');
+              } }, 'Hide')
+            : (pr.created_by === state.user.id || isHead() || isDoc()) && removeBtn(pr.name, () => q(db.from('progressions').delete().eq('id', pr.id)))),
+        publishProgression(pr, steps),
         onTeam() && addProgressionToPractice(pr, steps, upcoming),
         onTeam() && shareProgression(pr));
     }),

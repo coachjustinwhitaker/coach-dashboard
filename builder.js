@@ -204,7 +204,8 @@ async function builderView() {
       // Filters: Suggested is the groups below; the others are one list.
       const view = state.builderFilter || 'suggested';
       if (view === 'progressions') {
-        const shown = progs.filter(p => !text || (p.name + ' ' + stepsOf(p).map(x => actName(x.activity_id)).join(' ')).toLowerCase().includes(text));
+        const shown = progs.filter(p => !p.hidden_at && (!text || (p.name + ' ' + stepsOf(p).map(x => actName(x.activity_id))
+          .join(' ')).toLowerCase().includes(text)));
         const addAll = p => keepPlace(async () => {
           const steps = stepsOf(p);
           const at = isHead() ? await makeRoom(steps.length) : 0;

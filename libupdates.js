@@ -78,11 +78,28 @@ function publishTools() {
       await act(async () => {
         const rows = await (await fetch('starter-activities.json?v=' + Date.now())).json();
         r = await q(db.rpc('publish_library', { rows, retire_missing: false }));
+        const progs = await (await fetch('starter-progressions.json?v=' + Date.now())).json();
+        const pr = await q(db.rpc('publish_progressions', { rows: progs }));
+        r.added += pr.added; r.changed += pr.changed;
         state.librarySynced = false;
         await syncLibraries();
       });
       if (r) { state.flash = { text: 'Published: ' + r.added + ' new, ' + r.changed + ' changed.' }; render(); }
     } }, 'Publish the starter library'));
+}
+// Justin: send one of his club's progressions to every club. Every step must be a library activity.
+const progSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function publishProgression(pr, steps) {
+  if (!state.editor || pr.hidden_at) return null;
+  const ready = steps.length >= 2 && steps.every(a => a.slug && !a.team_id);
+  return h('button', { type: 'button', class: 'link', onclick: () => {
+    if (!ready) { state.flash = { text: 'Every step has to be a library activity before this can go to every club.', error: true }; return render(); }
+    if (!confirm('Send ' + pr.name + ' to every club?')) return;
+    keepPlace(async () => {
+      const r = await q(db.rpc('publish_progressions', { rows: [{ slug: pr.master_slug || progSlug(pr.name), name: pr.name, steps: steps.map(a => a.slug), from: pr.id }] }));
+      if (!r.added && !r.changed) throw new Error('Nothing changed since the last time you sent it.');
+    }, 'Sent to every club.');
+  } }, pr.master_slug ? 'Send changes to every club' : 'Send to every club');
 }
 const publishButton = a => state.editor && a.slug && !a.team_id && h('button', { type: 'button', class: 'link', onclick: () => {
   if (!confirm('Send your version of ' + a.name + ' to every club?')) return;
