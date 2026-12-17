@@ -284,6 +284,33 @@ def _():
           drib(*P(-6.4, 6.4), *P(-5.6, 3.4)), pas(*P(-5.2, 3), *P(-2.8, 2))]
     return B, CW, H, '2 checks in to pull the defender, then spins away; 1 throws long over the shoulder and 2 plays it on to 3.'
 
+def pnum(x, y, n): return f'<circle cx="{x}" cy="{y}" r="7.5" fill="#fff" stroke="{LINE}" stroke-width="1.3"/><text x="{x}" y="{y+3}" font-size="8.5" font-weight="700" fill="{LINE}" text-anchor="middle">{n}</text>'
+
+@d('y-passing')
+def _():
+    # Y passing pattern, Justin's whiteboard (Dec 16). Bottom, middle, top left, top right. This rep goes right; the next goes left.
+    # 1 bottom to middle, 2 middle sets it to the bottom player arriving, 3 long to the middle player arriving up top,
+    # 4 across to the top-right player coming in, 5 back down to the next at the bottom. Follow your pass.
+    k = 13.0; CW = 440
+    set_size(k, 42, CW)
+    X0 = CW / 2; Y = 50
+    P = lambda u, v: (X0 + u * k, Y + v * k)
+    B = [f'<rect x="{P(-13,0)[0]}" y="{Y-26}" width="{26*k}" height="{28*k+60}" rx="14" fill="{GRASS}"/>']
+    cones = {'B': (0, 25), 'M': (0, 14), 'TL': (-9, 2.5), 'TR': (9, 2.5)}
+    for u, v in cones.values(): B.append(smallcone(*P(u - 1.6, v + 0.6)))
+    B += [tri(*P(0, 25), '1'), tri(*P(0, 27.6)), ball2(*P(1.4, 25.8)),
+          tri(*P(0, 14), '2'), tri(*P(-9, 2.5), '4'), tri(*P(9, 2.5), '3')]
+    Bg, Mg, Tg = (1.9, 18.8), (-1.2, 6), (7, 6.4)
+    B += [gh(*P(*Bg)), gh(*P(*Mg)), gh(*P(*Tg)),
+          run(*P(0.7, 24), *P(1.8, 20)), run(*P(-0.4, 13), *P(-1.1, 7.2)), run(*P(8.8, 3.6), *P(7.4, 5.3)),
+          pas(*P(-1, 24), *P(-0.7, 15.2)), pnum(*P(-2.4, 20), '1'),
+          pas(*P(0.6, 14.8), *P(1.6, 17.6)), pnum(*P(0.4, 17.3), '2'),
+          pas(*P(2.1, 17.6), *P(-0.5, 7.2)), pnum(*P(2.6, 10.4), '3'),
+          pas(*P(0, 5.8), *P(5.8, 6.2)), pnum(*P(2.8, 4.6), '4'),
+          pas(*P(7.2, 7.4), *P(1.6, 24.4)), pnum(*P(6.4, 15.4), '5'),
+          edge(CW / 2, Y + 28 * k + 22, 'about 18 x 22 yds')]
+    return B, CW, int(Y + 28 * k + 40), '1 · Right: follow your pass. The next rep goes left.'
+
 for slug, f in DRAW.items():
     if WANT and slug not in WANT: continue
     body, CW_, H_, cap = f()
