@@ -383,7 +383,7 @@ def warc(a,ctrl,c,end):
 k=20; X0=130; X1=X0+18*k; XM=(X0+X1)/2; y=136
 B=[f'<rect x="20" y="26" width="{CW-40}" height="{CH-52}" rx="16" fill="{GRASS}"/>']
 for x in (X0,XM,X1): B.append(sA(x,y+4,0.8))
-B += ([tri(X0-22,y,1,'2'), tri(X0-48,y,1), tri(X1+22,y,-1,'1'), tri(X1+48,y,-1)] + ([] if V=='8' else [ball2(X0-22+12,y+10)]) if V in ('4','8') else [tri(X0-22,y,1,'1'), tri(X0-48,y,1), tri(X1+22,y,-1,'2'), tri(X1+48,y,-1), ball2(X0-22+12,y+10)] if V in ('3','5') else [tri(X0-22,y,1,'2'), tri(X0-48,y,1), tri(X1+22,y,-1,'1'), tri(X1+48,y,-1), ball2(X0-22+12,y+10)])
+B += ([tri(X0-22,y,1,'2'), tri(X0-48,y,1), tri(X1+22,y,-1,'1'), tri(X1+48,y,-1)] + ([] if V in ('8',) else [ball2(X0-22+12,y+10)] if V not in ('11','12') else [ball2(X0-22,y-22)]) if V in ('4','8','11','12') else [tri(X0-22,y,1,'1'), tri(X0-48,y,1), tri(X1+22,y,-1,'2'), tri(X1+48,y,-1), ball2(X0-22+12,y+10)] if V in ('3','5') else [tri(X0-22,y,1,'2'), tri(X0-48,y,1), tri(X1+22,y,-1,'1'), tri(X1+48,y,-1), ball2(X0-22+12,y+10)])
 if V=='3':
     # Justin's sketch 1: both front players go at once, each on its own straight line either side of the cones.
     yt, yb = y-24, y+24
@@ -465,7 +465,40 @@ elif V=='10':
           pas(X0-8,y+12,GB[0]-16,b-4), numc((GB[0]+X0)/2-30,b+6,'1'),
           wdrib(GB[0]-6,b+14,GB[0]-44,b+36), wdrib(GB[0]-52,b+40,X0-10,b+40)]
     cap='Both ends at once: come out to halfway, open up, touch out the side, dribble through'
-cap=(os.environ['LABEL']+('one ball' if V=='8' else 'both ends at once')) if os.environ.get('LABEL') else cap
+if V in ('11','12'):
+    # Throw-ins: 1 at the left end holds the ball up for the throw; the right line receives at the end.
+    B = [x for x in B if not x.startswith('<polygon') and 'r="4.5"' not in x]
+    B += [tri(X0-22,y,1,'1'), tri(X0-48,y,1), tri(X1+22,y,-1), tri(X1+48,y,-1), ball2(X0-22,y-22)]
+if V=='11':
+    # Chest control: 1 throws to 2's chest, 2 chests it down and passes back, 1 dribbles to the far line and passes.
+    G=(X0+(XM-X0)*0.6,y)
+    B += [tri(G[0],G[1],-1,'2'),
+          pas(X0-8,y-16,G[0]-16,y-16), numc((X0+G[0])/2,y-30,'1'),
+          pas(G[0]-14,y+14,X0-8,y+14), numc((X0+G[0])/2,y+28,'2'),
+          wdrib(X0+4,y+44,XM+110,y+44), pas(XM+124,y+42,X1+14,y+14), numc(XM+170,y+46,'3')]
+    cap='1 throws to 2\'s chest, 2 chests it down and passes back, 1 dribbles to the far line and passes'
+elif V=='12':
+    # Check and run: 2 checks in, then breaks away; 1 throws long over the shoulder; 2 collects, drives on and passes to the far line.
+    S=(XM+30,y); C=(XM-40,y); R=(XM+84,y-38)
+    B += [tri(S[0],S[1],-1,'2'),
+          run(S[0]-14,y+12,C[0]+14,y+12), ghost(*C,-1),
+          curve_run((C[0]+8,y+24),R,(XM+46,y+60)), ghost(*R,1),
+          pas(X0-6,y-18,R[0]-18,R[1]-2), numc((X0+R[0])/2,(y-18+R[1])/2-14,'1'),
+          wdrib(R[0]+16,R[1],X1-30,R[1]), pas(X1-18,R[1]+6,X1+14,y-14)]
+    cap='2 checks in, then breaks away; 1 throws long over the shoulder; 2 drives on and passes'
+if V=='13':
+    # Chest control, both ends at once: one player steps out, the front of the line throws to their chest,
+    # they chest it down and pass back. Swap after each throw.
+    B = [x for x in B if not x.startswith('<polygon') and 'r="4.5"' not in x]
+    TL=(X0+90,y); TR=(X1-90,y)
+    B += [tri(X0-22,y,1), tri(X0-48,y,1), tri(X1+22,y,-1), tri(X1+48,y,-1), ball2(X0-22,y-22), ball2(X1+22,y-22),
+          tri(TL[0],y,-1), tri(TR[0],y,1),
+          pas(X0-6,y-14,TL[0]-16,y-14), numc((X0+TL[0])/2,y-28,'1'),
+          pas(TL[0]-14,y+14,X0-6,y+14), numc((X0+TL[0])/2,y+28,'2'),
+          pas(X1+6,y-14,TR[0]+16,y-14), numc((X1+TR[0])/2,y-28,'1'),
+          pas(TR[0]+14,y+14,X1+6,y+14), numc((X1+TR[0])/2,y+28,'2')]
+    cap=''
+cap=(os.environ['LABEL']+('one ball' if V in ('8','11','12') else 'both ends at once')) if os.environ.get('LABEL') else cap
 B.append(f'<text x="{XM}" y="{CH-40}" font-size="13" font-weight="500" fill="#4C606A" text-anchor="middle">{cap}</text>')
 open(HERE+f'/ballwu{V}.svg','w').write(svg(CW,CH,''.join(B)))
 from playwright.sync_api import sync_playwright
