@@ -288,10 +288,16 @@ async function seasonExtras(st) {
 // "Let the plan choose" leaves the type to the spiral; any other type is locked.
 function addPracticeCard(season, rules) {
   const last = rules.find(r => r.kind === 'practice' && r.end_time);
+  const today = todayIso();
+  const span = fmt(season.starts_on) + (season.ends_on ? ' to ' + fmt(season.ends_on) : ' on');
+  // A season that's over can't take new practices: say so, and point at the next step.
+  if (season.ends_on && season.ends_on < today) return h('div', { class: 'card' }, h('h2', {}, 'Add a practice'),
+    h('p', { class: 'muted' }, season.name + ' ended ' + fmt(season.ends_on) + '. To add practices, set up the next season.'),
+    h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, 'Season setup'));
   return fold('add-practice-' + season.id, { class: 'card' }, h('h2', {}, 'Add a practice'),
-    hint('A one-off on a day you don\'t usually practice.'),
+    hint('A one-off on a day you don\'t usually practice. ' + season.name + ' runs ' + span + '.'),
     h('form', { class: 'add', onsubmit: onSubmit(async v => {
-        if (v.on < season.starts_on || (season.ends_on && v.on > season.ends_on)) throw new Error('Pick a day inside ' + season.name + '.');
+        if (v.on < season.starts_on || (season.ends_on && v.on > season.ends_on)) throw new Error('Pick a day inside ' + season.name + ' (' + span + ').');
         if (v.on < todayIso()) throw new Error('Pick today or a day coming up.');
         if (v.end <= v.start) throw new Error('End time needs to be after start time.');
         const there = await q(db.from('planned_sessions').select('id').eq('season_id', season.id).eq('session_on', v.on).eq('slot', 'team'));
@@ -303,7 +309,7 @@ function addPracticeCard(season, rules) {
         if (v.type) await q(db.from('planned_sessions').update({ block: v.type, pinned: true })
           .eq('season_id', season.id).eq('session_on', v.on).eq('slot', 'team'));
       }, 'Practice added.') },
-      field('Day', { name: 'on', type: 'date', required: true, min: todayIso() }),
+      field('Day', { name: 'on', type: 'date', required: true, min: season.starts_on > today ? season.starts_on : today, max: season.ends_on || undefined }),
       h('div', { class: 'pair' },
         field('Start time', { name: 'start', type: 'time', required: true, value: last?.start_time?.slice(0, 5) || '17:30' }),
         field('End time', { name: 'end', type: 'time', required: true, value: last?.end_time?.slice(0, 5) || '19:00' })),
