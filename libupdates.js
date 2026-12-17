@@ -4,7 +4,7 @@
 // and the club's director of coaching compares side by side: take it, keep theirs, or take parts.
 
 const UPDATE_FIELDS = [
-  ['name', 'Name'], ['objective', 'Objective'], ['coaching_points', 'Coaching points'], ['setup', 'Setup'], ['rules', 'Rules'],
+  ['name', 'Name'], ['objective', 'Objective'], ['coaching_points', 'Coaching points'], ['coaching_points_2', 'Second-block coaching points'], ['setup', 'Setup'], ['rules', 'Rules'],
   ['scoring', 'Scoring'], ['progressions', 'Progressions'], ['regressions', 'Regressions'], ['equipment', 'Equipment'],
   ['diagram', 'Diagram'], ['diagram_caption', 'Diagram caption'], ['block', 'Block'], ['block2', 'Also works for'], ['kind', 'Type'],
   ['levels', 'Levels'], ['ages', 'Age groups'], ['space', 'Space'], ['minutes', 'Minutes'], ['players_min', 'Fewest players'], ['players_max', 'Most players'],

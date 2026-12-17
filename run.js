@@ -25,12 +25,12 @@ const goalText = a => [a.full_goals && a.full_goals + (a.full_goals === 1 ? ' go
   a.small_goals && a.small_goals + (a.small_goals === 1 ? ' small goal' : ' small goals'), a.keeper && 'keepers'].filter(Boolean).join(' · ');
 
 // Coaching points are lines of "cue. Ask: question?". Shown as the cue, with its question under it.
-function coachIt(text) {
+function coachIt(text, label) {
   const pairs = text.split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
     const at = l.search(/\bAsk:\s*/i);
     return at < 0 ? [l, null] : [l.slice(0, at).trim(), l.slice(at).replace(/^Ask:\s*/i, '').trim()];
   });
-  return h('div', { class: 'coachit' }, h('div', { class: 'label' }, 'Coach it: cue, then ask'),
+  return h('div', { class: 'coachit' }, h('div', { class: 'label' }, label || 'Coach it: cue, then ask'),
     pairs.map(([cue, ask]) => h('div', { class: 'cue' }, cue && h('div', {}, cue), ask && h('div', { class: 'ask' }, ask))));
 }
 
@@ -59,7 +59,11 @@ function runPanel(item, facts) {
     a.objective && h('p', { class: 'aim' }, a.objective),
     picture(a),
     list('Setup', a.setup), rulesPart(a, list), list('Scoring', a.scoring, 'runpart scoring'),
-    a.coaching_points && coachIt(a.coaching_points),
+    // In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
+    ...(a.coaching_points_2 && item.sessionBlock && item.sessionBlock === a.block2
+      ? [coachIt(a.coaching_points_2, 'Coach it for ' + blockShort(a.block2) + ': cue, then ask'),
+        a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
+      : [a.coaching_points && coachIt(a.coaching_points)]),
     adjustPart(a), gearPart(a.equipment)];
 }
 
@@ -204,7 +208,7 @@ function stationsPanel(u, slot, names, facts) {
     h('div', { class: 'label' }, 'Rotations'), h('ol', { class: 'rotations' }, rotations),
     u.stations.map((i, st) => h('div', { class: 'station' },
       h('div', { class: 'station-tag' }, 'Station ' + (st + 1) + (names.get(i.owner_id) ? ' · ' + (i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id)) : '')),
-      runPanel(i, [per && per + ' min', i.activities && playerText(i.activities)])))];
+      runPanel({ ...i, sessionBlock: state.runBlock }, [per && per + ' min', i.activities && playerText(i.activities)])))];
 }
 
 function runList(s, items, times, names) {
@@ -245,9 +249,10 @@ function runList(s, items, times, names) {
       h('span', { class: 'when' }, h('span', { class: 'nowtag' }, 'Now'), slot && h('span', {}, timeAt(slot.from) + ' to ' + timeAt(slot.to))));
     if (live && slot) { rows[n].dataset.from = slot.from; rows[n].dataset.to = slot.to; rows[n].classList.toggle('now', n === current); }
     const when = slot && timeAt(slot.from) + ' to ' + timeAt(slot.to);
+    state.runBlock = s.block;
     panels[n] = h('div', { class: 'runpanel card bk-' + (a?.block || s.block) }, u.stations
       ? stationsPanel(u, slot, names, [when, length].filter(Boolean).join(' · '))
-      : runPanel({ ...u.item, sessionAsk: s.ask }, [who, when, length, a && playerText(a), a?.space && a.space + ' field']));
+      : runPanel({ ...u.item, sessionAsk: s.ask, sessionBlock: s.block }, [who, when, length, a && playerText(a), a?.space && a.space + ' field']));
     return [rows[n], panels[n]];
   });
   show();

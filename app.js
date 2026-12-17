@@ -24,6 +24,9 @@ const pick = (label, name, options, selected) => h('label', {}, label,
   h('select', { name }, options.map(([v, t]) => h('option', { value: v, selected: String(v) === String(selected) }, t))));
 const fmt = d => d ? new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 
+// "B2" from "B2 · Me & my Teammates"; non-block categories keep their full name.
+const blockShort = b => (BLOCKS[b] || b || '').split(' · ')[0];
+
 // Seasons: past (its last day has gone), current, or upcoming. Views open on the one you picked, else the
 // current season, else the next one coming (so you can plan ahead), else the most recent past one.
 const seasonStatus = s => { const t = todayIso(); return s.ends_on && s.ends_on < t ? 'past' : s.starts_on > t ? 'upcoming' : 'current'; };
