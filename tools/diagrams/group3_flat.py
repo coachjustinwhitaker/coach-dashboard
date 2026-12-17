@@ -311,6 +311,89 @@ def _():
           edge(CW / 2, Y + 28 * k + 22, 'about 18 x 22 yds')]
     return B, CW, int(Y + 28 * k + 40), '1 · Right: follow your pass. The next rep goes left.'
 
+def wdrib2(a, ctrl, c):
+    pts=[(((1-t)**2)*a[0]+2*(1-t)*t*ctrl[0]+t*t*c[0], ((1-t)**2)*a[1]+2*(1-t)*t*ctrl[1]+t*t*c[1]) for t in [i/160 for i in range(161)]]
+    out=[]; dist=0
+    for i in range(len(pts)):
+        if i: dist+=math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
+        x0,y0=pts[max(i-1,0)]; x1,y1=pts[min(i+1,len(pts)-1)]; Ln=math.hypot(x1-x0,y1-y0) or 1
+        nx,ny=-(y1-y0)/Ln,(x1-x0)/Ln; w=3*math.sin(dist/3.2) if i<len(pts)-12 else 0
+        out.append(f'{pts[i][0]+nx*w:.1f},{pts[i][1]+ny*w:.1f}')
+    return f'<polyline points="{" ".join(out)}" fill="none" stroke="{LINE}" stroke-width="2"/>'+head(*pts[-4],*pts[-1],LINE)
+def ring(x, y, r=11): return f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r*0.62}" fill="none" stroke="#8A5A2B" stroke-width="2"/>'
+def tline(P, v, W): a, b = P(-W / 2, v), P(W / 2, v); return f'<line x1="{a[0]}" y1="{a[1]}" x2="{b[0]}" y2="{b[1]}" stroke="#8C979E" stroke-width="1.2" stroke-dasharray="5 4"/>'
+
+@d('2v2-first-touch-transition-game')
+def _():
+    # Square box, two small goals on each end line. Central gate in the middle of each end, side gap between the corner and the far goal.
+    # Red attacks up, Blue attacks down. One rep from the bottom: the coach serves Red, Red's first touch goes through the central gate,
+    # Blue enters through the side gap at the same moment; each team has a player waiting near the goal it attacks.
+    k = 10.5; CW = 440; W = 30; L = 25
+    set_size(k, 42, CW)
+    B, P, X, Y, H = area(k, CW, W, L, 'about 30 x 25 yds', top=70, extra_bottom=50)
+    B.insert(0, f'<rect x="{X-24}" y="{Y-66}" width="{W*k+48}" height="60" rx="14" fill="{GRASS}"/>')
+    B += [pugg(*P(-8, 0), True), pugg(*P(8, 0), True), pugg(*P(-8, L), False), pugg(*P(8, L), False),
+          gate(P, 0, 0), gate(P, 0, L)]
+    # lines outside each end
+    B += [rc(*P(-4.6, -3.6)), rc(*P(-7.2, -3.6)), tri(*P(4.6, -3.6)), tri(*P(7.2, -3.6)),
+          rc(*P(-4.6, L + 3.6)), rc(*P(-7.2, L + 3.6)), tri(*P(6.6, L + 3.6)), tri(*P(9.2, L + 3.6)), ball2(*P(5.2, L + 4.6))]
+    # Blue passes to Red; Red's first touch and dribble go through the bottom gate; Blue chases through the same gate.
+    B += [pas(*P(5.2, L + 3.8), *P(-3.4, L + 3.8)),
+          wdrib2(P(-4.2, L + 2.6), P(0.4, L + 1.4), P(-0.4, L - 7.4)),
+          curve_run(P(5.6, L + 2.6), P(1.2, L - 5), P(-0.8, L + 2.4))]
+    # At the same time the top pair run in through the top gate.
+    B += [curve_run(P(-3.8, -2.4), P(-1.4, 4.6), P(-0.8, -1.6)),
+          curve_run(P(3.8, -2.4), P(1.4, 4.6), P(0.8, -1.6))]
+    return B, CW, H, 'Blue passes to Red, who touches and dribbles in through the gate with Blue chasing. The top pair run in at the same time: 2v2, Red scores up, Blue scores down.'
+
+@d('first-to-the-ball')
+def _():
+    # Real goal with a keeper, two lines either side, a flag at each line's start, a loose ball in the middle, a second ball with the coach.
+    k = 6.4; CW = 440
+    set_size(k, 42, CW)
+    B, P, X, Y, H = field_end(k, CW, 60, 44)
+    B += [gkr(*P(0, 1.2)),
+          tri(*P(-20, 30)), tri(*P(-22.6, 30)), tri(*P(-25.2, 30)), tri(*P(20, 30)), tri(*P(22.6, 30)), tri(*P(25.2, 30)),
+          poleC(*P(-12, 26)), poleC(*P(12, 26)), ball2(*P(0, 20)),
+          coachs(*P(0, 38)), ball2(*P(2.2, 36.6))]
+    B += [curve_run(P(-19, 29), P(-1.4, 20.6), P(-12, 18)),
+          curve_run(P(19, 29), P(1.6, 21.2), P(12, 18)),
+          shot(*P(-0.6, 19), *P(-3, 0.6)),
+          run(*P(2, 22.4), *P(2.2, 35.2))]
+    return B, CW, H + 6, 'Both race round their flag to the loose ball. The winner shoots, the loser fetches the second ball and attacks the winner 1v1.'
+
+@d('scan-and-decide')
+def _():
+    # Square grid, a mini goal on each side. End goals 3 points (each team attacks one), side goals 1 point for either team.
+    k = 10.5; CW = 440; W = 30; L = 25
+    set_size(k, 42, CW)
+    B, P, X, Y, H = area(k, CW, W, L, 'about 30 x 25 yds', top=60)
+    lx, ly = P(-W / 2, L / 2); rx, _ = P(W / 2, L / 2)
+    side = lambda x, flip: f'<g transform="rotate({90 if flip else -90} {x} {ly})">{pugg(x, ly, True)}</g>'
+    B += [pugg(*P(0, 0), True), pugg(*P(0, L), False), side(lx, False), side(rx, True),
+          ]
+    B += [tri(*P(-6, 18)), tri(*P(5, 14)), tri(*P(-3, 8)), tri(*P(8, 5)),
+          rc(*P(-1, 13)), rc(*P(4, 9)), rc(*P(-8, 10)), rc(*P(9, 18))]
+    B += [pas(*P(-6, 17), *P(4.4, 14.4)), drib(*P(5.6, 13.4), *P(8.6, 11.4)), shot(*P(9.2, 11.4), *P(W / 2 - 0.8, L / 2))]
+    return B, CW, H, 'Blue receives, scans, and the first touch opens up the side goal because the end goal is closed.'
+
+@d('shield-or-release')
+def _():
+    # 5v5, thirds marked, two small goals, five circles. A point for shielding on a circle for 3 seconds; shots only from the final thirds.
+    k = 10.5; CW = 440; W = 25; L = 30
+    set_size(k, 42, CW)
+    B, P, X, Y, H = area(k, CW, W, L, 'about 25 x 30 yds')
+    B += [tline(P, 10, W), tline(P, 20, W)]
+    for v in (10, 20):
+        B += [smallcone(*P(-W / 2, v)), smallcone(*P(W / 2, v))]
+    B += [pugg(*P(0, 0), True), pugg(*P(0, L), False)]
+    B += [ring(*P(0, 15)), ring(*P(-7, 5)), ring(*P(7, 5)), ring(*P(-7, 25)), ring(*P(7, 25))]
+    B += [tri(*P(7, 5.6)), rc(*P(7.4, 2.8)),
+          tri(*P(-4, 7.6)), tri(*P(-6, 16)), tri(*P(3, 15)), tri(*P(-2, 23)),
+          rc(*P(-2, 10)), rc(*P(2, 12)), rc(*P(-6, 22)), rc(*P(5, 19))]
+    B += [pas(*P(1.6, 14), *P(6.4, 7)), pas(*P(6, 6.4), *P(-3, 7.8)), shot(*P(-3.4, 6.6), *P(-0.8, 0.6))]
+    return B, CW, H, 'Blue shields on the circle with the defender behind, then releases to a teammate who shoots from the final third.'
+
 for slug, f in DRAW.items():
     if WANT and slug not in WANT: continue
     body, CW_, H_, cap = f()
