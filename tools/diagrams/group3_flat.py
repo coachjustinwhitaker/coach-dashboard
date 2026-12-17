@@ -236,6 +236,32 @@ def _():
           pas(*P(-7.4, 11.4), *P(0.8, 7.8)), drib(*P(1.2, 7.2), *P(0.6, 1.6)), ball2(*P(1.4, 25))]
     return B, CW, H, 'Drive at the dummy, pass to the wall player, go round the dummy, take the return and drive on.'
 
+@d('jukebox')
+def _():
+    # One court, gates set inside it so a player who dribbles through is still in play. Next pair waits beside it.
+    k = 13.0; CW = 440; W = 10; L = 15
+    set_size(k, 42, CW)
+    X0 = CW / 2 - 3 * k; Y = 50
+    P = lambda u, v: (X0 + u * k, Y + v * k)
+    x, y = P(-W / 2, 0)
+    B = [f'<rect x="{P(-W/2-5,0)[0]}" y="{Y-30}" width="{(W+16)*k}" height="{L*k+30+58}" rx="14" fill="{GRASS}"/>',
+         f'<rect x="{x}" y="{y}" width="{W*k}" height="{L*k}" fill="none" stroke="{LINE}" stroke-width="1.5" stroke-dasharray="6 5"/>',
+         gate(P, 0, 3, w=3), gate(P, 0, L - 3, w=3)]
+    for u, v in ((-W / 2, 0), (W / 2, 0), (-W / 2, L), (W / 2, L)): B.append(smallcone(*P(u, v)))
+    # The juke: drive at the defender, sell it one way, cut the other way, through the gate and keep going.
+    B += [rc(*P(1.8, 5.6)), tri(*P(-1, 10.6)),
+          drib(*P(-0.8, 9.8), *P(1.2, 7.6)), drib(*P(1, 7.2), *P(-1.8, 5.2)), drib(*P(-1.8, 4.8), *P(-0.6, 1.8)),
+          ball2(*P(-2.4, 11))]
+    # The next pair waits beside the court; the coach keeps balls coming.
+    wx = W / 2 + 2.6
+    B += [tri(*P(-W / 2 - 2.4, 5)), tri(*P(-W / 2 - 2.4, 7.6)), rc(*P(-W / 2 - 2.4, 10.2)), rc(*P(-W / 2 - 2.4, 12.8)),
+          coachs(*P(wx, 8)), pile(*P(wx + 1.8, 9.6))]
+    sx, sy = P(wx, 3.4)
+    B += [f'<rect x="{sx-10}" y="{sy-13}" width="20" height="26" rx="4" fill="{NAVY}"/><circle cx="{sx}" cy="{sy-4}" r="4" fill="#fff"/><circle cx="{sx}" cy="{sy+6}" r="2.5" fill="#fff"/>',
+          tag_text(sx, sy - 19, 'MUSIC'),
+          edge(P(0, 0)[0], Y + L * k + 38, 'about 10 x 15 yds')]
+    return B, CW, int(Y + L * k + 64), '1v1, first to 3. The juke commits the defender and Blue dribbles through the gate, still in play. At 3, both tag out and the next two step in; the coach plays in a new ball.'
+
 for slug, f in DRAW.items():
     if WANT and slug not in WANT: continue
     body, CW_, H_, cap = f()
