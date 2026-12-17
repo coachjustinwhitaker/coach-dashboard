@@ -391,11 +391,12 @@ elif V=='4':
           pas(G+6,y-12,R2[0]-16,R2[1]+4), numc((G+R2[0])/2-14,(y+R2[1])/2-14,'3')]
     cap='Both ends at once: 1 passes, gets it back, lays it off into 2\'s run'
 elif V=='5':
-    # Sketch 3: both dribble at the center cone together, juke round it to their own left, then pass to the far line.
+    # Juke: both dribble straight at the middle cone, do a move at it (step-over, Cruyff), then both go away to their own right
+    # and pass to the far line. 3 to 4 reps going right, then 3 to 4 going left.
     B += [ball2(X1+22-12,y+10),
-          wdrib(X0-6,y-4,XM-34,y-4), wcurve((XM-34,y-4),(XM+34,y-30),(XM-4,y-46)), pas(XM+44,y-30,X1+18,y-8),
-          wdrib(X1+6,y+12,XM+34,y+12), wcurve((XM+34,y+12),(XM-34,y+38),(XM+4,y+54)), pas(XM-44,y+38,X0-18,y+16)]
-    cap='Both at once: dribble at the cone, go round it to your left, pass'
+          wdrib(X0-6,y-6,XM-30,y-6), wcurve((XM-30,y-6),(XM+40,y+36),(XM-6,y+40)), pas(XM+52,y+36,X1+18,y+12),
+          wdrib(X1+6,y+6,XM+30,y+6), wcurve((XM+30,y+6),(XM-40,y-36),(XM+6,y-40)), pas(XM-52,y-36,X0-18,y-12)]
+    cap='Both at once: a move at the cone, then away to your right, pass'
 elif V=='6':
     # Sketch 4, mirrored: above the cones 1 dribbles to the middle, passes, gets it back, dribbles home. Below, the same from the other end.
     a1, a2, b1, b2 = y-52, y-26, y+26, y+52
