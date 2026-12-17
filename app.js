@@ -567,7 +567,7 @@ async function start(session) {
     try {
       if (navigator.onLine) await q(db.rpc('claim_invites')).catch(() => {}); // joining by invite needs a signal
       await loadTeams();
-      if (navigator.onLine) { await loadStarter(); await syncLibraries(); }
+      if (navigator.onLine) { await loadStarter(); await syncLibraries(); await publishDueReviews(); }
     } catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
   await render();

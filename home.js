@@ -43,7 +43,7 @@ async function homeView() {
   const todayCards = [
     ...sessions.filter(s => s.session_on === today).map(s => h('div', { class: 'card today-card tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'grow' },
-        h('div', { class: 'label' }, ['Today', startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice', !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
+        h('div', { class: 'label' }, ['Today', startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice', !s.published_at && planState(s)].filter(Boolean).join(' · ')),
         h('h3', {}, s.title || BLOCKS[s.block]),
         h('div', {}, s.aim || wordsFor(s).developing),
         h('div', { class: 'muted' }, doing(s).map(i => i.activities?.name).filter(Boolean).join(' · ') || 'No activities picked yet.'),
@@ -95,12 +95,18 @@ async function homeView() {
   const soon = isHead() ? sessions.filter(s => s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + AVAIL_DAYS) : [];
   const soonAvail = soon.length ? await loadAvailability(soon.map(s => s.id)) : [];
   const outNeeds = soon.flatMap(s => outLeaders(s, items, soonAvail, names).filter(o => o.id !== state.user.id).map(o => ({ s, o })));
-  const drafts = isHead() ? sessions.filter(s => !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
+  const drafts = isHead() ? sessions.filter(s => !s.published_at && !s.review_until && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
   // Practices in the next four weeks you haven't said whether you're coming to.
   const toAnswer = mineTeam ? unanswered(sessions, await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id))) : [];
   const answerNeed = toAnswer.length === 1
     ? need('Are you coming? ' + dayName(toAnswer[0].session_on), 'Tell the staff: in, maybe or out', 'Answer', open('practice', toAnswer[0].id))
     : toAnswer.length > 1 && need(toAnswer.length + ' practices need your answer', 'In the next 4 weeks, first ' + dayName(toAnswer[0].session_on), 'Answer', open('practice', toAnswer[0].id));
+  // Review window: assistants see practices waiting on their feedback; the head coach sees open concerns.
+  const inReview = sessions.filter(s => s.review_until && !s.published_at && !s.cancelled && s.session_on >= today);
+  const planReviews = inReview.length ? await q(db.from('plan_reviews').select('session_id,author_id,kind,handled_at').in('session_id', inReview.map(s => s.id))) : [];
+  const toReview = !isHead() && mineTeam ? inReview.filter(s => !planReviews.some(r => r.session_id === s.id && r.author_id === state.user.id)) : [];
+  const concerns = isHead() ? inReview.filter(s => planReviews.some(r => r.session_id === s.id && r.kind === 'concern' && !r.handled_at)) : [];
+  const by = s => new Date(s.review_until).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   // Another team asked to combine a practice with yours.
   let combineAsks = [];
   if (isHead()) { try { combineAsks = (await q(db.rpc('pending_links'))).filter(w => w.guest_team_id === state.teamId); } catch (e) { /* not worth blocking Home */ } }
@@ -115,6 +121,8 @@ async function homeView() {
     unscored.map(g => need('No score yet', vs(g) + ' · ' + shortDate(g.played_on), 'Add score', open('game', g.id))),
     outNeeds.map(({ s, o }) => need(o.name + ' can\'t make ' + shortDate(s.session_on), 'Leads ' + o.items.join(', '), 'Reassign', () => openBuilder(s))),
     answerNeed || [],
+    toReview.map(s => need('Review the plan for ' + shortDate(s.session_on), 'Feedback by ' + by(s), 'Review', () => openBuilder(s))),
+    concerns.map(s => need('A concern on ' + shortDate(s.session_on), 'It won\'t publish until it\'s handled', 'Open', () => openBuilder(s))),
     drafts.length ? need(drafts.length + (drafts.length === 1 ? ' practice' : ' practices') + ' still in draft', 'In the next 7 days', 'Open', () => openBuilder(drafts[0])) : []].flat();
   const attention = h('div', { class: 'card needs' },
     h('div', { class: 'label' }, 'Needs your attention · ' + needs.length),
@@ -125,7 +133,7 @@ async function homeView() {
     ...sessions.filter(s => s.session_on > today).map(s => [s.session_on, h('div', { class: 'card day tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
-      h('div', { class: 'muted' }, [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · ')))]),
+      h('div', { class: 'muted' }, [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && planState(s)].filter(Boolean).join(' · ')))]),
     ...live.filter(g => g.played_on > today).map(g => [g.played_on, h('div', { class: 'card day tap', onclick: openOnTap('game', g.id) },
       h('div', { class: 'label' }, [dayName(g.played_on), g.kickoff && clock(g.kickoff), 'Game'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('game', g.id) }, vs(g) + ' ›')),

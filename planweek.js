@@ -184,7 +184,7 @@ async function weekStory(c) {
   const practiceCard = s => {
     const doing = inOrder(items.filter(i => i.session_id === s.id && i.status === 'approved')).map(i => i.activities?.name).filter(Boolean);
     return h('div', { class: s.session_on === today ? 'card day today tap' : 'card day tap', onclick: openOnTap('practice', s.id) },
-      h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), s.cancelled ? 'Cancelled' : !s.published_at && 'Draft'].filter(Boolean).join(' · ')),
+      h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), s.cancelled ? 'Cancelled' : !s.published_at && planState(s)].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
       s.aim && h('div', {}, s.aim),
       h('div', { class: 'doing' }, doing.length ? doing.join(', ') : h('span', { class: 'muted' }, 'No activities picked yet.')),

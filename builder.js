@@ -43,6 +43,12 @@ const segmentsOf = list => {
   return out.map(u => u.stations?.length === 1 ? { item: u.stations[0] } : u); // one station is just an activity
 };
 const segmentMinutes = u => u.stations ? u.stations.reduce((n, i) => n + minutesFor(i), 0) : minutesFor(u.item);
+// Draft, In review (sent to the assistants with a deadline) or Published.
+const planState = s => s.published_at ? 'Published' : s.review_until ? 'In review' : 'Draft';
+// Reviewed practices publish at their deadline the next time anyone on the team opens the app.
+async function publishDueReviews() {
+  await Promise.all(state.teams.map(t => q(db.rpc('publish_due_reviews', { p_team: t.id })).catch(() => 0)));
+}
 const unitItems = units => units.flatMap(u => u.stations || [u.item]);
 
 // Words typed into the practice save as you go. Saves run one at a time, and the next redraw waits for them.
@@ -83,6 +89,8 @@ async function builderView() {
   const weekPhase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', s.season_id)), week);
   const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
   const names = await coachNames();
+  const assistants = (await q(db.from('team_members').select('user_id,role').eq('team_id', state.teamId))).filter(m => m.role === 'assistant');
+  const reviews = await q(db.from('plan_reviews').select('*').eq('session_id', s.id).order('created_at'));
   const avail = await loadAvailability([s.id]);
   const here = availabilityOf(s, avail, names);
   const library = onTeam() ? await libraryRows() : [];
@@ -146,7 +154,7 @@ async function builderView() {
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at + 1]).id) }, 'Next week')) };
 
   const tabs = h('div', { class: 'practice-tabs' }, mine.map(x => h('button', { type: 'button', 'aria-pressed': String(x.id === s.id), onclick: () => go(x.id) },
-    shortDate(x.session_on) + ' · ' + (x.published_at ? 'Published' : 'Draft'),
+    shortDate(x.session_on) + ' · ' + planState(x),
     blockTag(x.block))));
 
   // Title, goal and question.
@@ -493,7 +501,7 @@ async function builderView() {
       stationMap(u, names));
   };
 
-  const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', rows.map(r => r.id))),
+  const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update(when ? { published_at: when } : { published_at: null, review_until: null }).in('id', rows.map(r => r.id))),
     when ? 'Published. Coaches can see their activities.' : 'Back to draft.');
   // Before publishing: any practice more than TIME_SLACK minutes short or over gets asked about first.
   const timing = x => {
@@ -562,6 +570,84 @@ async function builderView() {
         h('button', { type: 'button', class: 'link', onclick: () => { state.progPick = null; render(); } }, 'Cancel')));
   }
 
+  // Review window. The head coach picks a deadline; at the deadline it publishes unless a concern is open.
+  function sendReviewBox() {
+    const at = (day, hour) => { const d = new Date(day + 'T00:00'); d.setHours(hour, 0, 0, 0); return d; };
+    const prev = isoDay(dayNum(s.session_on) - 1);
+    // Feedback has to land before the practice starts (or by noon that day when there's no start time).
+    const start = sessionRule(s, rules)?.start_time;
+    const end = start ? new Date(s.session_on + 'T' + start) : at(s.session_on, 12);
+    end.setHours(end.getHours() - 1);
+    const options = [['Night before, 8 pm', at(prev, 20)], ['In 24 hours', new Date(Date.now() + 864e5)], ['Morning of, 8 am', at(s.session_on, 8)],
+      ['In 2 days, 8 pm', at(isoDay(dayNum(todayIso()) + 2), 20)]].filter((o, k, all) => all.findIndex(x => +x[1] === +o[1]) === k)
+      .filter(([, d]) => d > new Date(Date.now() + 36e5) && d < end);
+    if (!options.length) return h('div', { class: 'card callout' }, h('p', {}, 'Too close to the practice for a review window. Publish it, or talk it through with your staff.'));
+    const sel = h('select', { 'aria-label': 'Feedback by' }, options.map(([label, d]) => h('option', { value: d.toISOString() },
+      label + ' · ' + d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }))));
+    return h('div', { class: 'card callout review-ask' },
+      h('p', {}, h('strong', {}, 'Send to your assistants. '), 'They can say it looks good, suggest a change, or raise a concern. At the deadline it publishes, unless a concern is still open.'),
+      h('label', {}, 'Feedback by', sel),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'primary', onclick: () => keepPlace(async () => {
+          await q(db.from('planned_sessions').update({ review_until: sel.value }).eq('id', s.id));
+          state.reviewAsk = null;
+        }, 'Sent for review.') }, 'Send for review'),
+        h('button', { type: 'button', class: 'link', onclick: () => { state.reviewAsk = null; render(); } }, 'Cancel')));
+  }
+  function reviewCard() {
+    const until = s.review_until && new Date(s.review_until);
+    const open = reviews.filter(r => r.kind === 'concern' && !r.handled_at);
+    const KIND = { good: 'Looks good', suggestion: 'Suggestion', concern: 'Concern' };
+    const about = r => r.session_activity_id && (list.find(i => i.id === r.session_activity_id)?.activities?.name || 'An activity');
+    const sorted = [...reviews].sort((a, b) => (b.kind === 'concern' && !b.handled_at) - (a.kind === 'concern' && !a.handled_at));
+    const comment = r => h('div', { class: 'review-item' + (r.kind === 'concern' && !r.handled_at ? ' open' : '') },
+      h('div', {}, h('span', { class: 'tag review-' + r.kind }, KIND[r.kind]), ' ', h('strong', {}, names.get(r.author_id) || 'Coach'),
+        about(r) && h('span', { class: 'muted' }, ' · ' + about(r)), r.handled_at && h('span', { class: 'muted' }, ' · handled')),
+      r.comment && h('div', {}, r.comment),
+      h('div', { class: 'row' },
+        r.kind === 'concern' && !r.handled_at && (isHead() || r.author_id === state.user.id) && h('button', { type: 'button', class: 'link',
+          onclick: () => keepPlace(() => q(db.from('plan_reviews').update({ handled_at: new Date().toISOString() }).eq('id', r.id)), 'Marked handled.') }, 'Mark handled'),
+        (r.author_id === state.user.id || isHead()) && h('button', { type: 'button', class: 'link',
+          onclick: () => keepPlace(() => q(db.from('plan_reviews').delete().eq('id', r.id))) }, 'Remove')));
+    // An assistant's three ways to answer. Looks good saves at once; the other two need a line.
+    const form = () => {
+      const pick = state.reviewKind?.session === s.id ? state.reviewKind.kind : null;
+      const send = (kind, text, target) => keepPlace(async () => {
+        await q(db.from('plan_reviews').insert({ session_id: s.id, team_id: state.teamId, kind, comment: text || null, session_activity_id: target || null }));
+        state.reviewKind = null;
+      }, 'Sent to the head coach.');
+      const choose = kind => { state.reviewKind = { session: s.id, kind }; render(); };
+      if (!pick) return h('div', { class: 'row review-kinds' },
+        h('button', { type: 'button', class: 'secondary', onclick: () => send('good') }, 'Looks good'),
+        h('button', { type: 'button', class: 'secondary', onclick: () => choose('suggestion') }, 'Suggestion'),
+        h('button', { type: 'button', class: 'secondary', onclick: () => choose('concern') }, 'Concern'));
+      const text = h('textarea', { rows: 2, maxLength: 500, 'aria-label': KIND[pick],
+        placeholder: pick === 'concern' ? 'What won\'t work, and why' : 'What you\'d change' });
+      const target = h('select', { 'aria-label': 'About' }, h('option', { value: '' }, 'The whole practice'),
+        list.filter(i => i.status === 'approved').map(i => h('option', { value: i.id }, i.activities?.name || 'Activity')));
+      return h('div', { class: 'review-form' },
+        h('p', { class: 'muted' }, pick === 'concern' ? 'A concern holds the practice back from publishing until the head coach handles it.'
+          : 'A suggestion goes to the head coach. It doesn\'t hold anything up. To swap an activity, you can also request one from the library.'),
+        h('label', {}, 'About', target), text,
+        h('div', { class: 'actions' },
+          h('button', { type: 'button', class: 'primary', onclick: () => {
+            if (!text.value.trim()) { state.flash = { text: 'Say a line about it first.', error: true }; return render(); }
+            send(pick, text.value.trim(), target.value);
+          } }, 'Send'),
+          h('button', { type: 'button', class: 'link', onclick: () => { state.reviewKind = null; render(); } }, 'Cancel')));
+    };
+    const waiting = assistants.filter(m => !reviews.some(r => r.author_id === m.user_id)).map(m => names.get(m.user_id) || 'Coach');
+    return h('div', { class: 'card review-card' },
+      h('h2', {}, s.published_at ? 'Review' : 'In review'),
+      until && !s.published_at && h('p', { class: 'muted' }, 'Publishes ' + until.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+        + (open.length ? ', once ' + (open.length === 1 ? 'the concern is' : 'the ' + open.length + ' concerns are') + ' handled.' : ', unless someone raises a concern.')),
+      isHead() && !s.published_at && waiting.length > 0 && h('p', { class: 'muted' }, 'Not heard from: ' + waiting.join(', ')),
+      sorted.map(comment),
+      !isHead() && s.review_until && !s.published_at && form(),
+      isHead() && s.review_until && !s.published_at && h('button', { type: 'button', class: 'link', onclick: () => keepPlace(() =>
+        q(db.from('planned_sessions').update({ review_until: null }).eq('id', s.id)), 'Review ended. Back to draft.') }, 'End review'));
+  }
+
   drawPanel();
   const plan = h('div', { class: 'plan' },
       // Who's coming sits at the top: it shapes who leads what. Then focus, words, the activities. Rare changes at the bottom.
@@ -581,7 +667,11 @@ async function builderView() {
         s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => tryPublish(drafts) }, 'Publish week'),
-        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => tryPublish([s]) }, 'Publish practice')),
+        isHead() && !s.published_at && !scrim && !guest && assistants.length > 0 && !s.review_until && list.length > 0 && h('button', { type: 'button', class: 'secondary',
+          onclick: () => { state.reviewAsk = state.reviewAsk === s.id ? null : s.id; render(); } }, 'Send for review'),
+        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => tryPublish([s]) }, s.review_until ? 'Publish now' : 'Publish practice')),
+      state.reviewAsk === s.id && !s.review_until && isHead() && sendReviewBox(),
+      (s.review_until || reviews.length > 0) && !scrim && !guest && reviewCard(),
       checking && publishCheckCard(),
       isHead() && !scrim && !guest && list.length > 0 && copyPlanBox(),
       isHead() && routineBox(),

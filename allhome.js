@@ -60,7 +60,7 @@ async function allHomeView() {
   const events = [
     ...sessions.filter(s => s.session_on >= today).map(s => ({ kind: 'practice', row: s, team: s.team_id, on: s.session_on,
       at: minutesAt(startOf(s)), span: spanOf(minutesAt(startOf(s)), minutesAt(rule(s)?.end_time), 90),
-      title: s.title || BLOCKS[s.block], more: [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && 'Draft'].filter(Boolean).join(' · ') })),
+      title: s.title || BLOCKS[s.block], more: [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && planState(s)].filter(Boolean).join(' · ') })),
     ...live.filter(g => g.played_on >= today).map(g => ({ kind: 'game', row: g, team: g.team_id, on: g.played_on,
       at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120), title: vs(g),
       more: [{ home: 'Home', away: 'Away', neutral: 'Neutral' }[g.venue], g.location].filter(Boolean).join(' · ') }))]

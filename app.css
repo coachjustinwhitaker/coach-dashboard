@@ -755,3 +755,14 @@ button.thumb{cursor:pointer}
 .tray.dropping .tray-practice.fits{background:#eef4ea}
 .tray-practice.over{border:1.5px solid var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
 details.activity.lifted{opacity:.45}
+
+/* Review window */
+.review-card h2{margin:0 0 4px}
+.review-item{border-top:1px solid var(--line);padding:8px 0}
+.review-item.open{background:#fdf1ea;margin:0 -16px;padding:8px 16px}
+.review-item .row{gap:12px}
+.tag.review-good{background:#e3efe0;color:#2f5a2a}
+.tag.review-suggestion{background:#e6ebf5;color:var(--navy)}
+.tag.review-concern{background:#f7dccd;color:#8a3a12}
+.review-kinds{gap:8px;flex-wrap:wrap;margin-top:8px}
+.review-form textarea{width:100%;margin:6px 0}
