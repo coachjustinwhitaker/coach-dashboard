@@ -77,7 +77,7 @@ async function practiceView(s, quiet) {
 
   const shownTitle = (guest && link.info.other?.title) || s.title;
   if (!quiet) state.head = { title: shownTitle || shortDate(s.session_on),
-    sub: [s.cancelled && 'Cancelled', guest && 'Combined with ' + link.info.other_team, shownTitle && shortDate(s.session_on), clocks, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && planState(s)].filter(Boolean).join(' · '),
+    sub: [s.cancelled && 'Cancelled', guest && 'Combined with ' + link.info.other_team, shownTitle && shortDate(s.session_on), clocks, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && planState(s, items)].filter(Boolean).join(' · '),
     action: backButton() };
 
   const scrim = s.block === 'scrimmage';

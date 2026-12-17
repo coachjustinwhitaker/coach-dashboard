@@ -100,7 +100,7 @@ async function planView() {
   const sessionRow = s => h('div', { class: 'session' },
     h('div', { class: 'row' },
       h('div', { class: 'grow' }, h('a', { class: 'open', href: hrefOf('practice', s.id) }, h('strong', {}, shortDate(s.session_on)), ' ', blockTag(s.block, isSpecialty(s) ? s.title || BLOCKS.specialty : undefined), ' ›'),
-        h('div', { class: 'muted' }, [isBlock(s.block) && LEVELS[s.level], planState(s)].filter(Boolean).join(' · '))),
+        h('div', { class: 'muted' }, [isBlock(s.block) && LEVELS[s.level], planState(s, items)].filter(Boolean).join(' · '))),
       isHead() && !isSpecialty(s) && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
         h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level, pinned: true,
           ...(v.block !== s.block && { title: null, aim: null, ask: null }) }).eq('id', s.id)), 'Saved.') },

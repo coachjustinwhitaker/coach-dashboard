@@ -43,7 +43,7 @@ async function homeView() {
   const todayCards = [
     ...sessions.filter(s => s.session_on === today).map(s => h('div', { class: 'card today-card tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'grow' },
-        h('div', { class: 'label' }, ['Today', startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice', !s.published_at && planState(s)].filter(Boolean).join(' · ')),
+        h('div', { class: 'label' }, ['Today', startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice', !s.published_at && planState(s, items)].filter(Boolean).join(' · ')),
         h('h3', {}, s.title || BLOCKS[s.block]),
         h('div', {}, s.aim || wordsFor(s).developing),
         h('div', { class: 'muted' }, doing(s).map(i => i.activities?.name).filter(Boolean).join(' · ') || 'No activities picked yet.'),
@@ -133,7 +133,7 @@ async function homeView() {
     ...sessions.filter(s => s.session_on > today).map(s => [s.session_on, h('div', { class: 'card day tap', onclick: openOnTap('practice', s.id) },
       h('div', { class: 'label' }, [dayName(s.session_on), startsAt(s) && clock(startsAt(s)), isSpecialty(s) ? 'Specialty' : 'Practice'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', s.id) }, (s.title || BLOCKS[s.block]) + ' ›')),
-      h('div', { class: 'muted' }, [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && planState(s)].filter(Boolean).join(' · ')))]),
+      h('div', { class: 'muted' }, [s.title && BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level], !s.published_at && planState(s, items)].filter(Boolean).join(' · ')))]),
     ...live.filter(g => g.played_on > today).map(g => [g.played_on, h('div', { class: 'card day tap', onclick: openOnTap('game', g.id) },
       h('div', { class: 'label' }, [dayName(g.played_on), g.kickoff && clock(g.kickoff), 'Game'].filter(Boolean).join(' · ')),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('game', g.id) }, vs(g) + ' ›')),
