@@ -238,7 +238,7 @@ async function libraryView() {
   const updates = await loadUpdates();
   const favorites = await teamFavorites();
   // Upcoming practices this coach can add to, for "Add to a practice" on each card.
-  const upcoming = onTeam() ? await upcomingPractices() : [];
+  const upcoming = onTeam() ? await practicesToPlan() : [];
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -269,7 +269,8 @@ async function libraryView() {
       onclick: e => { e.preventDefault(); keepPlace(() => q(starred
         ? db.from('activity_favorites').delete().eq('team_id', state.teamId).eq('activity_id', a.id)
         : db.from('activity_favorites').insert({ team_id: state.teamId, activity_id: a.id }))); } }, starred ? '★' : '☆');
-    return fold('act-' + a.id, { class: 'card activity' },
+    return fold('act-' + a.id, { class: 'card activity', ...(onTeam() && a.status === 'approved' && !a.retired_at && upcoming.length
+      ? { 'data-act': a.id, 'data-blocks': [a.block, a.block2].filter(Boolean).join(' ') } : {}) },
       h('span', { class: 'act-sum' }, thumb(a), h('span', { class: 'act-sum-text' }, star, h('strong', {}, a.name), shapeText(a) && h('span', { class: 'shape' }, shapeText(a)), ' ', h('span', { class: 'muted' }, blockText(a)),
         a.retired_at && h('span', { class: 'tag' }, 'Retired'),
         a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
@@ -340,7 +341,8 @@ async function libraryView() {
         onTeam() && shareProgression(pr));
     }),
     mayBuild && progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested')));
-  return [h('h1', {}, 'Library'),
+  const tray = onTeam() ? await practiceTray(upcoming, rows) : null;
+  return [h('h1', {}, 'Library'), h('div', { class: 'lib-layout' + (tray ? ' with-tray' : '') }, h('div', { class: 'lib-main' },
     progCard,
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
     publishTools(),
@@ -351,7 +353,7 @@ async function libraryView() {
         await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra });
         state.open.delete('new-activity');
       })),
-    list];
+    list), tray)];
 }
 
 // New team activities that were run and commented on, waiting for the DOC.
@@ -473,12 +475,12 @@ function progressionBuilder(acts) {
     }, 'Progression saved.') }, draft.ids.length < 2 ? 'Add at least 2 steps' : 'Save progression'));
 }
 
-// The next six weeks of practices this coach can add to. Published ones are the head coach's alone.
-async function upcomingPractices() {
+// The next six weeks of practices still being planned. A published practice is set, so it isn't offered.
+async function practicesToPlan() {
   const today = todayIso();
   return (await q(db.from('planned_sessions').select('id,session_on,block,level,published_at,cancelled,slot,title')
     .eq('team_id', state.teamId).gte('session_on', today).lte('session_on', isoDay(dayNum(today) + 42)).order('session_on')))
-    .filter(x => !x.cancelled && x.block !== 'scrimmage' && (isHead() || !x.published_at));
+    .filter(x => !x.cancelled && x.block !== 'scrimmage' && !x.published_at);
 }
 
 function practicePicker(upcoming, blocks, label) {
@@ -503,6 +505,105 @@ function addProgressionToPractice(p, steps, upcoming) {
     }, (isHead() ? 'Added ' : 'Asked to add ') + p.name + ' to the practice.') }, isHead() ? 'Add to practice' : 'Ask to add'));
 }
 
+// Put an activity into a practice the way Session Builder's Add does: before the closing run
+// (the team routine's closing activities, or the huddle). An assistant asks instead.
+async function addToSession(sessionId, a) {
+  const [have, routine] = await Promise.all([
+    q(db.from('session_activities').select('id,activity_id,status,position,created_at,activities(kind)').eq('session_id', sessionId)),
+    q(db.from('practice_routine').select('activity_id,place').eq('team_id', state.teamId))]);
+  if (!['break', 'talk'].includes(a.kind) && have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
+  if (!isHead()) return q(db.from('session_activities').insert({ session_id: sessionId, team_id: state.teamId, activity_id: a.id,
+    status: 'requested', requested_by: state.user.id, owner_id: state.user.id }));
+  const list = inOrder(have.filter(x => x.status === 'approved'));
+  const closers = new Set(routine.filter(r => r.place === 'end').map(r => r.activity_id));
+  let n = list.length;
+  while (n > 0 && (closers.has(list[n - 1].activity_id) || list[n - 1].activities?.kind === 'huddle')) n--;
+  const [row] = await q(db.from('session_activities').insert({ session_id: sessionId, team_id: state.teamId, activity_id: a.id,
+    status: 'approved', position: list.length + 1 }).select('id,position'));
+  const order = [...list.slice(0, n), row, ...list.slice(n)];
+  await Promise.all(order.map((x, k) => x.position !== k + 1
+    ? q(db.from('session_activities').update({ position: k + 1 }).eq('id', x.id)) : null));
+}
+
+// Beside the library on wide screens: the next few practices still being planned. Drag a card onto one,
+// or tap one to open it in Session Builder. Discovery and adding only: order and minutes stay in Session Builder.
+async function practiceTray(upcoming, rows) {
+  const next = upcoming.slice(0, 3);
+  const items = next.length ? await q(db.from('session_activities').select('session_id,status,minutes,activities(minutes)')
+    .in('session_id', next.map(x => x.id))) : [];
+  const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const tray = h('aside', { class: 'tray' }, h('h2', {}, 'Your next practices'),
+    next.length ? h('p', { class: 'muted' }, isHead() ? 'Drag an activity onto a practice to add it. Tap a practice to open it.'
+        : 'Drag an activity onto a practice to ask for it. Tap a practice to open it.')
+      : h('p', { class: 'muted' }, 'No practices to plan in the next six weeks. Published ones are set.'),
+    next.map(x => {
+      const mine = items.filter(i => i.session_id === x.id && i.status === 'approved');
+      const mins = mine.reduce((t, i) => t + (i.minutes || i.activities?.minutes || 0), 0);
+      return h('button', { type: 'button', class: 'tray-practice', 'data-practice': x.id, 'data-block': x.block,
+        onclick: () => { state.sessionId = x.id; goTo('builder'); } },
+        h('strong', {}, day(x.session_on)), x.title && h('span', { class: 'tray-title' }, x.title),
+        blockTag(x.block),
+        h('span', { class: 'muted' }, mine.length ? mine.length + (mine.length === 1 ? ' activity' : ' activities') + (mins ? ' · ' + mins + ' min' : '') : 'Nothing yet'));
+    }));
+  if (next.length) enableTrayDrag(tray, async (actId, sessionId) => {
+    const a = rows.find(r => r.id === actId), s = next.find(x => x.id === sessionId);
+    if (!a || !s) return;
+    await keepPlace(() => addToSession(s.id, a), (isHead() ? a.name + ' added to ' : 'Asked to add ' + a.name + ' to ') + day(s.session_on) + '.');
+  });
+  return tray;
+}
+
+// Drag a library card (data-act) onto a practice in the tray. Mouse: grab the card's top line.
+// Touch and pen: grab the diagram, so the page still scrolls. A tap still opens the card.
+function enableTrayDrag(tray, onDrop) {
+  const onPointerDown = e => {
+    const card = e.target.closest('details.activity[data-act]');
+    if (!card || e.button > 0 || !document.body.contains(tray)) return;
+    const summary = e.target.closest('summary');
+    if (!summary || summary.parentElement !== card) return;
+    if (e.pointerType === 'mouse' ? e.target.closest('button.star') : !e.target.closest('.thumb')) return;
+    const x0 = e.clientX, y0 = e.clientY, blocks = (card.dataset.blocks || '').split(' ');
+    let ghost = null, over = null;
+    const targets = () => [...tray.querySelectorAll('[data-practice]')];
+    const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+        ghost = h('div', { class: 'lib-ghost' }, card.querySelector('.act-sum-text strong')?.textContent || 'Activity');
+        document.body.append(ghost);
+        card.classList.add('lifted');
+        targets().forEach(t => t.classList.toggle('fits', blocks.includes(t.dataset.block)));
+        tray.classList.add('dropping');
+      }
+      ev.preventDefault();
+      Object.assign(ghost.style, { left: ev.clientX + 12 + 'px', top: ev.clientY + 12 + 'px' });
+      over = targets().find(t => { const r = t.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; }) || null;
+      targets().forEach(t => t.classList.toggle('over', t === over));
+      ghost.classList.toggle('over', !!over);
+    };
+    const end = ev => {
+      if (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      if (!ghost) return;
+      ghost.remove(); card.classList.remove('lifted'); tray.classList.remove('dropping');
+      targets().forEach(t => t.classList.remove('fits', 'over'));
+      // The release would also count as a click (and fold the card): swallow it.
+      window.addEventListener('click', stop => { stop.stopPropagation(); stop.preventDefault(); }, { capture: true, once: true });
+      setTimeout(() => window.dispatchEvent(new Event('click')), 0);
+      if (ev?.type === 'pointerup' && over) onDrop(card.dataset.act, over.dataset.practice);
+    };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
+  // One listener for the page: the library list is redrawn as filters change.
+  if (window.trayDrag) document.removeEventListener('pointerdown', window.trayDrag);
+  window.trayDrag = onPointerDown;
+  document.addEventListener('pointerdown', onPointerDown);
+}
+
 // From the library straight into an upcoming practice: practices on this activity's block first.
 // The head coach adds it; an assistant asks for it on a draft, like in Session Builder.
 function addToPractice(a, upcoming) {
@@ -510,10 +611,6 @@ function addToPractice(a, upcoming) {
   const sel = practicePicker(upcoming, [a.block, a.block2].filter(Boolean), 'Practice to add ' + a.name + ' to');
   return h('div', { class: 'add-to-practice' }, sel,
     h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
-      const s = upcoming.find(x => x.id === sel.value);
-      const have = await q(db.from('session_activities').select('id,activity_id').eq('session_id', s.id));
-      if (!['break', 'talk'].includes(a.kind) && have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
-      await q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: a.id,
-        ...(isHead() ? { status: 'approved', position: have.length + 1 } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }));
+      await addToSession(sel.value, a);
     }, (isHead() ? 'Added to ' : 'Asked to add it to ') + 'the practice.') }, isHead() ? 'Add to practice' : 'Ask to add'));
 }

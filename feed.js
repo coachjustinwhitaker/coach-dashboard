@@ -55,7 +55,7 @@ async function feedView() {
   // Shared progressions: load their steps' activities, and this team's upcoming practices to add one to.
   const stepIds = [...new Set(posts.flatMap(p => (p.progressions?.progression_steps || []).map(x => x.activity_id)))];
   const stepActs = new Map(stepIds.length ? (await q(db.from('activities').select('*').in('id', stepIds))).map(a => [a.id, a]) : []);
-  const upcoming = stepIds.length && onTeam() ? await upcomingPractices() : [];
+  const upcoming = stepIds.length && onTeam() ? await practicesToPlan() : [];
   const scopes = onTeam() && h('div', { class: 'practice-tabs scope' }, [['team', 'This team'], ['club', 'Club']].map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': club === (k === 'club'), onclick: () => { state.feedScope = k; state.flash = null; render(); } }, label)));
   const who = row => row.profiles?.display_name || 'Coach';
