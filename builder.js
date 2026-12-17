@@ -9,7 +9,7 @@ const minutesFor = item => item.minutes || item.activities?.minutes || 0;
 // The publish check: a practice more than this many minutes short or over asks before it goes out.
 const TIME_SLACK = 10;
 // Warm-ups, water breaks, the huddle and stations keep their time; the rest can take or give minutes.
-const flexible = i => !i.station_set && i.activities && i.activities.block !== 'warmup' && !['break', 'huddle'].includes(i.activities.kind);
+const flexible = i => !i.station_set && i.activities && i.activities.block !== 'warmup' && !['break', 'huddle', 'talk'].includes(i.activities.kind);
 // The last game: the last scrimmage, or failing that the last activity that can stretch.
 const lastGame = rows => [...rows].reverse().find(i => flexible(i) && i.activities.block === 'scrimmage') || [...rows].reverse().find(flexible);
 // New minutes for each changed row, as [item, minutes]. Never below 3 minutes; null if it can't be done.
@@ -120,7 +120,7 @@ async function builderView() {
   };
   const approved = list.filter(i => i.status === 'approved');
   // Breaks can go in more than once; anything else once per practice.
-  const repeatable = id => library.find(a => a.id === id)?.kind === 'break';
+  const repeatable = id => ['break', 'talk'].includes(library.find(a => a.id === id)?.kind);
   const used = new Set(list.map(i => i.activity_id).filter(id => !repeatable(id)));
   // Heads can always change a practice. Assistants can ask for activities while it is a draft.
   const mayAdd = !scrim && !guest && onTeam() && (isHead() || !s.published_at);
@@ -355,14 +355,14 @@ async function builderView() {
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
           a?.objective].filter(Boolean).join(' · ')),
         item.owner_id && here.of(item.owner_id)?.status === 'out' && h('span', { class: 'warn block' }, (names.get(item.owner_id) || 'This coach') + ' is out for this practice')),
-      a?.kind === 'huddle' && huddleBox(item),
-      a?.kind !== 'huddle' && a?.kind !== 'break' && noteBox(item, name),
+      (a?.kind === 'huddle' || a?.kind === 'talk') && huddleBox(item, a.kind === 'talk'),
+      !['huddle', 'break', 'talk'].includes(a?.kind) && noteBox(item, name),
       // Links that only some rows have go first, so the controls line up on the right in every row.
       h('div', { class: 'tools' }, requested && isHead() && h('button', { type: 'button', class: 'primary', onclick: () => set(item, { status: 'approved' }) }, 'Approve'),
         mayJoin && h('button', { type: 'button', class: 'link', 'aria-label': 'Run ' + name + ' as a station with the one above',
           onclick: () => join(k) }, 'Station with above'),
         isHead() && u && h('button', { type: 'button', class: 'link', onclick: () => leave(u, item) }, 'Take out of stations'),
-        isHead() && !requested && !item.note && !state.open.has('note-' + item.id) && a?.kind !== 'huddle' && a?.kind !== 'break'
+        isHead() && !requested && !item.note && !state.open.has('note-' + item.id) && !['huddle', 'break', 'talk'].includes(a?.kind)
           && h('button', { type: 'button', class: 'link', 'aria-label': 'Add a note to ' + name, onclick: () => { state.open.add('note-' + item.id); render(); } }, 'Add note'),
         owner, time,
         isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
@@ -448,16 +448,18 @@ async function builderView() {
   };
 
   // The closing huddle: up to three questions to end on, written for this practice.
-  const huddleBox = item => {
+  // A chalk talk works the same way: up to three points to cover at the whiteboard.
+  const huddleBox = (item, talk) => {
     const qs = item.questions || [];
     if (!isHead()) return qs.length > 0 && h('ol', { class: 'huddle-qs read' }, qs.map(x => h('li', {}, x)));
     const save = () => {
       const vals = [...box.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
       set(item, { questions: vals.length ? vals : null });
     };
-    const box = h('div', { class: 'huddle-qs' }, h('div', { class: 'label' }, 'Questions to end on'),
-      [0, 1, 2].map(n => h('input', { type: 'text', maxLength: 200, value: qs[n] || '', 'aria-label': 'Huddle question ' + (n + 1),
-        placeholder: n === 0 ? (s.ask || 'What did you see today that matched our focus?') : n === 1 ? 'Second question (optional)' : 'Third question (optional)',
+    const first = talk ? 'What to draw up, e.g. where the third player runs from' : (s.ask || 'What did you see today that matched our focus?');
+    const box = h('div', { class: 'huddle-qs' }, h('div', { class: 'label' }, talk ? 'Points to cover' : 'Questions to end on'),
+      [0, 1, 2].map(n => h('input', { type: 'text', maxLength: 200, value: qs[n] || '', 'aria-label': (talk ? 'Chalk talk point ' : 'Huddle question ') + (n + 1),
+        placeholder: n === 0 ? first : n === 1 ? (talk ? 'Second point (optional)' : 'Second question (optional)') : (talk ? 'Third point (optional)' : 'Third question (optional)'),
         onchange: save })));
     return box;
   };

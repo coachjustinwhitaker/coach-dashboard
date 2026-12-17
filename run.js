@@ -41,16 +41,17 @@ function runPanel(item, facts) {
   const list = (label, text, cls) => text && h('div', { class: cls || 'runpart' }, h('div', { class: 'label' }, label),
     h('ul', {}, glance(text).map(l => h('li', { class: /^\d{1,2}\.\s/.test(l) ? 'numbered' : /^ask\b|\?["”]?$/i.test(l) ? 'ask' : null }, l))));
   const chips = [...facts, goalText(a)].filter(Boolean);
-  // The huddle is only its questions, big enough to read off the phone mid-circle.
-  if (a.kind === 'huddle') {
+  // The huddle is only its questions, big enough to read off the phone mid-circle. A chalk talk, only its points.
+  if (a.kind === 'huddle' || a.kind === 'talk') {
+    const talk = a.kind === 'talk';
     chips.splice(0, chips.length, ...facts.filter(f => f && !/players|field$/.test(f)));
-    const qs = item.questions?.length ? item.questions : item.sessionAsk ? [item.sessionAsk] : [];
+    const qs = item.questions?.length ? item.questions : !talk && item.sessionAsk ? [item.sessionAsk] : [];
     return [h('div', { class: 'headline' }, a.name),
       chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),
       a.objective && h('p', { class: 'aim' }, a.objective),
-      qs.length ? h('div', { class: 'coachit huddle' }, h('div', { class: 'label' }, 'Ask them'),
+      qs.length ? h('div', { class: 'coachit huddle' }, h('div', { class: 'label' }, talk ? 'Points to cover' : 'Ask them'),
         h('ol', {}, qs.map(x => h('li', {}, x))))
-        : h('p', { class: 'muted' }, 'No questions yet. Add them in Session Builder.')];
+        : h('p', { class: 'muted' }, talk ? 'No points yet. Add them in Session Builder.' : 'No questions yet. Add them in Session Builder.')];
   }
   return [h('div', { class: 'headline' }, a.name),
     chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),

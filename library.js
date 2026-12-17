@@ -172,7 +172,7 @@ function activityForm(a, onSave, label) {
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
     skillPicker(a),
     area('Objective: what should players be able to do?', 'objective', true, 2),
-    area('Coaching points: what to look for and ask', 'coaching_points', !['break', 'huddle'].includes(a.kind)),
+    area('Coaching points: what to look for and ask', 'coaching_points', !['break', 'huddle', 'talk'].includes(a.kind)),
     area('Setup', 'setup'),
     h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file),
     fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' },
@@ -486,7 +486,7 @@ function addToPractice(a, upcoming) {
     h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
       const s = upcoming.find(x => x.id === sel.value);
       const have = await q(db.from('session_activities').select('id,activity_id').eq('session_id', s.id));
-      if (a.kind !== 'break' && have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
+      if (!['break', 'talk'].includes(a.kind) && have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
       await q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: a.id,
         ...(isHead() ? { status: 'approved', position: have.length + 1 } : { status: 'requested', requested_by: state.user.id, owner_id: state.user.id }) }));
     }, (isHead() ? 'Added to ' : 'Asked to add it to ') + 'the practice.') }, isHead() ? 'Add to practice' : 'Ask to add'));
