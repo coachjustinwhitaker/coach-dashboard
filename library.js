@@ -37,7 +37,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=55')).json();
+    const rows = await (await fetch('starter-activities.json?v=56')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -106,9 +106,9 @@ function fieldText(a) {
   return [a.width_yd && a.length_yd && a.width_yd + ' x ' + a.length_yd + ' yds', a.anchor && a.anchor !== 'anywhere' && 'At ' + ANCHORS[a.anchor].toLowerCase(),
     goals || 'No goals', a.keeper && 'Keeper', (a.thirds || []).map(t => THIRDS[t]).join(' or ')].filter(Boolean).join(' · ');
 }
-// The second line under an activity's name: what it is (numbers and setting), worked out from what the activity already says,
+// The second line under an activity's name: what it is (type, numbers and setting), worked out from what the activity already says,
 // so a club's own activities get one too. The name is what the coach says; this is how a coach finds it at 4:30.
-const KIND_SHAPE = { rondo: 'Rondo', pattern: 'Pattern', 'set piece': 'Set piece', 'warm up': 'Warm-up', scrimmage: 'Scrimmage', talk: 'Talk', huddle: 'Huddle', break: 'Break', 'ball mastery': 'Ball mastery' };
+const KIND_SHAPE = { 'opening ssg': 'Opening SSG', ssg: 'SSG', positional: 'Positional', rondo: 'Rondo', pattern: 'Pattern', 'set piece': 'Set piece', 'warm up': 'Warm-up', scrimmage: 'Scrimmage', talk: 'Talk', huddle: 'Huddle', break: 'Break', 'ball mastery': 'Ball mastery' };
 function shapeText(a) {
   const find = t => (t || '').match(/\b\d{1,2}\s?v\s?\d{1,2}(\s?v\s?\d{1,2})?(\s?\+\s?\d{1,2}\b)?/i)?.[0].replace(/\s?v\s?/gi, 'v').replace(/\s?\+\s?/, ' + ');
   const setup = a.setup || '';
@@ -120,7 +120,8 @@ function shapeText(a) {
     : a.small_goals ? (a.small_goals === 1 ? 'Small goal' : a.small_goals + ' small goals')
     : /\bsquare\b/i.test(setup) ? 'Square' : null;
   const kind = KIND_SHAPE[(a.kind || '').toLowerCase()];
-  return [numbers, ['set piece', 'warm up'].includes((a.kind || '').toLowerCase()) ? kind : place || kind].filter(Boolean).join(' · ');
+  if (['set piece', 'warm up', 'talk', 'huddle', 'break'].includes((a.kind || '').toLowerCase())) return kind;
+  return [kind, numbers, place].filter(Boolean).join(' · ');
 }
 const teamFavorites = async () => new Set((await q(db.from('activity_favorites').select('activity_id').eq('team_id', state.teamId))).map(r => r.activity_id));
 

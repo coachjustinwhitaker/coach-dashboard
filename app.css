@@ -134,7 +134,7 @@ fieldset label.check{margin:4px 0}
 .activity>summary{line-height:1.5}
 .activity>summary .facts{display:block;margin:4px 0 0 2px;font-size:14px;color:var(--slate-dark)}
 .activity>summary strong{font-size:1.08rem}
-.activity>summary .shape{display:block;margin:2px 0;font-size:14px;font-weight:600;color:var(--slate-dark)}
+.activity>summary .shape,.lib-row .shape{display:block;margin:2px 0;font-size:14px;font-weight:600;color:var(--slate-dark)}
 .star{font-size:22px;line-height:1;min-width:44px;min-height:44px;border:0;background:none;color:var(--slate);cursor:pointer;vertical-align:middle}
 .star[aria-pressed=true]{color:#B85C30}
 /* Feed */
