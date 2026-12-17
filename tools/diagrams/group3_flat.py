@@ -320,6 +320,11 @@ def wdrib2(a, ctrl, c):
         nx,ny=-(y1-y0)/Ln,(x1-x0)/Ln; w=3*math.sin(dist/3.2) if i<len(pts)-12 else 0
         out.append(f'{pts[i][0]+nx*w:.1f},{pts[i][1]+ny*w:.1f}')
     return f'<polyline points="{" ".join(out)}" fill="none" stroke="{LINE}" stroke-width="2"/>'+head(*pts[-4],*pts[-1],LINE)
+def crun(a, c1, c2, b):
+    # dashed run along a cubic curve, one arrowhead
+    pts=[(((1-t)**3)*a[0]+3*((1-t)**2)*t*c1[0]+3*(1-t)*t*t*c2[0]+t**3*b[0], ((1-t)**3)*a[1]+3*((1-t)**2)*t*c1[1]+3*(1-t)*t*t*c2[1]+t**3*b[1]) for t in [i/80 for i in range(81)]]
+    d=" ".join(f"{x:.1f},{y:.1f}" for x,y in pts[1:-1])
+    return f'<polyline points="{d}" fill="none" stroke="{LINE}" stroke-width="2.2" stroke-dasharray="7 5"/>'+head(*pts[-4],*pts[-2],LINE)
 def ring(x, y, r=11): return f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r*0.62}" fill="none" stroke="#8A5A2B" stroke-width="2"/>'
 def tline(P, v, W): a, b = P(-W / 2, v), P(W / 2, v); return f'<line x1="{a[0]}" y1="{a[1]}" x2="{b[0]}" y2="{b[1]}" stroke="#8C979E" stroke-width="1.2" stroke-dasharray="5 4"/>'
 
@@ -353,14 +358,14 @@ def _():
     set_size(k, 42, CW)
     B, P, X, Y, H = field_end(k, CW, 60, 44)
     B += [gkr(*P(0, 1.2)),
-          tri(*P(-20, 30)), tri(*P(-22.6, 30)), tri(*P(-25.2, 30)), tri(*P(20, 30)), tri(*P(22.6, 30)), tri(*P(25.2, 30)),
+          tri(*P(-25, 3)), tri(*P(-25, 5.6)), tri(*P(-25, 8.2)), tri(*P(25, 3)), tri(*P(25, 5.6)), tri(*P(25, 8.2)),
           poleC(*P(-12, 26)), poleC(*P(12, 26)), ball2(*P(0, 20)),
           coachs(*P(0, 38)), ball2(*P(2.2, 36.6))]
-    B += [curve_run(P(-19, 29), P(-1.4, 20.6), P(-12, 18)),
-          curve_run(P(19, 29), P(1.6, 21.2), P(12, 18)),
+    B += [crun(P(-25, 9.6), P(-24, 34), P(-6, 34), P(-1.4, 21.2)),
+          crun(P(25, 9.6), P(24, 34), P(6, 34), P(1.6, 21.6)),
           shot(*P(-0.6, 19), *P(-3, 0.6)),
-          run(*P(2, 22.4), *P(2.2, 35.2))]
-    return B, CW, H + 6, 'Both race round their flag to the loose ball. The winner shoots, the loser fetches the second ball and attacks the winner 1v1.'
+          run(*P(2.2, 23), *P(2.2, 35.2))]
+    return B, CW, H + 6, 'Both lines run out round their pole to the loose ball. The winner shoots in one or two touches, then defends; the loser fetches the second ball and attacks.'
 
 @d('scan-and-decide')
 def _():
