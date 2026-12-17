@@ -370,16 +370,16 @@ def _():
 @d('scan-and-decide')
 def _():
     # Square grid, a mini goal on each side. End goals 3 points (each team attacks one), side goals 1 point for either team.
-    k = 10.5; CW = 440; W = 30; L = 25
+    k = 10.0; CW = 440; W = 30; L = 32
     set_size(k, 42, CW)
-    B, P, X, Y, H = area(k, CW, W, L, 'about 30 x 25 yds', top=60)
+    B, P, X, Y, H = area(k, CW, W, L, 'about 30 x 32 yds', top=60)
     lx, ly = P(-W / 2, L / 2); rx, _ = P(W / 2, L / 2)
     side = lambda x, flip: f'<g transform="rotate({90 if flip else -90} {x} {ly})">{pugg(x, ly, True)}</g>'
-    B += [pugg(*P(0, 0), True), pugg(*P(0, L), False), side(lx, False), side(rx, True),
+    B += [pugg(*P(0, 0.0), True), pugg(*P(0, L), False), side(lx, False), side(rx, True),
           ]
-    B += [tri(*P(-6, 18)), tri(*P(5, 14)), tri(*P(-3, 8)), tri(*P(8, 5)),
-          rc(*P(-1, 13)), rc(*P(4, 9)), rc(*P(-8, 10)), rc(*P(9, 18))]
-    B += [pas(*P(-6, 17), *P(4.4, 14.4)), drib(*P(5.6, 13.4), *P(8.6, 11.4)), shot(*P(9.2, 11.4), *P(W / 2 - 0.8, L / 2))]
+    B += [tri(*P(-6, 23.0)), tri(*P(5, 17.9)), tri(*P(-3, 10.2)), tri(*P(8, 6.4)),
+          rc(*P(-1, 16.6)), rc(*P(4, 11.5)), rc(*P(-8, 12.8)), rc(*P(9, 23.0))]
+    B += [pas(*P(-6, 21.8), *P(4.4, 18.4)), drib(*P(5.6, 17.2), *P(8.6, 14.6)), shot(*P(9.2, 14.6), *P(W / 2 - 0.8, L / 2))]
     return B, CW, H, 'Blue receives, scans, and the first touch opens up the side goal because the end goal is closed.'
 
 @d('shield-or-release')
