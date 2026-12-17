@@ -393,9 +393,10 @@ elif V=='4':
 elif V=='5':
     # Juke: both dribble straight at the middle cone, do a move at it (step-over, Cruyff), then both go away to their own right
     # and pass to the far line. 3 to 4 reps going right, then 3 to 4 going left.
+    o=10; d=36
     B += [ball2(X1+22-12,y+10),
-          wdrib(X0-6,y-6,XM-30,y-6), wcurve((XM-30,y-6),(XM+40,y+36),(XM-6,y+40)), pas(XM+52,y+36,X1+18,y+12),
-          wdrib(X1+6,y+6,XM+30,y+6), wcurve((XM+30,y+6),(XM-40,y-36),(XM+6,y-40)), pas(XM-52,y-36,X0-18,y-12)]
+          wdrib(X0+16,y-o,XM-32,y-o), wdrib(XM-28,y-o+4,XM+12,y+d), pas(XM+26,y+d,X1+16,y+16),
+          wdrib(X1-16,y+o,XM+32,y+o), wdrib(XM+28,y+o-4,XM-12,y-d), pas(XM-26,y-d,X0-16,y-16)]
     cap='Both at once: a move at the cone, then away to your right, pass'
 elif V=='6':
     # Sketch 4, mirrored: above the cones 1 dribbles to the middle, passes, gets it back, dribbles home. Below, the same from the other end.
