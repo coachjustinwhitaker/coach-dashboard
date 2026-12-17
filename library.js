@@ -532,7 +532,7 @@ async function practiceTray(upcoming, rows) {
   const items = next.length ? await q(db.from('session_activities').select('session_id,status,minutes,activities(minutes)')
     .in('session_id', next.map(x => x.id))) : [];
   const day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const tray = h('aside', { class: 'tray' }, h('h2', {}, 'Your next practices'),
+  const tray = h('aside', { class: 'tray' }, h('h2', {}, 'Practices to plan'),
     next.length ? h('p', { class: 'muted' }, isHead() ? 'Drag an activity onto a practice to add it. Tap a practice to open it.'
         : 'Drag an activity onto a practice to ask for it. Tap a practice to open it.')
       : h('p', { class: 'muted' }, 'No practices to plan in the next six weeks. Published ones are set.'),
@@ -540,7 +540,7 @@ async function practiceTray(upcoming, rows) {
       const mine = items.filter(i => i.session_id === x.id && i.status === 'approved');
       const mins = mine.reduce((t, i) => t + (i.minutes || i.activities?.minutes || 0), 0);
       return h('button', { type: 'button', class: 'tray-practice', 'data-practice': x.id, 'data-block': x.block,
-        onclick: () => { state.sessionId = x.id; goTo('builder'); } },
+        onclick: () => { state.builder = x.id; state.peek = null; goTo('builder'); } },
         h('strong', {}, day(x.session_on)), x.title && h('span', { class: 'tray-title' }, x.title),
         blockTag(x.block),
         h('span', { class: 'muted' }, mine.length ? mine.length + (mine.length === 1 ? ' activity' : ' activities') + (mins ? ' · ' + mins + ' min' : '') : 'Nothing yet'));
