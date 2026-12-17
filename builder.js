@@ -74,7 +74,9 @@ async function builderView() {
     return [title, h('div', { class: 'card' }, h('p', {}, 'No practices yet.'),
       isHead() ? linkTo('Build the season', 'season') : h('p', { class: 'muted' }, 'Your head coach builds the season first.'))];
   }
-  const s = sessions.find(x => x.id === state.builder) || sessions.find(x => x.session_on >= today) || sessions[sessions.length - 1];
+  // Opened fresh: the next practice still being planned (draft or in review); if every upcoming one is published, the next one.
+  const ahead = sessions.filter(x => x.session_on >= today && !x.cancelled);
+  const s = sessions.find(x => x.id === state.builder) || ahead.find(x => !x.published_at) || ahead[0] || sessions[sessions.length - 1];
   state.builder = s.id;
   const week = mondayOf(s.session_on);
   const weeks = [...new Set(sessions.map(x => mondayOf(x.session_on)))];

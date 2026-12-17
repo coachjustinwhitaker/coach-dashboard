@@ -570,7 +570,7 @@ async function render() {
     teamSelect(),
     h('hr'),
     tabs.map(([key, [label]]) => [h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === here && !running ? 'page' : null,
-      onclick: () => goTo(key) }, label),
+      onclick: () => { if (key === 'builder') state.builder = null; goTo(key); } }, label), // from the menu, Session Builder opens the next practice to plan
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
     h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
