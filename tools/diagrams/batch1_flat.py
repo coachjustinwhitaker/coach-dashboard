@@ -392,7 +392,6 @@ if V=='otce':
     # correction touch, then a dribbling arc round 2 and up through the cone gate, then the shot
     B.append(drib_path([P(19.4,22.9),P(17.4,22.0),P(15.4,20.6),P(13.4,18.6),P(12.6,16.9),P(12.5,15.0)]))   # round 2's inside, up to the top of the box
     B.append(curve_shot(P(12.2,14.0),P(4.6,2.4),P(10.4,6.6)))                                     # curled shot to the far side
-    B.append(f'<text x="{P(-10.6,31)[0]}" y="{P(0,31)[1]}" font-size="11" fill="#4C606A">Left side: mirror</text>')
 elif V.startswith('straight'):
     # Three shots a turn, one image each. The shooter starts behind the dummy every time.
     setup(9.4,480,360,46,-24.4)

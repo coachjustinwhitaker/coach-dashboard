@@ -335,7 +335,7 @@ def curve_pas(a,c,ctrl):
     return f'<polyline points="{d}" fill="none" stroke="{LINE}" stroke-width="2.2"/>'+head(*pts[-2],*pts[-1],LINE)
 
 TL=35.1                     # touchline, yards right of the middle of the goal (field about 70 wide)
-k=9.0; CW=500; CH=380; Y=40; X0=-15.6
+k=9.0; CW=530; CH=400; Y=56; X0=-15.6
 SC=(42/(1200/CW))/30
 def tri(x,y,t='',col=BLUE,tc='#fff'):
     a,b=18*SC,14*SC

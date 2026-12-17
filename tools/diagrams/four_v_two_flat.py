@@ -326,7 +326,6 @@ B+=[gk(x0+W/2,y0+16,'red'), gk(x0+W/2,y0+H-14,'blue'),
     blue(x0+45,mid+42), blue(x0+250,mid+50), blue(x0+110,mid+58), ball(x0+117,mid+64),
     blue(x0+215,mid+26), ghost(*R), run(x0+215,mid+26,*R), pas(x0+110,mid+58,R[0]-4,R[1]+14),
     coach(x0-50,y0+H-10), balls(x0-53,y0+H+10),
-    edge(x0+W/2,y0+H+44,'36 yds'), edge(x0+W+56,mid,'24 yds goal to goal',True),
     text(x0+8,mid-10,'MIDLINE',11,'start',700,'#4C606A')]
 open('42.svg','w').write(svg(520,360,''.join(B)))
 from playwright.sync_api import sync_playwright

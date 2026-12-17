@@ -291,7 +291,8 @@ def coach(x,y): return f'<rect x="{x-9}" y="{y-9}" width="18" height="18" rx="4"
 def balls(x,y): return ''.join(ball(x+dx,y+dy) for dx,dy in [(-6,3),(3,3),(12,3),(-1.5,-5),(7.5,-5)])
 # ---------- 3v3 with end zones
 x0,y0,W,H,Z=120,40,240,336,56
-B=[f'<rect x="{x0}" y="{y0}" width="{W}" height="{H}" fill="{GRASS}" stroke="{LINE}" stroke-width="2"/>',
+B=[f'<rect x="{x0-82}" y="{y0-24}" width="{W+124}" height="{H+66}" rx="14" fill="{GRASS}"/>',
+   f'<rect x="{x0}" y="{y0}" width="{W}" height="{H}" fill="{GRASS}" stroke="{LINE}" stroke-width="2"/>',
    f'<rect x="{x0}" y="{y0}" width="{W}" height="{Z}" fill="{ZONE}" stroke="{LINE}" stroke-width="2"/>',
    f'<rect x="{x0}" y="{y0+H-Z}" width="{W}" height="{Z}" fill="{ZONE}" stroke="{LINE}" stroke-width="2"/>']
 for cx in (x0,x0+W):

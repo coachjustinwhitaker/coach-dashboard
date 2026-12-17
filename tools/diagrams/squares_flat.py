@@ -230,7 +230,7 @@ def square(ox,oy,title,body):
     out=[f'<rect x="{ox-46}" y="{oy-46}" width="{S+92}" height="{S+92}" rx="14" fill="{GRASS}"/>']
     out+= [cone(TL[0]-20,TL[1]+22), cone(TR[0]+20,TR[1]+22), cone(BR[0]+20,BR[1]+22), cone(BL[0]-20,BL[1]+22)]
     out+= body(TL,TR,BR,BL)
-    out+= [text(ox+S/2,oy+S+70,'10-12 yds square',13,w=500,c='#4C606A'), text(ox+S/2,oy+S+100,title,17,w=700,c=NAVY)]
+    out+= [text(ox+S/2,oy+S+70,'about 8 x 8 yds',13,w=500,c='#4C606A'), text(ox+S/2,oy+S+100,title,17,w=700,c=NAVY)]
     return ''.join(out)
 
 CEN=[0,0]
