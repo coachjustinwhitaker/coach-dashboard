@@ -6,14 +6,14 @@ async function planView() {
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on,plan_mix').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const title = h('h1', {}, 'This Week');
   if (!seasons.length) return [title, h('p', { class: 'muted' }, 'Set up a season first.')];
-  const season = seasons.find(s => s.id === state.seasonId) || seasons[0];
+  const season = defaultSeason(seasons);
   const ids = { season_id: season.id, team_id: state.teamId };
   const rules = await q(db.from('schedule_rules').select('*').eq('season_id', season.id));
   const breaks = await q(db.from('season_breaks').select('*').eq('season_id', season.id));
   const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
   const today = todayIso();
-  const picker = seasons.length > 1 && pick('Season', 'season', seasons.map(s => [s.id, s.name]), season.id);
+  const picker = seasons.length > 1 && pick('Season', 'season', seasonChoices(seasons), season.id);
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
 
   const names = await coachNames();
@@ -163,9 +163,10 @@ async function planView() {
   };
 
   const addOne = isHead() && sessions.length > 0 && addPracticeCard(season, rules);
-  if (sessions.length && bigScreen.matches) return [].concat(await weekStory({ season, sessions, focus, items, fb, names, weeks, current, rules, picker }), addOne);
+  const pastNote = pastSeasonNote(season, seasons);
+  if (sessions.length && bigScreen.matches) return [].concat(pastNote || [], await weekStory({ season, sessions, focus, items, fb, names, weeks, current, rules, picker }), addOne);
 
-  return [title, sessions.length > 0 && h('p', { class: 'seasonline' }, seasonLine()), picker,
+  return [title, sessions.length > 0 && h('p', { class: 'seasonline' }, seasonLine()), picker, pastNote,
     sessions.length === 0 && h('div', { class: 'card' }, h('p', {}, 'No plan yet.'), isHead() && linkTo('Build the season', 'season')),
     weeks.map((w, i) => past.includes(w) ? null : weekCard(w, i)),
     past.length > 0 && fold('past-' + season.id, { class: 'card' }, 'Past weeks', past.map(w => weekCard(w, weeks.indexOf(w)))), addOne];

@@ -23,6 +23,29 @@ const field = (label, props) => h('label', {}, label, h('input', props));
 const pick = (label, name, options, selected) => h('label', {}, label,
   h('select', { name }, options.map(([v, t]) => h('option', { value: v, selected: String(v) === String(selected) }, t))));
 const fmt = d => d ? new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+// Seasons: past (its last day has gone), current, or upcoming. Views open on the one you picked, else the
+// current season, else the next one coming (so you can plan ahead), else the most recent past one.
+const seasonStatus = s => { const t = todayIso(); return s.ends_on && s.ends_on < t ? 'past' : s.starts_on > t ? 'upcoming' : 'current'; };
+function defaultSeason(seasons) {
+  const picked = seasons.find(s => s.id === state.seasonId);
+  if (picked) return picked;
+  const current = seasons.filter(s => seasonStatus(s) === 'current').sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0];
+  const next = seasons.filter(s => seasonStatus(s) === 'upcoming').sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0];
+  return current || next || seasons[0];
+}
+// The Season picker: current and upcoming first, past ones last and marked.
+const seasonChoices = seasons => [...seasons.filter(s => seasonStatus(s) !== 'past'), ...seasons.filter(s => seasonStatus(s) === 'past')]
+  .map(s => [s.id, s.name + (seasonStatus(s) === 'past' && s.ends_on ? ' · ended ' + fmt(s.ends_on) : seasonStatus(s) === 'upcoming' ? ' · starts ' + fmt(s.starts_on) : '')]);
+// A season that's over: say so, keep scores and reflections open, point at the next one.
+function pastSeasonNote(season, seasons) {
+  if (!season || seasonStatus(season) !== 'past') return null;
+  const other = seasons.find(s => seasonStatus(s) !== 'past');
+  return h('div', { class: 'card callout' },
+    h('p', {}, h('strong', {}, season.name + ' ended ' + fmt(season.ends_on) + '. '), 'Scores and reflections stay open. Planning is closed.'),
+    other ? h('button', { type: 'button', class: 'secondary', onclick: () => { state.seasonId = other.id; render(); } }, 'Go to ' + other.name)
+      : isHead() && h('button', { type: 'button', class: 'primary', onclick: () => { state.seasonId = null; state.setupStep = null; goTo('guide'); } }, 'Set up the next season'));
+}
 const team = () => state.teams.find(t => t.id === state.teamId);
 const isHead = () => team()?.role === 'head';
 
@@ -78,8 +101,8 @@ async function loadTeams() {
 
 // The season positions belong to: the one picked, else the latest.
 async function seasonPositions() {
-  const seasons = await q(db.from('seasons').select('id').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
-  const seasonId = (seasons.find(x => x.id === state.seasonId) || seasons[0])?.id || null;
+  const seasons = await q(db.from('seasons').select('id,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
+  const seasonId = (seasons.length ? defaultSeason(seasons) : null)?.id || null;
   const rows = seasonId ? await q(db.from('player_positions').select('*').eq('season_id', seasonId)) : [];
   return { seasonId, of: new Map(rows.map(r => [r.player_id, r])) };
 }
@@ -252,7 +275,9 @@ async function seasonView(setup, only) {
     const tools = h('details', { class: 'card', open: state.editSeason === s.id || mine.length === 0,
         ontoggle: e => { if (e.target.open) state.editSeason = s.id; else if (state.editSeason === s.id) state.editSeason = null; } },
       h('summary', {}, 'Edit ' + s.name),
-      step('1. Name and dates', 'When practice starts. The last day can wait.',
+      step('1. Name and dates', !s.ends_on && seasons.some(x => x.starts_on > s.starts_on && seasonStatus(x) === 'current')
+          ? seasons.find(x => x.starts_on > s.starts_on && seasonStatus(x) === 'current').name + ' has started. Set ' + s.name + '\'s last day so it moves to past seasons.'
+          : 'When practice starts. The last day can wait.',
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, s.name), ' · ' + fmt(s.starts_on) + (s.ends_on ? ' to ' + fmt(s.ends_on) : ', no last day yet')),
           isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
             h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').update(seasonRecord(v)).eq('id', s.id)), 'Saved.') },
@@ -278,8 +303,8 @@ async function seasonView(setup, only) {
   const addSeason = isHead() && (seasons.length === 0
     ? h('div', { class: 'card' }, h('h2', {}, 'New season'), newForm)
     : h('details', { class: 'card' }, h('summary', {}, 'Add another season'), newForm));
-  const chosen = seasons.find(s => s.id === state.seasonId) || seasons[0];
-  const picker = seasons.length > 1 && pick('Season', 'season', seasons.map(s => [s.id, s.name]), chosen.id);
+  const chosen = seasons.length ? defaultSeason(seasons) : undefined;
+  const picker = seasons.length > 1 && pick('Season', 'season', seasonChoices(seasons), chosen.id);
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
   if (only === 'schedule') return chosen ? card(chosen) : h('p', { class: 'warn' }, 'Set up the season first.'); // the guided setup's schedule step
   const planFor = async (s, forSetup) => {
@@ -295,7 +320,7 @@ async function seasonView(setup, only) {
       return [h('h1', {}, 'Season'),
         h('div', { class: 'toolbar' }, picker || h('strong', {}, chosen.name),
           h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks')),
-        plan.rebalance, plan.phases, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id))];
+        pastSeasonNote(chosen, seasons), plan.rebalance, plan.phases, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id))];
     }
   }
 
@@ -306,6 +331,7 @@ async function seasonView(setup, only) {
   return [h('h1', {}, setup ? 'Season setup' : 'Season'),
     setup && h('div', { class: 'toolbar' }, linkTo('‹ Back to season', 'season')),
     !setup && picker && h('div', { class: 'toolbar' }, picker),
+    !setup && pastSeasonNote(chosen, seasons),
     seasons.length === 0 && h('p', { class: 'muted' }, '0 seasons set up.'),
     blocks, addSeason];
 }

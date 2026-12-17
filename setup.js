@@ -39,7 +39,7 @@ async function setupStatus() {
     of('team_members', 'user_id'),
     q(db.from('team_invites').select('id').eq('team_id', state.teamId).is('claimed_at', null))]);
   const players = await q(db.from('players').select('id').eq('home_team_id', state.teamId));
-  const season = seasons.find(s => s.id === state.seasonId) || seasons[0];
+  const season = seasons.find(s => s.id === state.seasonId && seasonStatus(s) !== 'past') || defaultSeason(seasons.filter(s => seasonStatus(s) !== 'past'));
   const sid = season?.id;
   const marks = setupMarks();
   const t = team();
@@ -53,7 +53,7 @@ async function setupStatus() {
     coaches: marks.has('coaches') || members.length > 1 || invites.length > 0,
   };
   done.quick = done.season && done.schedule && (fullSetup() || done.plan); // the detailed setup has its own Block plan step
-  return { season, rules: rules.filter(r => r.season_id === sid), done, count: setupSteps().filter(s => done[s.key]).length };
+  return { season, hadSeason: seasons.length > 0, rules: rules.filter(r => r.season_id === sid), done, count: setupSteps().filter(s => done[s.key]).length };
 }
 
 // Home shows this until the steps a team cannot run without are done.
@@ -64,8 +64,9 @@ async function setupBanner() {
   if (needed.every(k => st.done[k])) return null;
   const steps = setupSteps();
   const next = Math.max(0, steps.findIndex(s => !st.done[s.key]));
+  const over = !st.done.season && st.hadSeason;
   return h('div', { class: 'card callout setup-banner' },
-    h('h2', {}, 'Set up your season'),
+    h('h2', {}, over ? 'Set up your next season' : 'Set up your season'),
     h('p', {}, st.count + ' of ' + steps.length + ' steps done. Next: ' + steps[next].title + '.'),
     h('button', { type: 'button', class: 'primary', onclick: () => { state.setupStep = steps[next].key; goTo('guide'); } },
       st.count ? 'Keep going' : 'Start setup'));

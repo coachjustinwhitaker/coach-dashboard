@@ -654,6 +654,9 @@ async function builderView() {
   drawPanel();
   const plan = h('div', { class: 'plan' },
       // Who's coming sits at the top: it shapes who leads what. Then focus, words, the activities. Rare changes at the bottom.
+      !sessions.some(x => x.session_on >= today && !x.cancelled) && h('div', { class: 'card callout' },
+        h('p', {}, h('strong', {}, 'No practices coming up. '), 'This is the last practice of the season. Scores and reflections stay open.'),
+        isHead() && h('button', { type: 'button', class: 'primary', onclick: () => { state.seasonId = null; state.setupStep = null; goTo('guide'); } }, 'Set up the next season')),
       tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), !guest && weekResourcesCard(res, week, weekPhase), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),

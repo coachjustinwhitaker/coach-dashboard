@@ -114,8 +114,8 @@ function weekResources(res, week, phase, theme, key) {
 // The Resources screen: the team's shelf, and putting things on a week or a whole phase.
 async function resourcesView() {
   const title = h('h1', {}, 'Resources');
-  const seasons = await q(db.from('seasons').select('id,name,starts_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
-  const season = seasons.find(s => s.id === state.seasonId) || seasons[0];
+  const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
+  const season = seasons.length ? defaultSeason(seasons) : undefined;
   const res = await loadResources(season?.id || null);
   const sessions = season ? await q(db.from('planned_sessions').select('session_on').eq('season_id', season.id).order('session_on')) : [];
   const phases = season ? await q(db.from('season_phases').select('*').eq('season_id', season.id).order('starts_on')) : [];
@@ -126,7 +126,7 @@ async function resourcesView() {
   const themeOf = w => focus.find(f => f.week_of === w)?.focus;
   const weekName = w => [weekLabel(weeks, w), themeOf(w), w === thisWeek && 'This week'].filter(Boolean).join(' · ');
 
-  const picker = seasons.length > 1 && pick('Season', 'season', seasons.map(s => [s.id, s.name]), season.id);
+  const picker = seasons.length > 1 && pick('Season', 'season', seasonChoices(seasons), season.id);
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
 
   // Where something goes: nowhere yet, one week, or a whole phase.

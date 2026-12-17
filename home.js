@@ -176,6 +176,23 @@ async function homeView() {
 
   // Until the season, schedule, plan and roster are in, setup stays on top of Home.
   const banner = await setupBanner();
+  // For two weeks after a season ends: a short look back. Scores and reflections stay open after the end.
+  const seasonRows = await q(of('seasons').order('starts_on', { ascending: false }));
+  const ended = seasonRows.find(x => x.ends_on && x.ends_on < today && dayNum(today) - dayNum(x.ends_on) <= 14);
+  const lookBack = ended && (() => {
+    const ran = sessions.filter(s => s.season_id === ended.id && s.session_on <= ended.ends_on && !isSpecialty(s));
+    const byBlock = Object.keys(BLOCKS).filter(isBlock).map(b => [b, ran.filter(s => s.block === b).length]).filter(([, n]) => n)
+      .map(([b, n]) => BLOCKS[b].split(' ')[0] + ' ' + n);
+    const played = live.filter(g => g.season_id === ended.id && scored(g));
+    const rec = ['W', 'D', 'L'].map(k => played.filter(g => result(g) === k).length).join('-');
+    const open = live.filter(g => g.season_id === ended.id && !scored(g) && kickedOff(g)).length;
+    return h('div', { class: 'card look-back' },
+      h('div', { class: 'label' }, 'Look back · ' + ended.name),
+      h('p', {}, [ran.length + (ran.length === 1 ? ' practice' : ' practices'), byBlock.length && byBlock.join(', '),
+        played.length && played.length + (played.length === 1 ? ' game' : ' games') + ' (' + rec + ')'].filter(Boolean).join(' · ')),
+      open > 0 && h('p', { class: 'muted' }, open + (open === 1 ? ' game still needs a score.' : ' games still need a score.')),
+      h('button', { type: 'button', class: 'link', onclick: () => { state.seasonId = ended.id; goTo('season'); } }, 'Open ' + ended.name));
+  })();
   // The next game the season builds toward: how long, and how many practices left.
   const target = games.find(g => g.milestone && !g.cancelled && g.played_on >= today);
   const countdown = target && (() => {
@@ -189,7 +206,7 @@ async function homeView() {
   })();
   return h('div', { class: 'home' },
     h('div', { class: 'col' },
-      scopeSwitch(), banner, countdown, todayCards, glance, latestLine, attention,
+      scopeSwitch(), banner, countdown, todayCards, glance, lookBack, latestLine, attention,
       h('div', { class: 'label' }, 'Coming up'),
       h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))),
     feed);
