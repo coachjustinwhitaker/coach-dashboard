@@ -368,6 +368,18 @@ def wcurve(a,c,ctrl):
         nx,ny=-(y1-y0)/L,(x1-x0)/L; w=3*math.sin(dist/3.2) if i<len(pts)-12 else 0
         out.append(f'{pts[i][0]+nx*w:.1f},{pts[i][1]+ny*w:.1f}')
     return f'<polyline points="{" ".join(out)}" fill="none" stroke="{LINE}" stroke-width="1.8"/>'+head(*pts[-4],*pts[-1],LINE)
+def warc(a,ctrl,c,end):
+    # one wavy dribble: a curve from a to c round ctrl, then straight on to end, one arrowhead
+    pts=[(((1-t)**2)*a[0]+2*(1-t)*t*ctrl[0]+t*t*c[0], ((1-t)**2)*a[1]+2*(1-t)*t*ctrl[1]+t*t*c[1]) for t in [i/160 for i in range(161)]]
+    L=math.hypot(end[0]-c[0],end[1]-c[1]); n=int(L/2)
+    pts+=[(c[0]+(end[0]-c[0])*j/n, c[1]+(end[1]-c[1])*j/n) for j in range(1,n+1)]
+    out=[]; dist=0
+    for i in range(len(pts)):
+        if i: dist+=math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
+        x0,y0=pts[max(i-1,0)]; x1,y1=pts[min(i+1,len(pts)-1)]; Ln=math.hypot(x1-x0,y1-y0) or 1
+        nx,ny=-(y1-y0)/Ln,(x1-x0)/Ln; w=3*math.sin(dist/3.2) if i<len(pts)-8 else 0
+        out.append(f'{pts[i][0]+nx*w:.1f},{pts[i][1]+ny*w:.1f}')
+    return f'<polyline points="{" ".join(out)}" fill="none" stroke="{LINE}" stroke-width="1.8"/>'+head(*pts[-4],*pts[-1],LINE)
 k=20; X0=130; X1=X0+18*k; XM=(X0+X1)/2; y=136
 B=[f'<rect x="20" y="26" width="{CW-40}" height="{CH-52}" rx="16" fill="{GRASS}"/>']
 for x in (X0,XM,X1): B.append(sA(x,y+4,0.8))
@@ -393,10 +405,12 @@ elif V=='4':
 elif V=='5':
     # Juke: both dribble straight at the middle cone, do a move at it (step-over, Cruyff), then both go away to their own right
     # and pass to the far line. 3 to 4 reps going right, then 3 to 4 going left.
-    o=10; d=36
+    yc=y+2
     B += [ball2(X1+22-12,y+10),
-          wdrib(X0+16,y-o,XM-32,y-o), wdrib(XM-28,y-o+4,XM+12,y+d), pas(XM+26,y+d,X1+16,y+16),
-          wdrib(X1-16,y+o,XM+32,y+o), wdrib(XM+28,y+o-4,XM-12,y-d), pas(XM-26,y-d,X0-16,y-16)]
+          wdrib(X0+16,yc,XM-34,yc), warc((XM-30,yc+4),(XM-4,yc+46),(XM+34,yc+26),(XM+84,yc+26)),
+          pas(XM+96,yc+24,X1+16,y+14),
+          wdrib(X1-16,yc,XM+34,yc), warc((XM+30,yc-4),(XM+4,yc-46),(XM-34,yc-26),(XM-84,yc-26)),
+          pas(XM-96,yc-24,X0-16,y-14)]
     cap='Both at once: a move at the cone, then away to your right, pass'
 elif V=='6':
     # Sketch 4, mirrored: above the cones 1 dribbles to the middle, passes, gets it back, dribbles home. Below, the same from the other end.
