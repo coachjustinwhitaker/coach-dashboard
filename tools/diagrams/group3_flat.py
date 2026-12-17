@@ -40,6 +40,9 @@ def field_end(k, CW, show_w, show_d, top=40, halfway=False):
          netgoal(cx, Y, 8 * k, 13, True)]
     return B, P, X, Y, int(Y + show_d * k)
 
+def gh(x, y):
+    a, b = 18 * SC, 14 * SC
+    return f'<polygon points="{x},{y-a} {x+b+2},{y+b-2} {x-b-2},{y+b-2}" fill="none" stroke="{BLUE}" stroke-width="1.5" stroke-dasharray="3 2"/>'
 def rcn(x, y, t): return rc(x, y) + f'<text x="{x}" y="{y+3}" font-size="{6.5 if len(t)>1 else 8}" font-weight="800" fill="#fff" text-anchor="middle">{t}</text>'
 
 DRAW = {}
@@ -261,6 +264,25 @@ def _():
           tag_text(sx, sy - 19, 'MUSIC'),
           edge(P(0, 0)[0], Y + L * k + 38, 'about 10 x 15 yds')]
     return B, CW, int(Y + L * k + 64), '1v1, first to 3. The juke commits the defender and Blue dribbles through the gate, still in play. At 3, both tag out and the next two step in; the coach plays in a new ball.'
+
+@d('throw-in-get-free')
+def _():
+    # Along a touchline: the thrower on the line, the target checks in, then spins away onto a long throw over the shoulder,
+    # with a defender on them; the target plays it on to the end player up the line.
+    k = 11.0; CW = 440; W = 20; L = 30
+    set_size(k, 42, CW)
+    B, P, X, Y, H = area(k, CW, W, L, 'about 20 x 30 yds along a touchline')
+    tx = P(-W / 2, 0)[0]
+    B.insert(2, f'<rect x="{tx-30}" y="{Y-30}" width="30" height="{L*k+30+24}" fill="{FIELD}"/>')
+    B.append(f'<line x1="{tx}" y1="{Y-30}" x2="{tx}" y2="{Y+L*k+24}" stroke="#fff" stroke-width="3"/>')
+    B += [tri(*P(-W / 2 - 0.2, 24), '1'), ball2(*P(-W / 2 - 0.2, 22.4)),
+          tri(*P(-W / 2 - 2.6, 27)), tri(*P(-W / 2 - 2.6, 29.4)), pile(*P(-W / 2 - 2.4, 31.6)),
+          tri(*P(-4.4, 15), '2'), rc(*P(-1.8, 12.6)), tri(*P(-2, 1.6), '3')]
+    B += [run(*P(-4.8, 15.8), *P(-6.6, 18.6)), gh(*P(-6.8, 19.4)),
+          curve_run(P(-6.4, 18.2), P(-6.4, 8.2), P(-4.4, 12.6)), gh(*P(-6.4, 7.4)),
+          pas(*P(-W / 2 + 0.6, 22.4), *P(-7.4, 8.6)),
+          drib(*P(-6.4, 6.4), *P(-5.6, 3.4)), pas(*P(-5.2, 3), *P(-2.8, 2))]
+    return B, CW, H, '2 checks in to pull the defender, then spins away; 1 throws long over the shoulder and 2 plays it on to 3.'
 
 for slug, f in DRAW.items():
     if WANT and slug not in WANT: continue
