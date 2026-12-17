@@ -177,13 +177,21 @@ async function builderView() {
   const addButton = a => mayAdd && !used.has(a.id) && h('button', { type: 'button', class: 'secondary', 'aria-label': (isHead() ? 'Add ' : 'Request ') + a.name,
     onclick: () => keepPlace(async () => { await attach(a.id); state.peek = null; }) }, isHead() ? 'Add' : 'Request');
   const peek = id => { state.peek = id; drawPanel(); };
+  // Head coaches can drag a library card into the plan, at the spot they drop it.
+  const mayDrop = mayAdd && isHead();
+  const attachAt = (activityId, k) => keepPlace(async () => {
+    const [row] = await q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: activityId,
+      status: 'approved', position: list.length + 1 }).select('id,position'));
+    await writeOrder([...unitItems(units.slice(0, k)), row, ...unitItems(units.slice(k))]);
+    state.peek = null;
+  }, (library.find(a => a.id === activityId)?.name || 'Activity') + ' added.');
 
   const libraryPanel = () => {
     const band = AGE_BAND[(team().age_group || '').toLowerCase()];
     const fits = a => !band || !a.ages.length || a.ages.includes(band);
     const open = library.filter(a => !used.has(a.id) && !a.retired_at);
     const results = h('div', {});
-    const row = a => h('div', { class: 'lib-row with-thumb' }, thumb(a, () => peek(a.id)),
+    const row = a => h('div', { class: 'lib-row with-thumb', 'data-act': mayDrop && !used.has(a.id) ? a.id : null }, thumb(a, () => peek(a.id)),
       h('button', { type: 'button', class: 'name', onclick: () => peek(a.id) }, h('strong', {}, a.name + ' ›'),
         shapeText(a) && h('span', { class: 'shape' }, shapeText(a)),
         h('span', { class: 'muted block' }, [blockText(a), a.minutes && a.minutes + ' min'].filter(Boolean).join(' · ')),
@@ -579,6 +587,7 @@ async function builderView() {
       isHead() && routineBox(),
       combineCard(s, link), practiceControls(s, sessions));
   enableDrag(plan, dragOrder);
+  if (mayDrop) enableLibraryDrag(panel, plan, attachAt);
   return h('div', { class: 'builder' }, plan,
     panel);
 }
@@ -627,5 +636,68 @@ function enableDrag(root, onDrop) {
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     window.addEventListener('blur', end);
+  });
+}
+
+// Drag a library card (marked data-act) out of the side panel and drop it between the plan's cards.
+// Mouse: grab anywhere on the card. Touch and pen: grab the diagram, so the list still scrolls.
+// A short move starts the drag, so a tap still opens the card or presses Add.
+function enableLibraryDrag(panel, plan, onDrop) {
+  panel.addEventListener('pointerdown', e => {
+    const card = e.target.closest('[data-act]');
+    if (!card || e.button > 0) return;
+    if (e.pointerType !== 'mouse' && !e.target.closest('.thumb')) return;
+    if (e.pointerType === 'mouse' && e.target.closest('input, select, textarea, button.secondary')) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let ghost = null, line = null, at = -1;
+    const cards = () => [...plan.querySelectorAll(':scope > [data-unit]')];
+    const spot = (x, y) => {
+      const b = plan.getBoundingClientRect();
+      if (x < b.left || x > b.right || y < b.top || y > b.bottom) return -1;
+      const list = cards();
+      const k = list.findIndex(c => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
+      return k < 0 ? list.length : k;
+    };
+    const showLine = k => {
+      const list = cards();
+      if (k < 0) { line.hidden = true; return; }
+      const anchor = list[k] || list[list.length - 1];
+      const r = anchor ? anchor.getBoundingClientRect() : plan.getBoundingClientRect();
+      const top = !anchor ? r.top + 20 : list[k] ? r.top - 6 : r.bottom + 4;
+      Object.assign(line.style, { top: top + 'px', left: r.left + 'px', width: r.width + 'px' });
+      line.hidden = false;
+    };
+    const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+        ghost = h('div', { class: 'lib-ghost' }, card.querySelector('.name strong')?.textContent.replace(' ›', '') || 'Activity');
+        line = h('div', { class: 'drop-line', hidden: true });
+        document.body.append(ghost, line);
+        card.classList.add('lifted');
+      }
+      ev.preventDefault();
+      Object.assign(ghost.style, { left: ev.clientX + 12 + 'px', top: ev.clientY + 12 + 'px' });
+      // Near the top or bottom of the window, scroll so a long plan can be reached.
+      if (ev.clientY < 60) window.scrollBy(0, -16); else if (ev.clientY > innerHeight - 60) window.scrollBy(0, 16);
+      at = spot(ev.clientX, ev.clientY);
+      ghost.classList.toggle('over', at >= 0);
+      showLine(at);
+    };
+    const end = ev => {
+      if (ev && ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      if (!ghost) return;
+      ghost.remove(); line.remove(); card.classList.remove('lifted');
+      // The release would also count as a click on the card: swallow it.
+      window.addEventListener('click', stop => { stop.stopPropagation(); stop.preventDefault(); }, { capture: true, once: true });
+      setTimeout(() => window.dispatchEvent(new Event('click')), 0);
+      if (ev?.type === 'pointerup' && at >= 0) onDrop(card.dataset.act, at);
+    };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
   });
 }

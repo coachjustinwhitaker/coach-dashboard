@@ -724,6 +724,15 @@ button.thumb{cursor:pointer}
 .lib-row.with-thumb{display:flex;align-items:center;gap:12px}
 .lib-row.with-thumb .name{flex:1 1 auto;min-width:0}
 .lib-row.with-thumb > .secondary{flex:0 0 auto}
+.builder aside .lib-row > .secondary{height:34px;padding:0 12px;font-size:15px}
+.builder aside .lib-row[data-act]{cursor:grab}
+.builder aside .lib-row.with-thumb{gap:10px}
+.builder aside .thumb{width:64px;height:48px}
+.builder aside .lib-row[data-act] .thumb{touch-action:none}
+.lib-row.lifted{opacity:.45}
+.lib-ghost{position:fixed;z-index:50;pointer-events:none;background:#fff;color:var(--navy);border:1px solid var(--slate);border-radius:8px;padding:6px 12px;font-weight:600;box-shadow:0 8px 24px rgba(49,61,90,.25);max-width:260px}
+.lib-ghost.over{border-color:var(--navy)}
+.drop-line{position:fixed;z-index:49;height:3px;border-radius:2px;background:var(--navy);pointer-events:none}
 .act-sum{display:inline-flex;align-items:center;gap:14px;vertical-align:middle;max-width:calc(100% - 30px)}
 .act-sum-text{min-width:0}
 @media (max-width:700px){.thumb{display:none}.act-sum{display:inline;gap:0}}
