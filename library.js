@@ -191,7 +191,7 @@ function activityForm(a, onSave, label) {
     skillPicker(a),
     area('Objective: what should players be able to do?', 'objective', true, 2),
     area('Coaching points: what to look for and ask', 'coaching_points', !['break', 'huddle', 'talk'].includes(a.kind)),
-    area('Coaching points for the second block (optional): used when it runs in that block\'s practice', 'coaching_points_2'),
+    area('Second block (optional): what to look for and ask when it runs in that block\'s practice', 'coaching_points_2'),
     area('Setup', 'setup'),
     h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file),
     fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' },
