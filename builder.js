@@ -47,7 +47,7 @@ const segmentMinutes = u => u.stations ? u.stations.reduce((n, i) => n + minutes
 // Not started (nothing in it yet), Draft, In review (sent to the assistants with a deadline) or Published.
 // Pass the activity rows you have; without them, an unpublished practice reads Draft.
 const planState = (s, items) => s.published_at ? 'Published' : s.review_until ? 'In review'
-  : items && !s.title && !s.aim && !items.some(i => i.session_id === s.id && i.status === 'approved') ? 'Not started' : 'Draft';
+  : items && (!s.title || isSpecialty(s)) && !s.aim && !items.some(i => i.session_id === s.id && i.status === 'approved') ? 'Not started' : 'Draft';
 // Reviewed practices publish at their deadline the next time anyone on the team opens the app.
 async function publishDueReviews() {
   await Promise.all(state.teams.map(t => q(db.rpc('publish_due_reviews', { p_team: t.id })).catch(() => 0)));

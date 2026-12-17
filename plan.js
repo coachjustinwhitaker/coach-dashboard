@@ -225,7 +225,7 @@ async function syncSpecialty(season, rules, breaks, existing) {
     const dates = practiceDates(r.effective_from > season.starts_on ? r.effective_from : season.starts_on,
       r.effective_to && r.effective_to < season.ends_on ? r.effective_to : season.ends_on, [{ ...r, kind: 'practice' }], breaks);
     for (const d of dates) if (d >= today) want.push({ season_id: season.id, team_id: state.teamId, session_on: d, block: 'specialty', level: 'intro',
-      rule_id: r.id, slot: r.id, title: r.title || null, published_at: new Date().toISOString() });
+      rule_id: r.id, slot: r.id, title: r.title || null }); // planned like any practice: Not started until something is in it
   }
   const key = x => x.slot + x.session_on;
   const have = new Set(existing.map(key));
