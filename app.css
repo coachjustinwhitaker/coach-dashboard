@@ -769,3 +769,11 @@ details.activity.lifted{opacity:.45}
 
 .level-note{font-size:13px;color:#8a3a12;margin:4px 0}
 .add-to-practice .level-note:empty{display:none}
+
+/* Practice tabs: state at a glance. The pill keeps its color on the selected (navy) tab. */
+.practice-tabs .tab-day{margin-right:6px}
+.state-pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;vertical-align:1px;background:#eceef2;color:#5b6375}
+.st-draft .state-pill{background:#fbe8d6;color:#8a4a12}
+.st-in-review .state-pill{background:#dfe7f6;color:#24417a}
+.st-published .state-pill{background:#dcefd8;color:#2f5a2a}
+.practice-tabs button.st-not-started:not([aria-pressed=true]){border-style:dashed;color:#5b6375}

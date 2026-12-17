@@ -158,9 +158,13 @@ async function builderView() {
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at - 1]).id) }, 'Previous week'),
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at + 1]).id) }, 'Next week')) };
 
-  const tabs = h('div', { class: 'practice-tabs' }, mine.map(x => h('button', { type: 'button', 'aria-pressed': String(x.id === s.id), onclick: () => go(x.id) },
-    shortDate(x.session_on) + ' · ' + planState(x, items),
-    blockTag(x.block))));
+  // Each tab carries its state as a colored pill: gray Not started, amber Draft, blue In review, green Published.
+  const tabs = h('div', { class: 'practice-tabs' }, mine.map(x => {
+    const st = planState(x, items);
+    return h('button', { type: 'button', class: 'st-' + st.toLowerCase().replace(' ', '-'), 'aria-pressed': String(x.id === s.id), onclick: () => go(x.id) },
+      h('span', { class: 'tab-day' }, shortDate(x.session_on)), h('span', { class: 'state-pill' }, (st === 'Published' ? '✓ ' : '') + st),
+      blockTag(x.block));
+  }));
 
   // Title, goal and question.
   const note = h('span', { class: 'muted', role: 'status' });
