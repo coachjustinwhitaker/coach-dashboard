@@ -217,7 +217,7 @@ async function builderView() {
     const group = (label, rows) => rows.length > 0 && [h('div', { class: 'label' }, label), rows.map(row)];
     const draw = () => {
       const text = (state.builderSearch || '').trim().toLowerCase();
-      const found = open.filter(a => !text || (a.name + ' ' + a.objective).toLowerCase().includes(text));
+      const found = open.filter(a => activityMatches(a, text));
       // This week's focus skills first: activities in the block that train them, most matches first, then this level.
       const focusAreas = focusFor(s, sessions, standards).map(r => r.area);
       const hits = a => (a.skills || []).filter(k => focusAreas.includes(k)).length;
@@ -229,6 +229,11 @@ async function builderView() {
       const rest = found.filter(a => !favorites.has(a.id) && !shown.has(a.id) && !(inBlock(a, s.block) && fits(a)));
       // Filters: Suggested is the groups below; the others are one list.
       const view = state.builderFilter || 'suggested';
+      // Searching looks across the whole library, best match first, whatever filter is on.
+      if (text && view !== 'progressions') {
+        const best = open.map(a => [a, activityScore(a, text)]).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1] || x[0].name.localeCompare(y[0].name)).map(([a]) => a);
+        return results.replaceChildren(...(best.length ? [group('Matches', best)].flat(3).filter(Boolean) : [h('p', { class: 'muted' }, 'Nothing matches "' + text + '".')]));
+      }
       if (view === 'progressions') {
         const shown = progs.filter(p => !p.hidden_at && (!text || (p.name + ' ' + stepsOf(p).map(x => actName(x.activity_id))
           .join(' ')).toLowerCase().includes(text)));

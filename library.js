@@ -256,7 +256,7 @@ async function libraryView() {
         : !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || '')))
       && (!f.anchor || (f.anchor === 'goal' ? ['goal', 'box'].includes(a.anchor) : a.anchor === f.anchor))
       && (!f.favorites || favorites.has(a.id))
-      && (!text || (a.name + ' ' + a.objective).toLowerCase().includes(text)))
+      && activityMatches(a, text))
       .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
     list.replaceChildren(h('p', { class: 'muted' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
   };
@@ -491,6 +491,29 @@ function progressionBuilder(acts, existing, steps) {
         draft.ids.length < 2 ? 'Add at least 2 steps' : existing ? 'Save changes' : 'Save progression'),
       existing && h('button', { type: 'button', class: 'link', onclick: () => { delete state.progEdits[existing.id]; state.open.delete(key); render(); } }, 'Cancel')));
 }
+
+// Search an activity by everything a coach might remember about it: name, what it's for, setup, rules,
+// scoring, coaching points, skills, equipment. Every word has to appear (any order); a word matches at the
+// start of a word, and a short one (like "3") only as a whole word, so "3" doesn't find "3v3".
+// A higher score means a better match: the name counts most, then scoring and what it's for.
+function activityScore(a, text) {
+  const words = (text || '').toLowerCase().split(/\s+/).filter(Boolean).map(w => /^puggs?$/.test(w) ? 'goal' : w); // a Pugg is a small goal
+  if (!words.length) return 1;
+  const norm = t => (t || '').toLowerCase().replace(/\bpuggs?\b/g, 'goal');
+  const fields = [[norm(a.name), 5], [norm([a.scoring, a.objective].filter(Boolean).join(' ')), 2],
+    [norm([a.subtitle, a.kind, a.setup, a.rules, a.coaching_points, a.progressions, a.equipment, (a.skills || []).join(' '),
+      BLOCKS[a.block], BLOCKS[a.block2]].filter(Boolean).join(' ')), 1]];
+  const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let score = 0;
+  for (const w of words) {
+    const re = new RegExp('(^|[^a-z0-9])' + esc(w.length <= 2 ? w : w.replace(/s$/, '')) + (w.length <= 2 ? '(?![a-z0-9])' : ''));
+    const best = Math.max(0, ...fields.filter(([t]) => re.test(t)).map(([, wt]) => wt));
+    if (!best) return 0;
+    score += best;
+  }
+  return score;
+}
+const activityMatches = (a, text) => activityScore(a, text) > 0;
 
 // Each step's level, short: "Intro · Intro · Intro · Dev". An activity at more than one level shows both ("Intro/Dev").
 const LEVEL_SHORT = { intro: 'Intro', dev: 'Dev', app: 'App' };
