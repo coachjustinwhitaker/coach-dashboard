@@ -18,5 +18,14 @@
       "2v3-pressure-cover-support",
       "ive-got-pressure"
     ]
+  },
+  {
+    "slug": "overload",
+    "name": "Overload",
+    "steps": [
+      "overload-find-the-open-lane",
+      "overload-play-away-from-pressure",
+      "overload-lose-it-recover"
+    ]
   }
 ]
