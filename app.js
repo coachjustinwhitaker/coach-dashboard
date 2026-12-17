@@ -252,8 +252,8 @@ async function seasonView(setup, only) {
     const tools = h('details', { class: 'card', open: state.editSeason === s.id || mine.length === 0,
         ontoggle: e => { if (e.target.open) state.editSeason = s.id; else if (state.editSeason === s.id) state.editSeason = null; } },
       h('summary', {}, 'Edit ' + s.name),
-      step('1. Dates', 'When practice starts. The last day can wait.',
-        h('div', { class: 'row' }, h('div', { class: 'grow' }, fmt(s.starts_on) + (s.ends_on ? ' to ' + fmt(s.ends_on) : ', no last day yet')),
+      step('1. Name and dates', 'When practice starts. The last day can wait.',
+        h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, s.name), ' · ' + fmt(s.starts_on) + (s.ends_on ? ' to ' + fmt(s.ends_on) : ', no last day yet')),
           isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
             h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('seasons').update(seasonRecord(v)).eq('id', s.id)), 'Saved.') },
               seasonFields(s), h('button', { class: 'primary' }, 'Save'),
