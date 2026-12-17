@@ -37,7 +37,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=57')).json();
+    const rows = await (await fetch('starter-activities.json?v=58')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -108,7 +108,7 @@ function fieldText(a) {
 }
 // The second line under an activity's name: what it is (type, numbers and setting), worked out from what the activity already says,
 // so a club's own activities get one too. The name is what the coach says; this is how a coach finds it at 4:30.
-const KIND_SHAPE = { 'opening ssg': 'Opening SSG', ssg: 'SSG', positional: 'Positional', rondo: 'Rondo', pattern: 'Pattern', 'set piece': 'Set piece', 'warm up': 'Warm-up', scrimmage: 'Scrimmage', talk: 'Talk', huddle: 'Huddle', break: 'Break', 'ball mastery': 'Ball mastery' };
+const KIND_SHAPE = { 'opening ssg': 'Opening SSG', ssg: 'SSG', 'position play': 'Position Play', positional: 'Position Play', 'training game': 'Training Game', rondo: 'Rondo', pattern: 'Pattern', 'set piece': 'Set piece', 'warm up': 'Warm-up', scrimmage: 'Scrimmage', talk: 'Talk', huddle: 'Huddle', break: 'Break', 'ball mastery': 'Ball mastery' };
 function shapeText(a) {
   const find = t => (t || '').match(/\b\d{1,2}\s?v\s?\d{1,2}(\s?v\s?\d{1,2})?(\s?\+\s?\d{1,2}\b)?/i)?.[0].replace(/\s?v\s?/gi, 'v').replace(/\s?\+\s?/, ' + ');
   const setup = a.setup || '';
