@@ -234,7 +234,10 @@ async function builderView() {
         return results.replaceChildren(...(shown.length ? shown.map(p => h('div', { class: 'lib-row' },
             h('div', { class: 'name' }, h('strong', {}, p.name),
               h('span', { class: 'muted block' }, stepsOf(p).map(x => actName(x.activity_id)).join(' → ')),
-              mins(p) > 0 && h('span', { class: 'muted block skills-line' }, stepsOf(p).length + ' steps · about ' + mins(p) + ' min')),
+              mins(p) > 0 && h('span', { class: 'muted block skills-line' }, stepsOf(p).length + ' steps · about ' + mins(p) + ' min'),
+              h('span', { class: 'muted block skills-line' }, stepLevels(stepsOf(p).map(x => library.find(a => a.id === x.activity_id) || {}))),
+              aboveLevel(stepsOf(p).map(x => library.find(a => a.id === x.activity_id) || {}), s) && h('span', { class: 'block level-note' },
+                aboveLevel(stepsOf(p).map(x => library.find(a => a.id === x.activity_id) || {}), s))),
             mayAdd && h('button', { type: 'button', class: 'secondary', onclick: () => addAll(p) }, isHead() ? 'Add' : 'Request')))
           : [h('p', { class: 'muted' }, 'No progressions yet. Build a sequence you like, then use "Save activities as a progression" under the plan.')]));
       }

@@ -321,6 +321,9 @@ async function libraryView() {
   const progs = (await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')))
     .filter(p => !p.hidden_at);
   const mayBuild = isHead() || isDoc();
+  // Club progressions: whoever made it, head coaches and the DOC. Library ones only by the library editor
+  // (then Send changes to every club); a club edit would drift from the library copy.
+  const mayEditProg = pr => pr.master_slug ? state.editor : (pr.created_by === state.user.id || isHead() || isDoc());
   const progCard = (progs.length > 0 || mayBuild) && fold('progressions', { class: 'card' }, 'Progressions (' + progs.length + ')',
     hint('Sequences that grow one idea, step by step. Add one to a practice in one tap, here or in Session Builder.'),
     progs.map(pr => {
@@ -328,7 +331,8 @@ async function libraryView() {
       return h('div', { class: 'prog-item' },
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, pr.name),
             pr.master_slug && h('span', { class: 'tag' }, 'Library'),
-            h('div', { class: 'muted' }, steps.map(a => a.name).join(' → '))),
+            h('div', { class: 'muted' }, steps.map(a => a.name).join(' → ')),
+            h('div', { class: 'muted skills-line' }, stepLevels(steps))),
           // Library progressions come back on the next sync if deleted, so the club hides them instead.
           pr.master_slug
             ? isDoc() && !state.editor && h('button', { type: 'button', class: 'link', onclick: () => {
@@ -336,6 +340,7 @@ async function libraryView() {
                 keepPlace(() => q(db.from('progressions').update({ hidden_at: new Date().toISOString() }).eq('id', pr.id)), 'Hidden.');
               } }, 'Hide')
             : (pr.created_by === state.user.id || isHead() || isDoc()) && removeBtn(pr.name, () => q(db.from('progressions').delete().eq('id', pr.id)))),
+        mayEditProg(pr) && progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested'), pr, steps),
         publishProgression(pr, steps),
         onTeam() && addProgressionToPractice(pr, steps, upcoming),
         onTeam() && shareProgression(pr));
@@ -445,9 +450,11 @@ function feedbackBlock(session, item, all, names, forDoc) {
 }
 
 // Build a progression without a practice: pick activities in order (2 to 8), name it, save. Head coaches and the DOC.
-function progressionBuilder(acts) {
-  const key = 'new-prog';
-  const draft = state.progDraft || (state.progDraft = { name: '', ids: [] });
+function progressionBuilder(acts, existing, steps) {
+  const key = existing ? 'edit-prog-' + existing.id : 'new-prog';
+  state.progEdits ||= {};
+  const draft = existing ? (state.progEdits[existing.id] ||= { name: existing.name, ids: steps.map(a => a.id) })
+    : state.progDraft || (state.progDraft = { name: '', ids: [] });
   const byId = id => acts.find(a => a.id === id);
   const sorted = [...acts].sort((a, b) => a.name.localeCompare(b.name));
   const pick = h('select', { 'aria-label': 'Activity to add as the next step' },
@@ -457,7 +464,8 @@ function progressionBuilder(acts) {
   const name = h('input', { type: 'text', maxLength: 80, value: draft.name, 'aria-label': 'Progression name',
     placeholder: 'e.g. Pressing a goal kick', oninput: e => { draft.name = e.target.value; } });
   const redraw = () => keepPlace(async () => {});
-  return fold(key, { class: 'new-prog' }, 'New progression',
+  const chosen = draft.ids.map(byId).filter(Boolean);
+  return fold(key, { class: 'new-prog' }, existing ? 'Edit' : 'New progression',
     h('label', {}, 'Name', name),
     h('ol', { class: 'prog-steps' }, draft.ids.map((id, n) => h('li', {},
       h('span', { class: 'grow' }, byId(id)?.name || 'Activity', h('span', { class: 'muted' }, ' · ' + (byId(id)?.minutes || 0) + ' min')),
@@ -465,14 +473,37 @@ function progressionBuilder(acts) {
         onclick: () => { [draft.ids[n - 1], draft.ids[n]] = [draft.ids[n], draft.ids[n - 1]]; redraw(); } }, '↑'),
       h('button', { type: 'button', class: 'icon', 'aria-label': 'Remove step ' + (n + 1),
         onclick: () => { draft.ids.splice(n, 1); redraw(); } }, '×')))),
+    chosen.length > 1 && h('p', { class: 'muted' }, 'Levels: ' + stepLevels(chosen)),
     draft.ids.length < 8 && h('div', { class: 'row' }, pick,
       h('button', { type: 'button', class: 'secondary', onclick: () => { if (pick.value) { draft.ids.push(pick.value); redraw(); } } }, 'Add step')),
-    h('button', { type: 'button', class: 'primary', disabled: draft.ids.length < 2, onclick: () => keepPlace(async () => {
-      if (!draft.name.trim()) throw new Error('Give the progression a name.');
-      const [p] = await q(db.from('progressions').insert({ club_id: team().club_id, team_id: isHead() ? state.teamId : null, name: draft.name.trim() }).select());
-      await q(db.from('progression_steps').insert(draft.ids.map((id, n) => ({ progression_id: p.id, position: n + 1, activity_id: id }))));
-      state.progDraft = null; state.open.delete(key);
-    }, 'Progression saved.') }, draft.ids.length < 2 ? 'Add at least 2 steps' : 'Save progression'));
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'primary', disabled: draft.ids.length < 2, onclick: () => keepPlace(async () => {
+        if (!draft.name.trim()) throw new Error('Give the progression a name.');
+        const p = existing || (await q(db.from('progressions').insert({ club_id: team().club_id, team_id: isHead() ? state.teamId : null, name: draft.name.trim() }).select()))[0];
+        if (existing) {
+          if (draft.name.trim() !== existing.name) await q(db.from('progressions').update({ name: draft.name.trim() }).eq('id', p.id));
+          await q(db.from('progression_steps').delete().eq('progression_id', p.id));
+        }
+        await q(db.from('progression_steps').insert(draft.ids.map((id, n) => ({ progression_id: p.id, position: n + 1, activity_id: id }))));
+        if (existing) delete state.progEdits[existing.id]; else state.progDraft = null;
+        state.open.delete(key);
+      }, existing ? (existing.master_slug ? 'Saved. Use Send changes to every club when it\'s ready.' : 'Saved.') : 'Progression saved.') },
+        draft.ids.length < 2 ? 'Add at least 2 steps' : existing ? 'Save changes' : 'Save progression'),
+      existing && h('button', { type: 'button', class: 'link', onclick: () => { delete state.progEdits[existing.id]; state.open.delete(key); render(); } }, 'Cancel')));
+}
+
+// Each step's level, short: "Intro · Intro · Intro · Dev". An activity at more than one level shows both ("Intro/Dev").
+const LEVEL_SHORT = { intro: 'Intro', dev: 'Dev', app: 'App' };
+const LEVEL_RANK = { intro: 0, dev: 1, app: 2 };
+const stepLevels = acts => acts.map(a => (a.levels || []).map(l => LEVEL_SHORT[l]).join('/') || '–').join(' · ');
+// Steps that sit above a practice's level: a note for the coach, never a block. Levels move only when the coach moves them.
+function aboveLevel(acts, practice) {
+  if (!practice || !isBlock(practice.block) || !practice.level) return '';
+  const over = acts.map((a, n) => ({ a, n })).filter(({ a }) => a.levels?.length && Math.min(...a.levels.map(l => LEVEL_RANK[l])) > LEVEL_RANK[practice.level]);
+  if (!over.length) return '';
+  const lv = LEVEL_SHORT[Math.min(...over[0].a.levels.map(l => LEVEL_RANK[l])) === 1 ? 'dev' : 'app'];
+  return (over.length === 1 ? 'Step ' + (over[0].n + 1) + ' is ' + lv : 'Steps ' + over.map(o => o.n + 1).join(', ') + ' are above')
+    + '; this practice is ' + LEVEL_SHORT[practice.level] + '. Stop before it, or use it as the stretch.';
 }
 
 // The next six weeks of practices still being planned. A published practice is set, so it isn't offered.
@@ -495,7 +526,10 @@ function practicePicker(upcoming, blocks, label) {
 function addProgressionToPractice(p, steps, upcoming) {
   if (!upcoming.length || !steps.length) return null;
   const sel = practicePicker(upcoming, [steps[0].block, steps[0].block2].filter(Boolean), 'Practice to add ' + p.name + ' to');
-  return h('div', { class: 'add-to-practice' }, sel,
+  const note = h('p', { class: 'muted level-note' });
+  const check = () => { note.textContent = aboveLevel(steps, upcoming.find(x => x.id === sel.value)); };
+  sel.addEventListener('change', check); check();
+  return h('div', { class: 'add-to-practice' }, sel, note,
     h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
       const have = await q(db.from('session_activities').select('id,activity_id,progression_id').eq('session_id', sel.value));
       if (have.some(x => x.progression_id === p.id)) throw new Error(p.name + ' is already in that practice.');

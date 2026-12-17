@@ -766,3 +766,6 @@ details.activity.lifted{opacity:.45}
 .tag.review-concern{background:#f7dccd;color:#8a3a12}
 .review-kinds{gap:8px;flex-wrap:wrap;margin-top:8px}
 .review-form textarea{width:100%;margin:6px 0}
+
+.level-note{font-size:13px;color:#8a3a12;margin:4px 0}
+.add-to-practice .level-note:empty{display:none}
