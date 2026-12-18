@@ -395,7 +395,7 @@ async function reviewView() {
 }
 
 // Two one-tap questions, then optional words. One row per coach for each session or activity.
-function feedbackBlock(session, item, all, names, forDoc) {
+function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   const same = f => f.session_id === session.id && (f.session_activity_id || null) === (item?.id || null);
   const rows = all.filter(same);
   const mine = rows.find(f => f.author_id === state.user.id);
@@ -404,7 +404,9 @@ function feedbackBlock(session, item, all, names, forDoc) {
   const draft = state.drafts.get(key) || {};
   const box = (name, label) => {
     const area = h('textarea', { rows: 3, maxLength: 2000, value: draft[name] ?? mine?.[name] ?? '', 'aria-label': label,
-      oninput: () => state.drafts.set(key, { ...state.drafts.get(key), [name]: area.value }) });
+      oninput: () => state.drafts.set(key, { ...state.drafts.get(key), [name]: area.value }),
+      // Saves on its own when you leave the box. The button is still there for posting to the feed.
+      onblur: () => { const v = area.value.trim() || null; if (v !== (mine?.[name] || null)) save({ [name]: v }); } });
     return area;
   };
   const save = (change, post) => keepPlace(async () => {
@@ -416,9 +418,14 @@ function feedbackBlock(session, item, all, names, forDoc) {
     if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
     if (post) await q(db.from('posts').insert(post));
   });
+  const other = { objective: 'difficulty', difficulty: 'objective' };
   const taps = (label, column, options) => h('div', { class: 'taps' }, h('span', { class: 'muted' }, label),
-    Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value),
-      onclick: () => save({ [column]: mine?.[column] === value ? null : value }) }, text)));
+    h('div', { class: 'seg', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value),
+      onclick: () => {
+        const next = mine?.[column] === value ? null : value;
+        if (next && mine?.[other[column]] && onBoth) onBoth(); // both answered: the caller moves on
+        save({ [column]: next });
+      } }, text))));
   // A whole session gets the same boxes as game notes. An activity gets one comment box.
   const fields = item ? [['comment', 'Comment']] : [['went_well', 'What went well'], ['needs_work', 'What needs work'], ['comment', 'Anything else']];
   const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);
@@ -438,13 +445,12 @@ function feedbackBlock(session, item, all, names, forDoc) {
     onTeam() && [
       taps(item ? 'Did the activity teach the coaching points?' : 'Did we achieve the session goals?', 'objective', REACHED),
       taps(item ? 'How hard was the activity?' : 'How hard was the session?', 'difficulty', DIFFICULTY),
-      fold(key, {}, written ? 'Your written reflection' : 'Write more (optional)',
+      fold(key, { class: 'plus' }, written ? 'Your written reflection' : 'Write more (optional)',
         boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
         h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
           + (item ? (forDoc ? ' The DOC can read comments on activities your team wrote.' : '') : ' Coaches on this team can read these.')),
         h('label', { class: 'check' }, share, 'Also post what I wrote to the team feed'),
-        h('button', { type: 'button', class: 'primary', onclick: saveWritten },
-          item ? 'Save activity reflection' : 'Save session reflection'))],
+        h('button', { type: 'button', class: 'secondary', onclick: saveWritten }, 'Save'))],
     others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),
       [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)

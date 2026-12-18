@@ -106,14 +106,33 @@ async function practiceView(s, quiet) {
 
   return h('div', { class: 'detail' }, tabs, outLeadersCard(s, items, avail, names), goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
-    scrim || guest ? h('div', { class: 'row' }, change) : h('div', { class: 'card' },
-      h('h2', {}, 'Activity reflection'),
-      items.map((i, n) => h('div', { class: 'item' },
-        fold('d-item-' + i.id, {}, h('span', {}, h('strong', {}, (n + 1) + '. ' + (i.activities?.name || 'Activity')),
-            h('span', { class: 'muted block' }, [i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id),
-              minutesFor(i) && minutesFor(i) + ' min'].filter(Boolean).join(' · '))),
-          i.activities && activityBody(i.activities)),
-        feedbackBlock(s, i, fb, names, i.activities?.team_id))),
-      !items.length && h('p', { class: 'muted' }, '0 activities picked.'),
-      change));
+    scrim || guest ? h('div', { class: 'row' }, change) : reflectList(s, items, fb, names),
+    past && h('div', { class: 'mode-switch-end' }, modeSwitch()));
+}
+
+// Activity reflection: the same rows as Run it, one open at a time. A closed row shows your answers.
+// Answering both questions closes it and opens the next one you haven't done.
+function reflectList(s, items, fb, names) {
+  state.reflectOpen ||= {};
+  const mine = i => fb.find(f => f.session_id === s.id && f.session_activity_id === i.id && f.author_id === state.user.id);
+  const done = i => mine(i)?.objective && mine(i)?.difficulty;
+  if (state.reflectOpen[s.id] === undefined) state.reflectOpen[s.id] = items.find(i => !done(i))?.id || '';
+  const nextAfter = i => { const k = items.indexOf(i); return [...items.slice(k + 1), ...items.slice(0, k)].find(x => !done(x))?.id || ''; };
+  const rows = items.map((i, n) => {
+    const on = state.reflectOpen[s.id] === i.id, f = mine(i);
+    const said = f && [f.objective && REACHED[f.objective], f.difficulty && DIFFICULTY[f.difficulty]].filter(Boolean).join(' · ');
+    const row = h('button', { type: 'button', class: 'runrow bk-' + (i.activities?.block || s.block), 'aria-expanded': String(on),
+      onclick: () => { state.reflectOpen[s.id] = on ? '' : i.id; render(); } },
+      h('span', { class: 'num' }, String(n + 1)),
+      h('span', { class: 'grow' }, h('strong', {}, i.activities?.name || 'Activity'),
+        h('span', { class: 'muted block' }, [i.owner_id === state.user.id ? 'Yours' : names.get(i.owner_id), minutesFor(i) && minutesFor(i) + ' min'].filter(Boolean).join(' · '))),
+      h('span', { class: 'when reflect-said' + (done(i) ? ' done' : '') }, said ? (done(i) ? '✓ ' : '') + said : ''));
+    return [row, on && h('div', { class: 'runpanel card on reflect-panel bk-' + (i.activities?.block || s.block) },
+      feedbackBlock(s, i, fb, names, i.activities?.team_id, () => { state.reflectOpen[s.id] = nextAfter(i); }),
+      i.activities && fold('d-item-' + i.id, { class: 'plus' }, 'See the activity', activityBody(i.activities)))];
+  });
+  const left = items.filter(i => !done(i)).length;
+  return h('div', { class: 'reflect-list' }, h('h2', {}, 'Activity reflection'),
+    h('p', { class: 'muted' }, items.length ? (left ? left + ' of ' + items.length + ' to go. Tap one to answer.' : 'All done. Thanks.') : '0 activities picked.'),
+    h('div', { class: 'run' }, rows));
 }

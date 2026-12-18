@@ -821,3 +821,22 @@ details.activity.lifted{opacity:.45}
 .runpanel .coachit.points .ask{grid-column:2;color:#5b6375;font-style:normal;margin-top:4px}
 .runpanel .coachit.points .coach-note{color:#5b6375;font-size:14px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
 .mode-switch-end{margin:18px 0 6px}
+
+/* Reflect: segmented answers, + / – folds, run-style rows */
+.taps{display:block;margin:10px 0}
+.taps > span{display:block;margin-bottom:6px}
+.taps .seg{display:flex;padding:3px;border-radius:999px;background:#e4e7ee;max-width:380px}
+.taps .seg button{flex:1;min-height:38px;border:0;border-radius:999px;background:transparent;color:#5b6375;font:inherit;font-size:14px;font-weight:700;padding:6px 8px;cursor:pointer}
+.taps .seg button[aria-pressed=true]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(49,61,90,.25)}
+details.plus > summary{list-style:none;cursor:pointer;color:var(--navy);font-weight:700;padding:8px 0}
+details.plus > summary::-webkit-details-marker{display:none}
+details.plus > summary::before{content:'+ ';font-weight:800}
+details.plus[open] > summary::before{content:'– '}
+.reflect-list{margin-top:14px}
+.reflect-list h2{margin:0 0 2px}
+.reflect-said{font-size:13px;color:#5b6375;text-align:right;max-width:120px}
+.reflect-said.done{color:#2f5a2a;font-weight:700}
+.reflect-panel{margin-top:-4px}
+.reflect-list .run{display:grid;grid-template-columns:minmax(0,1fr)}
+.reflect-said{white-space:normal !important}
+@media (min-width:1000px){.reflect-list .run{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.reflect-list .runpanel{grid-column:1;grid-row:auto}}
