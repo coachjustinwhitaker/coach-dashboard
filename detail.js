@@ -87,8 +87,9 @@ async function practiceView(s, quiet) {
       h('div', { class: 'big' }, scrim ? s.aim || 'No note yet.' : goal || 'Not set'),
       s.ask && h('div', { class: 'ask-them' }, h('strong', {}, 'Ask them: '), s.ask),
       focusLine(s, sessions, standards, 'd-focus-' + s.id));
-  const tabs = past && h('div', { class: 'practice-tabs' }, [['run', 'Run it'], ['reflect', 'Reflect']].map(([k, label]) =>
-    h('button', { type: 'button', 'aria-pressed': mode === k, onclick: () => setMode(k) }, label)));
+  // A two-part switch, not buttons: which view of the practice you're looking at.
+  const tabs = past && h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'View' }, [['run', 'Run it'], ['reflect', 'Reflect']].map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': String(mode === k), onclick: () => setMode(k) }, label)));
   const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, scrim ? 'Change the note' : guest ? 'See the plan' : 'Add or change activities');
 
   // At the field: the plan first. Who's coming is one line; changing the practice sits at the bottom.
