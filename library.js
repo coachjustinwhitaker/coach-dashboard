@@ -402,11 +402,15 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   const key = 'fb-' + (item?.id || session.id);
   // Typed but unsaved words survive the redraw a tap causes.
   const draft = state.drafts.get(key) || {};
+  // A private ("just for me") written reflection lives in the coach's journal, linked to this practice or activity.
+  // The taps stay in the shared reflection either way.
+  const entry = (state.myJournal?.[session.id] || []).find(e => (e.session_activity_id || null) === (item?.id || null));
+  const JCOL = { went_well: 'went_well', needs_work: 'needs_work', comment: 'body' };
   const box = (name, label) => {
-    const area = h('textarea', { rows: 3, maxLength: 2000, value: draft[name] ?? mine?.[name] ?? '', 'aria-label': label,
+    const area = h('textarea', { rows: 3, maxLength: 2000, value: draft[name] ?? (entry ? entry[JCOL[name]] : mine?.[name]) ?? '', 'aria-label': label,
       oninput: () => state.drafts.set(key, { ...state.drafts.get(key), [name]: area.value }),
       // Saves on its own when you leave the box. The button is still there for posting to the feed.
-      onblur: () => { const v = area.value.trim() || null; if (v !== (mine?.[name] || null)) save({ [name]: v }); } });
+      onblur: () => { const v = area.value.trim() || null; if (v !== ((entry ? entry[JCOL[name]] : mine?.[name]) || null)) saveText(false); } });
     return area;
   };
   const save = (change, post) => keepPlace(async () => {
@@ -429,17 +433,38 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   // A whole session gets the same boxes as game notes. An activity gets one comment box.
   const fields = item ? [['comment', 'Comment']] : [['went_well', 'What went well'], ['needs_work', 'What needs work'], ['comment', 'Anything else']];
   const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);
-  const written = fields.some(([name]) => mine?.[name]);
+  const written = !!entry || fields.some(([name]) => mine?.[name]);
   const others = rows.filter(f => f.author_id !== state.user.id);
   const share = h('input', { type: 'checkbox' });
-  const saveWritten = () => {
+  const justMe = h('input', { type: 'checkbox', checked: !!entry, onchange: () => { share.disabled = justMe.checked; if (justMe.checked) share.checked = false; } });
+  share.disabled = !!entry;
+  const saveText = withPost => {
     const values = Object.fromEntries(boxes.map(([name, , area]) => [name, area.value.trim() || null]));
-    const wanted = share.checked;
+    if (justMe.checked) {
+      // Into the journal; any shared written words on this reflection are cleared.
+      const row = { went_well: values.went_well || null, needs_work: values.needs_work || null, body: values.comment || null };
+      // One save at a time for this box: leaving the box and tapping Save can fire together.
+      state.journalQueue ||= {};
+      const prev = state.journalQueue[key] || Promise.resolve();
+      return (state.journalQueue[key] = prev.then(() => keepPlace(async () => {
+        const empty = !row.went_well && !row.needs_work && !row.body;
+        // Find it fresh: leaving the box may have just saved it a moment ago.
+        let found = entry || (await q(db.from('journal_entries').select('id,session_activity_id').eq('session_id', session.id)))
+          .find(e => (e.session_activity_id || null) === (item?.id || null));
+        if (found) await q(empty ? db.from('journal_entries').delete().eq('id', found.id) : db.from('journal_entries').update(row).eq('id', found.id));
+        else if (!empty) await q(db.from('journal_entries').insert({ ...row, team_id: state.teamId, session_id: session.id, session_activity_id: item?.id || null, written_on: session.session_on }));
+        if (mine && (mine.comment || mine.went_well || mine.needs_work)) await q(db.from('feedback').update({ comment: null, ...(item ? {} : { went_well: null, needs_work: null }) }).eq('id', mine.id));
+        state.drafts.delete(key);
+      }, withPost ? 'Saved to your journal. Only you can see it.' : undefined)).catch(() => {}));
+    }
+    // Shared again: the journal copy goes.
+    if (entry) keepPlace(() => q(db.from('journal_entries').delete().eq('id', entry.id)));
     const said = boxes.map(([name, label]) => values[name] && (item ? values[name] : label + ': ' + values[name])).filter(Boolean);
-    save(values, wanted && said.length ? { team_id: state.teamId, week_of: mondayOf(session.session_on),
+    save(values, withPost && share.checked && said.length ? { team_id: state.teamId, week_of: mondayOf(session.session_on),
       ...(item?.activities && !item.activities.retired_at && item.activities.status === 'approved' && { activity_id: item.activity_id }),
       body: ['Reflection on ' + shortDate(session.session_on) + (item?.activities ? ', ' + item.activities.name : ''), ...said].join('\n').slice(0, 2000) } : null);
   };
+  const saveWritten = () => saveText(true);
 
   return h('div', { class: 'feedback' },
     onTeam() && [
@@ -449,6 +474,7 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
         boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
         h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
           + (item ? (forDoc ? ' The DOC can read comments on activities your team wrote.' : '') : ' Coaches on this team can read these.')),
+        h('label', { class: 'check' }, justMe, 'Just for me: keep what I wrote in my journal. The staff still see my answers above.'),
         h('label', { class: 'check' }, share, 'Also post what I wrote to the team feed'),
         h('button', { type: 'button', class: 'secondary', onclick: saveWritten }, 'Save'))],
     others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),

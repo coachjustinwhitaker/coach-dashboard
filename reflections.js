@@ -15,6 +15,11 @@ async function reflectionsView() {
     q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on')),
     q(db.from('feedback').select('*').eq('team_id', state.teamId)),
     q(db.from('session_activities').select('id,session_id,activity_id,status,activities(id,name,block,block2)').eq('team_id', state.teamId).eq('status', 'approved'))]);
+  // The journal's other sources: your private entries (only ever returned to you) and your game notes.
+  const [entries, gameNotes, games] = await Promise.all([
+    q(db.from('journal_entries').select('*').order('written_on', { ascending: false })).catch(() => []),
+    q(db.from('game_notes').select('*').eq('team_id', state.teamId).eq('author_id', state.user.id)),
+    q(db.from('games').select('id,played_on,opponent,season_id').eq('team_id', state.teamId))]);
   const names = await coachNames();
   const who = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
   const ran = sessions.filter(s => !s.cancelled && s.session_on <= today && isBlock(s.block)).sort((a, b) => a.session_on.localeCompare(b.session_on));
@@ -141,19 +146,55 @@ async function reflectionsView() {
     h('span', { class: 'refl-dot d-bad' }), 'No ', h('span', { class: 'refl-dot d-none' }), 'No reflection · a ring means ' + (mineOnly ? 'you' : 'someone') + ' said too difficult');
   const whoSwitch = h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Whose reflections' }, [['team', 'Team'], ['mine', 'Mine']].map(([k, label]) =>
     h('button', { type: 'button', 'aria-pressed': String((state.reflWho || 'team') === k), onclick: () => { state.reflWho = k; render(); } }, label)));
-  // Mine: a coaching journal. Your written reflections, newest first, with the practice and block on each.
+  // Mine: a coaching journal. Everything you wrote, newest first: practice reflections (shared or just for you),
+  // game notes, and entries of your own.
   const journal = mineOnly && (() => {
-    const entries = said.filter(f => f.went_well || f.needs_work || f.comment)
-      .map(f => ({ f, s: ran.find(x => x.id === f.session_id), i: items.find(i => i.id === f.session_activity_id) }))
-      .sort((a, b) => b.s.session_on.localeCompare(a.s.session_on));
+    const inSeason = d => d >= season.starts_on && (!season.ends_on || d <= season.ends_on);
+    const list = [
+      ...said.filter(f => f.went_well || f.needs_work || f.comment).map(f => {
+        const s = ran.find(x => x.id === f.session_id), i = items.find(i => i.id === f.session_activity_id);
+        return { on: s.session_on, block: s.block, where: BLOCKS[s.block] + (i?.activities ? ' · ' + i.activities.name : ' · whole practice'), went: f.went_well, needs: f.needs_work, text: f.comment, shared: true };
+      }),
+      ...entries.filter(e => e.session_id && ranIds.has(e.session_id)).map(e => {
+        const s = ran.find(x => x.id === e.session_id), i = items.find(i => i.id === e.session_activity_id);
+        return { on: s.session_on, block: s.block, where: BLOCKS[s.block] + (i?.activities ? ' · ' + i.activities.name : ' · whole practice'), went: e.went_well, needs: e.needs_work, text: e.body, id: e.id };
+      }),
+      ...gameNotes.filter(n => n.went_well || n.needs_work || n.note).map(n => {
+        const g = games.find(g => g.id === n.game_id);
+        return g && g.season_id === season.id && { on: g.played_on, block: 'game-note', where: 'Game' + (g.opponent ? ' vs ' + g.opponent : ''), went: n.went_well, needs: n.needs_work, text: n.note, game: true };
+      }).filter(Boolean),
+      ...entries.filter(e => !e.session_id && !e.game_id && inSeason(e.written_on)).map(e => ({ on: e.written_on, block: 'note', where: 'Journal entry', text: e.body, id: e.id, own: true }))]
+      .sort((a, b) => b.on.localeCompare(a.on));
+    const area = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'What\'s on your mind about your coaching, the team or a player? Only you will see this.', 'aria-label': 'New journal entry',
+      value: state.drafts.get('journal-new') || '', oninput: () => state.drafts.set('journal-new', area.value) });
+    const add = h('div', { class: 'journal-new' }, area, h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'secondary', onclick: () => {
+        if (!area.value.trim()) return;
+        keepPlace(async () => { await q(db.from('journal_entries').insert({ body: area.value.trim(), team_id: state.teamId })); state.drafts.delete('journal-new'); }, 'Saved. Only you can see it.');
+      } }, 'Save entry'),
+      h('span', { class: 'muted' }, 'Want to share it? Post it to the Feed instead.')));
     return h('div', { class: 'card journal' }, h('h2', {}, 'My coaching journal'),
-      entries.length ? entries.slice(0, state.journalAll ? 999 : 10).map(({ f, s, i }) => h('div', { class: 'journal-entry bk-' + s.block },
-        h('div', { class: 'journal-head' }, h('strong', {}, shortDate(s.session_on)), h('span', { class: 'muted' }, ' · ' + BLOCKS[s.block] + (i?.activities ? ' · ' + i.activities.name : ' · whole practice'))),
+      fold('journal-add', { class: 'plus' }, 'New entry', add),
+      list.length ? list.slice(0, state.journalAll ? 999 : 10).map(e => h('div', { class: 'journal-entry ' + (e.game ? 'j-game' : e.own ? 'j-own' : 'bk-' + e.block) },
+        h('div', { class: 'journal-head' }, h('strong', {}, shortDate(e.on)), h('span', { class: 'muted' }, ' · ' + e.where),
+          h('span', { class: 'j-who' }, e.shared ? 'Staff can read' : e.game ? 'Game notes' : 'Just for me')),
+        e.went && h('p', {}, h('span', { class: 'muted' }, 'Went well: '), e.went),
+        e.needs && h('p', {}, h('span', { class: 'muted' }, 'Needs work: '), e.needs),
+        e.text && h('p', {}, e.text),
+        e.own && h('button', { type: 'button', class: 'link', onclick: () => { if (confirm('Delete this entry?')) keepPlace(() => q(db.from('journal_entries').delete().eq('id', e.id)), 'Deleted.'); } }, 'Delete')))
+        : h('p', { class: 'muted' }, 'Nothing written yet. Write a New entry, use Write more on a practice\'s Reflect page, or add game notes. It all collects here.'),
+      list.length > 10 && !state.journalAll && h('button', { type: 'button', class: 'link', onclick: () => { state.journalAll = true; render(); } }, 'See all ' + list.length));
+  })();
+  // Team: the latest written notes from the staff (shared ones only).
+  const latest = !mineOnly && (() => {
+    const notes = said.filter(f => f.went_well || f.needs_work || f.comment).map(f => ({ f, s: ran.find(x => x.id === f.session_id), i: items.find(i => i.id === f.session_activity_id) }))
+      .sort((a, b) => b.s.session_on.localeCompare(a.s.session_on) || (b.f.created_at || '').localeCompare(a.f.created_at || '')).slice(0, 6);
+    return notes.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Latest from the staff'),
+      notes.map(({ f, s, i }) => h('div', { class: 'journal-entry bk-' + s.block },
+        h('div', { class: 'journal-head' }, h('strong', {}, who(f.author_id)), h('span', { class: 'muted' }, ' · ' + shortDate(s.session_on) + ' · ' + (i?.activities ? i.activities.name : blockShort(s.block)))),
         f.went_well && h('p', {}, h('span', { class: 'muted' }, 'Went well: '), f.went_well),
         f.needs_work && h('p', {}, h('span', { class: 'muted' }, 'Needs work: '), f.needs_work),
-        f.comment && h('p', {}, f.comment)))
-        : h('p', { class: 'muted' }, 'Nothing written yet. Use Write more on a practice\'s Reflect page; it all collects here.'),
-      entries.length > 10 && !state.journalAll && h('button', { type: 'button', class: 'link', onclick: () => { state.journalAll = true; render(); } }, 'See all ' + entries.length));
+        f.comment && h('p', {}, f.comment))));
   })();
   const myCount = ran.filter(s => said.some(f => f.session_id === s.id && !f.session_activity_id)).length;
   return [title, whoSwitch,
@@ -161,7 +202,8 @@ async function reflectionsView() {
       : answered + ' of ' + ran.length + ' practices this season have a reflection.'),
     picker && h('div', { class: 'toolbar' }, picker),
     !mineOnly && shown.map(nudge),
-    journal,
-    blocks.length > 0 && h('div', { class: 'card' }, h('h2', {}, mineOnly ? 'My answers by block' : 'By block'), legend, blocks.map(blockRow)),
-    flags];
+    // Wide screens: blocks on the left; activities and the writing on the right.
+    h('div', { class: 'refl-layout' },
+      h('div', { class: 'refl-main' }, blocks.length > 0 && h('div', { class: 'card' }, h('h2', {}, mineOnly ? 'My answers by block' : 'By block'), legend, blocks.map(blockRow))),
+      h('div', { class: 'refl-side' }, journal, flags, latest))];
 }
