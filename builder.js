@@ -111,6 +111,8 @@ async function builderView() {
   const scrim = s.block === 'scrimmage';
   const link = await loadLink(s);
   const guest = !!linkedItems(link);
+  // A guest sees the lead team's review comments, to add theirs.
+  const guestReviews = guest && link.info.other?.review_until ? await q(db.from('plan_reviews').select('*').eq('session_id', link.info.other_session_id).order('created_at')) : [];
   const askers = withLinkedNames(names, link); // a combined practice: the other staff can suggest too
   const routine = await q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position'));
   // The routine fills an empty practice once, the first time the head coach opens it.
@@ -153,7 +155,11 @@ async function builderView() {
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   state.head = { title: 'Session Builder',
     sub: [[weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level]].filter(Boolean).join(' · '),
-      !s.cancelled && names.size > 0 && h('div', { class: 'coming' }, 'Coaches · ' + availabilityNames(s, avail, names))],
+      !s.cancelled && names.size > 0 && h('div', { class: 'coming' }, 'Coaches · ' + availabilityNames(s, avail, names)),
+      // A combined practice says so up top, with who plans it and the other staff's answers.
+      link.info && !s.cancelled && h('div', { class: 'coming combined-line' }, h('strong', {}, 'Combined with ' + link.info.other_team),
+        link.info.role === 'guest' ? ' · they plan it' : ' · you plan it',
+        (() => { const o = linkedStaff(link); return o && o.names.size ? ' · Their coaches · ' + availabilityNames({ id: o.sessionId }, o.rows, o.names) : ''; })())],
     action: h('div', { class: 'actions' },
       at > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at - 1]).id) }, 'Previous week'),
       at < weeks.length - 1 && h('button', { type: 'button', class: 'secondary', onclick: () => go(sessions.find(x => mondayOf(x.session_on) === weeks[at + 1]).id) }, 'Next week')) };
@@ -363,6 +369,9 @@ async function builderView() {
       } },
       h('option', { value: 'c:', selected: !item.owner_id && !item.led_by }, 'No coach'),
       h('optgroup', { label: 'Coaches' }, [...names.entries()].map(([id, n]) => h('option', { value: 'c:' + id, selected: !item.led_by && id === item.owner_id }, withAvailability(n, id, here)))),
+      // Combined: the other team's coaches can lead too.
+      link.info && h('optgroup', { label: link.info.other_team + ' coaches' }, [...askers.entries()].filter(([id]) => !names.has(id))
+        .map(([id, n]) => h('option', { value: 'c:' + id, selected: !item.led_by && id === item.owner_id }, n))),
       item.status === 'approved' && h('optgroup', { label: 'Players lead' }, leaders.map(l => h('option', { value: 'p:' + l, selected: item.led_by === l }, l))));
     const time = isHead() && !u && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 240, inputMode: 'numeric', 'aria-label': 'Minutes for ' + name,
       value: item.minutes ?? a?.minutes ?? '', onchange: e => set(item, { minutes: Number(e.target.value) || null }) }), 'min');
@@ -611,29 +620,31 @@ async function builderView() {
         }, 'Sent for review.') }, 'Send for review'),
         h('button', { type: 'button', class: 'link', onclick: () => { state.reviewAsk = null; render(); } }, 'Cancel')));
   }
-  function reviewCard() {
-    const until = s.review_until && new Date(s.review_until);
+  // The review card. On a combined practice the guest team's coaches review the lead team's plan too.
+  function reviewCard(t) {
+    const reviews = t.reviews, list = t.items, lead = t.lead;
+    const until = t.until && new Date(t.until);
     const open = reviews.filter(r => r.kind === 'concern' && !r.handled_at);
     const KIND = { good: 'Looks good', suggestion: 'Suggestion', concern: 'Concern' };
     const about = r => r.session_activity_id && (list.find(i => i.id === r.session_activity_id)?.activities?.name || 'An activity');
     const sorted = [...reviews].sort((a, b) => (b.kind === 'concern' && !b.handled_at) - (a.kind === 'concern' && !a.handled_at));
     const comment = r => h('div', { class: 'review-item' + (r.kind === 'concern' && !r.handled_at ? ' open' : '') },
-      h('div', {}, h('span', { class: 'tag review-' + r.kind }, KIND[r.kind]), ' ', h('strong', {}, names.get(r.author_id) || 'Coach'),
+      h('div', {}, h('span', { class: 'tag review-' + r.kind }, KIND[r.kind]), ' ', h('strong', {}, askers.get(r.author_id) || 'Coach'),
         about(r) && h('span', { class: 'muted' }, ' · ' + about(r)), r.handled_at && h('span', { class: 'muted' }, ' · handled')),
       r.comment && h('div', {}, r.comment),
       h('div', { class: 'row' },
-        r.kind === 'concern' && !r.handled_at && (isHead() || r.author_id === state.user.id) && h('button', { type: 'button', class: 'link',
+        r.kind === 'concern' && !r.handled_at && (lead || r.author_id === state.user.id) && h('button', { type: 'button', class: 'link',
           onclick: () => keepPlace(() => q(db.from('plan_reviews').update({ handled_at: new Date().toISOString() }).eq('id', r.id)), 'Marked handled.') }, 'Mark handled'),
-        (r.author_id === state.user.id || isHead()) && h('button', { type: 'button', class: 'link',
+        (r.author_id === state.user.id || lead) && h('button', { type: 'button', class: 'link',
           onclick: () => keepPlace(() => q(db.from('plan_reviews').delete().eq('id', r.id))) }, 'Remove')));
     // An assistant's three ways to answer. Looks good saves at once; the other two need a line.
     const form = () => {
-      const pick = state.reviewKind?.session === s.id ? state.reviewKind.kind : null;
+      const pick = state.reviewKind?.session === t.sid ? state.reviewKind.kind : null;
       const send = (kind, text, target) => keepPlace(async () => {
-        await q(db.from('plan_reviews').insert({ session_id: s.id, team_id: state.teamId, kind, comment: text || null, session_activity_id: target || null }));
+        await q(db.from('plan_reviews').insert({ session_id: t.sid, team_id: t.teamId, kind, comment: text || null, session_activity_id: target || null }));
         state.reviewKind = null;
       }, 'Sent to the head coach.');
-      const choose = kind => { state.reviewKind = { session: s.id, kind }; render(); };
+      const choose = kind => { state.reviewKind = { session: t.sid, kind }; render(); };
       if (!pick) return h('div', { class: 'row review-kinds' },
         h('button', { type: 'button', class: 'secondary', onclick: () => send('good') }, 'Looks good'),
         h('button', { type: 'button', class: 'secondary', onclick: () => choose('suggestion') }, 'Suggestion'),
@@ -653,16 +664,16 @@ async function builderView() {
           } }, 'Send'),
           h('button', { type: 'button', class: 'link', onclick: () => { state.reviewKind = null; render(); } }, 'Cancel')));
     };
-    const waiting = assistants.filter(m => !reviews.some(r => r.author_id === m.user_id)).map(m => names.get(m.user_id) || 'Coach');
+    const waiting = t.waitingIds.filter(id => !reviews.some(r => r.author_id === id)).map(id => askers.get(id) || 'Coach');
     return h('div', { class: 'card review-card' },
-      h('h2', {}, s.published_at ? 'Review' : 'In review'),
-      until && !s.published_at && h('p', { class: 'muted' }, 'Publishes ' + until.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+      h('h2', {}, t.published ? 'Review' : t.guest ? 'In review · ' + t.guest + '\'s plan' : 'In review'),
+      until && !t.published && h('p', { class: 'muted' }, 'Publishes ' + until.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
         + (open.length ? ', once ' + (open.length === 1 ? 'the concern is' : 'the ' + open.length + ' concerns are') + ' handled.' : ', unless someone raises a concern.')),
-      isHead() && !s.published_at && waiting.length > 0 && h('p', { class: 'muted' }, 'Not heard from: ' + waiting.join(', ')),
+      lead && !t.published && waiting.length > 0 && h('p', { class: 'muted' }, 'Not heard from: ' + waiting.join(', ')),
       sorted.map(comment),
-      !isHead() && s.review_until && !s.published_at && form(),
-      isHead() && s.review_until && !s.published_at && h('button', { type: 'button', class: 'link', onclick: () => keepPlace(() =>
-        q(db.from('planned_sessions').update({ review_until: null }).eq('id', s.id)), 'Review ended. Back to draft.') }, 'End review'));
+      !lead && t.until && !t.published && form(),
+      lead && t.until && !t.published && h('button', { type: 'button', class: 'link', onclick: () => keepPlace(() =>
+        q(db.from('planned_sessions').update({ review_until: null }).eq('id', t.sid)), 'Review ended. Back to draft.') }, 'End review'));
   }
 
   drawPanel();
@@ -687,11 +698,15 @@ async function builderView() {
         s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => tryPublish(drafts) }, 'Publish week'),
-        isHead() && !s.published_at && !scrim && !guest && assistants.length > 0 && !s.review_until && list.length > 0 && h('button', { type: 'button', class: 'secondary',
+        isHead() && !s.published_at && !scrim && !guest && (assistants.length > 0 || (link.info?.role === 'host' && link.info.coaches?.length > 0)) && !s.review_until && list.length > 0 && h('button', { type: 'button', class: 'secondary',
           onclick: () => { state.reviewAsk = state.reviewAsk === s.id ? null : s.id; render(); } }, 'Send for review'),
         isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => tryPublish([s]) }, s.review_until ? 'Publish now' : 'Publish practice')),
       state.reviewAsk === s.id && !s.review_until && isHead() && sendReviewBox(),
-      (s.review_until || reviews.length > 0) && !scrim && !guest && reviewCard(),
+      (s.review_until || reviews.length > 0) && !scrim && !guest && reviewCard({ sid: s.id, teamId: state.teamId, until: s.review_until,
+        published: s.published_at, items: list, reviews, lead: isHead(),
+        waitingIds: [...assistants.map(m => m.user_id), ...(link.info?.coaches || []).map(c => c.user_id)] }),
+      guest && link.info.other?.review_until && !link.info.other.published_at && reviewCard({ sid: link.info.other_session_id, teamId: link.info.other_team_id,
+        until: link.info.other.review_until, published: null, items: link.info.items || [], reviews: guestReviews, lead: false, waitingIds: [], guest: link.info.other_team }),
       checking && publishCheckCard(),
       isHead() && !scrim && !guest && list.length > 0 && copyPlanBox(),
       isHead() && routineBox(),
