@@ -443,8 +443,8 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
 
   return h('div', { class: 'feedback' },
     onTeam() && [
-      taps(item ? 'Did the activity teach the coaching points?' : 'Did we achieve the session goals?', 'objective', REACHED),
-      taps(item ? 'How hard was the activity?' : 'How hard was the session?', 'difficulty', DIFFICULTY),
+      taps(item ? 'Did the activity teach the coaching points?' : 'Overall, did we achieve the session goal?', 'objective', REACHED),
+      taps(item ? 'How hard was the activity?' : 'Overall, how hard was the session?', 'difficulty', DIFFICULTY),
       fold(key, { class: 'plus' }, written ? 'Your written reflection' : 'Write more (optional)',
         boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
         h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'

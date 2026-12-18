@@ -173,8 +173,8 @@ async function weekStory(c) {
       h('div', { class: 'label' }, ['Builds on', 'week of ' + short(before), LEVELS[then[0].level]].join(' · ')),
       h('strong', {}, weekWords(rowOf(before), then[0]).developing || nameOf(before)),
       h('div', {}, !played ? 'Coming up before this one.'
-        : answered ? 'Did we achieve the session goals? ' + taps.filter(([n]) => n).map(([n, text]) => n + ' ' + text.toLowerCase()).join(', ')
-        : 'Did we achieve the session goals? 0 answers.'),
+        : answered ? 'Did we achieve the session goal? ' + taps.filter(([n]) => n).map(([n, text]) => n + ' ' + text.toLowerCase()).join(', ')
+        : 'Did we achieve the session goal? 0 answers.'),
       quote && h('div', {}, (names.get(quote.author_id) || 'Coach') + ': “' + (quote.needs_work || quote.comment || quote.went_well) + '”'));
   };
 
