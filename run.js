@@ -53,18 +53,33 @@ function runPanel(item, facts) {
         h('ol', {}, qs.map(x => h('li', {}, x))))
         : h('p', { class: 'muted' }, talk ? 'No points yet. Add them in Session Builder.' : 'No questions yet. Add them in Session Builder.')];
   }
+  // The card follows the field: set it up first (gear, picture, setup), then how it runs (rules, scoring, coaching),
+  // then easier and harder once it's been going a few minutes. Set it up starts open; the others open on a tap.
+  state.runClosed ||= new Set();
+  const stage = (key, title, hint, openFirst, ...kids) => {
+    const k = 'stage-' + key + '-' + item.id;
+    const open = openFirst ? !state.runClosed.has(k) : state.open.has(k);
+    return h('details', { class: 'run-stage', open, ontoggle: e => {
+      if (openFirst) { if (e.target.open) state.runClosed.delete(k); else state.runClosed.add(k); }
+      else if (e.target.open) state.open.add(k); else state.open.delete(k);
+    } }, h('summary', {}, h('span', { class: 'stage-title' }, title), hint && h('span', { class: 'stage-hint' }, hint)), kids);
+  };
+  const points = (a.coaching_points_2 && item.sessionBlock === a.block2 ? a.coaching_points_2 : a.coaching_points || '').split(/\n+/).filter(l => l.trim() && !/^note:/i.test(l.trim())).length;
+  const runHint = [a.rules && 'Rules', a.scoring && !/^none\.?$/i.test(a.scoring.trim()) && 'Scoring', points && 'Coach it · ' + points + (points === 1 ? ' cue' : ' cues')].filter(Boolean).join(' · ');
+  const adjustHint = [a.regressions || /easier:/i.test(a.progressions || '') ? 'Easier' : null, a.progressions && !/^\s*easier:[^\n]*$/i.test(a.progressions) ? 'Harder' : null].filter(Boolean).join(' · ');
   return [h('div', { class: 'headline' }, a.name),
     chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),
     item.note && h('div', { class: 'act-note run' }, h('div', { class: 'label' }, 'Today'), item.note),
     a.objective && h('p', { class: 'aim' }, a.objective),
-    picture(a),
-    list('Setup', a.setup), rulesPart(a, list), list('Scoring', a.scoring, 'runpart scoring'),
+    stage('setup', 'Set it up', null, true, gearPart(a.equipment), picture(a), list('Setup', a.setup)),
+    (a.rules || a.scoring || a.coaching_points) && stage('run', 'How it runs', runHint, false,
+      rulesPart(a, list), list('Scoring', /^\s*none\.?\s*$/i.test(a.scoring || '') ? null : a.scoring, 'runpart scoring'),
     // In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
     ...(a.coaching_points_2 && item.sessionBlock && item.sessionBlock === a.block2
       ? [coachIt(a.coaching_points_2, 'Coach it for ' + blockShort(a.block2) + ': cue, then ask'),
         a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
-      : [a.coaching_points && coachIt(a.coaching_points)]),
-    adjustPart(a), gearPart(a.equipment)];
+      : [a.coaching_points && coachIt(a.coaching_points)])),
+    (a.progressions || a.regressions) && stage('adjust', 'Adjust it', adjustHint || 'Easier or harder', false, adjustPart(a))];
 }
 
 // Easier and harder, side by side. Some activities keep both in one field as "Easier: ..." and "Harder: ..." lines.

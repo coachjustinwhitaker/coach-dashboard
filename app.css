@@ -786,3 +786,13 @@ details.activity.lifted{opacity:.45}
 .mode-switch{display:flex;max-width:320px;margin:0 auto 12px;padding:3px;border-radius:999px;background:#e4e7ee}
 .mode-switch button{flex:1;border:0;border-radius:999px;padding:7px 12px;background:transparent;color:#5b6375;font:inherit;font-weight:700;cursor:pointer}
 .mode-switch button[aria-pressed=true]{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(49,61,90,.25)}
+
+/* Run it card: set it up, how it runs, adjust it */
+.run-stage{border-top:1px solid var(--line);margin-top:12px}
+.run-stage > summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px 0;cursor:pointer;list-style:none}
+.run-stage > summary::-webkit-details-marker{display:none}
+.run-stage > summary::before{content:'+';font-weight:800;color:var(--navy);width:14px}
+.run-stage[open] > summary::before{content:'–'}
+.run-stage .stage-title{font-family:var(--display, inherit);font-weight:800;font-size:18px;color:var(--navy)}
+.run-stage .stage-hint{font-size:14px;color:#5b6375}
+.run-stage > .runpart:first-of-type{border-top:0;margin-top:0}
