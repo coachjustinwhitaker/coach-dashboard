@@ -812,3 +812,11 @@ details.activity.lifted{opacity:.45}
 .runpanel .run-stage .coachit{background:none;padding:0 0 4px;border-radius:0}
 .runpanel .run-stage .coachit .cue{border-top:1px solid var(--line)}
 .runpanel .run-stage .coachit > .cue:first-child{border-top:0;padding-top:2px}
+
+/* Coaching points: numbered, question under each in gray (Justin's pick, Dec 17) */
+.runpanel .coachit.points{background:none;color:var(--navy);padding:0 0 4px;border-radius:0;margin-top:0}
+.runpanel .coachit.points .cue{display:grid;grid-template-columns:22px 1fr;column-gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.runpanel .coachit.points > .cue:first-of-type{border-top:0;padding-top:2px}
+.runpanel .coachit.points .n{font-weight:800;color:var(--bk-ink, var(--navy))}
+.runpanel .coachit.points .ask{grid-column:2;color:#5b6375;font-style:normal;margin-top:4px}
+.runpanel .coachit.points .coach-note{color:#5b6375;font-size:14px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}

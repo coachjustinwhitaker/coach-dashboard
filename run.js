@@ -26,14 +26,17 @@ const goalText = a => [a.full_goals && a.full_goals + (a.full_goals === 1 ? ' go
 
 // Coaching points are lines of "cue. Ask: question?". Shown as the cue, with its question under it.
 function coachIt(text, label) {
-  const pairs = text.split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+  // Coaching points, numbered, each with its guided question under it in gray. A "Note:" line sits apart at the end.
+  const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  const notes = lines.filter(l => /^note:/i.test(l)).map(l => l.replace(/^note:\s*/i, ''));
+  const pairs = lines.filter(l => !/^note:/i.test(l)).map(l => {
     const at = l.search(/\bAsk:\s*/i);
     return at < 0 ? [l, null] : [l.slice(0, at).trim(), l.slice(at).replace(/^Ask:\s*/i, '').trim()];
   });
-  return h('div', { class: 'coachit' }, label !== '' && h('div', { class: 'label' }, label || 'Coach it'),
-    pairs.map(([cue, ask]) => h('div', { class: 'cue' },
-      cue && h('div', {}, h('span', { class: 'tagline' }, /^note:/i.test(cue) ? 'Note' : 'Look for / say'), cue.replace(/^note:\s*/i, '')),
-      ask && h('div', { class: 'ask' }, h('span', { class: 'tagline' }, 'Ask them'), ask))));
+  return h('div', { class: 'coachit points' }, label && h('div', { class: 'label' }, label),
+    pairs.map(([cue, ask], n) => h('div', { class: 'cue' }, h('span', { class: 'n' }, String(n + 1)), h('span', {}, cue),
+      ask && h('span', { class: 'ask' }, ask))),
+    notes.map(t => h('p', { class: 'coach-note' }, t)));
 }
 
 function runPanel(item, facts) {
@@ -94,7 +97,7 @@ function runPanel(item, facts) {
     (a.rules || hasScoring) && stage('run', 'How it runs', runHint, false,
       rulesPart(a, list), list('Scoring', hasScoring ? a.scoring : null, 'runpart scoring')),
     // Coaching is for while it runs: its own section. In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
-    points > 0 && stage('coach', second ? 'Coach it for ' + blockShort(a.block2) : 'Coach it', points + (points === 1 ? ' cue' : ' cues'), false,
+    points > 0 && stage('coach', second ? 'Coaching points for ' + blockShort(a.block2) : 'Coaching points', String(points), false,
       ...(second ? [coachIt(a.coaching_points_2, ''),
         a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
         : [coachIt(a.coaching_points, '')])),
