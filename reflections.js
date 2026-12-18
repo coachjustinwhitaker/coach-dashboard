@@ -19,7 +19,8 @@ async function reflectionsView() {
   const who = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
   const ran = sessions.filter(s => !s.cancelled && s.session_on <= today && isBlock(s.block)).sort((a, b) => a.session_on.localeCompare(b.session_on));
   const ranIds = new Set(ran.map(s => s.id));
-  const said = fb.filter(f => ranIds.has(f.session_id));
+  const mineOnly = state.reflWho === 'mine';
+  const said = fb.filter(f => ranIds.has(f.session_id) && (!mineOnly || f.author_id === state.user.id));
   const ofSession = s => said.filter(f => f.session_id === s.id && !f.session_activity_id);
   const count = (rows, col) => rows.reduce((m, f) => (f[col] ? m.set(f[col], (m.get(f[col]) || 0) + 1) : m), new Map());
   const tally = (rows, col, labels) => [...count(rows, col)].sort((a, b) => b[1] - a[1]).map(([k, n]) => labels[k] + (n > 1 ? ' ' + n : '')).join(' · ');
@@ -83,7 +84,8 @@ async function reflectionsView() {
   }
   const all = [...actRows.values()];
   const n = (e, col, v) => e.rows.filter(f => f[col] === v).length;
-  const rework = all.filter(e => n(e, 'objective', 'no') + n(e, 'difficulty', 'hard') >= 2);
+  // Two separate reflections, not one coach's No plus Too difficult.
+  const rework = all.filter(e => e.rows.filter(f => f.objective === 'no' || f.difficulty === 'hard').length >= 2);
   const tooEasy = all.filter(e => !rework.includes(e) && n(e, 'difficulty', 'easy') >= 2);
   const works = all.filter(e => !rework.includes(e) && !tooEasy.includes(e) && n(e, 'objective', 'yes') >= 2 && !n(e, 'difficulty', 'hard'));
   const actLine = e => {
@@ -125,7 +127,7 @@ async function reflectionsView() {
     const level = (sessions.find(s => !s.cancelled && s.block === b && s.session_on > today) || list[list.length - 1])?.level;
     return h('div', { class: 'refl-block bk-' + b + (open ? ' open' : '') },
       h('button', { type: 'button', class: 'refl-row', 'aria-expanded': String(open), onclick: () => { state.reflBlockOpen = open ? null : b; render(); } },
-        h('span', { class: 'refl-name' }, h('strong', {}, blockShort(b)), h('span', { class: 'muted' }, LEVELS[level] || '')),
+        h('span', { class: 'refl-name' }, h('strong', {}, BLOCKS[b]), h('span', { class: 'muted' }, LEVELS[level] || '')),
         h('span', { class: 'refl-dots', 'aria-label': 'Practices, oldest to newest' }, list.slice(-8).map(dot)),
         h('span', { class: 'refl-more' }, open ? 'Less' : 'See more')),
       bars(rows),
@@ -136,10 +138,30 @@ async function reflectionsView() {
   const shown = filter === 'all' ? blocks : [filter];
   const answered = ran.filter(s => ofSession(s).length).length;
   const legend = h('div', { class: 'refl-legend muted' }, h('span', { class: 'refl-dot d-ok' }), 'Yes ', h('span', { class: 'refl-dot d-mid' }), 'Partly ',
-    h('span', { class: 'refl-dot d-bad' }), 'No ', h('span', { class: 'refl-dot d-none' }), 'No reflection · a ring means someone said too difficult');
-  return [title, h('p', { class: 'muted' }, ran.length ? answered + ' of ' + ran.length + ' practices this season have a reflection.' : 'No practices run yet this season.'),
+    h('span', { class: 'refl-dot d-bad' }), 'No ', h('span', { class: 'refl-dot d-none' }), 'No reflection · a ring means ' + (mineOnly ? 'you' : 'someone') + ' said too difficult');
+  const whoSwitch = h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Whose reflections' }, [['team', 'Team'], ['mine', 'Mine']].map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': String((state.reflWho || 'team') === k), onclick: () => { state.reflWho = k; render(); } }, label)));
+  // Mine: a coaching journal. Your written reflections, newest first, with the practice and block on each.
+  const journal = mineOnly && (() => {
+    const entries = said.filter(f => f.went_well || f.needs_work || f.comment)
+      .map(f => ({ f, s: ran.find(x => x.id === f.session_id), i: items.find(i => i.id === f.session_activity_id) }))
+      .sort((a, b) => b.s.session_on.localeCompare(a.s.session_on));
+    return h('div', { class: 'card journal' }, h('h2', {}, 'My coaching journal'),
+      entries.length ? entries.slice(0, state.journalAll ? 999 : 10).map(({ f, s, i }) => h('div', { class: 'journal-entry bk-' + s.block },
+        h('div', { class: 'journal-head' }, h('strong', {}, shortDate(s.session_on)), h('span', { class: 'muted' }, ' · ' + BLOCKS[s.block] + (i?.activities ? ' · ' + i.activities.name : ' · whole practice'))),
+        f.went_well && h('p', {}, h('span', { class: 'muted' }, 'Went well: '), f.went_well),
+        f.needs_work && h('p', {}, h('span', { class: 'muted' }, 'Needs work: '), f.needs_work),
+        f.comment && h('p', {}, f.comment)))
+        : h('p', { class: 'muted' }, 'Nothing written yet. Use Write more on a practice\'s Reflect page; it all collects here.'),
+      entries.length > 10 && !state.journalAll && h('button', { type: 'button', class: 'link', onclick: () => { state.journalAll = true; render(); } }, 'See all ' + entries.length));
+  })();
+  const myCount = ran.filter(s => said.some(f => f.session_id === s.id && !f.session_activity_id)).length;
+  return [title, whoSwitch,
+    h('p', { class: 'muted' }, !ran.length ? 'No practices run yet this season.' : mineOnly ? 'You reflected on ' + myCount + ' of ' + ran.length + ' practices this season.'
+      : answered + ' of ' + ran.length + ' practices this season have a reflection.'),
     picker && h('div', { class: 'toolbar' }, picker),
-    shown.map(nudge),
-    blocks.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'By block'), legend, blocks.map(blockRow)),
+    !mineOnly && shown.map(nudge),
+    journal,
+    blocks.length > 0 && h('div', { class: 'card' }, h('h2', {}, mineOnly ? 'My answers by block' : 'By block'), legend, blocks.map(blockRow)),
     flags];
 }

@@ -876,3 +876,9 @@ details.plus[open] > summary::before{content:'– '}
 .refl-count[aria-pressed=true]{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy) inset}
 .refl-count.c-rework strong{color:#c8553d}.refl-count.c-easy strong{color:#3f6fb0}.refl-count.c-works strong{color:#4f9a5b}
 .refl-act-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+
+.refl-name{min-width:0;max-width:44%}
+.refl-name strong{font-size:16px}
+.journal-entry{border-top:1px solid var(--line);padding:10px 0 10px 10px;border-left:4px solid var(--bk-solid);margin-top:8px}
+.journal-entry p{margin:4px 0}
+.journal-head{font-size:15px}
