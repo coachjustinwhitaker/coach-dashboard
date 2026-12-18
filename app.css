@@ -985,3 +985,17 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .activity-page .form-sec textarea{width:100%}
 .activity-page form.add>button.primary{margin-top:14px}
 .activity-page .field-tags>.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 14px;margin:0 0 8px}
+/* Library cards: three fixed lines, same thumbnail on every card */
+.lib-card .thumb{flex:0 0 84px;width:84px;height:62px}
+.lib-card .act-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-card .act-tags .bk,.prog-item .act-tags .bk{font-size:12px;padding:1px 8px}
+.prog-item .act-tags{display:flex;gap:5px;margin-top:4px}
+.lib-detail{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.lib-detail .aim{margin:4px 0 8px}
+.lib-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.lib-actions .add-to-practice{display:flex;gap:8px;align-items:center;flex:1 1 320px}
+.lib-actions .add-to-practice select{flex:1;min-width:0}
+.lib-actions>details{flex:0 0 auto}
+.lib-actions>details>summary{padding:6px 0}
+.lib-actions>.link{padding:0}
+.editor-line{margin-top:6px;font-size:13px}

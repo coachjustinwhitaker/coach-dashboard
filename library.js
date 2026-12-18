@@ -123,6 +123,19 @@ function shapeText(a) {
   if (['set piece', 'warm up', 'talk', 'huddle', 'break'].includes((a.kind || '').toLowerCase())) return kind;
   return [kind, numbers, place].filter(Boolean).join(' · ');
 }
+// Levels in a few words: "All levels", "Intro to Dev", "Application".
+function levelText(levels) {
+  const order = Object.keys(LEVELS), ls = order.filter(l => (levels || []).includes(l));
+  if (!ls.length) return '';
+  if (ls.length === order.length) return 'All levels';
+  if (ls.length === 1) return LEVELS[ls[0]];
+  const i = order.indexOf(ls[0]), j = order.indexOf(ls[ls.length - 1]);
+  return j - i === ls.length - 1 ? (LEVEL_SHORT[ls[0]] || LEVELS[ls[0]]) + ' to ' + (LEVEL_SHORT[ls[ls.length - 1]] || LEVELS[ls[ls.length - 1]]) : ls.map(l => LEVEL_SHORT[l] || LEVELS[l]).join(', ');
+}
+// A short block tag, colored like the B chips; the full name shows on hover. Categories (Warm-up, Flex) keep their name.
+const shortTag = b => isBlock(b) ? h('span', { class: 'bk bk-' + b, title: BLOCKS[b] }, blockShort(b)) : blockTag(b);
+// The Run it card's layout, for reading an activity anywhere: objective, diagram, then the four sections.
+const activityDetail = a => runPanel({ id: 'lib-' + a.id, activities: a }, []).filter(Boolean).slice(1);
 const teamFavorites = async () => new Set((await q(db.from('activity_favorites').select('activity_id').eq('team_id', state.teamId))).map(r => r.activity_id));
 
 function activityBody(a, onCard) {
@@ -240,8 +253,9 @@ async function saveActivity(rec, file, { id, teamId, clubId, extra }) {
   return row.id;
 }
 
+// Any coach on the team adds straight to the team library.
 const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
-  extra: { status: isHead() ? 'approved' : 'proposed', created_by: state.user.id } });
+  extra: { status: 'approved', created_by: state.user.id } });
 
 async function libraryView() {
   const rows = await libraryRows();
@@ -270,11 +284,13 @@ async function libraryView() {
         : !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || '')))
       && (!f.anchor || (f.anchor === 'goal' ? ['goal', 'box'].includes(a.anchor) : a.anchor === f.anchor))
       && (!f.favorites || favorites.has(a.id))
+      && (!f.kind || KIND_SHAPE[(a.kind || '').toLowerCase()] === f.kind)
       && viewFits(a)
       && activityMatches(a, text))
       .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
     if (state.libView === 'progressions') {
-      const found = progItems.filter(x => !text || (x.pr.name + ' ' + x.steps.map(a => a.name).join(' ')).toLowerCase().includes(text));
+      const found = progItems.filter(x => (!text || (x.pr.name + ' ' + x.steps.map(a => a.name).join(' ')).toLowerCase().includes(text))
+        && (!state.blockFilter || x.steps.some(a => inBlock(a, state.blockFilter))));
       list.replaceChildren(h('p', { class: 'muted count-line' }, found.length + (found.length === 1 ? ' progression' : ' progressions')),
         ...found.map(x => x.el), mayBuild ? progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested')) : null);
       return;
@@ -286,7 +302,7 @@ async function libraryView() {
   const viewFits = a => ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
     favorites: favorites.has(a.id) })[state.libView || 'all'] ?? true;
   const card = a => {
-    const mine = a.created_by === state.user.id && a.status === 'proposed';
+    const mine = a.created_by === state.user.id;
     const canEdit = a.team_id ? isHead() || mine : isDoc();
     const starred = favorites.has(a.id);
     const star = onTeam() && h('button', { type: 'button', class: 'star', 'aria-pressed': String(starred),
@@ -303,12 +319,12 @@ async function libraryView() {
       d.querySelector('.add-to-practice select')?.focus();
     } }, 'Add');
     const step = stepOf.get(a.id);
-    const meta = [shapeText(a), a.minutes && a.minutes + ' min', (a.levels || []).map(l => LEVELS[l]).join(', ')].filter(Boolean).join(' · ');
+    const meta = [shapeText(a), a.minutes && a.minutes + ' min', levelText(a.levels)].filter(Boolean).join(' · ');
     return fold('act-' + a.id, { class: 'card activity lib-card', ...(canAdd ? { 'data-act': a.id, 'data-blocks': [a.block, a.block2].filter(Boolean).join(' ') } : {}) },
       h('span', { class: 'act-sum' }, thumb(a), h('span', { class: 'act-sum-text' },
         h('span', { class: 'act-name' }, h('strong', {}, a.name), star),
         meta && h('span', { class: 'muted act-meta' }, meta),
-        h('span', { class: 'act-tags' }, [a.block, a.block2].filter(Boolean).map(b => blockTag(b)),
+        h('span', { class: 'act-tags' }, [a.block, a.block2].filter(Boolean).map(shortTag),
           step && h('span', { class: 'muted' }, 'Step ' + step.n + ' of ' + step.name),
           a.retired_at && h('span', { class: 'tag' }, 'Retired'),
           a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
@@ -317,19 +333,22 @@ async function libraryView() {
           pastNotes.has(a.id) && h('span', { class: 'badge notes' }, pastNotes.get(a.id).length + (pastNotes.get(a.id).length === 1 ? ' note' : ' notes')))), add),
       updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
       notesLine(pastNotes.get(a.id), names, 'lib-notes-' + a.id),
-      activityBody(a, true),
-      publishButton(a),
-      onTeam() && a.status === 'approved' && !a.retired_at && addToPractice(a, upcoming),
-      onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
+      h('div', { class: 'lib-detail' }, activityDetail(a)),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
-      canEdit && h('button', { type: 'button', class: 'link', onclick: () => { state.editActivity = a.id; goTo('activity'); } }, 'Edit'),
-      canEdit && h('button', { class: 'link', onclick: () => {
+      // One row of actions: add it to a practice, share it, edit or retire it.
+      h('div', { class: 'lib-actions' },
+        onTeam() && a.status === 'approved' && !a.retired_at && addToPractice(a, upcoming),
+        onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
+        canEdit && h('button', { type: 'button', class: 'link', onclick: () => { state.editActivity = a.id; goTo('activity'); } }, 'Edit'),
+        canEdit && h('button', { class: 'link', onclick: () => {
         const retire = !a.retired_at;
         if (retire && !confirm('Retire ' + a.name + '? It leaves the library and new picks. Past sessions keep it.')) return;
         keepPlace(() => q(db.from('activities').update({ retired_at: retire ? new Date().toISOString() : null }).eq('id', a.id)),
           retire ? 'Retired.' : 'Back in the library.');
-      } }, a.retired_at ? 'Bring it back' : 'Retire'));
+      } }, a.retired_at ? 'Bring it back' : 'Retire')),
+      // Only the library editor: send this activity to every club.
+      state.editor && h('div', { class: 'editor-line' }, publishButton(a)));
   };
 
   const search = h('input', { type: 'search', class: 'lib-search', placeholder: 'Search activities and progressions', 'aria-label': 'Search activities and progressions', value: state.search || '',
@@ -348,16 +367,14 @@ async function libraryView() {
     return el;
   };
   const filters = fold('filters', { class: 'lib-more' }, 'More filters', h('div', { class: 'grid' },
-    pick('Any block', 'block2f', [['', 'Any block'], ...ACTIVITY_BLOCKS], state.blockFilter || ''),
+    filter('Type', 'kind', [['', 'Any type'], ...[...new Set(Object.values(KIND_SHAPE))].map(k => [k, k])]),
     filter('Level', 'level', [['', 'Any level'], ...Object.entries(LEVELS)]),
     filter('Age group', 'age', [['', 'All ages'], ...AGES.map(k => [k, k.toUpperCase()])]),
     filter('Players I have', 'players', [['', 'Any number'], ...Array.from({ length: 21 }, (_, i) => [i + 2, i + 2])]),
     filter('Length', 'minutes', [['', 'Any length'], [10, '10 min or less'], [15, '15 min or less'], [20, '20 min or less']]),
     filter('Goals', 'gear', [['', 'Any setup'], ['full', 'No full-size goal'], ['none', 'No goals at all']]),
     filter('Set up at', 'anchor', [['', 'Anywhere or not'], ['anywhere', 'Anywhere on the field'], ['goal', 'A goal end or the box'], ['corner', 'A corner'], ['wide', 'The touchline']])));
-  // Every block, including warm-ups and other categories, stays in More filters.
-  filters.querySelector('select[name=block2f]')?.addEventListener('change', e => { state.blockFilter = e.target.value; drawChips(); draw(); });
-  const retired = rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
+  const retired = (isHead() || isDoc() || state.editor) && rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
     onchange: e => { state.showRetired = e.target.checked; draw(); } }), 'Show retired');
   if (retired) filters.lastChild.append(retired);
 
@@ -377,6 +394,8 @@ async function libraryView() {
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, pr.name),
             pr.master_slug && h('span', { class: 'tag' }, 'Library'),
             h('div', { class: 'muted' }, steps.map(a => a.name).join(' → ')),
+            // A progression's blocks are its steps' blocks.
+            h('div', { class: 'act-tags' }, [...new Set(steps.flatMap(a => [a.block, a.block2]).filter(Boolean))].map(shortTag)),
             h('div', { class: 'muted skills-line' }, stepLevels(steps))),
           // Library progressions come back on the next sync if deleted, so the club hides them instead.
           pr.master_slug
@@ -396,7 +415,7 @@ async function libraryView() {
   const tray = onTeam() ? await practiceTray(upcoming, rows) : null;
   // New activity sits in the page header, on the right.
   state.head = { title: 'Library', action: onTeam() && h('button', { type: 'button', class: 'primary', onclick: () => { state.editActivity = null; goTo('activity'); } },
-    isHead() ? '+ New activity' : '+ Suggest an activity') };
+    '+ New activity') };
   return [h('div', { class: 'lib-layout' + (tray ? ' with-tray' : '') }, h('div', { class: 'lib-main' },
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
     publishTools(),
@@ -415,9 +434,8 @@ async function activityPage() {
     else { const d = newActivityDefaults(); await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra }); }
     state.editActivity = null;
     goTo('library');
-  }, id ? 'Save changes' : isHead() ? 'Save activity' : 'Send to the head coach', true);
-  return [h('h1', {}, id ? 'Edit ' + a.name : isHead() ? 'New activity' : 'Suggest an activity'), back,
-    !id && !isHead() && h('p', { class: 'muted' }, 'Your head coach approves it before it joins the team library.'),
+  }, id ? 'Save changes' : 'Save activity', true);
+  return [h('h1', {}, id ? 'Edit ' + a.name : 'New activity'), back,
     h('div', { class: 'card activity-page' }, form)];
 }
 
