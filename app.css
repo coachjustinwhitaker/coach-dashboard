@@ -808,3 +808,7 @@ details.activity.lifted{opacity:.45}
 .runpanel .coachit .tagline{color:var(--navy);opacity:.6}
 .runpanel .coachit .ask .tagline{color:var(--bk-ink);opacity:.85}
 .runpanel .coachit-more > summary{color:var(--navy)}
+/* Coach it is alone in its section: no box, just the labeled lines */
+.runpanel .run-stage .coachit{background:none;padding:0 0 4px;border-radius:0}
+.runpanel .run-stage .coachit .cue{border-top:1px solid var(--line)}
+.runpanel .run-stage .coachit > .cue:first-child{border-top:0;padding-top:2px}
