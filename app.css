@@ -902,10 +902,20 @@ details.plus[open] > summary::before{content:'– '}
 button.small{padding:4px 12px;font-size:13px;min-height:0}
 .new-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e2683c;margin-left:6px;vertical-align:middle}
 /* Menu switches */
-.group-switch{margin:0 0 14px;max-width:380px}
 .admin-tabs{display:contents}
 .phase-link{display:block;padding:0;margin-bottom:2px;font-size:14px}
 .week-fold>summary{font-size:15px}
 .week-fold .week-words{display:grid;gap:8px;margin:8px 0 12px}
 .week-fold .card{box-shadow:none}
 .phase-practices{margin-top:4px}
+/* Sub-items under a menu tab */
+nav button.subnav{padding:8px 10px 8px 26px;font-size:15px;font-weight:500;color:#dfe3ec}
+nav button.subnav[aria-current=page]{color:var(--navy)}
+@media (min-width:701px){nav button.subnav:not(.sub-here){display:none}}
+@media (max-width:700px){
+  nav.open .extra{grid-column:1/-1;text-align:left;padding:13px 18px;font-size:15px;font-weight:700;color:var(--navy)}
+  nav.open .subnav{padding:10px 18px 10px 36px;font-weight:500;color:var(--slate-dark)}
+  nav.open .extra[aria-current=page]{border-top-color:transparent;background:var(--bg)}
+}
+.week-line{display:inline-flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+.week-talk{padding:0;font-size:14px}

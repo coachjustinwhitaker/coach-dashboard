@@ -597,10 +597,15 @@ async function render() {
     state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
-    tabs.map(([key, [label], g]) => [h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': g === group && !route && !running ? 'page' : null,
+    tabs.map(([key, [label], g]) => [h('button', { class: (main.includes(key) ? 'main-tab' : 'extra') + (g === group && g.keys.length > 1 ? ' has-subs' : ''),
+      'aria-current': g === group && !route && !running && g.keys.length < 2 ? 'page' : null,
       onclick: () => { if (key === 'builder') state.builder = null; goTo(key); } }, label), // from the menu, Session Builder opens the next practice to plan
+      // The screens behind a tab, listed under it: on a Mac or iPad only under the tab you're in; on a phone, all of them under More.
+      g.keys.length > 1 && g.keys.map(k => h('button', { class: 'extra subnav' + (g === group ? ' sub-here' : ''),
+        'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup')) ? 'page' : null,
+        onclick: () => { if (k === 'builder') state.builder = null; goTo(k); } }, g.labels?.[k] || VIEWS[k][0])),
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
-    admin.length > 0 && h('div', { class: 'extra admin-tabs' }, admin.map(([key, label]) =>
+    admin.length > 0 && h('div', { class: 'admin-tabs' }, admin.map(([key, label]) =>
       h('button', { class: 'extra', 'aria-current': state.tab === key ? 'page' : null, onclick: () => goTo(key) }, label))),
     h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || route ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
@@ -610,7 +615,7 @@ async function render() {
       h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
-      !route && groupSwitch(state.tab), offlineBanner(), flash(), body)));
+      offlineBanner(), flash(), body)));
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;
   state.flash = null;

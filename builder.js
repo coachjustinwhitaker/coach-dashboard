@@ -517,12 +517,10 @@ async function builderView() {
   // Open the first time you reach a week; after that it stays how you left it.
   async function weekFold() {
     const key = 'sb-week-' + s.season_id + week;
-    (state.seenWeeks ||= new Set());
-    if (!state.seenWeeks.has(key)) { state.seenWeeks.add(key); state.open.add(key); }
     const first = mine.find(x => isBlock(x.block) && !x.cancelled) || s;
     const words = weekWords(focus, first);
-    const posts = onTeam() ? await q(db.from('posts').select('*,profiles(display_name),post_comments(*,profiles(display_name)),post_reactions(*)')
-      .eq('team_id', state.teamId).eq('week_of', week).eq('club', false).order('created_at')) : [];
+    const posts = onTeam() ? await q(db.from('posts').select('id').eq('team_id', state.teamId).eq('week_of', week).eq('club', false)) : [];
+    const skills = isBlock(s.block) ? focusFor(s, sessions, standards) : [];
     const area = (label, name, value, max) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: max, value }));
     const edit = () => h('form', { class: 'add', onsubmit: onSubmit(async v => {
         const clean = (value, same) => { const t = value.trim(); return t && t !== same ? t : null; };
@@ -541,11 +539,13 @@ async function builderView() {
       words.why && h('div', {}, h('div', { class: 'label' }, 'Why'), h('div', {}, words.why)),
       focus?.watch && h('div', {}, h('div', { class: 'label' }, 'Watch in the game'), h('div', {}, focus.watch)),
       isHead() && h('button', { type: 'button', class: 'link', onclick: e => e.target.closest('.week-words').replaceWith(edit()) }, 'Edit the week'));
+    // Closed, it's one line with the essentials. Open it to change the theme, focus skills or resources.
+    const talk = posts.length > 0 && h('button', { type: 'button', class: 'link week-talk', onclick: e => { e.preventDefault(); goTo('feed'); } },
+      posts.length + (posts.length === 1 ? ' post' : ' posts') + ' about this week ›');
     return fold(key, { class: 'card week-fold plus' },
-      h('span', {}, h('strong', {}, 'This week: '), focus?.focus || h('span', { class: 'muted' }, 'no theme yet'),
-        h('span', { class: 'muted' }, ' · focus skills, resources, talk' + (posts.length ? ' (' + posts.length + ')' : ''))),
-      story, focusCard(s, sessions, standards), weekResourcesCard(res, week, weekPhase),
-      onTeam() && weekTalk(week, posts, names));
+      h('span', { class: 'week-line' }, h('span', {}, h('strong', {}, 'This week: '), focus?.focus || h('span', { class: 'muted' }, 'no theme yet')),
+        isBlock(s.block) && h('span', { class: 'muted' }, 'Focus: ' + (skills.length ? skills.map(r => r.area).join(', ') : 'not picked')), talk),
+      story, focusCard(s, sessions, standards), weekResourcesCard(res, week, weekPhase));
   }
 
   function weekResourcesCard(res, week, phase) {
