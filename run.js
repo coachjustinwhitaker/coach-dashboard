@@ -73,9 +73,8 @@ function runPanel(item, facts) {
         if (o === d) return;
         o.open = false; remember(o.dataset.key, o.dataset.first === '1', false);
       });
-      // Keep the diagram (when there is one) and the opened section on screen together.
-      requestAnimationFrame(() => { const pic = d.parentElement.querySelector(':scope > .diagrams, :scope > .diagram');
-        const top = (pic || d).getBoundingClientRect().top; if (top < 60 || d.getBoundingClientRect().top > innerHeight - 80) window.scrollBy({ top: top - 70 }); });
+      // Show the section being opened: bring its header near the top when it's off screen or low on it.
+      requestAnimationFrame(() => { const top = d.getBoundingClientRect().top; if (top < 60 || top > innerHeight * 0.5) window.scrollBy({ top: top - 70 }); });
     } }, h('summary', {}, h('span', { class: 'stage-title' }, title), hint && h('span', { class: 'stage-hint' }, hint)), kids);
   };
   const second = !!(a.coaching_points_2 && item.sessionBlock && item.sessionBlock === a.block2);
