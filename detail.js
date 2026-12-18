@@ -88,18 +88,21 @@ async function practiceView(s, quiet) {
       s.ask && h('div', { class: 'ask-them' }, h('strong', {}, 'Ask them: '), s.ask),
       focusLine(s, sessions, standards, 'd-focus-' + s.id));
   // A two-part switch, not buttons: which view of the practice you're looking at.
-  const tabs = past && h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'View' }, [['run', 'Run it'], ['reflect', 'Reflect']].map(([k, label]) =>
-    h('button', { type: 'button', 'aria-pressed': String(mode === k), onclick: () => setMode(k) }, label)));
+  const modeSwitch = () => h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'View' }, [['run', 'Run it'], ['reflect', 'Reflect']].map(([k, label]) =>
+    h('button', { type: 'button', 'aria-pressed': String(mode === k), onclick: () => { setMode(k); if (k === 'reflect') window.scrollTo(0, 0); } }, label)));
+  const tabs = past && modeSwitch();
   const change = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, scrim ? 'Change the note' : guest ? 'See the plan' : 'Add or change activities');
+  const editLink = h('button', { type: 'button', class: 'link', onclick: () => openBuilder(s) }, guest ? 'See the plan' : 'Edit');
 
   // At the field: the plan first. Who's coming is one line; changing the practice sits at the bottom.
   if (mode === 'run') return h('div', { class: 'detail running' }, tabs, !s.cancelled && outLeadersCard(s, items, avail, ownNames), goalCard,
     !s.cancelled && availabilityBox(s, avail, ownNames, linkedStaff(link), 'line'),
     !scrim && items.length > 0 && packCard(s, items),
-    scrim ? null : items.length ? runList(s, items, times, names) : h('p', { class: 'muted' }, '0 activities picked.'),
-    h('div', { class: 'row' }, change,
-      past && h('button', { type: 'button', class: 'secondary', onclick: () => setMode('reflect') }, 'Reflect on this practice')),
-    practiceControls(s, sessions), combineCard(s, link));
+    // Editing is a small link on the time line; combining is planning, so it stays in Session Builder.
+    scrim ? h('div', { class: 'row' }, change) : items.length ? runList(s, items, times, names, editLink) : h('div', { class: 'row' }, h('p', { class: 'muted' }, '0 activities picked.'), change),
+    // The same switch as the top, for when the practice is done.
+    past && h('div', { class: 'mode-switch-end' }, modeSwitch()),
+    practiceControls(s, sessions));
 
   return h('div', { class: 'detail' }, tabs, outLeadersCard(s, items, avail, names), goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),

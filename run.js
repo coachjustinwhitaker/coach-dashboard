@@ -247,7 +247,7 @@ function stationsPanel(u, slot, names, facts) {
       runPanel({ ...i, sessionBlock: state.runBlock }, [per && per + ' min', i.activities && playerText(i.activities)])))];
 }
 
-function runList(s, items, times, names) {
+function runList(s, items, times, names, edit) {
   const live = s.session_on === todayIso();
   const units = segmentsOf(items);
   const key = u => u.stations ? 'st-' + u.stations[0].id : u.item.id;
@@ -296,7 +296,7 @@ function runList(s, items, times, names) {
   const planned = items.reduce((n, i) => n + minutesFor(i), 0);
   const room = times.from !== null && times.to !== null ? times.to - times.from : null;
   const total = h('div', { class: 'runtotal muted' }, planned + (room ? ' of ' + room : '') + ' min planned',
-    room > planned ? ' · ' + (room - planned) + ' min open' : '');
+    room > planned ? ' · ' + (room - planned) + ' min open' : '', edit ? [' · ', edit] : null);
   const box = h('div', { class: 'run' }, parts, total);
   box.style.setProperty('--rows', units.length + 1);
   return box;

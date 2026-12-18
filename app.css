@@ -820,3 +820,4 @@ details.activity.lifted{opacity:.45}
 .runpanel .coachit.points .n{font-weight:800;color:var(--bk-ink, var(--navy))}
 .runpanel .coachit.points .ask{grid-column:2;color:#5b6375;font-style:normal;margin-top:4px}
 .runpanel .coachit.points .coach-note{color:#5b6375;font-size:14px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.mode-switch-end{margin:18px 0 6px}
