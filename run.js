@@ -40,7 +40,8 @@ function runPanel(item, facts) {
   // A line that asks the players something is set apart from what the coach looks for.
   const list = (label, text, cls) => text && h('div', { class: cls || 'runpart' }, h('div', { class: 'label' }, label),
     h('ul', {}, glance(text).map(l => h('li', { class: /^\d{1,2}\.\s/.test(l) ? 'numbered' : /^ask\b|\?["”]?$/i.test(l) ? 'ask' : null }, l))));
-  const chips = [...facts, goalText(a)].filter(Boolean);
+  // Facts read as one plain line; chips are kept for equipment, the things to grab. Goals are in the equipment.
+  const chips = facts.filter(Boolean);
   // The huddle is only its questions, big enough to read off the phone mid-circle. A chalk talk, only its points.
   if (a.kind === 'huddle' || a.kind === 'talk') {
     const talk = a.kind === 'talk';
@@ -64,21 +65,23 @@ function runPanel(item, facts) {
       else if (e.target.open) state.open.add(k); else state.open.delete(k);
     } }, h('summary', {}, h('span', { class: 'stage-title' }, title), hint && h('span', { class: 'stage-hint' }, hint)), kids);
   };
-  const points = (a.coaching_points_2 && item.sessionBlock === a.block2 ? a.coaching_points_2 : a.coaching_points || '').split(/\n+/).filter(l => l.trim() && !/^note:/i.test(l.trim())).length;
-  const runHint = [a.rules && 'Rules', a.scoring && !/^none\.?$/i.test(a.scoring.trim()) && 'Scoring', points && 'Coach it · ' + points + (points === 1 ? ' cue' : ' cues')].filter(Boolean).join(' · ');
+  const second = !!(a.coaching_points_2 && item.sessionBlock && item.sessionBlock === a.block2);
+  const points = ((second ? a.coaching_points_2 : a.coaching_points) || '').split(/\n+/).filter(l => l.trim() && !/^note:/i.test(l.trim())).length;
+  const hasScoring = !!a.scoring && !/^\s*none\.?\s*$/i.test(a.scoring);
+  const runHint = [a.rules && 'Rules', hasScoring && 'Scoring'].filter(Boolean).join(' · ');
   const adjustHint = [a.regressions || /easier:/i.test(a.progressions || '') ? 'Easier' : null, a.progressions && !/^\s*easier:[^\n]*$/i.test(a.progressions) ? 'Harder' : null].filter(Boolean).join(' · ');
   return [h('div', { class: 'headline' }, a.name),
-    chips.length > 0 && h('div', { class: 'chips facts' }, chips.map(c => h('span', { class: 'fact' }, c))),
+    chips.length > 0 && h('p', { class: 'fact-line' }, chips.join(' · ')),
     item.note && h('div', { class: 'act-note run' }, h('div', { class: 'label' }, 'Today'), item.note),
     a.objective && h('p', { class: 'aim' }, a.objective),
     stage('setup', 'Set it up', null, true, gearPart(a.equipment), picture(a), list('Setup', a.setup)),
-    (a.rules || a.scoring || a.coaching_points) && stage('run', 'How it runs', runHint, false,
-      rulesPart(a, list), list('Scoring', /^\s*none\.?\s*$/i.test(a.scoring || '') ? null : a.scoring, 'runpart scoring'),
-    // In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
-    ...(a.coaching_points_2 && item.sessionBlock && item.sessionBlock === a.block2
-      ? [coachIt(a.coaching_points_2, 'Coach it for ' + blockShort(a.block2) + ': cue, then ask'),
+    (a.rules || hasScoring) && stage('run', 'How it runs', runHint, false,
+      rulesPart(a, list), list('Scoring', hasScoring ? a.scoring : null, 'runpart scoring')),
+    // Coaching is for while it runs: its own section. In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
+    points > 0 && stage('coach', second ? 'Coach it for ' + blockShort(a.block2) : 'Coach it', points + (points === 1 ? ' cue' : ' cues') + ', then ask', false,
+      ...(second ? [coachIt(a.coaching_points_2, 'Cue, then ask'),
         a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
-      : [a.coaching_points && coachIt(a.coaching_points)])),
+        : [coachIt(a.coaching_points, 'Cue, then ask')])),
     (a.progressions || a.regressions) && stage('adjust', 'Adjust it', adjustHint || 'Easier or harder', false, adjustPart(a))];
 }
 

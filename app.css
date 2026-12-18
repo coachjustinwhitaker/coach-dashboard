@@ -796,3 +796,5 @@ details.activity.lifted{opacity:.45}
 .run-stage .stage-title{font-family:var(--display, inherit);font-weight:800;font-size:18px;color:var(--navy)}
 .run-stage .stage-hint{font-size:14px;color:#5b6375}
 .run-stage > .runpart:first-of-type{border-top:0;margin-top:0}
+.runpanel .fact-line{color:#5b6375;font-weight:600;margin:4px 0 8px}
+.run-stage .coachit{margin-top:4px}
