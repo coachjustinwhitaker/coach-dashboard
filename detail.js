@@ -107,6 +107,7 @@ async function practiceView(s, quiet) {
   return h('div', { class: 'detail' }, tabs, outLeadersCard(s, items, avail, names), goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
     scrim || guest ? h('div', { class: 'row' }, change) : reflectList(s, items, fb, names),
+    !guest && h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, 'See the season\'s reflections')),
     past && h('div', { class: 'mode-switch-end' }, modeSwitch()));
 }
 

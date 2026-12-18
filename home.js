@@ -207,7 +207,9 @@ async function homeView() {
   })();
   return h('div', { class: 'home' },
     h('div', { class: 'col' },
-      scopeSwitch(), banner, countdown, todayCards, glance, lookBack, latestLine, attention,
+      scopeSwitch(), banner, countdown, todayCards, glance, lookBack,
+      fb.length > 0 && h('div', { class: 'row home-links' }, h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, 'Reflections: what the staff said ›')),
+      latestLine, attention,
       h('div', { class: 'label' }, 'Coming up'),
       h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))),
     feed);

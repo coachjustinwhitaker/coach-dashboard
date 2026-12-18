@@ -322,7 +322,8 @@ async function seasonView(setup, only) {
     if (plan?.built) {
       return [h('h1', {}, 'Season'),
         h('div', { class: 'toolbar' }, picker || h('strong', {}, chosen.name),
-          h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks')),
+          h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks'),
+          h('button', { type: 'button', class: 'secondary', onclick: () => goTo('reflections') }, 'Reflections')),
         pastSeasonNote(chosen, seasons), plan.rebalance, plan.phases, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id))];
     }
   }
@@ -521,7 +522,7 @@ async function gamesView(only) {
 }
 
 const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  requests: ['Team requests', requestsView], guide: ['Set up', setupView], season: ['Season', () => seasonView()], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  requests: ['Team requests', requestsView], guide: ['Set up', setupView], season: ['Season', () => seasonView()], reflections: ['Reflections', reflectionsView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 
 // The Practice button: today's practice or the next one, across every team you coach.
 async function upcomingPractices() {
@@ -564,7 +565,7 @@ async function render() {
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.teamPicked = true; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
-  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me' && key !== 'guide' && (key !== 'requests' || state.editor));
+  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me' && key !== 'guide' && key !== 'reflections' && (key !== 'requests' || state.editor));
   const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
