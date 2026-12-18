@@ -28,10 +28,7 @@ async function reflectionsView() {
   const picker = seasons.length > 1 && pick('Season', 'season', seasonChoices(seasons), season.id);
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
   const blocks = Object.keys(BLOCKS).filter(b => isBlock(b) && ran.some(s => s.block === b));
-  const filter = state.reflectBlock && blocks.includes(state.reflectBlock) ? state.reflectBlock : 'all';
-  const chips = blocks.length > 1 && h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Block' },
-    [['all', 'All blocks'], ...blocks.map(b => [b, blockShort(b)])].map(([k, label]) => h('button', { type: 'button', class: 'chip',
-      'aria-pressed': String(filter === k), onclick: () => { state.reflectBlock = k; render(); } }, label)));
+  const filter = 'all';
 
   // Ready to move up: the last three practices of the block at its current level came back mostly Yes,
   // and nobody called them Too difficult. A suggestion only; the head coach decides.
@@ -58,6 +55,23 @@ async function reflectionsView() {
         : h('p', { class: 'muted' }, 'The head coach decides when a block moves up.'));
   };
 
+  // Pictures of the answers: two thin stacked bars (achieved, how hard) and a dot per practice.
+  const COLORS = { yes: 'ok', partly: 'mid', no: 'bad', easy: 'easy', moderate: 'mod', hard: 'bad' };
+  const bar = (rows, col, labels) => {
+    const m = count(rows, col), total = [...m.values()].reduce((a, b) => a + b, 0);
+    if (!total) return null;
+    // Widths set through the style object: the page's security rules block inline style attributes.
+    return h('div', { class: 'refl-bar', title: tally(rows, col, labels) }, Object.keys(labels).filter(k => m.get(k)).map(k => {
+      const sp = h('span', { class: 'seg-' + COLORS[k] }, m.get(k) / total >= 0.2 ? labels[k] + ' ' + m.get(k) : '');
+      sp.style.flex = String(m.get(k));
+      return sp;
+    }));
+  };
+  const bars = rows => h('div', { class: 'refl-bars' }, bar(rows, 'objective', REACHED), bar(rows, 'difficulty', DIFFICULTY));
+  const dot = s => { const r = ofSession(s), m = most(r, 'objective'), hard = r.some(f => f.difficulty === 'hard');
+    return h('span', { class: 'refl-dot ' + (m ? 'd-' + COLORS[m] : 'd-none') + (hard ? ' d-hard' : ''),
+      title: shortDate(s.session_on) + ' · ' + (r.length ? tally(r, 'objective', REACHED) + ' · ' + tally(r, 'difficulty', DIFFICULTY) : 'no reflections') }); };
+
   // Activities across the season: what keeps not working, and what works.
   const actRows = new Map();
   for (const f of said.filter(f => f.session_activity_id)) {
@@ -72,18 +86,25 @@ async function reflectionsView() {
   const rework = all.filter(e => n(e, 'objective', 'no') + n(e, 'difficulty', 'hard') >= 2);
   const tooEasy = all.filter(e => !rework.includes(e) && n(e, 'difficulty', 'easy') >= 2);
   const works = all.filter(e => !rework.includes(e) && !tooEasy.includes(e) && n(e, 'objective', 'yes') >= 2 && !n(e, 'difficulty', 'hard'));
-  const actLine = (e, why) => h('div', { class: 'refl-act' },
-    h('button', { type: 'button', class: 'link', onclick: () => { state.search = e.a.name; state.open.add('act-' + e.a.id); goTo('library'); } }, h('strong', {}, e.a.name)),
-    h('span', { class: 'muted' }, ' · ' + why + ' · run ' + e.runs.size + (e.runs.size === 1 ? ' time' : ' times')),
-    e.rows.filter(f => f.comment).slice(-2).map(f => h('div', { class: 'refl-note' }, '“' + f.comment + '” ', h('span', { class: 'muted' }, who(f.author_id)))));
+  const actLine = e => {
+    const notes = e.rows.filter(f => f.comment);
+    return h('div', { class: 'refl-act' },
+      h('div', { class: 'refl-act-head' },
+        h('button', { type: 'button', class: 'link', onclick: () => { state.search = e.a.name; state.open.add('act-' + e.a.id); goTo('library'); } }, h('strong', {}, e.a.name)),
+        h('span', { class: 'muted' }, 'run ' + e.runs.size + (e.runs.size === 1 ? ' time' : ' times'))),
+      bars(e.rows),
+      notes.length > 0 && fold('refl-act-' + e.a.id, { class: 'plus' }, 'See more (' + notes.length + (notes.length === 1 ? ' comment)' : ' comments)'),
+        notes.map(f => h('div', { class: 'refl-note' }, '“' + f.comment + '” ', h('span', { class: 'muted' }, who(f.author_id))))));
+  };
+  const actTab = state.reflActTab || (rework.length ? 'rework' : tooEasy.length ? 'easy' : 'works');
+  const ACT = { rework: ['Not landing', rework, 'Marked No or Too difficult more than once. Rework it, swap it, or try it at a lower level.'],
+    easy: ['Too easy', tooEasy, 'Try its harder version, or the next step.'], works: ['Working', works, 'Mostly Yes, never too difficult. Worth using again.'] };
   const flags = (rework.length || tooEasy.length || works.length) && h('div', { class: 'card' },
     h('h2', {}, 'Activities'),
-    rework.length > 0 && [h('div', { class: 'label' }, 'Not landing'), h('p', { class: 'muted' }, 'Marked No or Too difficult more than once. Rework it, swap it, or try it at a lower level.'),
-      rework.map(e => actLine(e, tally(e.rows, 'objective', REACHED) + ' · ' + tally(e.rows, 'difficulty', DIFFICULTY)))],
-    tooEasy.length > 0 && [h('div', { class: 'label' }, 'Too easy'), h('p', { class: 'muted' }, 'Try its harder version, or the next step.'),
-      tooEasy.map(e => actLine(e, tally(e.rows, 'difficulty', DIFFICULTY)))],
-    works.length > 0 && [h('div', { class: 'label' }, 'Working'), h('p', { class: 'muted' }, 'Mostly Yes, never too difficult. Worth using again.'),
-      works.map(e => actLine(e, tally(e.rows, 'objective', REACHED) + ' · ' + tally(e.rows, 'difficulty', DIFFICULTY)))]);
+    h('div', { class: 'refl-counts' }, Object.entries(ACT).map(([k, [label, list]]) => h('button', { type: 'button', class: 'refl-count c-' + k,
+      'aria-pressed': String(actTab === k), onclick: () => { state.reflActTab = k; render(); } }, h('strong', {}, String(list.length)), h('span', {}, label)))),
+    h('p', { class: 'muted' }, ACT[actTab][2]),
+    ACT[actTab][1].length ? ACT[actTab][1].map(actLine) : h('p', { class: 'muted' }, 'None right now.'));
 
   // Each block: its practices, newest first, with the staff's answers side by side and their notes.
   const practiceRow = s => {
@@ -97,19 +118,28 @@ async function reflectionsView() {
       notes.map(([a, k, v]) => h('div', { class: 'refl-note' }, k && h('span', { class: 'muted' }, k + ': '), v, h('span', { class: 'muted' }, ' · ' + who(a)))),
       h('button', { type: 'button', class: 'link', onclick: () => { state.practiceMode[s.id] = 'reflect'; location.hash = hrefOf('practice', s.id); } }, 'Open this practice'));
   };
-  const blockCard = b => {
-    const list = ran.filter(s => s.block === b).reverse();
+  const blockRow = b => {
+    const list = ran.filter(s => s.block === b);
     const rows = list.flatMap(ofSession);
-    return h('div', { class: 'card refl-block bk-' + b },
-      h('h2', {}, BLOCKS[b]),
-      h('p', { class: 'muted' }, list.length + (list.length === 1 ? ' practice' : ' practices') + ' so far' + (rows.length ? ' · overall: ' + tally(rows, 'objective', REACHED) : '')),
-      list.slice(0, 6).map(practiceRow),
-      list.length > 6 && h('p', { class: 'muted' }, 'Showing the last 6.'));
+    const open = state.reflBlockOpen === b;
+    const level = (sessions.find(s => !s.cancelled && s.block === b && s.session_on > today) || list[list.length - 1])?.level;
+    return h('div', { class: 'refl-block bk-' + b + (open ? ' open' : '') },
+      h('button', { type: 'button', class: 'refl-row', 'aria-expanded': String(open), onclick: () => { state.reflBlockOpen = open ? null : b; render(); } },
+        h('span', { class: 'refl-name' }, h('strong', {}, blockShort(b)), h('span', { class: 'muted' }, LEVELS[level] || '')),
+        h('span', { class: 'refl-dots', 'aria-label': 'Practices, oldest to newest' }, list.slice(-8).map(dot)),
+        h('span', { class: 'refl-more' }, open ? 'Less' : 'See more')),
+      bars(rows),
+      open && h('div', { class: 'refl-detail' }, [...list].reverse().slice(0, 8).map(practiceRow),
+        list.length > 8 && h('p', { class: 'muted' }, 'Showing the last 8.')));
   };
 
   const shown = filter === 'all' ? blocks : [filter];
   const answered = ran.filter(s => ofSession(s).length).length;
+  const legend = h('div', { class: 'refl-legend muted' }, h('span', { class: 'refl-dot d-ok' }), 'Yes ', h('span', { class: 'refl-dot d-mid' }), 'Partly ',
+    h('span', { class: 'refl-dot d-bad' }), 'No ', h('span', { class: 'refl-dot d-none' }), 'No reflection · a ring means someone said too difficult');
   return [title, h('p', { class: 'muted' }, ran.length ? answered + ' of ' + ran.length + ' practices this season have a reflection.' : 'No practices run yet this season.'),
-    h('div', { class: 'toolbar' }, picker), chips,
-    shown.map(nudge), flags, shown.map(blockCard)];
+    picker && h('div', { class: 'toolbar' }, picker),
+    shown.map(nudge),
+    blocks.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'By block'), legend, blocks.map(blockRow)),
+    flags];
 }

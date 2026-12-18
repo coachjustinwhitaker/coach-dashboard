@@ -850,3 +850,29 @@ details.plus[open] > summary::before{content:'– '}
 .refl-act{padding:8px 0;border-top:1px solid var(--line)}
 .level-nudge p{margin:0 0 8px}
 .home-links{margin:4px 2px 10px}
+
+/* Reflections: dots and bars */
+.refl-legend{font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 6px}
+.refl-block{border-top:1px solid var(--line);padding:10px 0}
+.refl-row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:0;font:inherit;color:var(--navy);cursor:pointer;text-align:left}
+.refl-name{display:flex;flex-direction:column;min-width:96px}
+.refl-name strong{border-left:5px solid var(--bk-solid);padding-left:8px;font-size:17px}
+.refl-name .muted{padding-left:13px;font-size:13px}
+.refl-dots{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+.refl-dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#d7dbe3;flex:none}
+.refl-dot.d-ok{background:#4f9a5b}.refl-dot.d-mid{background:#e0a93a}.refl-dot.d-bad{background:#c8553d}.refl-dot.d-none{background:#e4e7ee}
+.refl-dot.d-hard{box-shadow:0 0 0 2px #fff,0 0 0 4px #c8553d}
+.refl-more{font-size:13px;font-weight:700;color:var(--navy);text-decoration:underline;white-space:nowrap}
+.refl-bars{display:grid;gap:4px;margin:8px 0 0}
+.refl-bar{display:flex;height:18px;border-radius:5px;overflow:hidden;font-size:11px;font-weight:700}
+.refl-bar span{display:flex;align-items:center;padding:0 6px;white-space:nowrap;overflow:hidden;color:#fff}
+.refl-bar .seg-ok{background:#4f9a5b}.refl-bar .seg-mid{background:#e0a93a;color:#4a3200}.refl-bar .seg-bad{background:#c8553d}
+.refl-bar .seg-easy{background:#7fa7d9;color:#14305a}.refl-bar .seg-mod{background:#c9ced9;color:#313d5a}
+.refl-detail{margin-top:8px}
+.refl-counts{display:flex;gap:8px;margin:4px 0 8px}
+.refl-count{flex:1;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 6px;font:inherit;color:var(--navy);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.refl-count strong{font-size:22px;line-height:1.1}
+.refl-count span{font-size:13px}
+.refl-count[aria-pressed=true]{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy) inset}
+.refl-count.c-rework strong{color:#c8553d}.refl-count.c-easy strong{color:#3f6fb0}.refl-count.c-works strong{color:#4f9a5b}
+.refl-act-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
