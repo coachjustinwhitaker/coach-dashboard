@@ -14,6 +14,11 @@ async function homeView() {
   const focus = await q(of('week_focus'));
   const rules = await q(of('schedule_rules'));
   const fb = await q(of('feedback'));
+  await loadSeen();
+  // Only notes Reflections can show: this season's practices (the season of the latest practice so far).
+  const nowSeason = sessions.filter(s => s.session_on <= todayIso()).pop()?.season_id;
+  const seasonIds = new Set(sessions.filter(s => s.season_id === nowSeason).map(s => s.id));
+  const newNotes = unseenNotes(fb.filter(f => seasonIds.has(f.session_id))).length;
   const posts = mineTeam ? await q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
     .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : [];
   const names = await coachNames();
@@ -208,7 +213,7 @@ async function homeView() {
   return h('div', { class: 'home' },
     h('div', { class: 'col' },
       scopeSwitch(), banner, countdown, todayCards, glance, lookBack,
-      fb.length > 0 && h('div', { class: 'row home-links' }, h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, 'Reflections: what the staff said ›')),
+      fb.length > 0 && h('div', { class: 'row home-links' }, h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, newNotes ? 'Reflections: ' + newNotes + (newNotes === 1 ? ' new note' : ' new notes') + ' from the staff ›' : 'Reflections: what the staff said ›', newNotes ? h('span', { class: 'new-dot', 'aria-hidden': 'true' }) : null)),
       latestLine, attention,
       h('div', { class: 'label' }, 'Coming up'),
       h('div', { class: 'week-cards' }, coming.length ? coming : h('div', { class: 'card muted' }, 'Nothing scheduled.'))),

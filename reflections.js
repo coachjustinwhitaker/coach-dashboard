@@ -25,6 +25,7 @@ async function reflectionsView() {
     q(db.from('coach_focuses').select('*').order('started_on', { ascending: false })).catch(() => []),
     q(db.from('coach_session_notes').select('*,planned_sessions(session_on,block)')).catch(() => [])]);
   const names = await coachNames();
+  await loadSeen();
   const who = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
   const ran = sessions.filter(s => !s.cancelled && s.session_on <= today && isBlock(s.block)).sort((a, b) => a.session_on.localeCompare(b.session_on));
   const ranIds = new Set(ran.map(s => s.id));
@@ -157,7 +158,7 @@ async function reflectionsView() {
     const list = [
       ...said.filter(f => f.went_well || f.needs_work || f.comment).map(f => {
         const s = ran.find(x => x.id === f.session_id), i = items.find(i => i.id === f.session_activity_id);
-        return { on: s.session_on, block: s.block, where: BLOCKS[s.block] + (i?.activities ? ' · ' + i.activities.name : ' · whole practice'), went: f.went_well, needs: f.needs_work, text: f.comment, shared: true };
+        return { on: s.session_on, block: s.block, where: BLOCKS[s.block] + (i?.activities ? ' · ' + i.activities.name : ' · whole practice'), went: f.went_well, needs: f.needs_work, text: f.comment, shared: true, fid: f.id };
       }),
       ...entries.filter(e => e.session_id && ranIds.has(e.session_id)).map(e => {
         const s = ran.find(x => x.id === e.session_id), i = items.find(i => i.id === e.session_activity_id);
@@ -183,7 +184,7 @@ async function reflectionsView() {
       fold('journal-add', { class: 'plus' }, 'New entry', add),
       list.length ? list.slice(0, state.journalAll ? 999 : 10).map(e => h('div', { class: 'journal-entry ' + (e.game ? 'j-game' : e.own ? 'j-own' : 'bk-' + e.block) },
         h('div', { class: 'journal-head' }, h('strong', {}, shortDate(e.on)), h('span', { class: 'muted' }, ' · ' + e.where),
-          h('span', { class: 'j-who' }, e.shared ? 'Staff can read' : e.game ? 'Game notes' : 'Just for me')),
+          h('span', { class: 'j-who' }, e.shared ? ((state.seen?.get(e.fid) || []).length ? '✓ Seen' : 'Staff can read') : e.game ? 'Game notes' : 'Just for me')),
         e.went && h('p', {}, h('span', { class: 'muted' }, 'Went well: '), e.went),
         e.needs && h('p', {}, h('span', { class: 'muted' }, 'Needs work: '), e.needs),
         e.text && h('p', {}, e.text),
@@ -194,13 +195,14 @@ async function reflectionsView() {
   // Team: the latest written notes from the staff (shared ones only).
   const latest = !mineOnly && (() => {
     const notes = said.filter(f => f.went_well || f.needs_work || f.comment).map(f => ({ f, s: ran.find(x => x.id === f.session_id), i: items.find(i => i.id === f.session_activity_id) }))
-      .sort((a, b) => b.s.session_on.localeCompare(a.s.session_on) || (b.f.created_at || '').localeCompare(a.f.created_at || '')).slice(0, 6);
+      .sort((a, b) => b.s.session_on.localeCompare(a.s.session_on) || (b.f.created_at || '').localeCompare(a.f.created_at || ''))
+      .filter((n, k, all) => k < 6 || unseenNotes([n.f]).length);
     return notes.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Latest from the staff'),
       notes.map(({ f, s, i }) => h('div', { class: 'journal-entry bk-' + s.block },
         h('div', { class: 'journal-head' }, h('strong', {}, who(f.author_id)), h('span', { class: 'muted' }, ' · ' + shortDate(s.session_on) + ' · ' + (i?.activities ? i.activities.name : blockShort(s.block)))),
         f.went_well && h('p', {}, h('span', { class: 'muted' }, 'Went well: '), f.went_well),
         f.needs_work && h('p', {}, h('span', { class: 'muted' }, 'Needs work: '), f.needs_work),
-        f.comment && h('p', {}, f.comment))));
+        f.comment && h('p', {}, f.comment), seenBit(f, names))));
   })();
   const myCount = ran.filter(s => said.some(f => f.session_id === s.id && !f.session_activity_id)).length;
   return [title, whoSwitch,

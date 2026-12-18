@@ -60,6 +60,7 @@ async function practiceView(s, quiet) {
   const guest = linkedItems(link);
   if (guest) items.splice(0, items.length, ...guest); // a combined practice runs the host's plan
   const fb = await q(db.from('feedback').select('*').eq('team_id', s.team_id));
+  await loadSeen();
   // Your private written reflections on this practice (only ever returned to you).
   state.myJournal ||= {};
   state.myJournal[s.id] = await q(db.from('journal_entries').select('*').eq('session_id', s.id)).catch(() => []);

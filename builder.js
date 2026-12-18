@@ -96,6 +96,7 @@ async function builderView() {
   const names = await coachNames();
   const assistants = (await q(db.from('team_members').select('user_id,role').eq('team_id', state.teamId))).filter(m => m.role === 'assistant');
   const reviews = await q(db.from('plan_reviews').select('*').eq('session_id', s.id).order('created_at'));
+  const pastNotes = await activityNotes(s.id);
   const avail = await loadAvailability([s.id]);
   const here = availabilityOf(s, avail, names);
   const library = onTeam() ? await libraryRows() : [];
@@ -439,6 +440,7 @@ async function builderView() {
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
           a?.objective].filter(Boolean).join(' · ')),
         item.owner_id && here.of(item.owner_id)?.status === 'out' && h('span', { class: 'warn block' }, (names.get(item.owner_id) || 'This coach') + ' is out for this practice')),
+      notesLine(pastNotes.get(item.activity_id), names, 'b-notes-' + item.id),
       (a?.kind === 'huddle' || a?.kind === 'talk') && huddleBox(item, a.kind === 'talk'),
       !['huddle', 'break', 'talk'].includes(a?.kind) && noteBox(item, name),
       // Links that only some rows have go first, so the controls line up on the right in every row.

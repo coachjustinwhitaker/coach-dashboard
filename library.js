@@ -238,6 +238,7 @@ async function libraryView() {
   if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
   const names = await coachNames();
   const updates = await loadUpdates();
+  const pastNotes = onTeam() ? await activityNotes() : new Map();
   const favorites = await teamFavorites();
   // Upcoming practices this coach can add to, for "Add to a practice" on each card.
   const upcoming = onTeam() ? await practicesToPlan() : [];
@@ -278,8 +279,10 @@ async function libraryView() {
         a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
         a.team_id && h('span', { class: 'badge' }, 'Our team'),
         updates.has(a.id) && h('span', { class: 'badge update' }, 'Update available'),
+        pastNotes.has(a.id) && h('span', { class: 'badge notes' }, pastNotes.get(a.id).length + (pastNotes.get(a.id).length === 1 ? ' note' : ' notes')),
         factText(a) && h('span', { class: 'facts' }, factText(a)))),
       updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
+      notesLine(pastNotes.get(a.id), names, 'lib-notes-' + a.id),
       activityBody(a, true),
       publishButton(a),
       onTeam() && a.status === 'approved' && !a.retired_at && addToPractice(a, upcoming),
@@ -394,6 +397,50 @@ async function reviewView() {
     waiting.length ? waiting.map(card) : h('p', { class: 'muted' }, '0 activities waiting.')];
 }
 
+// Who has marked each written reflection "Got it" (head coaches only mark notes from their staff).
+async function loadSeen() {
+  const rows = await q(db.from('feedback_seen').select('feedback_id,user_id')).catch(() => []);
+  state.seen = new Map();
+  rows.forEach(r => state.seen.set(r.feedback_id, [...(state.seen.get(r.feedback_id) || []), r.user_id]));
+  return state.seen;
+}
+const hasWords = f => !!(f.went_well || f.needs_work || f.comment);
+// New written notes from the staff that you, as head coach, haven't marked yet (the last 30 days).
+const unseenNotes = fb => !isHead() ? [] : fb.filter(f => hasWords(f) && f.author_id !== state.user.id
+  && !(state.seen?.get(f.id) || []).includes(state.user.id) && (f.created_at || '') >= new Date(Date.now() - 30 * 864e5).toISOString());
+// On a note: Got it for the head coach, then "Seen by …" for everyone who can read it.
+function seenBit(f, names) {
+  if (!hasWords(f)) return null;
+  const by = state.seen?.get(f.id) || [];
+  const mineToMark = isHead() && f.author_id !== state.user.id;
+  const text = by.length ? '✓ Seen by ' + by.map(id => id === state.user.id ? 'you' : names.get(id) || 'the head coach').join(', ') : '';
+  return h('div', { class: 'seen-bit' },
+    text && h('span', { class: 'muted' }, text),
+    mineToMark && !by.includes(state.user.id) && h('button', { type: 'button', class: 'secondary small', onclick: () =>
+      keepPlace(() => q(db.from('feedback_seen').insert({ feedback_id: f.id }))) }, 'Got it'));
+}
+
+// What your staff wrote about an activity the last times it was run, so the notes come back when it's picked again.
+// Team only, the last six months, newest first. Private journal entries never show here.
+async function activityNotes(exceptSession) {
+  const since = new Date(Date.now() - 183 * 864e5).toISOString();
+  const rows = await q(db.from('feedback').select('id,activity_id,session_id,author_id,comment,difficulty,objective,created_at')
+    .eq('team_id', state.teamId).not('activity_id', 'is', null).not('comment', 'is', null).gte('created_at', since)).catch(() => []);
+  const by = new Map();
+  rows.filter(f => f.session_id !== exceptSession && f.comment.trim()).sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .forEach(f => by.set(f.activity_id, [...(by.get(f.activity_id) || []), f]));
+  return by;
+}
+// A folded line: "2 notes from last time". Open to read them.
+function notesLine(list, names, key) {
+  if (!list?.length) return null;
+  return fold(key, { class: 'plus act-notes' }, list.length + (list.length === 1 ? ' note' : ' notes') + ' from last time',
+    list.slice(0, 5).map(f => h('div', { class: 'note' },
+      h('div', { class: 'muted' }, [f.author_id === state.user.id ? 'You' : names.get(f.author_id) || 'Coach', shortDate(f.created_at.slice(0, 10)),
+        REACHED[f.objective] && 'Coaching points: ' + REACHED[f.objective], DIFFICULTY[f.difficulty]].filter(Boolean).join(' · ')),
+      h('div', {}, f.comment))));
+}
+
 // Two one-tap questions, then optional words. One row per coach for each session or activity.
 function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   const same = f => f.session_id === session.id && (f.session_activity_id || null) === (item?.id || null);
@@ -433,7 +480,7 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   // A whole session gets the same boxes as game notes. An activity gets one comment box.
   const fields = item ? [['comment', 'Comment']] : [['went_well', 'What went well'], ['needs_work', 'What needs work'], ['comment', 'Anything else']];
   const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);
-  const written = !!entry || fields.some(([name]) => mine?.[name]);
+  const wrote = !!entry || fields.some(([name]) => mine?.[name]);
   const others = rows.filter(f => f.author_id !== state.user.id);
   const share = h('input', { type: 'checkbox' });
   const justMe = h('input', { type: 'checkbox', checked: !!entry, onchange: () => { share.disabled = justMe.checked; if (justMe.checked) share.checked = false; } });
@@ -470,7 +517,8 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
     onTeam() && [
       taps(item ? 'Did the activity teach the coaching points?' : 'Overall, did we achieve the session goal?', 'objective', REACHED),
       taps(item ? 'How hard was the activity?' : 'Overall, how hard was the session?', 'difficulty', DIFFICULTY),
-      fold(key, { class: 'plus' }, written ? 'Your written reflection' : 'Write more (optional)',
+      mine && !entry && seenBit(mine, names),
+      fold(key, { class: 'plus' }, wrote ? 'Your written reflection' : 'Write more (optional)',
         boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
         h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
           + (item ? (forDoc ? ' The DOC can read comments on activities your team wrote.' : '') : ' Coaches on this team can read these.')),
@@ -480,7 +528,7 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
     others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),
       [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)
-        .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)))));
+        .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)), seenBit(f, names))));
 }
 
 // Build a progression without a practice: pick activities in order (2 to 8), name it, save. Head coaches and the DOC.
