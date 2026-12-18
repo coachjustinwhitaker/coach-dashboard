@@ -68,6 +68,14 @@ const openBuilder = session => {
   goTo('builder');
 };
 
+// Open a week in Session Builder, on its first practice.
+async function openWeek(week, teamId = state.teamId) {
+  const end = new Date(new Date(week + 'T12:00').getTime() + 6 * 864e5).toISOString().slice(0, 10);
+  const [first] = await q(db.from('planned_sessions').select('id').eq('team_id', teamId).eq('cancelled', false).gte('session_on', week).lte('session_on', end).order('session_on').limit(1));
+  state.teamId = teamId;
+  if (first) openBuilder(first); else { state.builder = null; goTo('builder'); }
+}
+
 async function builderView() {
   await saving;
   const title = h('h1', {}, 'Session Builder');

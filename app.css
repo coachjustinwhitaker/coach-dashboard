@@ -934,3 +934,8 @@ nav button.subnav[aria-current=page]{color:var(--navy)}
 .week-fold .wk-body details>summary::before{content:'+ ';font-weight:800}
 .week-fold .wk-body details[open]>summary::before{content:'– '}
 .week-fold .wk-body .card p.muted{margin:4px 0}
+/* Every plain fold opens with + and closes with –, like the newer screens (no ▶ triangles). */
+details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus) > summary{list-style:none}
+details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus) > summary::-webkit-details-marker{display:none}
+details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus) > summary::before{content:'+ ';font-weight:800;color:var(--navy)}
+details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus)[open] > summary::before{content:'– '}

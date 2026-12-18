@@ -80,7 +80,7 @@ async function homeView() {
         h('div', { class: 'muted' }, [vs(nextGame), nextGame.kickoff && clock(nextGame.kickoff), venue(nextGame)].filter(Boolean).join(' · '))]
         : h('div', { class: 'muted' }, 'None scheduled.')),
     h('div', {}, h('div', { class: 'label' }, 'This week’s focus'),
-      theme ? h('button', { type: 'button', class: 'name big', onclick: () => { state.week = week; goTo('plan'); } }, theme)
+      theme ? h('button', { type: 'button', class: 'name big', onclick: () => openWeek(week) }, theme)
         : h('div', { class: 'muted' }, 'Nothing planned.')));
 
   // Needs your attention. One row each, one button each.

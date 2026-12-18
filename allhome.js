@@ -149,7 +149,7 @@ async function allHomeView() {
           h('div', { class: 'muted' }, [vs(next), next.kickoff && clock(next.kickoff), { home: 'Home', away: 'Away', neutral: 'Neutral' }[next.venue]].filter(Boolean).join(' · '))]
           : h('div', { class: 'muted' }, 'None scheduled.')),
       h('div', {}, h('div', { class: 'label' }, 'This week’s focus'),
-        theme ? h('button', { type: 'button', class: 'name big', onclick: () => { state.teamId = t.id; state.week = week; goTo('plan'); } }, theme)
+        theme ? h('button', { type: 'button', class: 'name big', onclick: () => openWeek(week, t.id) }, theme)
           : h('div', { class: 'muted' }, 'Nothing planned.')));
   };
   const glance = mine.map(glanceFor);
