@@ -322,9 +322,10 @@ async function libraryView() {
     const meta = [shapeText(a), a.minutes && a.minutes + ' min', levelText(a.levels)].filter(Boolean).join(' · ');
     return fold('act-' + a.id, { class: 'card activity lib-card', ...(canAdd ? { 'data-act': a.id, 'data-blocks': [a.block, a.block2].filter(Boolean).join(' ') } : {}) },
       h('span', { class: 'act-sum' }, thumb(a), h('span', { class: 'act-sum-text' },
-        h('span', { class: 'act-name' }, h('strong', {}, a.name), star),
+        // Name, its block, then the star. A third line only when there's a step, notes or a flag to show.
+        h('span', { class: 'act-name' }, h('strong', {}, a.name), [a.block, a.block2].filter(Boolean).map(shortTag), star),
         meta && h('span', { class: 'muted act-meta' }, meta),
-        h('span', { class: 'act-tags' }, [a.block, a.block2].filter(Boolean).map(shortTag),
+        h('span', { class: 'act-tags' },
           step && h('span', { class: 'muted' }, 'Step ' + step.n + ' of ' + step.name),
           a.retired_at && h('span', { class: 'tag' }, 'Retired'),
           a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),

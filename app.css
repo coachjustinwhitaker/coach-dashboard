@@ -999,3 +999,16 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .lib-actions>details>summary{padding:6px 0}
 .lib-actions>.link{padding:0}
 .editor-line{margin-top:6px;font-size:13px}
+/* Coaching points in the Library read like Run it */
+.lib-detail .coachit.points{padding:0 0 4px}
+.lib-detail .coachit.points .cue{display:grid;grid-template-columns:22px 1fr;column-gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.lib-detail .coachit.points > .cue:first-of-type{border-top:0;padding-top:2px}
+.lib-detail .coachit.points .n{font-weight:800;color:var(--navy)}
+.lib-detail .coachit.points .ask{grid-column:2;color:#5b6375;margin-top:4px}
+.lib-detail .coachit.points .coach-note{color:#5b6375;font-size:14px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+.lib-detail .coachit-more>summary{font-size:14px}
+.lib-detail li.numbered{list-style:none;margin-left:-20px}
+.lib-card .act-name .bk{font-size:12px;padding:1px 8px}
+.lib-card .act-tags:empty{display:none}
+.lib-actions .add-to-practice{flex:1 1 260px}
+.lib-actions .link,.lib-actions>details{white-space:nowrap}
