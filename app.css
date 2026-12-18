@@ -798,3 +798,5 @@ details.activity.lifted{opacity:.45}
 .run-stage > .runpart:first-of-type{border-top:0;margin-top:0}
 .runpanel .fact-line{color:#5b6375;font-weight:600;margin:4px 0 8px}
 .run-stage .coachit{margin-top:4px}
+.runpanel .coachit .tagline{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
+.runpanel .coachit > .cue:first-child{border-top:0}

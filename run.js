@@ -30,8 +30,10 @@ function coachIt(text, label) {
     const at = l.search(/\bAsk:\s*/i);
     return at < 0 ? [l, null] : [l.slice(0, at).trim(), l.slice(at).replace(/^Ask:\s*/i, '').trim()];
   });
-  return h('div', { class: 'coachit' }, h('div', { class: 'label' }, label || 'Coach it: cue, then ask'),
-    pairs.map(([cue, ask]) => h('div', { class: 'cue' }, cue && h('div', {}, cue), ask && h('div', { class: 'ask' }, ask))));
+  return h('div', { class: 'coachit' }, label !== '' && h('div', { class: 'label' }, label || 'Coach it'),
+    pairs.map(([cue, ask]) => h('div', { class: 'cue' },
+      cue && h('div', {}, h('span', { class: 'tagline' }, /^note:/i.test(cue) ? 'Note' : 'Look for / say'), cue.replace(/^note:\s*/i, '')),
+      ask && h('div', { class: 'ask' }, h('span', { class: 'tagline' }, 'Ask them'), ask))));
 }
 
 function runPanel(item, facts) {
@@ -92,10 +94,10 @@ function runPanel(item, facts) {
     (a.rules || hasScoring) && stage('run', 'How it runs', runHint, false,
       rulesPart(a, list), list('Scoring', hasScoring ? a.scoring : null, 'runpart scoring')),
     // Coaching is for while it runs: its own section. In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
-    points > 0 && stage('coach', second ? 'Coach it for ' + blockShort(a.block2) : 'Coach it', points + (points === 1 ? ' cue' : ' cues') + ', then ask', false,
-      ...(second ? [coachIt(a.coaching_points_2, 'Cue, then ask'),
+    points > 0 && stage('coach', second ? 'Coach it for ' + blockShort(a.block2) : 'Coach it', points + (points === 1 ? ' cue' : ' cues'), false,
+      ...(second ? [coachIt(a.coaching_points_2, ''),
         a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
-        : [coachIt(a.coaching_points, 'Cue, then ask')])),
+        : [coachIt(a.coaching_points, '')])),
     (a.progressions || a.regressions) && stage('adjust', 'Adjust it', adjustHint || 'Easier or harder', false, adjustPart(a))];
 }
 
