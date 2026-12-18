@@ -1024,3 +1024,25 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .pt-ask{color:#5b6375}
 .pt-remove{font-size:20px;padding:4px 6px;text-decoration:none}
 .pt-add{padding:4px 0;font-weight:700;text-decoration:none}
+/* Home built on the week */
+.needs-strip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.need-chip{background:#fbf0dc;color:#7a4a0c;border:0;border-radius:10px;padding:7px 12px;font-weight:600;font-size:14px;cursor:pointer;text-align:left}
+.need-chip:hover{background:#f6e2bf}
+.week-switch{display:flex;gap:6px;margin:0 0 10px}
+.week-story-home{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;border-left:5px solid var(--bk-solid,var(--navy))}
+.week-story-home p{margin:0}
+.week-story-home .big-line{font-weight:700;font-size:17px;color:var(--navy)}
+@media (max-width:700px){.week-story-home{grid-template-columns:1fr}}
+.home-week .week-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:10px 0}
+.day-card{display:flex;flex-direction:column;gap:5px;margin:0}
+.day-card.next{border:2px solid var(--navy)}
+.day-card .day-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.day-card .day-state{font-size:12px;font-weight:700;color:#5b6375}
+.day-card h3{margin:0}
+.day-card .day-tags{display:flex;gap:6px;align-items:center;font-size:13px}
+.day-card>button{align-self:flex-start;margin-top:auto}
+.day-card .rsvp{margin:2px 0}
+.home-side{display:flex;flex-direction:column;gap:10px}
+.glance-mini .pair{margin:4px 0}
+.need-chip.more{background:none;border:1px solid #e8d2a8}
+.glance-mini a{color:var(--navy)}
