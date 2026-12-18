@@ -777,3 +777,7 @@ details.activity.lifted{opacity:.45}
 .st-in-review .state-pill{background:#dfe7f6;color:#24417a}
 .st-published .state-pill{background:#dcefd8;color:#2f5a2a}
 .practice-tabs button.st-not-started:not([aria-pressed=true]){border-style:dashed;color:#5b6375}
+
+/* Session Builder: the guided next step */
+.lib-row .why{display:block;font-size:13px;font-weight:600;color:#2f5a2a;margin:1px 0 2px}
+.builder aside .label.guide{color:var(--navy);font-size:13px;letter-spacing:.04em}

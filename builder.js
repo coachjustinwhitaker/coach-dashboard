@@ -214,13 +214,14 @@ async function builderView() {
     const fits = a => !band || !a.ages.length || a.ages.includes(band);
     const open = library.filter(a => !used.has(a.id) && !a.retired_at);
     const results = h('div', {});
-    const row = a => h('div', { class: 'lib-row with-thumb', 'data-act': mayDrop && !used.has(a.id) ? a.id : null }, thumb(a, () => peek(a.id)),
+    const row = (a, reason) => h('div', { class: 'lib-row with-thumb', 'data-act': mayDrop && !used.has(a.id) ? a.id : null }, thumb(a, () => peek(a.id)),
       h('button', { type: 'button', class: 'name', onclick: () => peek(a.id) }, h('strong', {}, a.name + ' ›'),
+        typeof reason === 'string' && h('span', { class: 'why' }, reason),
         shapeText(a) && h('span', { class: 'shape' }, shapeText(a)),
         h('span', { class: 'muted block' }, [blockText(a), a.minutes && a.minutes + ' min'].filter(Boolean).join(' · ')),
         a.skills?.length > 0 && h('span', { class: 'muted block skills-line' }, a.skills.join(', '))),
       addButton(a));
-    const group = (label, rows) => rows.length > 0 && [h('div', { class: 'label' }, label), rows.map(row)];
+    const group = (label, rows) => rows.length > 0 && [h('div', { class: 'label' }, label), rows.map(a => row(a))];
     const draw = () => {
       const text = (state.builderSearch || '').trim().toLowerCase();
       const found = open.filter(a => activityMatches(a, text));
@@ -284,7 +285,46 @@ async function builderView() {
         if (view === 'favorites' && !pickOut.length && most.length) return results.replaceChildren(...[byBlock].flat(3).filter(Boolean));
         return results.replaceChildren(...[byBlock, !pickOut.length && h('p', { class: 'muted' }, view === 'favorites' ? 'No team favorites yet. Star one in the Library.' : '0 activities.')].flat(3).filter(Boolean));
       }
-      results.replaceChildren(...[group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
+      // The guided path: what this practice needs next, from what's already in it. Search and the filters still cover everything.
+      const isWarm = a => inBlock(a, 'warmup');
+      const isOpener = a => a.kind === 'opening SSG';
+      const isClose = a => inBlock(a, 'scrimmage') || a.kind === 'huddle';
+      const isMain = a => a && !isWarm(a) && !isOpener(a) && !isClose(a) && !['break', 'talk', 'huddle'].includes(a.kind);
+      const planActs = inOrder(approved).map(i => i.activities).filter(Boolean);
+      const mains = planActs.filter(isMain);
+      const left = length ? length - total : null;
+      const RANK = { intro: 0, dev: 1, app: 2 }, SHORT = { intro: 'Intro', dev: 'Dev', app: 'App' };
+      const atLevel = a => (a.levels || []).includes(s.level);
+      const lv = a => (a.levels || []).includes(s.level) ? SHORT[s.level] : (a.levels || []).map(l => SHORT[l]).join('/');
+      const fitWhy = a => { const k = (a.skills || []).filter(x => focusAreas.includes(x)); return (k.length ? 'Fits ' + k.join(', ') : blockShort(a.block)) + ' · ' + lv(a); };
+      let guide = null;
+      if (!planActs.some(a => isWarm(a) || isOpener(a))) {
+        const warm = found.filter(a => isWarm(a) && fits(a)).slice(0, 3), open = found.filter(a => isOpener(a) && inBlock(a, s.block) && fits(a)).slice(0, 3);
+        guide = ['Start: warm up, or open with a game', [...warm.map(a => [a, 'Warm-up' + (a.minutes ? ' · ' + a.minutes + ' min' : '')]), ...open.map(a => [a, 'Opening SSG · fits ' + blockShort(s.block)])]];
+      } else if (!mains.length) {
+        const main = found.filter(a => isMain(a) && inBlock(a, s.block) && fits(a) && atLevel(a)).sort((x, y) => hits(y) - hits(x) || x.name.localeCompare(y.name)).slice(0, 5);
+        guide = ['Next: your first main activity', main.map(a => [a, fitWhy(a)])];
+      } else if (!planActs.some(isClose) && ((left !== null && left <= 25) || mains.length >= 3)) {
+        const close = found.filter(isClose).sort((x, y) => Number(x.kind === 'huddle') - Number(y.kind === 'huddle') || x.name.localeCompare(y.name)).slice(0, 4);
+        guide = ['Next: finish close to the real game' + (left > 0 ? ' (' + left + ' min left)' : ''), close.map(a => [a, a.kind === 'huddle' ? 'Huddle' : 'Scrimmage' + (a.minutes ? ' · ' + a.minutes + ' min' : '')])];
+      } else if (!planActs.some(isClose)) {
+        const last = mains[mains.length - 1];
+        const lastItem = inOrder(approved).filter(i => i.activities === last).pop();
+        // The next step of a progression it came from comes first.
+        const prog = lastItem?.progression_id && progs.find(p => p.id === lastItem.progression_id);
+        const nextStep = prog && stepsOf(prog).find(x => x.position === (lastItem.progression_step || 0) + 1);
+        const stepAct = nextStep && found.find(a => a.id === nextStep.activity_id);
+        const shared = a => (a.skills || []).filter(k => (last.skills || []).includes(k)).length;
+        const rank = a => Math.min(...(a.levels || ['intro']).map(l => RANK[l]));
+        const build = found.filter(a => a !== stepAct && isMain(a) && inBlock(a, s.block) && fits(a) && shared(a) > 0
+            && rank(a) >= RANK[s.level] && rank(a) <= RANK[s.level] + 1)
+          .sort((x, y) => shared(y) - shared(x) || hits(y) - hits(x) || rank(y) - rank(x) || x.name.localeCompare(y.name)).slice(0, 4);
+        guide = ['Next: build on ' + last.name, [...(stepAct ? [[stepAct, 'Step ' + nextStep.position + ' of ' + prog.name]] : []),
+          ...build.map(a => [a, (a.skills || []).filter(k => (last.skills || []).includes(k)).join(', ') + ' · ' + lv(a)])]];
+      } else guide = ['Looks complete', []];
+      const guided = guide && (guide[1].length ? [h('div', { class: 'label guide' }, guide[0]), guide[1].map(([a, why]) => row(a, why))]
+        : guide[0] === 'Looks complete' ? [h('div', { class: 'label guide' }, 'Looks complete'), h('p', { class: 'muted' }, 'A start, main work and a finish are in. Search or browse below to add more.')] : null);
+      results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
         rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
         !found.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
     };
