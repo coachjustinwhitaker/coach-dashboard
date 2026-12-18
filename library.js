@@ -155,12 +155,51 @@ function skillPicker(a) {
 }
 
 // New or edit. onSave gets the finished record.
-function activityForm(a, onSave, label) {
+function activityForm(a, onSave, label, page) {
   const band = AGE_BAND[(team()?.age_group || '').toLowerCase()];
   const area = (text, name, required, rows = 3) => h('label', { class: 'wide' }, text,
     h('textarea', { name, rows, required, maxLength: 4000, value: a[name] || '' }));
   const num = (text, name) => field(text, { name, type: 'number', min: 1, max: 240, value: a[name] ?? '' });
   const file = h('input', { type: 'file', name: 'file', accept: 'image/*' });
+  // The pieces, laid out flat in a fold (Session Builder) or in sections on the full page.
+  const basics = [
+    field('Name', { name: 'name', required: true, maxLength: 120, value: a.name || '' }),
+    pick('Main block', 'block', ACTIVITY_BLOCKS, a.block || 'ball'),
+    pick('Also works for (optional)', 'block2', [['', 'No second block'], ...ACTIVITY_BLOCKS], a.block2 || ''),
+    h('fieldset', {}, h('legend', {}, 'Levels it works for'), Object.entries(LEVELS).map(([k, v]) =>
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
+    skillPicker(a),
+    area('Objective: what should players be able to do?', 'objective', true, 2)];
+  const picture = h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file);
+  const counts = [num('Minutes', 'minutes'), num('Fewest players', 'players_min'), num('Most players', 'players_max'),
+    pick('Space', 'space', [['', 'Not set'], ['quarter', 'Quarter field'], ['half', 'Half field'], ['full', 'Full field']], a.space || '')];
+  const ages = h('fieldset', { class: 'wide' }, h('legend', {}, 'Age groups'), AGES.map(k => h('label', { class: 'check' },
+        h('input', { type: 'checkbox', name: 'ages', value: k, checked: (a.ages || (band ? [band] : [])).includes(k) }), k.toUpperCase())));
+  const fieldTags = h('fieldset', { class: 'wide field-tags' }, h('legend', {}, 'On the field'),
+        h('div', { class: 'add' },
+          field('Width (yds)', { name: 'width_yd', type: 'number', min: 1, max: 120, value: a.width_yd ?? '' }),
+          field('Length (yds)', { name: 'length_yd', type: 'number', min: 1, max: 120, value: a.length_yd ?? '' }),
+          pick('Set up at', 'anchor', [['', 'Not set'], ...Object.entries(ANCHORS)], a.anchor || ''),
+          pick('Full-size goals', 'full_goals', [['', 'Not set'], ['0', 'None'], ['1', '1'], ['2', '2']], a.full_goals ?? ''),
+          pick('Small goals', 'small_goals', [['', 'Not set'], ...[0, 1, 2, 3, 4, 5, 6, 8].map(n => [String(n), n ? String(n) : 'None'])], a.small_goals ?? ''),
+          pick('Keeper', 'keeper', [['no', 'No'], ['yes', 'Yes']], a.keeper ? 'yes' : 'no')),
+        h('div', {}, h('span', { class: 'muted' }, 'Where on the field: '), Object.entries(ZONES).map(([k, t]) => h('label', { class: 'check' },
+          h('input', { type: 'checkbox', name: 'zones', value: k, checked: (a.zones || []).includes(k) }), t))),
+        h('div', {}, Object.entries(THIRDS).map(([k, t]) => h('label', { class: 'check' },
+          h('input', { type: 'checkbox', name: 'thirds', value: k, checked: (a.thirds || []).includes(k) }), t))),
+        state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'tags_checked', checked: !!a.tags_checked }), 'Field facts checked'));
+  const coaching = [area('Coaching points: what to look for and ask', 'coaching_points', !['break', 'huddle', 'talk'].includes(a.kind)),
+    area('Second block (optional): what to look for and ask when it runs in that block\'s practice', 'coaching_points_2')];
+  const setup = area('Setup', 'setup'), equipment = area('Equipment', 'equipment', false, 1);
+  const runs = [area('Rules', 'rules'), area('Scoring', 'scoring', false, 2)];
+  const adjust = [area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions')];
+  const sec = (title, ...kids) => h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, title), h('div', { class: 'add' }, ...kids));
+  const layout = page
+    // Same order as the Run it card, so it's written the way coaches read it on the field.
+    ? [sec('The basics', ...basics, picture, ...counts, ages), sec('Set it up', setup, equipment, fieldTags), sec('How it runs', ...runs),
+      sec('Coaching points', ...coaching), sec('Adjust it', ...adjust)]
+    : [...basics, ...coaching, setup, picture,
+      fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' }, ...counts, ages, fieldTags, ...runs, ...adjust, equipment))];
   const form = h('form', { class: 'add', onsubmit: e => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(e.target));
@@ -183,36 +222,7 @@ function activityForm(a, onSave, label) {
       e.target.querySelector('button.primary').disabled = true;
       keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
     } },
-    field('Name', { name: 'name', required: true, maxLength: 120, value: a.name || '' }),
-    pick('Main block', 'block', ACTIVITY_BLOCKS, a.block || 'ball'),
-    pick('Also works for (optional)', 'block2', [['', 'No second block'], ...ACTIVITY_BLOCKS], a.block2 || ''),
-    h('fieldset', {}, h('legend', {}, 'Levels it works for'), Object.entries(LEVELS).map(([k, v]) =>
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
-    skillPicker(a),
-    area('Objective: what should players be able to do?', 'objective', true, 2),
-    area('Coaching points: what to look for and ask', 'coaching_points', !['break', 'huddle', 'talk'].includes(a.kind)),
-    area('Second block (optional): what to look for and ask when it runs in that block\'s practice', 'coaching_points_2'),
-    area('Setup', 'setup'),
-    h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file),
-    fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' },
-      num('Minutes', 'minutes'), num('Fewest players', 'players_min'), num('Most players', 'players_max'),
-      pick('Space', 'space', [['', 'Not set'], ['quarter', 'Quarter field'], ['half', 'Half field'], ['full', 'Full field']], a.space || ''),
-      h('fieldset', { class: 'wide' }, h('legend', {}, 'Age groups'), AGES.map(k => h('label', { class: 'check' },
-        h('input', { type: 'checkbox', name: 'ages', value: k, checked: (a.ages || (band ? [band] : [])).includes(k) }), k.toUpperCase()))),
-      h('fieldset', { class: 'wide field-tags' }, h('legend', {}, 'On the field'),
-        h('div', { class: 'add' },
-          field('Width (yds)', { name: 'width_yd', type: 'number', min: 1, max: 120, value: a.width_yd ?? '' }),
-          field('Length (yds)', { name: 'length_yd', type: 'number', min: 1, max: 120, value: a.length_yd ?? '' }),
-          pick('Set up at', 'anchor', [['', 'Not set'], ...Object.entries(ANCHORS)], a.anchor || ''),
-          pick('Full-size goals', 'full_goals', [['', 'Not set'], ['0', 'None'], ['1', '1'], ['2', '2']], a.full_goals ?? ''),
-          pick('Small goals', 'small_goals', [['', 'Not set'], ...[0, 1, 2, 3, 4, 5, 6, 8].map(n => [String(n), n ? String(n) : 'None'])], a.small_goals ?? ''),
-          pick('Keeper', 'keeper', [['no', 'No'], ['yes', 'Yes']], a.keeper ? 'yes' : 'no')),
-        h('div', {}, h('span', { class: 'muted' }, 'Where on the field: '), Object.entries(ZONES).map(([k, t]) => h('label', { class: 'check' },
-          h('input', { type: 'checkbox', name: 'zones', value: k, checked: (a.zones || []).includes(k) }), t))),
-        h('div', {}, Object.entries(THIRDS).map(([k, t]) => h('label', { class: 'check' },
-          h('input', { type: 'checkbox', name: 'thirds', value: k, checked: (a.thirds || []).includes(k) }), t))),
-        state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'tags_checked', checked: !!a.tags_checked }), 'Field facts checked')),
-      area('Rules', 'rules'), area('Scoring', 'scoring', false, 2), area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions'), area('Equipment', 'equipment', false, 1))),
+    ...layout,
     h('button', { class: 'primary' }, label || 'Save activity'));
   return form;
 }
@@ -247,6 +257,7 @@ async function libraryView() {
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
   const age = () => f.age ?? band ?? '';
   const list = h('div', {});
+  const stepOf = new Map();
   const draw = () => {
     const text = (state.search || '').toLowerCase();
     const shown = rows.filter(a => (state.showRetired || !a.retired_at)
@@ -259,10 +270,21 @@ async function libraryView() {
         : !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || '')))
       && (!f.anchor || (f.anchor === 'goal' ? ['goal', 'box'].includes(a.anchor) : a.anchor === f.anchor))
       && (!f.favorites || favorites.has(a.id))
+      && viewFits(a)
       && activityMatches(a, text))
       .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
-    list.replaceChildren(h('p', { class: 'muted' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
+    if (state.libView === 'progressions') {
+      const found = progItems.filter(x => !text || (x.pr.name + ' ' + x.steps.map(a => a.name).join(' ')).toLowerCase().includes(text));
+      list.replaceChildren(h('p', { class: 'muted count-line' }, found.length + (found.length === 1 ? ' progression' : ' progressions')),
+        ...found.map(x => x.el), mayBuild ? progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested')) : null);
+      return;
+    }
+    list.replaceChildren(h('p', { class: 'muted count-line' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
   };
+  // The same filter chips as Session Builder's library panel.
+  const VIEWS_LIB = { all: 'All', warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites' };
+  const viewFits = a => ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
+    favorites: favorites.has(a.id) })[state.libView || 'all'] ?? true;
   const card = a => {
     const mine = a.created_by === state.user.id && a.status === 'proposed';
     const canEdit = a.team_id ? isHead() || mine : isDoc();
@@ -272,15 +294,27 @@ async function libraryView() {
       onclick: e => { e.preventDefault(); keepPlace(() => q(starred
         ? db.from('activity_favorites').delete().eq('team_id', state.teamId).eq('activity_id', a.id)
         : db.from('activity_favorites').insert({ team_id: state.teamId, activity_id: a.id }))); } }, starred ? '★' : '☆');
-    return fold('act-' + a.id, { class: 'card activity', ...(onTeam() && a.status === 'approved' && !a.retired_at && upcoming.length
-      ? { 'data-act': a.id, 'data-blocks': [a.block, a.block2].filter(Boolean).join(' ') } : {}) },
-      h('span', { class: 'act-sum' }, thumb(a), h('span', { class: 'act-sum-text' }, star, h('strong', {}, a.name), shapeText(a) && h('span', { class: 'shape' }, shapeText(a)), ' ', h('span', { class: 'muted' }, blockText(a)),
-        a.retired_at && h('span', { class: 'tag' }, 'Retired'),
-        a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
-        a.team_id && h('span', { class: 'badge' }, 'Our team'),
-        updates.has(a.id) && h('span', { class: 'badge update' }, 'Update available'),
-        pastNotes.has(a.id) && h('span', { class: 'badge notes' }, pastNotes.get(a.id).length + (pastNotes.get(a.id).length === 1 ? ' note' : ' notes')),
-        factText(a) && h('span', { class: 'facts' }, factText(a)))),
+    const canAdd = onTeam() && a.status === 'approved' && !a.retired_at && upcoming.length > 0;
+    // Add opens the card at its practice picker (or drag the card onto a practice in the tray).
+    const add = canAdd && h('button', { type: 'button', class: 'secondary small act-add', onclick: e => {
+      e.preventDefault();
+      const d = e.target.closest('details');
+      d.open = true; state.open.add('act-' + a.id);
+      d.querySelector('.add-to-practice select')?.focus();
+    } }, 'Add');
+    const step = stepOf.get(a.id);
+    const meta = [shapeText(a), a.minutes && a.minutes + ' min', (a.levels || []).map(l => LEVELS[l]).join(', ')].filter(Boolean).join(' · ');
+    return fold('act-' + a.id, { class: 'card activity lib-card', ...(canAdd ? { 'data-act': a.id, 'data-blocks': [a.block, a.block2].filter(Boolean).join(' ') } : {}) },
+      h('span', { class: 'act-sum' }, thumb(a), h('span', { class: 'act-sum-text' },
+        h('span', { class: 'act-name' }, h('strong', {}, a.name), star),
+        meta && h('span', { class: 'muted act-meta' }, meta),
+        h('span', { class: 'act-tags' }, [a.block, a.block2].filter(Boolean).map(b => blockTag(b)),
+          step && h('span', { class: 'muted' }, 'Step ' + step.n + ' of ' + step.name),
+          a.retired_at && h('span', { class: 'tag' }, 'Retired'),
+          a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
+          a.team_id && h('span', { class: 'badge' }, 'Our team'),
+          updates.has(a.id) && h('span', { class: 'badge update' }, 'Update available'),
+          pastNotes.has(a.id) && h('span', { class: 'badge notes' }, pastNotes.get(a.id).length + (pastNotes.get(a.id).length === 1 ? ' note' : ' notes')))), add),
       updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
       notesLine(pastNotes.get(a.id), names, 'lib-notes-' + a.id),
       activityBody(a, true),
@@ -289,8 +323,7 @@ async function libraryView() {
       onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
-      canEdit && fold('edit-' + a.id, {}, 'Edit', activityForm(a, (rec, file) =>
-        saveActivity(rec, file, { id: a.id, teamId: a.team_id, clubId: a.club_id }))),
+      canEdit && h('button', { type: 'button', class: 'link', onclick: () => { state.editActivity = a.id; goTo('activity'); } }, 'Edit'),
       canEdit && h('button', { class: 'link', onclick: () => {
         const retire = !a.retired_at;
         if (retire && !confirm('Retire ' + a.name + '? It leaves the library and new picks. Past sessions keep it.')) return;
@@ -299,27 +332,34 @@ async function libraryView() {
       } }, a.retired_at ? 'Bring it back' : 'Retire'));
   };
 
-  const search = h('input', { type: 'search', placeholder: 'Search', 'aria-label': 'Search activities', value: state.search || '',
+  const search = h('input', { type: 'search', class: 'lib-search', placeholder: 'Search activities and progressions', 'aria-label': 'Search activities and progressions', value: state.search || '',
     oninput: e => { state.search = e.target.value; draw(); } });
-  const block = pick('Block', 'block', [['', 'All blocks'], ...ACTIVITY_BLOCKS], state.blockFilter || '');
-  block.addEventListener('change', e => { state.blockFilter = e.target.value; draw(); });
+  const viewRow = h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Show' });
+  const blockRow = h('div', { class: 'chips lib-blocks', role: 'group', 'aria-label': 'Block' });
+  const drawChips = () => {
+    viewRow.replaceChildren(...Object.entries(VIEWS_LIB).map(([k, label]) => h('button', { type: 'button', class: 'chip',
+      'aria-pressed': String((state.libView || 'all') === k), onclick: () => { state.libView = k; drawChips(); draw(); } }, label)));
+    blockRow.replaceChildren(...Object.keys(BLOCKS).filter(isBlock).map(k => h('button', { type: 'button', class: 'chip bk-chip bk-' + k, title: BLOCKS[k],
+      'aria-pressed': String(state.blockFilter === k), onclick: () => { state.blockFilter = state.blockFilter === k ? '' : k; drawChips(); draw(); } }, blockShort(k))));
+  };
   const filter = (label, key, options) => {
     const el = pick(label, key, options, key === 'age' ? age() : f[key] || '');
     el.addEventListener('change', e => { f[key] = key === 'players' || key === 'minutes' ? Number(e.target.value) || '' : e.target.value; draw(); });
     return el;
   };
-  const filters = fold('filters', { class: 'card' }, 'More filters', h('div', { class: 'grid' },
+  const filters = fold('filters', { class: 'lib-more' }, 'More filters', h('div', { class: 'grid' },
+    pick('Any block', 'block2f', [['', 'Any block'], ...ACTIVITY_BLOCKS], state.blockFilter || ''),
     filter('Level', 'level', [['', 'Any level'], ...Object.entries(LEVELS)]),
     filter('Age group', 'age', [['', 'All ages'], ...AGES.map(k => [k, k.toUpperCase()])]),
     filter('Players I have', 'players', [['', 'Any number'], ...Array.from({ length: 21 }, (_, i) => [i + 2, i + 2])]),
     filter('Length', 'minutes', [['', 'Any length'], [10, '10 min or less'], [15, '15 min or less'], [20, '20 min or less']]),
     filter('Goals', 'gear', [['', 'Any setup'], ['full', 'No full-size goal'], ['none', 'No goals at all']]),
     filter('Set up at', 'anchor', [['', 'Anywhere or not'], ['anywhere', 'Anywhere on the field'], ['goal', 'A goal end or the box'], ['corner', 'A corner'], ['wide', 'The touchline']])));
-  const onlyFavorites = h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.favorites,
-    onchange: e => { f.favorites = e.target.checked; draw(); } }), 'Team favorites only');
+  // Every block, including warm-ups and other categories, stays in More filters.
+  filters.querySelector('select[name=block2f]')?.addEventListener('change', e => { state.blockFilter = e.target.value; drawChips(); draw(); });
   const retired = rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
     onchange: e => { state.showRetired = e.target.checked; draw(); } }), 'Show retired');
-  draw();
+  if (retired) filters.lastChild.append(retired);
 
   const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
   // The club's progressions: saved sequences. Built in Session Builder; listed and removed here.
@@ -329,11 +369,11 @@ async function libraryView() {
   // Club progressions: whoever made it, head coaches and the DOC. Library ones only by the library editor
   // (then Send changes to every club); a club edit would drift from the library copy.
   const mayEditProg = pr => pr.master_slug ? state.editor : (pr.created_by === state.user.id || isHead() || isDoc());
-  const progCard = (progs.length > 0 || mayBuild) && fold('progressions', { class: 'card' }, 'Progressions (' + progs.length + ')',
-    hint('Sequences that grow one idea, step by step. Add one to a practice in one tap, here or in Session Builder.'),
-    progs.map(pr => {
+  // Progressions show under their chip: sequences that grow one idea, step by step.
+  const progItems = progs.map(pr => {
       const steps = [...(pr.progression_steps || [])].sort((x, y) => x.position - y.position).map(x => rows.find(a => a.id === x.activity_id)).filter(Boolean);
-      return h('div', { class: 'prog-item' },
+      steps.forEach((a, i) => { if (!stepOf.has(a.id)) stepOf.set(a.id, { n: i + 1, name: pr.name }); });
+      const el = h('div', { class: 'card prog-item' },
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, pr.name),
             pr.master_slug && h('span', { class: 'tag' }, 'Library'),
             h('div', { class: 'muted' }, steps.map(a => a.name).join(' → ')),
@@ -349,21 +389,36 @@ async function libraryView() {
         publishProgression(pr, steps),
         onTeam() && addProgressionToPractice(pr, steps, upcoming),
         onTeam() && shareProgression(pr));
-    }),
-    mayBuild && progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested')));
+      return { pr, steps, el };
+    });
+  drawChips();
+  draw();
   const tray = onTeam() ? await practiceTray(upcoming, rows) : null;
-  return [h('h1', {}, 'Library'), h('div', { class: 'lib-layout' + (tray ? ' with-tray' : '') }, h('div', { class: 'lib-main' },
-    progCard,
+  // New activity sits in the page header, on the right.
+  state.head = { title: 'Library', action: onTeam() && h('button', { type: 'button', class: 'primary', onclick: () => { state.editActivity = null; goTo('activity'); } },
+    isHead() ? '+ New activity' : '+ Suggest an activity') };
+  return [h('div', { class: 'lib-layout' + (tray ? ' with-tray' : '') }, h('div', { class: 'lib-main' },
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
     publishTools(),
-    h('div', { class: 'grid' }, h('label', {}, 'Find', search), block), onlyFavorites, retired, filters,
-    onTeam() && fold('new-activity', { class: 'card' }, 'New activity',
-      activityForm({}, async (rec, file) => {
-        const d = newActivityDefaults();
-        await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra });
-        state.open.delete('new-activity');
-      })),
+    search, viewRow, blockRow, filters,
     list), tray)];
+}
+
+// New activity and Edit: a page of its own, in the same order as the Run it card.
+async function activityPage() {
+  const id = state.editActivity;
+  const a = id ? (await q(db.from('activities').select('*').eq('id', id)))[0] : {};
+  if (id && !a) { goTo('library'); return []; }
+  const back = h('button', { type: 'button', class: 'link back-link', onclick: () => goTo('library') }, '‹ Library');
+  const form = activityForm(a, async (rec, file) => {
+    if (id) await saveActivity(rec, file, { id, teamId: a.team_id, clubId: a.club_id });
+    else { const d = newActivityDefaults(); await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra }); }
+    state.editActivity = null;
+    goTo('library');
+  }, id ? 'Save changes' : isHead() ? 'Save activity' : 'Send to the head coach', true);
+  return [h('h1', {}, id ? 'Edit ' + a.name : isHead() ? 'New activity' : 'Suggest an activity'), back,
+    !id && !isHead() && h('p', { class: 'muted' }, 'Your head coach approves it before it joins the team library.'),
+    h('div', { class: 'card activity-page' }, form)];
 }
 
 // New team activities that were run and commented on, waiting for the DOC.

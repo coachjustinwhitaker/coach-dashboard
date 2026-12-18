@@ -956,3 +956,32 @@ details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus)[open] > 
 .state-pill.st-in-review{background:#dfe7f6;color:#24417a}
 .state-pill.st-published{background:#dcefd8;color:#2f5a2a}
 .wk-practice .state-pill{justify-self:start}
+/* Library, restyled to match Session Builder's panel */
+.lib-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.lib-head h1{margin-bottom:0}
+.lib-search{width:100%;margin:4px 0 8px}
+.lib-filters,.lib-blocks{margin:0 0 6px}
+.bk-chip{background:var(--bk-soft);color:var(--bk-ink);border-color:transparent;font-weight:700;padding:3px 12px;font-size:13px}
+.bk-chip[aria-pressed=true]{background:var(--bk-solid);color:#fff;border-color:transparent}
+.lib-more>summary{padding:4px 0 8px;font-size:14px;font-weight:600}
+.count-line{margin:6px 0 8px;font-size:14px}
+details.lib-card{padding:10px 14px;margin-bottom:8px}
+details.lib-card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px}
+details.lib-card>summary::-webkit-details-marker{display:none}
+details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12px}
+.lib-card .act-sum-text{display:flex;flex-direction:column;gap:2px}
+.lib-card .act-name{display:flex;align-items:center;gap:6px}
+.lib-card .act-meta{font-size:13px}
+.lib-card .act-tags{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;font-size:12px}
+.lib-card .act-add{flex:0 0 auto}
+.prog-item.card{padding:12px 14px;margin-bottom:8px}
+.back-link{padding:0;margin-bottom:4px}
+.activity-page .form-sec{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+.activity-page .form-sec:first-child{border-top:0;margin-top:0;padding-top:0}
+.lib-card .act-sum-text{flex:1}
+.activity-page form.add{display:block}
+.activity-page .form-sec>.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px;align-items:end;margin-top:6px}
+.activity-page .form-sec>.add>.wide,.activity-page .form-sec>.add>fieldset,.activity-page .form-sec>.add>label:has(textarea){grid-column:1/-1}
+.activity-page .form-sec textarea{width:100%}
+.activity-page form.add>button.primary{margin-top:14px}
+.activity-page .field-tags>.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 14px;margin:0 0 8px}

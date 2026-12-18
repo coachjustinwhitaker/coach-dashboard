@@ -526,12 +526,12 @@ async function gamesView(only) {
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', gamesView], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  activity: ['Activity', activityPage], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
   { tab: 'Session Builder', keys: ['builder', 'phase', 'season'], also: ['setup', 'plan'], labels: { builder: 'Practice' } },
-  { tab: 'Library', keys: ['library', 'resources'], labels: { library: 'Activities' } },
+  { tab: 'Library', keys: ['library', 'resources'], also: ['activity'], labels: { library: 'Activities' } },
   { tab: 'Reflect', keys: ['reflections'] },
   { tab: 'Team', keys: ['roster', 'games', 'coaches'] },
   { tab: 'Feed', keys: ['feed'] }];
@@ -602,7 +602,7 @@ async function render() {
       onclick: () => { if (key === 'builder') state.builder = null; goTo(key); } }, label), // from the menu, Session Builder opens the next practice to plan
       // The screens behind a tab, listed under it: on a Mac or iPad only under the tab you're in; on a phone, all of them under More.
       g.keys.length > 1 && g.keys.map(k => h('button', { class: 'extra subnav' + (g === group ? ' sub-here' : ''),
-        'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup')) ? 'page' : null,
+        'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup') || (k === 'library' && state.tab === 'activity')) ? 'page' : null,
         onclick: () => { if (k === 'builder') state.builder = null; goTo(k); } }, g.labels?.[k] || VIEWS[k][0])),
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
     admin.length > 0 && h('div', { class: 'admin-tabs' }, admin.map(([key, label]) =>
