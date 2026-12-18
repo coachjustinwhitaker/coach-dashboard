@@ -919,3 +919,18 @@ nav button.subnav[aria-current=page]{color:var(--navy)}
 }
 .week-line{display:inline-flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
 .week-talk{padding:0;font-size:14px}
+/* This week fold: flat sections like the Run it card */
+.week-fold .wk-body{margin-top:4px}
+.week-fold .wk-sec,.week-fold .wk-body>.card{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 4px;margin:0;background:none;box-shadow:none}
+.week-fold .wk-head{display:flex;justify-content:space-between;align-items:baseline}
+.week-fold .wk-head .label,.week-fold .wk-body>.card>h2,.week-fold .wk-body>.card>.label{font-size:12px;font-weight:600;color:var(--slate-dark);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px;font-family:inherit}
+.week-fold .small-link{padding:0;font-size:14px}
+.week-fold .wk-line{margin:0 0 6px}
+.week-fold .focus>.muted{font-size:13px}
+.week-fold .focus .chips{gap:6px;margin:8px 0}
+.week-fold .focus .chip{font-size:13px;padding:4px 10px}
+.week-fold .wk-body details>summary{list-style:none;cursor:pointer;color:var(--navy);font-weight:600;padding:6px 0;font-size:14px}
+.week-fold .wk-body details>summary::-webkit-details-marker{display:none}
+.week-fold .wk-body details>summary::before{content:'+ ';font-weight:800}
+.week-fold .wk-body details[open]>summary::before{content:'– '}
+.week-fold .wk-body .card p.muted{margin:4px 0}

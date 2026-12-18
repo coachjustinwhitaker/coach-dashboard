@@ -534,18 +534,19 @@ async function builderView() {
       area('One thing to watch in the game (optional)', 'watch', focus?.watch || '', 200),
       h('button', { class: 'primary' }, 'Save'),
       h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
-    const story = h('div', { class: 'week-words' },
-      h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('div', {}, words.developing || 'Not set.')),
-      words.why && h('div', {}, h('div', { class: 'label' }, 'Why'), h('div', {}, words.why)),
-      focus?.watch && h('div', {}, h('div', { class: 'label' }, 'Watch in the game'), h('div', {}, focus.watch)),
-      isHead() && h('button', { type: 'button', class: 'link', onclick: e => e.target.closest('.week-words').replaceWith(edit()) }, 'Edit the week'));
+    // Three flat sections, styled like the Run it card: a small label (with Edit on the right), then the content.
+    const section = (label, action, ...kids) => h('div', { class: 'wk-sec' }, h('div', { class: 'wk-head' }, h('span', { class: 'label' }, label), action), ...kids);
+    const story = section('The week', isHead() && h('button', { type: 'button', class: 'link small-link', onclick: e => e.target.closest('.wk-sec').replaceWith(h('div', { class: 'wk-sec' }, edit())) }, 'Edit'),
+      h('p', { class: 'wk-line' }, h('span', { class: 'muted' }, 'Developing: '), words.developing || 'Not set.'),
+      words.why && h('p', { class: 'wk-line' }, h('span', { class: 'muted' }, 'Why: '), words.why),
+      focus?.watch && h('p', { class: 'wk-line' }, h('span', { class: 'muted' }, 'Watch in the game: '), focus.watch));
     // Closed, it's one line with the essentials. Open it to change the theme, focus skills or resources.
     const talk = posts.length > 0 && h('button', { type: 'button', class: 'link week-talk', onclick: e => { e.preventDefault(); goTo('feed'); } },
       posts.length + (posts.length === 1 ? ' post' : ' posts') + ' about this week ›');
     return fold(key, { class: 'card week-fold plus' },
       h('span', { class: 'week-line' }, h('span', {}, h('strong', {}, 'This week: '), focus?.focus || h('span', { class: 'muted' }, 'no theme yet')),
         isBlock(s.block) && h('span', { class: 'muted' }, 'Focus: ' + (skills.length ? skills.map(r => r.area).join(', ') : 'not picked')), talk),
-      story, focusCard(s, sessions, standards), weekResourcesCard(res, week, weekPhase));
+      h('div', { class: 'wk-body' }, story, focusCard(s, sessions, standards), weekResourcesCard(res, week, weekPhase)));
   }
 
   function weekResourcesCard(res, week, phase) {
