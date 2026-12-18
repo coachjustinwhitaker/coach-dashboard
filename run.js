@@ -60,9 +60,20 @@ function runPanel(item, facts) {
   const stage = (key, title, hint, openFirst, ...kids) => {
     const k = 'stage-' + key + '-' + item.id;
     const open = openFirst ? !state.runClosed.has(k) : state.open.has(k);
-    return h('details', { class: 'run-stage', open, ontoggle: e => {
-      if (openFirst) { if (e.target.open) state.runClosed.delete(k); else state.runClosed.add(k); }
-      else if (e.target.open) state.open.add(k); else state.open.delete(k);
+    // One section open at a time: opening one closes the others in this card, and brings the opened one to the top.
+    const remember = (key2, first, isOpen) => {
+      if (first) { if (isOpen) state.runClosed.delete(key2); else state.runClosed.add(key2); }
+      else if (isOpen) state.open.add(key2); else state.open.delete(key2);
+    };
+    return h('details', { class: 'run-stage', open, 'data-key': k, 'data-first': openFirst ? '1' : '', ontoggle: e => {
+      const d = e.target;
+      remember(k, openFirst, d.open);
+      if (!d.open) return;
+      d.parentElement.querySelectorAll(':scope > details.run-stage[open]').forEach(o => {
+        if (o === d) return;
+        o.open = false; remember(o.dataset.key, o.dataset.first === '1', false);
+      });
+      requestAnimationFrame(() => { const top = d.getBoundingClientRect().top; if (top < 60) window.scrollBy({ top: top - 70 }); });
     } }, h('summary', {}, h('span', { class: 'stage-title' }, title), hint && h('span', { class: 'stage-hint' }, hint)), kids);
   };
   const second = !!(a.coaching_points_2 && item.sessionBlock && item.sessionBlock === a.block2);
