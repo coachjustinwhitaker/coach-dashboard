@@ -939,3 +939,20 @@ details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus) > summar
 details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus) > summary::-webkit-details-marker{display:none}
 details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus) > summary::before{content:'+ ';font-weight:800;color:var(--navy)}
 details:not(.activity):not(.tile):not(.move):not(.run-stage):not(.plus)[open] > summary::before{content:'– '}
+/* Phase view week panel: same flat sections */
+.wk-panel .wk-sec{border-top:1px solid var(--line);padding:10px 0 6px}
+.wk-panel .wk-sec:first-child{border-top:0;padding-top:2px}
+.wk-panel .wk-head .label{margin:0 0 6px}
+.wk-practices{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px 8px}
+.wk-practice{display:contents}
+.wk-practice>.link{padding:0;min-width:100px;text-align:left;font-weight:600}
+.wk-practice .bk-pick{width:100%;min-width:0;padding:4px 8px;font-size:13px;margin:0}
+.wk-practice>.tag{justify-self:start}
+.wk-practice .state-pill{font-size:12px}
+.wk-panel .focus{border:0;padding:0;margin:6px 0;box-shadow:none;background:none}
+.wk-panel .focus .chip{font-size:13px;padding:4px 10px}
+.wk-panel details>summary{padding:6px 0;font-size:14px;font-weight:600}
+.state-pill.st-draft{background:#fbe8d6;color:#8a4a12}
+.state-pill.st-in-review{background:#dfe7f6;color:#24417a}
+.state-pill.st-published{background:#dcefd8;color:#2f5a2a}
+.wk-practice .state-pill{justify-self:start}

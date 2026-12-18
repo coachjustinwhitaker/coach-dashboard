@@ -110,14 +110,17 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
     h('p', {}, h('strong', {}, 'Weekly themes '), h('span', { class: 'muted' }, 'The one idea players hear all week, in the huddle and before drills.')),
     weeks.some(w => !themeOf(w)) && h('button', { type: 'button', class: 'secondary', onclick: suggestAll }, 'Suggest themes for empty weeks'));
 
-  // Change a practice's block without leaving Season. A hand change locks the practice; Rebalance evens out the rest.
-  const blockPickers = week => {
-    const mine = sessionsIn(week).filter(x => !isSpecialty(x) && !x.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on));
-    if (!mine.length) return null;
+  // The week's practices, one list: where each plan stands (tap to build it) and, for the head coach, its block.
+  // Changing a block here locks that practice; Rebalance evens out the rest.
+  const practiceList = week => {
+    const list = sessionsIn(week).filter(x => !x.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on));
+    if (!list.length) return null;
     const dayOf = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-    return h('div', {}, h('div', { class: 'label' }, mine.length === 1 ? 'Practice' : 'Practices'),
-      mine.map(x => {
-        const sel = h('select', { 'aria-label': 'Block for ' + dayOf(x.session_on), class: 'bk-pick' },
+    return section(list.length === 1 ? 'Practice' : 'Practices', h('div', { class: 'wk-practices' }, list.map(x => {
+      const st = planState(x, items);
+      let sel = null;
+      if (isHead() && !isSpecialty(x)) {
+        sel = h('select', { 'aria-label': 'Block for ' + dayOf(x.session_on), class: 'bk-pick' },
           PRACTICE_TYPES.map(([k, label]) => h('option', { value: k, selected: k === x.block }, label)));
         sel.addEventListener('change', () => {
           const block = sel.value;
@@ -125,9 +128,15 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
           keepPlace(() => q(db.from('planned_sessions').update({ block, pinned: true, title: null, aim: null, ask: null }).eq('id', x.id)),
             dayOf(x.session_on) + ' is now ' + BLOCKS[block] + '. Use Rebalance to even out the season.');
         });
-        return h('div', { class: 'pickrow' }, h('span', { class: 'muted' }, dayOf(x.session_on)), sel);
-      }));
+      }
+      return h('div', { class: 'wk-practice' },
+        h('button', { type: 'button', class: 'link', onclick: () => openBuilder(x) }, dayOf(x.session_on) + ' ›'),
+        h('span', { class: 'state-pill st-' + st.toLowerCase().replace(' ', '-') }, (st === 'Published' ? '✓ ' : '') + st),
+        sel || blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : undefined));
+    })));
   };
+  // Flat sections, like the Run it card and the week in Session Builder.
+  const section = (label, ...kids) => h('div', { class: 'wk-sec' }, h('div', { class: 'wk-head' }, h('span', { class: 'label' }, label)), ...kids);
 
   const detail = (week, p) => {
     const theme = themeOf(week);
@@ -149,13 +158,13 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
           note.textContent = 'Saved';
         }, e => { note.textContent = 'Not saved: ' + e.message; });
       } });
-    return h('div', { class: 'weekdetail' },
-      gamesIn(week).length > 0 && h('div', {}, h('div', { class: 'label' }, gamesIn(week).length === 1 ? 'Game' : 'Games'),
+    return h('div', { class: 'weekdetail wk-panel' },
+      practiceList(week),
+      gamesIn(week).length > 0 && section(gamesIn(week).length === 1 ? 'Game' : 'Games',
         gamesIn(week).map(g => h('div', {}, h('a', { href: hrefOf('game', g.id), class: g.milestone ? 'wkgame milestone' : 'wkgame' }, gameLine(g).textContent + ' ›')))),
-      isHead() && blockPickers(week),
-      isHead() && h('div', {}, h('div', { class: 'label' }, 'Theme'), h('div', { class: 'theme' }, input, note),
+      isHead() && section('Theme', h('div', { class: 'theme' }, input, note),
         h('datalist', { id: 'theme-ideas-' + week }, themesFor(blocksOf(week), own).map(t => h('option', { value: t })))),
-      work.length > 0 && h('div', {}, h('div', { class: 'label' }, 'Focus'),
+      work.length > 0 && section('Focus',
         work.map(s => {
           const names = focusFor(s, sessions, standards).map(r => r.area);
           return h('div', { class: 'focusrow' }, blockTag(s.block), h('span', { class: names.length ? '' : 'muted' }, names.join(', ') || 'Not picked yet'));
@@ -164,14 +173,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
           work.map(s => focusCard(s, sessions, standards, true))),
         forStandards.length > 0 && fold('std-' + season.id + week, {}, picked.length ? 'See standards' : 'See standards for the suggested skills',
           standardList(forStandards))),
-      h('div', {}, h('div', { class: 'label' }, 'Resources'), weekResources(res, week, p, theme, 'week-' + week)),
-      // Each practice with where its plan stands. Tap one to build it.
-      h('div', {}, h('div', { class: 'label' }, 'Practices'), h('div', { class: 'practice-tabs phase-practices' },
-        sessionsIn(week).filter(x => !x.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on)).map(x => {
-          const st = planState(x, items);
-          return h('button', { type: 'button', class: 'st-' + st.toLowerCase().replace(' ', '-'), onclick: () => openBuilder(x) },
-            h('span', { class: 'tab-day' }, shortDay(x.session_on)), h('span', { class: 'state-pill' }, (st === 'Published' ? '✓ ' : '') + st), blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : undefined));
-        }))));
+      section('Resources', weekResources(res, week, p, theme, 'week-' + week)));
   };
 
   const weekCard = (week, chosen, p) => {
