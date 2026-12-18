@@ -10,7 +10,7 @@ const AGE_BAND = { u6: 'u6', u7: 'u8', u8: 'u8', u9: 'u10', u10: 'u10', u11: 'u1
 
 const isDoc = () => state.docClubs.includes(team()?.club_id);
 const onTeam = () => !!team() && team().role !== 'view';
-const blockText = a => BLOCKS[a.block] + (a.block2 ? ' + ' + BLOCKS[a.block2] : '');
+const blockText = a => actBlockName(a.block) + (a.block2 ? ' + ' + actBlockName(a.block2) : '');
 const inBlock = (a, k) => a.block === k || a.block2 === k;
 
 // A fold-out that stays open when the screen redraws.
@@ -133,7 +133,7 @@ function levelText(levels) {
   return j - i === ls.length - 1 ? (LEVEL_SHORT[ls[0]] || LEVELS[ls[0]]) + ' to ' + (LEVEL_SHORT[ls[ls.length - 1]] || LEVELS[ls[ls.length - 1]]) : ls.map(l => LEVEL_SHORT[l] || LEVELS[l]).join(', ');
 }
 // A short block tag, colored like the B chips; the full name shows on hover. Categories (Warm-up, Flex) keep their name.
-const shortTag = b => isBlock(b) ? h('span', { class: 'bk bk-' + b, title: BLOCKS[b] }, blockShort(b)) : blockTag(b);
+const shortTag = b => isBlock(b) ? h('span', { class: 'bk bk-' + b, title: BLOCKS[b] }, blockShort(b)) : blockTag(b, actBlockName(b));
 // The Run it card's layout, for reading an activity anywhere: objective, diagram, then the four sections.
 const activityDetail = a => runPanel({ id: 'lib-' + a.id, activities: a }, []).filter(Boolean).slice(1);
 const teamFavorites = async () => new Set((await q(db.from('activity_favorites').select('activity_id').eq('team_id', state.teamId))).map(r => r.activity_id));

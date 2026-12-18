@@ -306,14 +306,21 @@ async function builderView() {
       const RANK = { intro: 0, dev: 1, app: 2 }, SHORT = { intro: 'Intro', dev: 'Dev', app: 'App' };
       const atLevel = a => (a.levels || []).includes(s.level);
       const lv = a => (a.levels || []).includes(s.level) ? SHORT[s.level] : (a.levels || []).map(l => SHORT[l]).join('/');
+      const loveWhy = a => [favorites.has(a.id) && 'Team favorite', (usedCount.get(a.id) || 0) >= 2 && 'Used ' + usedCount.get(a.id) + ' times', blockShort(a.block)].filter(Boolean).join(' · ');
       const fitWhy = a => { const k = (a.skills || []).filter(x => focusAreas.includes(x)); return (k.length ? 'Fits ' + k.join(', ') : blockShort(a.block)) + ' · ' + lv(a); };
+      // A Flex practice has no block to follow: the team's favorites and what it uses most lead, from any block.
+      const flexDay = s.block === 'flex';
+      const loved = a => favorites.has(a.id) || (usedCount.get(a.id) || 0) >= 2;
+      const blockOk = a => flexDay ? loved(a) : inBlock(a, s.block);
+      const byLove = (x, y) => favorites.has(y.id) - favorites.has(x.id) || (usedCount.get(y.id) || 0) - (usedCount.get(x.id) || 0);
       let guide = null;
       if (!planActs.some(a => isWarm(a) || isOpener(a))) {
-        const warm = found.filter(a => isWarm(a) && fits(a)).slice(0, 3), open = found.filter(a => isOpener(a) && inBlock(a, s.block) && fits(a)).slice(0, 3);
-        guide = ['Start: warm up, or open with a game', [...warm.map(a => [a, 'Warm-up' + (a.minutes ? ' · ' + a.minutes + ' min' : '')]), ...open.map(a => [a, 'Opening SSG · fits ' + blockShort(s.block)])]];
+        const warm = found.filter(a => isWarm(a) && fits(a)).slice(0, 3), open = found.filter(a => isOpener(a) && (flexDay || inBlock(a, s.block)) && fits(a)).sort(flexDay ? byLove : () => 0).slice(0, 3);
+        guide = ['Start: warm up, or open with a game', [...warm.map(a => [a, 'Warm-up' + (a.minutes ? ' · ' + a.minutes + ' min' : '')]), ...open.map(a => [a, 'Opening SSG · ' + (flexDay ? loveWhy(a) : 'fits ' + blockShort(s.block))])]];
       } else if (!mains.length) {
-        const main = found.filter(a => isMain(a) && inBlock(a, s.block) && fits(a) && atLevel(a)).sort((x, y) => hits(y) - hits(x) || x.name.localeCompare(y.name)).slice(0, 5);
-        guide = ['Next: your first main activity', main.map(a => [a, fitWhy(a)])];
+        const main = flexDay ? found.filter(a => isMain(a) && loved(a) && fits(a)).sort((x, y) => byLove(x, y) || x.name.localeCompare(y.name)).slice(0, 6)
+          : found.filter(a => isMain(a) && inBlock(a, s.block) && fits(a) && atLevel(a)).sort((x, y) => hits(y) - hits(x) || x.name.localeCompare(y.name)).slice(0, 5);
+        guide = [flexDay ? 'Next: the team\'s favorites' : 'Next: your first main activity', main.map(a => [a, flexDay ? loveWhy(a) : fitWhy(a)])];
       } else if (!planActs.some(isClose) && ((left !== null && left <= 25) || mains.length >= 3)) {
         const close = found.filter(isClose).sort((x, y) => Number(x.kind === 'huddle') - Number(y.kind === 'huddle') || x.name.localeCompare(y.name)).slice(0, 4);
         guide = ['Next: finish close to the real game' + (left > 0 ? ' (' + left + ' min left)' : ''), close.map(a => [a, a.kind === 'huddle' ? 'Huddle' : 'Scrimmage' + (a.minutes ? ' · ' + a.minutes + ' min' : '')])];
@@ -326,15 +333,16 @@ async function builderView() {
         const stepAct = nextStep && found.find(a => a.id === nextStep.activity_id);
         const shared = a => (a.skills || []).filter(k => (last.skills || []).includes(k)).length;
         const rank = a => Math.min(...(a.levels || ['intro']).map(l => RANK[l]));
-        const build = found.filter(a => a !== stepAct && isMain(a) && inBlock(a, s.block) && fits(a) && shared(a) > 0
+        const build = flexDay ? found.filter(a => a !== stepAct && a !== last && isMain(a) && loved(a) && fits(a) && !planActs.includes(a)).sort(byLove).slice(0, 4)
+          : found.filter(a => a !== stepAct && isMain(a) && inBlock(a, s.block) && fits(a) && shared(a) > 0
             && rank(a) >= RANK[s.level] && rank(a) <= RANK[s.level] + 1)
           .sort((x, y) => shared(y) - shared(x) || hits(y) - hits(x) || rank(y) - rank(x) || x.name.localeCompare(y.name)).slice(0, 4);
         guide = ['Next: build on ' + last.name, [...(stepAct ? [[stepAct, 'Step ' + nextStep.position + ' of ' + prog.name]] : []),
-          ...build.map(a => [a, (a.skills || []).filter(k => (last.skills || []).includes(k)).join(', ') + ' · ' + lv(a)])]];
+          ...build.map(a => [a, flexDay ? loveWhy(a) : (a.skills || []).filter(k => (last.skills || []).includes(k)).join(', ') + ' · ' + lv(a)])]];
       } else guide = ['Looks complete', []];
       const guided = guide && (guide[1].length ? [h('div', { class: 'label guide' }, guide[0]), guide[1].map(([a, why]) => row(a, why))]
         : guide[0] === 'Looks complete' ? [h('div', { class: 'label guide' }, 'Looks complete'), h('p', { class: 'muted' }, 'A start, main work and a finish are in. Search or browse below to add more.')] : null);
-      results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? BLOCKS[s.block] : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
+      results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? (s.block === 'flex' ? 'Fits any practice' : BLOCKS[s.block]) : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
         rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
         !found.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
     };

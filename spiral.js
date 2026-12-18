@@ -6,7 +6,9 @@ const BLOCKS = { ball: 'B1 · Me & the Ball', teammates: 'B2 · Me & my Teammate
 const isBlock = b => b in BLOCKS && !['flex', 'scrimmage', 'warmup', 'specialty'].includes(b);
 // What an activity can be filed under: the blocks, Flex, Warm-up and Scrimmage (a closing game).
 // A Scrimmage practice type has no activities; a scrimmage activity sits inside any practice.
-const ACTIVITY_BLOCKS = Object.entries(BLOCKS).filter(([k]) => k !== 'specialty');
+// On an activity, "flex" means it fits any practice (a water break, a huddle, a plain game); a Flex practice is something else.
+const actBlockName = k => k === 'flex' ? 'Any block' : BLOCKS[k];
+const ACTIVITY_BLOCKS = Object.keys(BLOCKS).filter(k => k !== 'specialty').map(k => [k, actBlockName(k)]);
 // Skill areas per block (the standards' area names, the same at every age). Activities are tagged with these.
 const SKILL_AREAS = {
   ball: ['Perception & Preparation', 'Controlling', 'Protecting', 'Driving', 'Dribbling', 'Passing', 'Shooting', 'Decision-Making'],
