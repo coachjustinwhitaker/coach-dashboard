@@ -85,7 +85,9 @@ function runPanel(item, facts) {
     chips.length > 0 && h('p', { class: 'fact-line' }, chips.join(' · ')),
     item.note && h('div', { class: 'act-note run' }, h('div', { class: 'label' }, 'Today'), item.note),
     a.objective && h('p', { class: 'aim' }, a.objective),
-    stage('setup', 'Set it up', null, true, gearPart(a.equipment), picture(a), list('Setup', a.setup)),
+    // The diagram sits above the sections, so it stays in view whichever one is open.
+    picture(a),
+    stage('setup', 'Set it up', null, true, gearPart(a.equipment), list('Setup', a.setup)),
     (a.rules || hasScoring) && stage('run', 'How it runs', runHint, false,
       rulesPart(a, list), list('Scoring', hasScoring ? a.scoring : null, 'runpart scoring')),
     // Coaching is for while it runs: its own section. In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
