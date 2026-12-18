@@ -1012,3 +1012,15 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .lib-card .act-tags:empty{display:none}
 .lib-actions .add-to-practice{flex:1 1 260px}
 .lib-actions .link,.lib-actions>details{white-space:nowrap}
+/* Activity page: sections like the Run it card, coaching points as pairs */
+.activity-page .form-stage>.add{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px;align-items:end;padding:4px 0 12px}
+.activity-page .form-stage>.add>.wide,.activity-page .form-stage>.add>fieldset,.activity-page .form-stage>.add>label:has(textarea){grid-column:1/-1}
+.activity-page .form-stage textarea{width:100%}
+.pt-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.pt-row:first-child{border-top:0}
+.pt-row .n{font-weight:800;color:var(--navy);padding-top:8px}
+.pt-fields{display:grid;gap:6px}
+.pt-fields textarea,.pt-fields input{width:100%;margin:0}
+.pt-ask{color:#5b6375}
+.pt-remove{font-size:20px;padding:4px 6px;text-decoration:none}
+.pt-add{padding:4px 0;font-weight:700;text-decoration:none}

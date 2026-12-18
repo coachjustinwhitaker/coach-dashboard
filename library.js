@@ -207,10 +207,32 @@ function activityForm(a, onSave, label, page) {
   const runs = [area('Rules', 'rules'), area('Scoring', 'scoring', false, 2)];
   const adjust = [area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions')];
   const sec = (title, ...kids) => h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, title), h('div', { class: 'add' }, ...kids));
+  // On the page: the basics open, then the Run it sections, one open at a time, each saying what's filled.
+  const stageList = [];
+  const stage = (key, title, hintOf, ...kids) => {
+    const hint = h('span', { class: 'stage-hint' });
+    const d = h('details', { class: 'run-stage form-stage', ontoggle: e => {
+      if (!e.target.open) return;
+      stageList.forEach(o => { if (o !== e.target) o.open = false; });
+      requestAnimationFrame(() => { const top = e.target.getBoundingClientRect().top; if (top < 60 || top > innerHeight * 0.5) window.scrollBy({ top: top - 70 }); });
+    } }, h('summary', {}, h('span', { class: 'stage-title' }, title), hint), h('div', { class: 'add' }, ...kids));
+    const refresh = () => { hint.textContent = hintOf(d); };
+    d.addEventListener('input', refresh); d.addEventListener('change', refresh);
+    setTimeout(refresh);
+    stageList.push(d);
+    return d;
+  };
+  const filled = (d, name) => [...d.querySelectorAll('[name="' + name + '"]')].some(el => el.type === 'checkbox' ? el.checked : el.value.trim());
+  const marks = pairs => d => pairs.map(([label, name]) => label + ' ' + (filled(d, name) ? '✓' : '–')).join(' · ');
+  const points = pointsEditor(a.coaching_points || '');
   const layout = page
-    // Same order as the Run it card, so it's written the way coaches read it on the field.
-    ? [sec('The basics', ...basics, picture, ...counts, ages), sec('Set it up', setup, equipment, fieldTags), sec('How it runs', ...runs),
-      sec('Coaching points', ...coaching), sec('Adjust it', ...adjust)]
+    ? [h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, 'The basics'),
+        h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture)),
+      stage('setup', 'Set it up', marks([['Setup', 'setup'], ['Equipment', 'equipment']]), setup, equipment),
+      stage('run', 'How it runs', marks([['Rules', 'rules'], ['Scoring', 'scoring']]), ...runs),
+      stage('coach', 'Coaching points', d => { const n = points.count(); return n ? n + (n === 1 ? ' point' : ' points') : 'None yet'; }, points.el, coaching[1]),
+      stage('adjust', 'Adjust it', marks([['Easier', 'regressions'], ['Harder', 'progressions']]), adjust[1], adjust[0]),
+      stage('more', 'More detail', () => 'Skills, players, minutes, ages, field', basics[4], ...counts, ages, fieldTags)]
     : [...basics, ...coaching, setup, picture,
       fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' }, ...counts, ages, fieldTags, ...runs, ...adjust, equipment))];
   const form = h('form', { class: 'add', onsubmit: e => {
@@ -219,6 +241,7 @@ function activityForm(a, onSave, label, page) {
       const levels = new FormData(e.target).getAll('levels');
       const text = k => v[k]?.trim() || null;
       const number = k => v[k] ? Number(v[k]) : null;
+      if (page && !(v.coaching_points || '').trim() && !['break', 'huddle', 'talk'].includes(a.kind)) throw new Error('Add at least one coaching point.');
       const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim() || null, coaching_points_2: v.block2 && v.block2 !== v.block ? text('coaching_points_2') : null,
         setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
         minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
@@ -238,6 +261,38 @@ function activityForm(a, onSave, label, page) {
     ...layout,
     h('button', { class: 'primary' }, label || 'Save activity'));
   return form;
+}
+
+// Coaching points as pairs: what to look for, and the question to ask. Saved as "cue Ask: question" lines,
+// the format Run it reads, so coaches never have to type "Ask:". "Note:" lines are kept as they are.
+function pointsEditor(text) {
+  const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+  const notes = lines.filter(l => /^note:/i.test(l));
+  const start = lines.filter(l => !/^note:/i.test(l)).map(l => {
+    const at = l.search(/\bAsk:\s*/i);
+    return at < 0 ? [l, ''] : [l.slice(0, at).trim(), l.slice(at).replace(/^Ask:\s*/i, '').trim()];
+  });
+  const hidden = h('input', { type: 'hidden', name: 'coaching_points' });
+  const list = h('div', { class: 'pt-list' });
+  const sync = () => {
+    const rows = [...list.querySelectorAll('.pt-row')].map(r => [r.querySelector('.pt-cue').value.trim(), r.querySelector('.pt-ask').value.trim()]).filter(([c]) => c);
+    hidden.value = [...rows.map(([c, q]) => c + (q ? ' Ask: ' + q : '')), ...notes].join('\n');
+    list.querySelectorAll('.pt-row .n').forEach((n, i) => { n.textContent = i + 1; });
+  };
+  const row = ([cue, ask] = ['', '']) => {
+    const r = h('div', { class: 'pt-row' }, h('span', { class: 'n' }),
+      h('div', { class: 'pt-fields' },
+        h('textarea', { class: 'pt-cue', rows: 2, maxLength: 600, value: cue, placeholder: 'What to look for or say', 'aria-label': 'Coaching point', oninput: sync }),
+        h('input', { class: 'pt-ask', maxLength: 300, value: ask, placeholder: 'Question to ask the players (optional)', 'aria-label': 'Question to ask', oninput: sync })),
+      h('button', { type: 'button', class: 'link pt-remove', 'aria-label': 'Remove this point', onclick: () => { r.remove(); sync(); list.dispatchEvent(new Event('input', { bubbles: true })); } }, '×'));
+    return r;
+  };
+  (start.length ? start : [['', '']]).forEach(p => list.append(row(p)));
+  sync();
+  const el = h('div', { class: 'pt-editor wide' }, hidden, list,
+    h('button', { type: 'button', class: 'link pt-add', onclick: () => { list.append(row()); sync(); list.lastChild.querySelector('.pt-cue').focus(); } }, '+ Add a point'),
+    notes.length > 0 && h('p', { class: 'muted' }, 'Kept as written: ' + notes.map(n => n.replace(/^note:\s*/i, '')).join(' ')));
+  return { el, count: () => [...list.querySelectorAll('.pt-cue')].filter(t => t.value.trim()).length };
 }
 
 // Saves a new or edited activity for this team (or for the club when teamId is null).
