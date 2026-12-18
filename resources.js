@@ -107,13 +107,12 @@ function weekResources(res, week, phase, theme, key) {
     resourceRows(weekUses(res, week)),
     resourceRows(phaseUses(res, phase), 'All phase'),
     !all.length && h('div', { class: 'muted' }, '0 resources.'),
-    addResource(res, { week_of: week }, key + '-add'),
-    familyBox(week, theme, all, key + '-msg'));
+    addResource(res, { week_of: week }, key + '-add'));
 }
 
 // The Resources screen: the team's shelf, and putting things on a week or a whole phase.
 async function resourcesView() {
-  const title = h('h1', {}, 'Resources');
+  const title = h('h1', {}, 'Library');
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const season = seasons.length ? defaultSeason(seasons) : undefined;
   const res = await loadResources(season?.id || null);

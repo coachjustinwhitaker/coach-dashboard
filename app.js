@@ -147,7 +147,7 @@ async function rosterView() {
     removeBtn(p.first_name + ' and their record', () => q(db.from('players').delete().eq('id', p.id))),
     h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
 
-  return [h('h1', {}, 'Roster'),
+  return [h('h1', {}, 'Team'),
     h('div', { class: 'card' },
       h('h2', {}, active + (active === 1 ? ' player' : ' players')),
       players.map(row)),
@@ -204,7 +204,7 @@ const minutes = r => (Date.parse('2000-01-01T' + r.end_time) - Date.parse('2000-
 const hint = text => h('p', { class: 'muted hint' }, text);
 const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), help && hint(help), kids);
 
-async function seasonView(setup, only) {
+async function seasonView(setup, only, mode) {
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const rules = await q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from'));
   const breaks = await q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'));
@@ -320,11 +320,12 @@ async function seasonView(setup, only) {
   if (!setup && chosen) {
     const plan = await planFor(chosen);
     if (plan?.built) {
-      return [h('h1', {}, 'Season'),
+      // Phase: the weeks of one phase, themes and focus. Season: the block map, setup and adding a practice.
+      if (mode === 'phase') return [h('h1', {}, 'Session Builder'), picker && h('div', { class: 'toolbar' }, picker), pastSeasonNote(chosen, seasons), plan.phases];
+      return [h('h1', {}, 'Session Builder'),
         h('div', { class: 'toolbar' }, picker || h('strong', {}, chosen.name),
-          h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks'),
-          h('button', { type: 'button', class: 'secondary', onclick: () => goTo('reflections') }, 'Reflections')),
-        pastSeasonNote(chosen, seasons), plan.rebalance, plan.phases, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id))];
+          h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks')),
+        pastSeasonNote(chosen, seasons), plan.rebalance, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id))];
     }
   }
 
@@ -504,7 +505,7 @@ async function gamesView(only) {
   const list = (title, items) => h('div', { class: 'card' }, h('h2', {}, title),
     items.length ? items.map(row) : h('p', { class: 'muted' }, '0 games.'));
 
-  return [h('h1', {}, 'Games'),
+  return [h('h1', {}, 'Team'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
     form,
     needsScore.length > 0 && h('div', { class: 'card' }, h('h2', {}, needsScore.length === 1 ? 'How did it go?' : needsScore.length + ' games need a score'),
@@ -521,8 +522,28 @@ async function gamesView(only) {
     past.length > 0 && list('Played', past)];
 }
 
-const VIEWS = { home: ['Home', homeEntry], plan: ['This Week', planView], builder: ['Session Builder', builderView], library: ['Library', libraryView], resources: ['Resources', resourcesView], games: ['Games', gamesView], feed: ['Feed', feedView], roster: ['Roster', rosterView], coaches: ['Team', coachesView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  requests: ['Team requests', requestsView], guide: ['Set up', setupView], season: ['Season', () => seasonView()], reflections: ['Reflections', reflectionsView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+// The menu: six tabs, each a job. Related screens share a tab and a switch at the top (see GROUPS).
+const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
+  plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
+  roster: ['Players', rosterView], games: ['Games', gamesView], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
+  requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+// A menu tab and the screens behind its switch. The tab opens the screen you last used there.
+const GROUPS = [
+  { tab: 'Home', keys: ['home'] },
+  { tab: 'Session Builder', keys: ['builder', 'phase', 'season'], also: ['setup', 'plan'], labels: { builder: 'Practice' } },
+  { tab: 'Library', keys: ['library', 'resources'], labels: { library: 'Activities' } },
+  { tab: 'Reflect', keys: ['reflections'] },
+  { tab: 'Team', keys: ['roster', 'games', 'coaches'] },
+  { tab: 'Feed', keys: ['feed'] }];
+const groupOf = key => GROUPS.find(g => g.keys.includes(key) || g.also?.includes(key));
+state.lastIn ||= {};
+function groupSwitch(key) {
+  const g = groupOf(key);
+  if (!g || g.keys.length < 2) return null;
+  const on = g.keys.includes(key) ? key : key === 'setup' ? 'season' : g.keys[0];
+  return h('div', { class: 'mode-switch group-switch', role: 'group', 'aria-label': g.tab }, g.keys.map(k =>
+    h('button', { type: 'button', 'aria-pressed': String(k === on), onclick: () => { if (k === 'builder') state.builder = null; goTo(k); } }, g.labels?.[k] || VIEWS[k][0])));
+}
 
 // The Practice button: today's practice or the next one, across every team you coach.
 async function upcomingPractices() {
@@ -565,26 +586,31 @@ async function render() {
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.teamPicked = true; state.flash = null; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
-  const tabs = Object.entries(VIEWS).filter(([key]) => (key !== 'review' || state.docClubs.length) && (key !== 'feed' || onTeam() || state.docClubs.length) && key !== 'setup' && key !== 'me' && key !== 'guide' && key !== 'reflections' && (key !== 'requests' || state.editor));
-  const here = state.tab === 'setup' ? 'season' : state.tab; // setup belongs to Season
+  const group = groupOf(state.tab);
+  if (group) state.lastIn[group.tab] = group.keys.includes(state.tab) ? state.tab : state.lastIn[group.tab];
+  const tabs = GROUPS.filter(g => g.tab !== 'Feed' || onTeam() || state.docClubs.length)
+    .map(g => [g.tab === 'Session Builder' ? 'builder' : state.lastIn[g.tab] || g.keys[0], [g.tab], g]);
+  const admin = [state.editor && ['requests', 'Team requests'], state.docClubs.length && ['review', 'Review']].filter(Boolean);
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
     state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
-    tabs.map(([key, [label]]) => [h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': key === here && !running ? 'page' : null,
+    tabs.map(([key, [label], g]) => [h('button', { class: main.includes(key) ? 'main-tab' : 'extra', 'aria-current': g === group && !route && !running ? 'page' : null,
       onclick: () => { if (key === 'builder') state.builder = null; goTo(key); } }, label), // from the menu, Session Builder opens the next practice to plan
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
-    h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) ? null : 'page', 'aria-expanded': 'false',
+    admin.length > 0 && h('div', { class: 'extra admin-tabs' }, admin.map(([key, label]) =>
+      h('button', { class: 'extra', 'aria-current': state.tab === key ? 'page' : null, onclick: () => goTo(key) }, label))),
+    h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || route ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
-    h('main', { class: !route && (['home', 'builder', 'season'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
+    h('main', { class: !route && (['home', 'builder', 'season', 'phase'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
-      offlineBanner(), flash(), body)));
+      !route && groupSwitch(state.tab), offlineBanner(), flash(), body)));
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;
   state.flash = null;

@@ -155,7 +155,8 @@ async function builderView() {
 
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   state.head = { title: 'Session Builder',
-    sub: [[weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level]].filter(Boolean).join(' · '),
+    sub: [weekPhase && h('button', { type: 'button', class: 'link phase-link', onclick: () => { state.phaseTab[s.season_id] = weekPhase.id; state.openWeek[s.season_id] = week; goTo('phase'); } }, weekPhase.name + ' ›'),
+      [weekLabel(weeks, week), focus?.focus, BLOCKS[s.block], isBlock(s.block) && LEVELS[s.level]].filter(Boolean).join(' · '),
       !s.cancelled && names.size > 0 && h('div', { class: 'coming' }, 'Coaches · ' + availabilityNames(s, avail, names)),
       // A combined practice says so up top, with who plans it and the other staff's answers.
       link.info && !s.cancelled && h('div', { class: 'coming combined-line' }, h('strong', {}, 'Combined with ' + link.info.other_team),
@@ -512,6 +513,41 @@ async function builderView() {
   }
 
   // This week's resources (a chapter to read, a clip to watch), with the head coach able to add one here.
+  // This week, folded at the top: the theme and what it develops, focus skills, resources and the staff's talk.
+  // Open the first time you reach a week; after that it stays how you left it.
+  async function weekFold() {
+    const key = 'sb-week-' + s.season_id + week;
+    (state.seenWeeks ||= new Set());
+    if (!state.seenWeeks.has(key)) { state.seenWeeks.add(key); state.open.add(key); }
+    const first = mine.find(x => isBlock(x.block) && !x.cancelled) || s;
+    const words = weekWords(focus, first);
+    const posts = onTeam() ? await q(db.from('posts').select('*,profiles(display_name),post_comments(*,profiles(display_name)),post_reactions(*)')
+      .eq('team_id', state.teamId).eq('week_of', week).eq('club', false).order('created_at')) : [];
+    const area = (label, name, value, max) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: max, value }));
+    const edit = () => h('form', { class: 'add', onsubmit: onSubmit(async v => {
+        const clean = (value, same) => { const t = value.trim(); return t && t !== same ? t : null; };
+        // Words left as the guide wrote them are not saved, so they keep following the block and level.
+        await q(db.from('week_focus').upsert({ season_id: s.season_id, team_id: state.teamId, week_of: week, focus: v.focus.trim() || null,
+          developing: clean(v.developing, words.guide[first.level]), why: clean(v.why, words.guide.why), watch: v.watch.trim() || null }, { onConflict: 'season_id,week_of' }));
+      }, 'Saved.') },
+      field('Theme for the week', { name: 'focus', maxLength: 80, value: focus?.focus || '', placeholder: BLOCKS[first.block] }),
+      area('What we are developing', 'developing', words.developing, 200),
+      area('Why', 'why', words.why, 500),
+      area('One thing to watch in the game (optional)', 'watch', focus?.watch || '', 200),
+      h('button', { class: 'primary' }, 'Save'),
+      h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
+    const story = h('div', { class: 'week-words' },
+      h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('div', {}, words.developing || 'Not set.')),
+      words.why && h('div', {}, h('div', { class: 'label' }, 'Why'), h('div', {}, words.why)),
+      focus?.watch && h('div', {}, h('div', { class: 'label' }, 'Watch in the game'), h('div', {}, focus.watch)),
+      isHead() && h('button', { type: 'button', class: 'link', onclick: e => e.target.closest('.week-words').replaceWith(edit()) }, 'Edit the week'));
+    return fold(key, { class: 'card week-fold plus' },
+      h('span', {}, h('strong', {}, 'This week: '), focus?.focus || h('span', { class: 'muted' }, 'no theme yet'),
+        h('span', { class: 'muted' }, ' · focus skills, resources, talk' + (posts.length ? ' (' + posts.length + ')' : ''))),
+      story, focusCard(s, sessions, standards), weekResourcesCard(res, week, weekPhase),
+      onTeam() && weekTalk(week, posts, names));
+  }
+
   function weekResourcesCard(res, week, phase) {
     const own = weekUses(res, week), all = phaseUses(res, phase);
     if (!own.length && !all.length && !isHead()) return null;
@@ -724,7 +760,7 @@ async function builderView() {
       !sessions.some(x => x.session_on >= today && !x.cancelled) && h('div', { class: 'card callout' },
         h('p', {}, h('strong', {}, 'No practices coming up. '), 'This is the last practice of the season. Scores and reflections stay open.'),
         isHead() && h('button', { type: 'button', class: 'primary', onclick: () => { state.seasonId = null; state.setupStep = null; goTo('guide'); } }, 'Set up the next season')),
-      tabs, guest ? linkedPlanCard(link, library) : focusCard(s, sessions, standards), !guest && weekResourcesCard(res, week, weekPhase), header,
+      tabs, guest ? linkedPlanCard(link, library) : await weekFold(), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
       picking && progressionBar(),

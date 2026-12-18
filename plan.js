@@ -303,7 +303,12 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     : h('p', { class: 'muted' }, 'No plan yet.') };
   const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
   const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
-  const open = week => { state.seasonId = season.id; state.week = week; state.open.add('week-' + season.id + week); goTo('plan'); };
+  // A week opens its first practice in Session Builder.
+  const open = week => {
+    const first = sessions.filter(x => mondayOf(x.session_on) === week && !x.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on))[0];
+    state.seasonId = season.id; state.week = week;
+    if (first) openBuilder(first); else goTo('builder');
+  };
   // The guided setup's Block plan step: the emphasis form up front, then levels.
   const milestones = await loadMilestones();
   // Practices changed by hand pull the season off its mix. Say by how much, and offer to rebalance the empty upcoming ones.
@@ -328,7 +333,8 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
   return { built: true, rebalance: rebalanceCard, map: spiralMap(season, sessions, phases, open, milestones),
     phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open, own: await teamThemes(),
-      games: await q(db.from('games').select('id,played_on,game_type,opponent,kickoff,milestone,cancelled').eq('season_id', season.id).eq('cancelled', false).order('played_on')) }) };
+      games: await q(db.from('games').select('id,played_on,game_type,opponent,kickoff,milestone,cancelled').eq('season_id', season.id).eq('cancelled', false).order('played_on')),
+      items: await q(db.from('session_activities').select('id,session_id,status,activity_id').eq('team_id', state.teamId)) }) };
 }
 
 // Phase names across the weeks they cover.
@@ -339,7 +345,9 @@ function bandRow(weeks, phases) {
     if (runs.length && runs[runs.length - 1].p === p) runs[runs.length - 1].n++;
     else runs.push({ p, n: 1 });
   }
-  return h('tr', { class: 'band' }, h('th', {}), runs.map(r => h('th', { colSpan: r.n, class: r.p ? 'named' : null }, r.p?.name || '')));
+  // A phase name opens that phase.
+  return h('tr', { class: 'band' }, h('th', {}), runs.map(r => h('th', { colSpan: r.n, class: r.p ? 'named' : null }, r.p ? h('button', { type: 'button', class: 'link',
+    onclick: () => { state.phaseTab[r.p.season_id] = r.p.id; delete state.openWeek[r.p.season_id]; goTo('phase'); } }, r.p.name + ' ›') : '')));
 }
 
 // The whole season at once: a row for each block, a column for each week.

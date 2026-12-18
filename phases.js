@@ -44,7 +44,7 @@ function phaseForm(season, p = {}, milestones = [], all = []) {
 }
 
 // The season to plan from: one phase at a time, a card for each week, and one week open.
-function phaseCard({ season, sessions, phases, focus, standards, res, open, own = [], games = [] }) {
+function phaseCard({ season, sessions, phases, focus, standards, res, open, own = [], games = [], items = [] }) {
   const ids = { season_id: season.id, team_id: state.teamId };
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const thisWeek = mondayOf(todayIso());
@@ -165,7 +165,13 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
         forStandards.length > 0 && fold('std-' + season.id + week, {}, picked.length ? 'See standards' : 'See standards for the suggested skills',
           standardList(forStandards))),
       h('div', {}, h('div', { class: 'label' }, 'Resources'), weekResources(res, week, p, theme, 'week-' + week)),
-      h('button', { type: 'button', class: 'secondary', onclick: () => open(week) }, 'Practices this week ›'));
+      // Each practice with where its plan stands. Tap one to build it.
+      h('div', {}, h('div', { class: 'label' }, 'Practices'), h('div', { class: 'practice-tabs phase-practices' },
+        sessionsIn(week).filter(x => !x.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on)).map(x => {
+          const st = planState(x, items);
+          return h('button', { type: 'button', class: 'st-' + st.toLowerCase().replace(' ', '-'), onclick: () => openBuilder(x) },
+            h('span', { class: 'tab-day' }, shortDay(x.session_on)), h('span', { class: 'state-pill' }, (st === 'Published' ? '✓ ' : '') + st), blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : undefined));
+        }))));
   };
 
   const weekCard = (week, chosen, p) => {

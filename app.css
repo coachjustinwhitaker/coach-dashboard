@@ -901,3 +901,11 @@ details.plus[open] > summary::before{content:'– '}
 .seen-bit:empty{display:none}
 button.small{padding:4px 12px;font-size:13px;min-height:0}
 .new-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e2683c;margin-left:6px;vertical-align:middle}
+/* Menu switches */
+.group-switch{margin:0 0 14px;max-width:380px}
+.admin-tabs{display:contents}
+.phase-link{display:block;padding:0;margin-bottom:2px;font-size:14px}
+.week-fold>summary{font-size:15px}
+.week-fold .week-words{display:grid;gap:8px;margin:8px 0 12px}
+.week-fold .card{box-shadow:none}
+.phase-practices{margin-top:4px}
