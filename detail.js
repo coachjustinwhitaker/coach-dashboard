@@ -63,6 +63,9 @@ async function practiceView(s, quiet) {
   // Your private written reflections on this practice (only ever returned to you).
   state.myJournal ||= {};
   state.myJournal[s.id] = await q(db.from('journal_entries').select('*').eq('session_id', s.id)).catch(() => []);
+  // Your coaching focus and your private note on this practice.
+  const [focus] = await q(db.from('coach_focuses').select('*').is('ended_on', null)).catch(() => []);
+  const [selfNote] = await q(db.from('coach_session_notes').select('*').eq('session_id', s.id)).catch(() => []);
   const week = mondayOf(s.session_on);
   const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
   const ownNames = await coachNames(s.team_id);
@@ -109,6 +112,7 @@ async function practiceView(s, quiet) {
 
   return h('div', { class: 'detail' }, tabs, outLeadersCard(s, items, avail, names), goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
+    onTeam() && selfCard(s, focus, selfNote),
     scrim || guest ? h('div', { class: 'row' }, change) : reflectList(s, items, fb, names),
     !guest && h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, 'See the season\'s reflections')),
     past && h('div', { class: 'mode-switch-end' }, modeSwitch()));
@@ -139,4 +143,28 @@ function reflectList(s, items, fb, names) {
   return h('div', { class: 'reflect-list' }, h('h2', {}, 'Activity reflection'),
     h('p', { class: 'muted' }, items.length ? (left ? left + ' of ' + items.length + ' to go. Tap one to answer.' : 'All done. Thanks.') : '0 activities picked.'),
     h('div', { class: 'run' }, rows));
+}
+
+// Just for you: did I work on my focus, and what I'll do next time. Both go to your journal; nobody else sees them.
+function selfCard(s, focus, note) {
+  const key = 'self-' + s.id;
+  const save = change => {
+    state.selfQueue ||= {};
+    const prev = state.selfQueue[key] || Promise.resolve();
+    return (state.selfQueue[key] = prev.then(() => keepPlace(() => q(db.from('coach_session_notes').upsert({ author_id: state.user.id, session_id: s.id, team_id: state.teamId,
+      // Only the field that changed: an upsert leaves the others alone.
+      ...(!note && focus && { focus_id: focus.id }), ...change, updated_at: new Date().toISOString() }, { onConflict: 'author_id,session_id' })))).catch(() => {}));
+  };
+  const area = h('textarea', { rows: 2, maxLength: 1000, 'aria-label': 'Next time I\'ll',
+    placeholder: 'One thing you\'ll try or change in your coaching', value: state.drafts.get(key) ?? note?.next_time ?? '',
+    oninput: () => state.drafts.set(key, area.value),
+    onblur: () => { const v = area.value.trim() || null; if (v !== (note?.next_time || null)) save({ next_time: v }).then(() => state.drafts.delete(key)); } });
+  const answer = note?.focus_id === focus?.id ? note?.focus_answer : null;
+  return h('div', { class: 'card self-card' }, h('h2', {}, 'Just for me'),
+    focus ? h('div', { class: 'taps' }, h('span', { class: 'muted' }, 'My focus: ' + focus.focus + '. Did I work on it today?'),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Did I work on my focus' }, Object.entries({ yes: 'Yes', partly: 'Partly', no: 'No' }).map(([v, t]) =>
+        h('button', { type: 'button', 'aria-pressed': String(answer === v), onclick: () => save({ focus_id: focus.id, focus_answer: answer === v ? null : v }) }, t))))
+      : h('p', { class: 'muted' }, 'No coaching focus set. ', h('button', { type: 'button', class: 'link', onclick: () => { state.reflWho = 'mine'; goTo('reflections'); } }, 'Set one in your journal')),
+    h('label', { class: 'wide' }, 'Next time I\'ll…', area),
+    h('p', { class: 'muted' }, 'Only you see this. It goes in your coaching journal.'));
 }

@@ -20,6 +20,10 @@ async function reflectionsView() {
     q(db.from('journal_entries').select('*').order('written_on', { ascending: false })).catch(() => []),
     q(db.from('game_notes').select('*').eq('team_id', state.teamId).eq('author_id', state.user.id)),
     q(db.from('games').select('id,played_on,opponent,season_id').eq('team_id', state.teamId))]);
+  // Self-reflection: your coaching focus (now and before) and your private notes on each practice.
+  const [focuses, selfNotes] = await Promise.all([
+    q(db.from('coach_focuses').select('*').order('started_on', { ascending: false })).catch(() => []),
+    q(db.from('coach_session_notes').select('*,planned_sessions(session_on,block)')).catch(() => [])]);
   const names = await coachNames();
   const who = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
   const ran = sessions.filter(s => !s.cancelled && s.session_on <= today && isBlock(s.block)).sort((a, b) => a.session_on.localeCompare(b.session_on));
@@ -163,6 +167,8 @@ async function reflectionsView() {
         const g = games.find(g => g.id === n.game_id);
         return g && g.season_id === season.id && { on: g.played_on, block: 'game-note', where: 'Game' + (g.opponent ? ' vs ' + g.opponent : ''), went: n.went_well, needs: n.needs_work, text: n.note, game: true };
       }).filter(Boolean),
+      ...selfNotes.filter(n => n.next_time && ranIds.has(n.session_id)).map(n => ({ on: n.planned_sessions.session_on, block: n.planned_sessions.block,
+        where: BLOCKS[n.planned_sessions.block] + ' · next time', text: 'Next time I\'ll: ' + n.next_time })),
       ...entries.filter(e => !e.session_id && !e.game_id && inSeason(e.written_on)).map(e => ({ on: e.written_on, block: 'note', where: 'Journal entry', text: e.body, id: e.id, own: true }))]
       .sort((a, b) => b.on.localeCompare(a.on));
     const area = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'What\'s on your mind about your coaching, the team or a player? Only you will see this.', 'aria-label': 'New journal entry',
@@ -173,7 +179,7 @@ async function reflectionsView() {
         keepPlace(async () => { await q(db.from('journal_entries').insert({ body: area.value.trim(), team_id: state.teamId })); state.drafts.delete('journal-new'); }, 'Saved. Only you can see it.');
       } }, 'Save entry'),
       h('span', { class: 'muted' }, 'Want to share it? Post it to the Feed instead.')));
-    return h('div', { class: 'card journal' }, h('h2', {}, 'My coaching journal'),
+    return h('div', { class: 'card journal' }, h('h2', {}, 'My coaching journal'), focusBox(focuses, selfNotes),
       fold('journal-add', { class: 'plus' }, 'New entry', add),
       list.length ? list.slice(0, state.journalAll ? 999 : 10).map(e => h('div', { class: 'journal-entry ' + (e.game ? 'j-game' : e.own ? 'j-own' : 'bk-' + e.block) },
         h('div', { class: 'journal-head' }, h('strong', {}, shortDate(e.on)), h('span', { class: 'muted' }, ' · ' + e.where),
@@ -206,4 +212,40 @@ async function reflectionsView() {
     h('div', { class: 'refl-layout' },
       h('div', { class: 'refl-main' }, blocks.length > 0 && h('div', { class: 'card' }, h('h2', {}, mineOnly ? 'My answers by block' : 'By block'), legend, blocks.map(blockRow))),
       h('div', { class: 'refl-side' }, journal, flags, latest))];
+}
+
+// One thing you're working on as a coach. Each practice's Reflect page asks if you worked on it; the dots show the trend.
+// Changing it keeps the old one, with its dates and answers.
+const FOCUS_ANSWER = { yes: 'Yes', partly: 'Partly', no: 'No' };
+function focusBox(focuses, notes) {
+  const active = focuses.find(f => !f.ended_on);
+  const answers = f => notes.filter(n => n.focus_id === f.id && n.focus_answer && n.planned_sessions)
+    .sort((a, b) => a.planned_sessions.session_on.localeCompare(b.planned_sessions.session_on));
+  const tally = f => { const a = answers(f); return a.length ? Object.entries(FOCUS_ANSWER).map(([k, t]) => [t, a.filter(n => n.focus_answer === k).length]).filter(([, n]) => n).map(([t, n]) => t + ' ' + n).join(' · ') : 'No answers'; };
+  const input = h('input', { type: 'text', maxLength: 200, 'aria-label': 'Coaching focus', value: state.drafts.get('focus-new') || '',
+    placeholder: 'Talk less, ask more', oninput: () => state.drafts.set('focus-new', input.value) });
+  const setIt = () => {
+    const v = input.value.trim(); if (!v) return;
+    keepPlace(async () => {
+      if (active) await q(db.from('coach_focuses').update({ ended_on: todayIso() }).eq('id', active.id));
+      await q(db.from('coach_focuses').insert({ focus: v }));
+      state.drafts.delete('focus-new');
+    }, 'Focus set. Each Reflect page will ask about it.');
+  };
+  const form = h('div', { class: 'row focus-form' }, input, h('button', { type: 'button', class: 'secondary', onclick: setIt }, active ? 'Change' : 'Set focus'));
+  const past = focuses.filter(f => f.ended_on);
+  const dots = active && answers(active).slice(-8);
+  return h('div', { class: 'focus-box' },
+    active ? [
+      h('div', { class: 'label' }, 'My coaching focus'),
+      h('div', { class: 'focus-now' }, active.focus),
+      h('div', { class: 'focus-trend' },
+        dots.length ? dots.map(n => h('span', { class: 'refl-dot ' + { yes: 'd-ok', partly: 'd-mid', no: 'd-bad' }[n.focus_answer], title: shortDate(n.planned_sessions.session_on) + ': ' + FOCUS_ANSWER[n.focus_answer] })) : null,
+        h('span', { class: 'muted' }, (dots.length ? ' ' + tally(active) + ' · ' : '') + 'since ' + shortDate(active.started_on))),
+      fold('focus-change', { class: 'plus' }, 'Change my focus', form, h('p', { class: 'muted' }, 'Your current one moves to your past focuses with its answers.'))]
+    : [h('div', { class: 'label' }, 'My coaching focus'),
+      h('p', { class: 'muted' }, 'Pick one thing you\'re working on as a coach. Each practice\'s Reflect page will ask if you worked on it.'), form],
+    past.length > 0 && fold('focus-past', { class: 'plus' }, 'Past focuses (' + past.length + ')',
+      past.map(f => h('div', { class: 'journal-entry j-own' }, h('strong', {}, f.focus),
+        h('div', { class: 'muted' }, shortDate(f.started_on) + ' to ' + shortDate(f.ended_on) + ' · ' + tally(f))))));
 }

@@ -890,3 +890,8 @@ details.plus[open] > summary::before{content:'– '}
 .journal-entry.j-own{border-left-color:var(--navy)}
 .journal-entry.j-game{border-left-color:#c9ced9}
 .journal-new textarea{width:100%;margin:4px 0 6px}
+.focus-box{border:1px solid var(--line,#d9dde5);border-radius:10px;padding:10px 12px;margin:6px 0 12px}
+.focus-now{font-weight:700;font-size:17px;margin:2px 0 4px}
+.focus-trend{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.focus-form input{flex:1;min-width:0}
+.self-card .taps{margin-bottom:8px}
