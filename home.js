@@ -113,7 +113,8 @@ async function homeView() {
   const needs = [
     combineAsks.map(w => need(w.host_team_name + ' asked to combine', dayName(w.session_on) + ' · both teams would run their plan', 'Review', () => {
       const mine = sessions.find(x => x.session_on === w.session_on);
-      if (mine) open('practice', mine.id)(); else { state.flash = { text: 'Your team has no practice that day.', error: true }; render(); }
+      if (mine) openBuilder(mine); else // combining is decided in Session Builder
+      { state.flash = { text: 'Your team has no practice that day.', error: true }; render(); }
     })),
     toReflect.map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', () => { state.practiceMode[s.id] = 'reflect'; open('practice', s.id)(); })),
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
