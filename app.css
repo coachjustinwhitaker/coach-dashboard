@@ -800,3 +800,11 @@ details.activity.lifted{opacity:.45}
 .run-stage .coachit{margin-top:4px}
 .runpanel .coachit .tagline{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
 .runpanel .coachit > .cue:first-child{border-top:0}
+
+/* Coach it: the card's one accent, the block's soft color, instead of a dark box */
+.runpanel .coachit{background:var(--bk-soft);color:var(--navy);border-radius:12px;padding:4px 16px 10px}
+.runpanel .coachit .cue{border-top:1px solid rgba(49,61,90,.15)}
+.runpanel .coachit .ask{color:var(--bk-ink);font-style:italic}
+.runpanel .coachit .tagline{color:var(--navy);opacity:.6}
+.runpanel .coachit .ask .tagline{color:var(--bk-ink);opacity:.85}
+.runpanel .coachit-more > summary{color:var(--navy)}

@@ -161,9 +161,8 @@ function rulesPart(a, list) {
       return how ? fold('run-move-' + a.id + '-' + n, { class: 'move' }, name, h('div', { class: 'move-how' }, how))
         : h('div', { class: 'move plain' }, name);
     }));
-  const n = glance(a.rules).length;
-  if (n <= 5) return list('Rules', a.rules);
-  return fold('run-rules-' + a.id, { class: 'runpart run-rules' }, 'Rules · ' + n + ' steps', list('', a.rules, 'runpart bare'));
+  // Rules sit inside How it runs, which already opens on a tap: no second fold, however many there are.
+  return list('Rules', a.rules);
 }
 
 // Marks what should be happening now. Rows carry their own start and end.
