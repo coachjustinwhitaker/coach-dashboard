@@ -225,7 +225,11 @@ async function homeView() {
   const title = weekRow?.focus || (weekFirst ? BLOCKS[weekFirst.block] : 'This week');
   // The theme lives in the story band; the page title is just the week.
   state.head = { title: 'My week', sub: [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, phase?.name, weekFirst && isBlock(weekFirst.block) && BLOCKS[weekFirst.block]].filter(Boolean).join(' · ') || sub };
-  const weekSwitch = h('div', { class: 'week-switch' }, [[false, 'This week'], [true, 'Next']].map(([next, label]) =>
+  // Home jumps to the week of the team's next practice or game. Say so when that isn't this week.
+  const nowWeek = mondayOf(today), jumped = week !== nowWeek;
+  const weekOfLabel = w => 'Week of ' + new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const shownLabel = !jumped ? (state.homeNext ? 'Next week' : 'This week') : weekOfLabel(shownWeek) + (state.homeNext ? '' : ' · next up');
+  const weekSwitch = h('div', { class: 'week-switch' }, [[false, jumped ? 'Next up' : 'This week'], [true, jumped ? 'Week after' : 'Next']].map(([next, label]) =>
     h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!state.homeNext === next), onclick: () => { state.homeNext = next; render(); } }, label)));
 
   // The week's story: what we develop and why, the focus skills. Changing it happens in Session Builder.
@@ -361,10 +365,12 @@ async function homeView() {
   return h('div', { class: 'home home-week' },
     h('div', { class: 'col' },
       banner, lookBack, strip,
-      h('div', { class: 'week-row' }, h('div', { class: 'label section-label' }, state.homeNext ? 'Next week' : 'This week'), weekSwitch), weekStrip, story,
+      h('div', { class: 'week-row' }, h('div', { class: 'label section-label' }, shownLabel), weekSwitch),
+      jumped && !state.homeNext && h('p', { class: 'muted jump-note' }, 'Nothing on ' + team().name + '’s schedule this week.'),
+      weekStrip, story,
       pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'card past-rows' }, pastRows)],
       cards.length > 0 && [h('div', { class: 'section-head' }, h('div', { class: 'label section-label' }, 'Coming up'),
-          isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, state.homeNext ? 'Plan next week' : 'Plan this week')),
+          isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, jumped || state.homeNext ? 'Plan that week' : 'Plan this week')),
         h('div', { class: 'week-cards' }, cards)], offWeek,
       latestLine),
     side);

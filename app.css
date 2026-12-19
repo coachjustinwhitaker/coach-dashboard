@@ -1120,3 +1120,4 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .section-head .section-label{margin:0}
 .home-week .week-cards{align-items:stretch}
 .home-week .day-card{height:100%}
+.jump-note{margin:-2px 0 8px;font-size:14px}
