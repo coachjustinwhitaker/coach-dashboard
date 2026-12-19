@@ -1089,3 +1089,30 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .taps.locked .seg{opacity:.45}
 .hidden-answers,.peek-note{font-size:14px;margin:8px 0 0}
 .hidden-answers .link{padding:0}
+/* Home: week strip, story band, sections */
+.home-week .section-label{margin:18px 0 8px;font-size:12px}
+.home-week .week-row{align-items:center;margin:16px 0 8px}
+.home-week .week-row .section-label{margin:0}
+.week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.day-col{display:flex;flex-direction:column;gap:4px;min-width:0}
+.day-name{font-size:11px;font-weight:700;color:#5b6375;text-align:center;text-transform:uppercase;letter-spacing:.04em}
+.day-name.now{color:var(--navy)}
+.day-tile{position:relative;height:52px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--navy);padding:0;cursor:pointer;min-width:0}
+.day-tile.empty{background:transparent;border-style:dashed;cursor:default}
+.day-tile[class*=" bk-"]{background:var(--bk-soft);color:var(--bk-ink);border-color:transparent}
+.day-tile.game{background:var(--navy);color:#fff;border-color:transparent;font-size:13px}
+.day-tile.today{outline:3px solid var(--navy);outline-offset:1px}
+.day-tile.clash{box-shadow:inset 0 0 0 2px #c2463e}
+.day-tile .wait-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#e2683c}
+.day-tile .team-dots{position:absolute;bottom:4px;display:flex;gap:3px}
+.day-tile .team-dots .dot{width:6px;height:6px;border-radius:50%}
+.week-story-home{padding:0;overflow:hidden;border-left:0}
+.week-story-home>div:not(.story-band){padding:0 16px}
+.week-story-home>div:nth-child(2),.week-story-home>div:nth-child(3){padding-top:12px}
+.week-story-home>div:last-child{padding-bottom:14px}
+.story-band{grid-column:1/-1;background:var(--bk-solid,var(--navy));color:#fff;padding:12px 16px}
+.story-band .band-sub{font-size:12px;font-weight:700;opacity:.85;text-transform:uppercase;letter-spacing:.04em}
+.story-band .band-title{font-family:var(--display,inherit);font-size:24px;font-weight:800;line-height:1.15}
+.needs-card{background:#f4f2fd;border-color:#ddd9f6}
+.needs-card .need-chip{background:#fff}
+@media (max-width:700px){.week-strip{gap:4px}.day-tile{height:44px;font-size:12px}.day-name{font-size:10px}}

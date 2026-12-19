@@ -223,7 +223,8 @@ async function homeView() {
   const seasonWeeks = weekFirst ? [...new Set(sessions.filter(x => x.season_id === weekFirst.season_id).map(x => mondayOf(x.session_on)))].sort() : [];
   const weekNo = seasonWeeks.indexOf(shownWeek) + 1;
   const title = weekRow?.focus || (weekFirst ? BLOCKS[weekFirst.block] : 'This week');
-  state.head = { title, sub: [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, phase?.name, weekFirst && isBlock(weekFirst.block) && BLOCKS[weekFirst.block]].filter(Boolean).join(' · ') || sub };
+  // The theme lives in the story band; the page title is just the week.
+  state.head = { title: 'My week', sub: [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, phase?.name, weekFirst && isBlock(weekFirst.block) && BLOCKS[weekFirst.block]].filter(Boolean).join(' · ') || sub };
   const weekSwitch = h('div', { class: 'week-switch' }, [[false, 'This week'], [true, 'Next']].map(([next, label]) =>
     h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!state.homeNext === next), onclick: () => { state.homeNext = next; render(); } }, label)));
 
@@ -231,6 +232,9 @@ async function homeView() {
   const blocksThisWeek = [...new Set(weekSessions.filter(x => isBlock(x.block)).map(x => x.block))];
   const skillsOf = b => { const x = weekSessions.find(y => y.block === b); return x ? focusFor(x, sessions, standardsAll).map(r => r.area) : []; };
   const story = weekFirst && h('div', { class: 'card week-story-home bk-' + weekFirst.block },
+    // A band in the block's color carries the week's theme.
+    h('div', { class: 'story-band' }, h('div', { class: 'band-sub' }, [isBlock(weekFirst.block) && BLOCKS[weekFirst.block], isBlock(weekFirst.block) && LEVELS[weekFirst.level]].filter(Boolean).join(' · ')),
+      h('div', { class: 'band-title' }, title)),
     h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('p', { class: 'big-line' }, words.developing || 'Not set yet.')),
     h('div', {}, h('div', { class: 'label' }, 'Why'), h('p', {}, words.why || '–')),
     h('div', {}, h('div', { class: 'label' }, 'Focus skills'), blocksThisWeek.length ? blocksThisWeek.map(b => {
@@ -274,7 +278,7 @@ async function homeView() {
   const ownEvents = [...weekSessions.map(x => ({ kind: 'practice', row: x, team: state.teamId, on: x.session_on, at: minutesAt(startsAt(x)),
       span: spanOf(minutesAt(startsAt(x)), minutesAt(sessionRule(x, rules)?.end_time), 90) })),
     ...weekGames.map(g => ({ kind: 'game', row: g, team: state.teamId, on: g.played_on, at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120) }))];
-  const others = many ? await otherTeamsWeek(shownWeek, ownEvents) : { cards: [], needs: [], flag: () => null };
+  const others = many ? await otherTeamsWeek(shownWeek, ownEvents) : { cards: [], needs: [], flag: () => null, strip: [] };
   const mark = (el, e) => { if (!many) return el;
     el.prepend(h('div', { class: 'team-tag' }, h('span', { class: 'dot ttbg' + teamTone(state.teamId), 'aria-hidden': 'true' }), team().name));
     const f = others.flag(e); if (f) el.querySelector('.day-tags, .muted')?.after(f);
@@ -293,7 +297,29 @@ async function homeView() {
         : ok ? h('span', { class: 'ok' }, '✓ Reflected') : h('button', { type: 'button', class: 'link', onclick: () => { state.practiceMode[x.id] = 'reflect'; open('practice', x.id)(); } }, 'Reflect ›')); };
   const merged = [...ownEvents.map(e => doneOf(e) ? [keyOf(e), ownRow(e), true] : [keyOf(e), mark(e.kind === 'game' ? gameCard(e.row) : practiceCard(e.row), e), false]), ...others.cards]
     .sort((a, b) => a[0].localeCompare(b[0]));
-  const pastRows = merged.filter(m => m[2]).map(m => m[1]);
+  // The week strip: seven days, each practice in its block color, games dark, today outlined.
+  // A check once you've reflected (or it's scored); an orange dot when it's waiting on you; red edge on a clash.
+  const ownStrip = ownEvents.map(e => { const isGame = e.kind === 'game', done = doneOf(e);
+    return { ...e, done, ok: isGame ? scored(e.row) : answered(e.row), clash: many && !!others.flag(e)?.classList.contains('hard') }; });
+  const dayEvents = [...ownStrip, ...others.strip];
+  const days = [...Array(7)].map((_, k) => isoDay(dayNum(shownWeek) + k));
+  const openEvent = e => () => { if (e.kind === 'practice') state.practiceMode[e.row.id] = e.done ? 'reflect' : 'run'; if (e.team !== state.teamId) state.teamId = e.team; location.hash = hrefOf(e.kind, e.row.id); };
+  const weekStrip = h('div', { class: 'week-strip', role: 'list', 'aria-label': 'This week' }, days.map(d => {
+    const evs = dayEvents.filter(e => e.on === d).sort((a, b) => (a.team === state.teamId ? -1 : 0) - (b.team === state.teamId ? -1 : 0) || (a.at ?? 1440) - (b.at ?? 1440));
+    const main = evs[0];
+    const label = new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' });
+    const what = !main ? '' : main.kind === 'game' ? '⚽ ' + (main.at !== null ? clock(String(Math.floor(main.at / 60)).padStart(2, '0') + ':' + String(main.at % 60).padStart(2, '0')).replace(/ ?[AP]M/i, '') : '')
+      : isBlock(main.row.block) ? blockShort(main.row.block) : (BLOCKS[main.row.block] || '').split(' ')[0];
+    const mark = main && main.done ? (main.ok ? ' ✓' : '') : '';
+    const tile = h(main ? 'button' : 'div', { type: main ? 'button' : null, class: 'day-tile' + (main ? (main.kind === 'game' ? ' game' : ' bk-' + main.row.block) : ' empty')
+        + (d === today ? ' today' : '') + (evs.some(e => e.clash) ? ' clash' : '') + (main && main.team !== state.teamId ? ' other' : ''),
+      onclick: main ? openEvent(main) : null, title: evs.map(e => (many ? myTeams().find(t => t.id === e.team)?.name + ': ' : '') + (e.kind === 'game' ? vs(e.row) : BLOCKS[e.row.block])).join('\n') || null },
+      h('span', {}, what + mark),
+      main && main.done && !main.ok && h('span', { class: 'wait-dot', 'aria-label': main.kind === 'game' ? 'Add the score' : 'Reflect' }),
+      many && evs.length > 0 && h('span', { class: 'team-dots' }, [...new Set(evs.map(e => e.team))].map(t => h('span', { class: 'dot ttbg' + teamTone(t) }))));
+    return h('div', { class: 'day-col', role: 'listitem' }, h('div', { class: 'day-name' + (d === today ? ' now' : '') }, d === today ? 'Today' : label), tile);
+  }));
+  const pastRows = [];
   const cards = merged.filter(m => !m[2]).map(m => m[1]);
   cards.forEach((c, i) => { const b = c.querySelector(':scope > button, :scope > .go-link');
     if (!b) return;
@@ -328,7 +354,8 @@ async function homeView() {
   const teamTabs = null; // the team menu decides whose story and form show
   return h('div', { class: 'home home-week' },
     h('div', { class: 'col' },
-      banner, lookBack, strip, h('div', { class: 'week-row' }, weekSwitch, teamTabs), story,
+      banner, lookBack, strip,
+      h('div', { class: 'week-row' }, h('div', { class: 'label section-label' }, state.homeNext ? 'Next week' : 'This week'), weekSwitch), weekStrip, story,
       pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'card past-rows' }, pastRows)],
       cards.length > 0 && [h('div', { class: 'label section-label' }, 'Coming up'), h('div', { class: 'week-cards' }, cards)], offWeek,
       isHead() && weekFirst && h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, (state.homeNext ? 'Plan next week' : 'Plan this week') + ' in Session Builder ›'),

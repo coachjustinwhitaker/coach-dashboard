@@ -102,7 +102,10 @@ async function otherTeamsWeek(week, own) {
       return a.length ? chip(t.id, a.length === 1 ? 'Are you coming ' + shortDate(a[0].session_on) + '?' : a.length + ' practices need your answer', open('practice', a[0].id)) : null; }).filter(Boolean),
     others.filter(t => t.role === 'head').map(t => { const d = sessions.filter(s => s.team_id === t.id && !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7);
       return d.length ? chip(t.id, d.length + (d.length === 1 ? ' practice' : ' practices') + ' still in draft', () => openBuilder(d[0])) : null; }).filter(Boolean)].flat();
-  return { cards, needs, flag };
+  // Their events for the week strip: done, and whether you've reflected or it's scored.
+  const strip = theirs.map(e => { const isGame = e.kind === 'game', done = isGame ? kickedOff(e.row) : started(e.row);
+    return { ...e, done, ok: isGame ? scored(e.row) : answered(e.row), clash: all.some(o => o !== e && o.on === e.on && o.team !== e.team && overlaps(e.span, o.span)) }; });
+  return { cards: cards.filter(c => !c[2]), needs, flag, strip };
 }
 
 // Times as minutes from midnight, or null when the schedule has none.
