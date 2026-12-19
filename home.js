@@ -87,6 +87,7 @@ async function homeView() {
   // Each need is one chip: what it is, tap to do it. The detail shows on hover.
   const need = (title, detail, label, go) => h('button', { type: 'button', class: 'need-chip', title: detail, onclick: go }, title + ' ›');
   const open = (kind, id) => () => { location.hash = hrefOf(kind, id); };
+  const shownWeekFor = () => state.homeNext ? null : mondayOf(nextDay || today);
   const answered = s => fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
   const toReflect = mineTeam ? sessions.filter(s => started(s) && dayNum(s.session_on) >= dayNum(today) - 3 && !answered(s)).reverse() : [];
   const requests = isHead() ? items.filter(i => i.status === 'requested')
@@ -119,10 +120,11 @@ async function homeView() {
       if (mine) openBuilder(mine); else // combining is decided in Session Builder
       { state.flash = { text: 'Your team has no practice that day.', error: true }; render(); }
     })),
-    toReflect.map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', () => { state.practiceMode[s.id] = 'reflect'; open('practice', s.id)(); })),
+    // This week's practices to reflect on show in Earlier this week instead.
+    toReflect.filter(s => mondayOf(s.session_on) !== shownWeekFor()).map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', () => { state.practiceMode[s.id] = 'reflect'; open('practice', s.id)(); })),
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
       'For ' + shortDate(session.session_on), 'Review', () => openBuilder(session))),
-    unscored.map(g => need('No score yet', vs(g) + ' · ' + shortDate(g.played_on), 'Add score', open('game', g.id))),
+    unscored.length ? need(unscored.length === 1 ? 'Add the score: ' + vs(unscored[0]) : unscored.length + ' scores to add', '', 'Add score', open('game', unscored[0].id)) : [],
     outNeeds.map(({ s, o }) => need(o.name + ' can\'t make ' + shortDate(s.session_on), 'Leads ' + o.items.join(', '), 'Reassign', () => openBuilder(s))),
     answerNeed || [],
     toReview.map(s => need('Review the plan for ' + shortDate(s.session_on), 'Feedback by ' + by(s), 'Review', () => openBuilder(s))),
@@ -165,17 +167,14 @@ async function homeView() {
   // A quiet staff, or a coach on their own, gets one line in place of an empty column.
   const quiet = !fresh.length;
   const feed = mineTeam && h('aside', { class: quiet ? 'home-feed quiet' : 'home-feed' },
-    h('h2', {}, 'Feed'),
+    h('div', { class: 'label' }, 'Feed'),
+    // A short preview: who, when, one line. The full feed, with videos and reactions, is its own tab.
     quiet ? fold('home-say', {}, names.size > 1 ? 'Quiet lately. Say something to your coaches' : 'Jot something down', say)
-      : [h('p', { class: 'muted' }, 'Only this team’s coaches see this. No medical info or private details about a player.'), say,
-        fresh.map(p => h('article', {},
-          byline(p, p.profiles?.display_name || 'Coach', ago(p.created_at), 'small'),
-          p.body && h('div', { class: 'words' }, p.body),
-          !p.body && p.activities && h('div', { class: 'words' }, 'Shared ' + p.activities.name),
-          linkBlock(p.link),
-          reactionBar(p, names),
-          p.post_comments?.length > 0 && linkTo(p.post_comments.length + (p.post_comments.length === 1 ? ' reply' : ' replies'), 'feed'))),
-        linkTo('Open the feed', 'feed')]);
+      : [fresh.slice(0, 3).map(p => h('button', { type: 'button', class: 'feed-line', onclick: () => goTo('feed') },
+          h('span', { class: 'who' }, (p.profiles?.display_name || 'Coach') + ' · ' + ago(p.created_at)),
+          h('span', { class: 'what' }, said(p) || 'Shared a link'),
+          p.post_comments?.length > 0 && h('span', { class: 'muted' }, p.post_comments.length + (p.post_comments.length === 1 ? ' reply' : ' replies')))),
+        linkTo('Open the feed ›', 'feed')]);
   const latest = mineTeam && posts[0];
   const latestLine = latest && h('button', { type: 'button', class: 'latest', onclick: () => goTo('feed') },
     h('strong', {}, (latest.profiles?.display_name || 'Coach') + ': '), said(latest) + ' ›');
@@ -257,7 +256,9 @@ async function homeView() {
       h('div', { class: 'muted' }, ran ? reflected + (reflected === 1 ? ' coach reflected' : ' coaches reflected')
         : acts.length ? acts.map(i => i.activities?.name).filter(Boolean).join(', ') : 'No activities picked yet.'),
       acts.some(i => i.owner_id === state.user.id) && !ran && h('div', { class: 'yours' }, 'Yours: ' + acts.filter(i => i.owner_id === state.user.id).map(i => i.activities?.name).join(', ')),
-      !ran && rsvpPill(x, avail, names),
+      // Ask In / Maybe / Out until you've answered; after that a quiet line says what you said.
+      !ran && (() => { const me = avail.find(r => r.session_id === x.id && r.user_id === state.user.id);
+        return me ? h('div', { class: 'muted small-line' }, 'You: ' + AVAIL[me.status]) : rsvpPill(x, avail, names); })(),
       h('button', { type: 'button', class: go[0] === 'Run it' && x === nextUp ? 'primary' : 'secondary', onclick: go[1] }, go[0]));
   };
   const gameCard = g => h('div', { class: 'card day-card game' + (g.played_on === today ? ' today' : '') },
@@ -275,13 +276,29 @@ async function homeView() {
     ...weekGames.map(g => ({ kind: 'game', row: g, team: state.teamId, on: g.played_on, at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120) }))];
   const others = many ? await otherTeamsWeek(shownWeek, ownEvents) : { cards: [], needs: [], flag: () => null };
   const mark = (el, e) => { if (!many) return el;
-    el.classList.add('tt' + teamTone(state.teamId));
-    el.prepend(h('div', { class: 'teamline' }, teamLogo(team(), 'line-logo') || h('span', { class: 'dot ttbg' + teamTone(state.teamId), 'aria-hidden': 'true' }), team().name));
+    el.prepend(h('div', { class: 'team-tag' }, h('span', { class: 'dot ttbg' + teamTone(state.teamId), 'aria-hidden': 'true' }), team().name));
     const f = others.flag(e); if (f) el.querySelector('.day-tags, .muted')?.after(f);
     return el; };
   const keyOf = e => e.on + (e.at ?? 1440).toString().padStart(4, '0');
-  const cards = [...ownEvents.map(e => [keyOf(e), mark(e.kind === 'game' ? gameCard(e.row) : practiceCard(e.row), e)]), ...others.cards]
-    .sort((a, b) => a[0].localeCompare(b[0])).map(([, c]) => c);
+  // Earlier this week as slim rows; coming up as cards. Only the next thing gets a solid button.
+  const doneOf = e => e.kind === 'game' ? kickedOff(e.row) : started(e.row);
+  const ownRow = e => { const x = e.row, isGame = e.kind === 'game';
+    const ok = isGame ? scored(x) : answered(x);
+    const clashed = many && others.flag(e)?.classList.contains('hard');
+    return h('div', { class: 'past-row' }, h('span', { class: 'muted' }, dayName(e.on)),
+      h('span', { class: 'dot ttbg' + (many ? teamTone(state.teamId) : 'x'), title: team().name }),
+      h('a', { href: hrefOf(e.kind, x.id) }, isGame ? vs(x) + (ok ? ' · ' + x.our_score + '–' + x.their_score : '') : x.title || BLOCKS[x.block]),
+      clashed ? h('span', { class: 'clash-word' }, 'clashed') : null,
+      isGame ? (ok ? h('span', { class: 'ok' }, 'Scored') : h('button', { type: 'button', class: 'link', onclick: open('game', x.id) }, 'Add score ›'))
+        : ok ? h('span', { class: 'ok' }, '✓ Reflected') : h('button', { type: 'button', class: 'link', onclick: () => { state.practiceMode[x.id] = 'reflect'; open('practice', x.id)(); } }, 'Reflect ›')); };
+  const merged = [...ownEvents.map(e => doneOf(e) ? [keyOf(e), ownRow(e), true] : [keyOf(e), mark(e.kind === 'game' ? gameCard(e.row) : practiceCard(e.row), e), false]), ...others.cards]
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  const pastRows = merged.filter(m => m[2]).map(m => m[1]);
+  const cards = merged.filter(m => !m[2]).map(m => m[1]);
+  cards.forEach((c, i) => { const b = c.querySelector(':scope > button, :scope > .go-link');
+    if (!b) return;
+    if (i === 0) { b.className = 'primary'; b.textContent = b.textContent.replace(' ›', ''); c.classList.add('next'); }
+    else { b.className = 'link go-link'; if (!b.textContent.endsWith('›')) b.textContent += ' ›'; c.classList.remove('next'); } });
 
   // Off week: the next few things coming up, so Home is never empty.
   const offWeek = !cards.length && coming.length > 0 && [h('div', { class: 'label' }, 'Nothing this week. Coming up'), h('div', { class: 'week-cards' }, coming)];
@@ -298,19 +315,22 @@ async function homeView() {
     fb.length > 0 && h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, newNotes ? 'Reflections: ' + newNotes + (newNotes === 1 ? ' new note' : ' new notes') + ' from the staff ›' : 'Reflections: what the staff said ›', newNotes ? h('span', { class: 'new-dot', 'aria-hidden': 'true' }) : null),
     feed);
 
-  // Needs from every team you coach; with more than one, each chip says whose.
-  if (manyTeams()) needs.forEach(c => c.prepend(h('span', { class: 'chip-team' }, team().name + ' · ')));
-  const allNeeds = [...needs, ...others.needs];
-  const strip = allNeeds.length > 0 && h('div', { class: 'needs-strip', role: 'list', 'aria-label': 'Needs you' },
-    state.homeNeedsAll ? allNeeds : allNeeds.slice(0, 4),
-    allNeeds.length > 4 && !state.homeNeedsAll && h('button', { type: 'button', class: 'need-chip more', onclick: () => { state.homeNeedsAll = true; render(); } }, '+ ' + (allNeeds.length - 4) + ' more'));
-  // With two or more teams, the week's story follows the team picked here (same as the team menu).
-  const teamTabs = manyTeams() && h('div', { class: 'story-teams' }, myTeams().map(t => h('button', { type: 'button', class: 'chip tt' + teamTone(t.id),
-    'aria-pressed': String(t.id === state.teamId), onclick: () => { state.teamId = t.id; state.teamPicked = true; render(); } }, t.name)));
+  // Needs from every team you coach, in one card. With more than one team they're grouped, the team named once.
+  const allNeeds = [...needs.map(el => ({ team: state.teamId, el })), ...others.needs];
+  const LIMIT = 5, shownNeeds = state.homeNeedsAll ? allNeeds : allNeeds.slice(0, LIMIT);
+  const groupsOf = many ? myTeams().map(t => [t, shownNeeds.filter(n => n.team === t.id)]).filter(([, r]) => r.length) : [[team(), shownNeeds]];
+  const strip = allNeeds.length > 0 && h('div', { class: 'card needs-card' },
+    h('div', { class: 'label' }, 'Needs you · ' + allNeeds.length),
+    groupsOf.map(([t, rows]) => h('div', { class: 'need-group' },
+      many && h('span', { class: 'team-tag' }, h('span', { class: 'dot ttbg' + teamTone(t.id), 'aria-hidden': 'true' }), t.name),
+      rows.map(n => n.el))),
+    allNeeds.length > LIMIT && !state.homeNeedsAll && h('button', { type: 'button', class: 'link', onclick: () => { state.homeNeedsAll = true; render(); } }, '+ ' + (allNeeds.length - LIMIT) + ' more'));
+  const teamTabs = null; // the team menu decides whose story and form show
   return h('div', { class: 'home home-week' },
     h('div', { class: 'col' },
       banner, lookBack, strip, h('div', { class: 'week-row' }, weekSwitch, teamTabs), story,
-      cards.length > 0 && h('div', { class: 'week-cards' }, cards), offWeek,
+      pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'card past-rows' }, pastRows)],
+      cards.length > 0 && [h('div', { class: 'label section-label' }, 'Coming up'), h('div', { class: 'week-cards' }, cards)], offWeek,
       isHead() && weekFirst && h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, (state.homeNext ? 'Plan next week' : 'Plan this week') + ' in Session Builder ›'),
       latestLine),
     side);

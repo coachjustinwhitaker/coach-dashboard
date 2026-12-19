@@ -1057,3 +1057,32 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .chip-team{font-weight:800}
 .day-card .teamline{font-size:13px;font-weight:700;margin-bottom:2px}
 .day-card .clash{font-size:13px}
+/* Calmer My week */
+.needs-card{padding:10px 14px}
+.needs-card .label{margin-bottom:6px}
+.need-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+.need-chip{background:var(--bg);color:var(--navy);border:1px solid var(--line);border-radius:10px;padding:5px 11px;font-weight:600;font-size:14px;cursor:pointer}
+.need-chip::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#e2683c;margin-right:7px;vertical-align:middle}
+.need-chip:hover{background:#fff;border-color:#c9ced9}
+.team-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#5b6375}
+.team-tag .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.section-label{margin:14px 0 6px}
+.past-rows{padding:2px 14px}
+.past-row{display:grid;grid-template-columns:104px 10px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.past-row:first-child{border-top:0}
+.past-row .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.past-row .dot.ttbgx{background:var(--navy)}
+.past-row a{color:var(--navy);font-weight:600;text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.past-row .ok{color:#2f5a2a;font-size:13px;font-weight:600}
+.past-row .link{padding:0;font-size:14px}
+.clash-word{color:#b3402a;font-size:12px;font-weight:700}
+.home-week .week-cards{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.day-card .go-link{padding:0;align-self:flex-start;margin-top:auto;font-weight:700;text-decoration:none}
+.day-card.other h3{font-size:16px}
+.feed-line{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;width:100%;cursor:pointer;color:inherit}
+.feed-line .who{font-size:12px;font-weight:700;color:#5b6375}
+.feed-line .what{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:700px){.past-row{grid-template-columns:86px 10px minmax(0,1fr) auto;}.past-row .clash-word{display:none}}
+.home-week .day-card.game{border-left:1px solid var(--line)}
+.home-week .small-line{font-size:13px}
+.home-feed>.label{margin-bottom:2px}
