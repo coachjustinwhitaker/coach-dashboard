@@ -44,6 +44,7 @@ async function otherTeamsWeek(week, own) {
   const vs = g => (g.opponent ? 'vs ' + g.opponent : 'Game');
   const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const inWeek = d => d >= week && d <= end;
+  const answered = s => fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
   const avail = await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id));
   const open = (kind, id, mode) => () => { if (mode) state.practiceMode[id] = mode; location.hash = hrefOf(kind, id); };
 
@@ -89,7 +90,6 @@ async function otherTeamsWeek(week, own) {
 
   // Their needs, as chips that say whose they are.
   const chip = (id, text, go) => ({ team: id, el: h('button', { type: 'button', class: 'need-chip', onclick: () => { state.teamId = id; go(); } }, text + ' ›') });
-  const answered = s => fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
   const needs = [
     // This week's practices to reflect on show in Earlier this week instead.
     sessions.filter(s => started(s) && dayNum(s.session_on) >= dayNum(today) - 3 && !answered(s) && !inWeek(s.session_on)).reverse()
