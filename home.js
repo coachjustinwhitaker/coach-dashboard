@@ -249,23 +249,29 @@ async function homeView() {
     const acts = doing(x);
     const ran = started(x);
     const empty = !acts.length && !x.published_at;
+    // The button says what the practice needs: Reflect after, Run it once published, Build it while it's being planned.
     const go = ran ? ['Reflect', () => { state.practiceMode[x.id] = 'reflect'; open('practice', x.id)(); }]
-      : empty && isHead() ? ['Plan it', () => openBuilder(x)] : ['Run it', () => { state.practiceMode[x.id] = 'run'; open('practice', x.id)(); }];
+      : !x.published_at && isHead() ? ['Build it', () => openBuilder(x)]
+      : !x.published_at ? ['See the plan', () => { state.practiceMode[x.id] = 'run'; open('practice', x.id)(); }]
+      : ['Run it', () => { state.practiceMode[x.id] = 'run'; open('practice', x.id)(); }];
+    const mins = acts.reduce((t, i) => t + (minutesFor(i) || 0), 0);
+    const yours = acts.filter(i => i.owner_id === state.user.id).length;
     const reflected = new Set(fb.filter(f => f.session_id === x.id && !f.session_activity_id).map(f => f.author_id)).size;
     return h('div', { class: 'card day-card' + (x === nextUp ? ' next' : '') + (x.session_on === today ? ' today' : '') },
       h('div', { class: 'day-top' }, h('span', { class: 'label' }, [x.session_on === today ? 'Today' : dayName(x.session_on), startsAt(x) && clock(startsAt(x))].filter(Boolean).join(' · ')),
         h('span', { class: 'day-state' }, ran ? 'Ran' : planState(x, items))),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', x.id) }, (x.title || (isSpecialty(x) ? x.title || BLOCKS.specialty : BLOCKS[x.block])) + ' ›')),
       h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block)), isBlock(x.block) && h('span', { class: 'muted' }, LEVELS[x.level])),
+      // One line: how much is planned and how much is yours. The full list is on the practice.
       h('div', { class: 'muted' }, ran ? reflected + (reflected === 1 ? ' coach reflected' : ' coaches reflected')
-        : acts.length ? acts.map(i => i.activities?.name).filter(Boolean).join(', ') : 'No activities picked yet.'),
-      acts.some(i => i.owner_id === state.user.id) && !ran && h('div', { class: 'yours' }, 'Yours: ' + acts.filter(i => i.owner_id === state.user.id).map(i => i.activities?.name).join(', ')),
+        : acts.length ? [acts.length + (acts.length === 1 ? ' activity' : ' activities'), mins && mins + ' min', yours && (yours === acts.length ? 'you lead all' : 'you lead ' + yours)].filter(Boolean).join(' · ')
+        : 'No activities picked yet.'),
       // Ask In / Maybe / Out until you've answered; after that a quiet line says what you said.
       !ran && (() => { const me = avail.find(r => r.session_id === x.id && r.user_id === state.user.id);
         return me ? h('div', { class: 'muted small-line' }, 'You: ' + AVAIL[me.status]) : rsvpPill(x, avail, names); })(),
       h('button', { type: 'button', class: go[0] === 'Run it' && x === nextUp ? 'primary' : 'secondary', onclick: go[1] }, go[0]));
   };
-  const gameCard = g => h('div', { class: 'card day-card game' + (g.played_on === today ? ' today' : '') },
+  const gameCard = g => h('div', { class: 'card day-card is-game' + (g.played_on === today ? ' today' : '') },
     h('div', { class: 'day-top' }, h('span', { class: 'label' }, [g.played_on === today ? 'Today' : dayName(g.played_on), g.kickoff && clock(g.kickoff)].filter(Boolean).join(' · ')),
       h('span', { class: 'day-state' }, g.milestone ? '★ Game' : 'Game')),
     h('h3', {}, h('a', { class: 'open', href: hrefOf('game', g.id) }, vs(g) + ' ›')),
@@ -311,7 +317,7 @@ async function homeView() {
     const what = !main ? '' : main.kind === 'game' ? '⚽ ' + (main.at !== null ? clock(String(Math.floor(main.at / 60)).padStart(2, '0') + ':' + String(main.at % 60).padStart(2, '0')).replace(/ ?[AP]M/i, '') : '')
       : isBlock(main.row.block) ? blockShort(main.row.block) : (BLOCKS[main.row.block] || '').split(' ')[0];
     const mark = main && main.done ? (main.ok ? ' ✓' : '') : '';
-    const tile = h(main ? 'button' : 'div', { type: main ? 'button' : null, class: 'day-tile' + (main ? (main.kind === 'game' ? ' game' : ' bk-' + main.row.block) : ' empty')
+    const tile = h(main ? 'button' : 'div', { type: main ? 'button' : null, class: 'day-tile' + (main ? (main.kind === 'game' ? ' is-game' : ' bk-' + main.row.block) : ' empty')
         + (d === today ? ' today' : '') + (evs.some(e => e.clash) ? ' clash' : '') + (main && main.team !== state.teamId ? ' other' : ''),
       onclick: main ? openEvent(main) : null, title: evs.map(e => (many ? myTeams().find(t => t.id === e.team)?.name + ': ' : '') + (e.kind === 'game' ? vs(e.row) : BLOCKS[e.row.block])).join('\n') || null },
       h('span', {}, what + mark),
@@ -357,8 +363,9 @@ async function homeView() {
       banner, lookBack, strip,
       h('div', { class: 'week-row' }, h('div', { class: 'label section-label' }, state.homeNext ? 'Next week' : 'This week'), weekSwitch), weekStrip, story,
       pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'card past-rows' }, pastRows)],
-      cards.length > 0 && [h('div', { class: 'label section-label' }, 'Coming up'), h('div', { class: 'week-cards' }, cards)], offWeek,
-      isHead() && weekFirst && h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, (state.homeNext ? 'Plan next week' : 'Plan this week') + ' in Session Builder ›'),
+      cards.length > 0 && [h('div', { class: 'section-head' }, h('div', { class: 'label section-label' }, 'Coming up'),
+          isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, state.homeNext ? 'Plan next week' : 'Plan this week')),
+        h('div', { class: 'week-cards' }, cards)], offWeek,
       latestLine),
     side);
 }

@@ -78,7 +78,9 @@ async function otherTeamsWeek(week, own) {
     if (done) return [e.on + (e.at ?? 1440).toString().padStart(4, '0'), pastRow(e, x, isGame, isGame ? scored(x) : answered(x)), true];
     const ran = isGame ? kickedOff(x) : started(x);
     const label = [x.session_on === today || x.played_on === today ? 'Today' : dayName(e.on), (isGame ? x.kickoff : startOf(x)) && clock(isGame ? x.kickoff : startOf(x))].filter(Boolean).join(' · ');
-    const btn = isGame ? [ran ? 'Game notes' : 'Game day', open('game', x.id)] : ran ? ['Reflect', open('practice', x.id, 'reflect')] : ['Run it', open('practice', x.id, 'run')];
+    const btn = isGame ? [ran ? 'Game notes' : 'Game day', open('game', x.id)] : ran ? ['Reflect', open('practice', x.id, 'reflect')]
+      : !x.published_at && headOf(e.team) ? ['Build it', () => { state.teamId = e.team; openBuilder(x); }]
+      : !x.published_at ? ['See the plan', open('practice', x.id, 'run')] : ['Run it', open('practice', x.id, 'run')];
     return [e.on + (e.at ?? 1440).toString().padStart(4, '0'), h('div', { class: 'card day-card other' },
       teamTag(e.team),
       h('div', { class: 'day-top' }, h('span', { class: 'label' }, label), h('span', { class: 'day-state' }, isGame ? 'Game' : ran ? 'Ran' : planState(x, items))),
