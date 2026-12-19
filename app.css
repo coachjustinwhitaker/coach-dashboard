@@ -1113,7 +1113,7 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .story-band{grid-column:1/-1;background:var(--bk-soft,#eef0f4);color:var(--bk-ink,var(--navy));padding:12px 16px;border-bottom:1px solid var(--line)}
 .story-band .band-sub{font-size:12px;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.04em}
 .story-band .band-title{font-family:var(--display,inherit);font-size:24px;font-weight:800;line-height:1.15}
-.needs-card{background:#f4f2fd;border-color:#ddd9f6}
+.needs-card{background:#faf6ef;border-color:#ede3d2}
 .needs-card .need-chip{background:#fff}
 @media (max-width:700px){.week-strip{gap:4px}.day-tile{height:44px;font-size:12px}.day-name{font-size:10px}}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px}
