@@ -14,11 +14,83 @@ function teamTone(id) {
   return tones.get(id) ?? 0;
 }
 
-const scopeSwitch = () => manyTeams() && h('div', { class: 'practice-tabs scope' },
-  [['all', 'All my teams'], ['team', 'This team']].map(([k, label]) =>
-    h('button', { type: 'button', 'aria-pressed': (state.homeScope || 'all') === k, onclick: () => { state.homeScope = k; render(); } }, label)));
+// One Home for everyone: My week. With more than one team, the other teams' week joins in (see otherTeamsWeek).
+const scopeSwitch = () => null;
+const homeEntry = () => homeView();
 
-const homeEntry = () => (manyTeams() && (state.homeScope || 'all') === 'all') ? allHomeView() : homeView();
+// The rest of your teams for one week: their practices and games as cards with the team's stripe, their needs as chips,
+// and clash flags across every team. The team picked in the menu is drawn by Home itself; its events come in as `own`.
+async function otherTeamsWeek(week, own) {
+  const others = myTeams().filter(t => t.id !== state.teamId);
+  if (!others.length) return { cards: [], needs: [], flag: () => null };
+  const ids = others.map(t => t.id), today = todayIso();
+  const end = isoDay(dayNum(week) + 6), recent = isoDay(dayNum(today) - 3);
+  const from = recent < week ? recent : week;
+  const [sessions, games, rules, fb, items] = await Promise.all([
+    q(db.from('planned_sessions').select('*').in('team_id', ids).gte('session_on', from).lte('session_on', isoDay(dayNum(today) + 28)).order('session_on')).then(r => r.filter(s => !s.cancelled)),
+    q(db.from('games').select('*').in('team_id', ids).order('played_on')),
+    q(db.from('schedule_rules').select('*').in('team_id', ids)),
+    q(db.from('feedback').select('id,session_id,session_activity_id,author_id').in('team_id', ids)),
+    q(db.from('session_activities').select('*,activities(name)').in('team_id', ids))]);
+  const name = id => myTeams().find(t => t.id === id)?.name || 'Team';
+  const headOf = id => myTeams().find(t => t.id === id)?.role === 'head';
+  const rule = s => sessionRule(s, rules.filter(r => r.team_id === s.team_id));
+  const startOf = s => rule(s)?.start_time;
+  const nowIso = new Date().toTimeString().slice(0, 5);
+  const started = s => s.session_on < today || (s.session_on === today && (!startOf(s) || startOf(s).slice(0, 5) <= nowIso));
+  const scored = g => g.our_score !== null && g.our_score !== undefined;
+  const kickedOff = g => g.played_on < today || (g.played_on === today && g.kickoff && g.kickoff.slice(0, 5) <= nowIso);
+  const live = games.filter(g => !g.cancelled);
+  const vs = g => (g.opponent ? 'vs ' + g.opponent : 'Game');
+  const dayName = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const inWeek = d => d >= week && d <= end;
+  const avail = await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id));
+  const open = (kind, id, mode) => () => { if (mode) state.practiceMode[id] = mode; location.hash = hrefOf(kind, id); };
+
+  // Every event this week, yours and theirs, for clash flags.
+  const theirs = [
+    ...sessions.filter(s => inWeek(s.session_on)).map(s => ({ kind: 'practice', row: s, team: s.team_id, on: s.session_on, at: minutesAt(startOf(s)),
+      span: spanOf(minutesAt(startOf(s)), minutesAt(rule(s)?.end_time), 90) })),
+    ...live.filter(g => inWeek(g.played_on)).map(g => ({ kind: 'game', row: g, team: g.team_id, on: g.played_on, at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120) }))];
+  const all = [...own, ...theirs];
+  const flag = e => {
+    const rest = all.filter(o => o !== e && o.on === e.on && o.team !== e.team);
+    const hit = rest.find(o => overlaps(e.span, o.span));
+    if (hit) return h('div', { class: 'clash hard' }, 'Clash: overlaps ' + name(hit.team));
+    const soft = rest.find(o => e.at === null || o.at === null);
+    return soft ? h('div', { class: 'clash' }, 'Check: same day as ' + name(soft.team) + ', times not set') : null;
+  };
+  const teamLine = id => h('div', { class: 'teamline' }, teamLogo(myTeams().find(t => t.id === id), 'line-logo') || h('span', { class: 'dot ttbg' + teamTone(id), 'aria-hidden': 'true' }), name(id));
+  const cards = theirs.map(e => {
+    const x = e.row, isGame = e.kind === 'game';
+    const ran = isGame ? kickedOff(x) : started(x);
+    const label = [x.session_on === today || x.played_on === today ? 'Today' : dayName(e.on), (isGame ? x.kickoff : startOf(x)) && clock(isGame ? x.kickoff : startOf(x))].filter(Boolean).join(' · ');
+    const btn = isGame ? [ran ? 'Game notes' : 'Game day', open('game', x.id)] : ran ? ['Reflect', open('practice', x.id, 'reflect')] : ['Run it', open('practice', x.id, 'run')];
+    return [e.on + (e.at ?? 1440).toString().padStart(4, '0'), h('div', { class: 'card day-card other tt' + teamTone(e.team) },
+      teamLine(e.team),
+      h('div', { class: 'day-top' }, h('span', { class: 'label' }, label), h('span', { class: 'day-state' }, isGame ? 'Game' : ran ? 'Ran' : planState(x, items))),
+      h('h3', {}, h('a', { class: 'open', href: hrefOf(e.kind, x.id) }, (isGame ? vs(x) : x.title || BLOCKS[x.block]) + ' ›')),
+      !isGame && h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block)), isBlock(x.block) && h('span', { class: 'muted' }, LEVELS[x.level])),
+      flag(e),
+      !isGame && !ran && rsvpPill(x, avail, new Map([[state.user.id, 'You']])),
+      h('button', { type: 'button', class: 'secondary', onclick: btn[1] }, btn[0]))];
+  });
+
+  // Their needs, as chips that say whose they are.
+  const chip = (id, text, go) => h('button', { type: 'button', class: 'need-chip team-chip', onclick: () => { state.teamId = id; go(); } }, h('span', { class: 'chip-team' }, name(id) + ' · '), text + ' ›');
+  const answered = s => fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
+  const needs = [
+    sessions.filter(s => started(s) && dayNum(s.session_on) >= dayNum(today) - 3 && !answered(s)).reverse()
+      .map(s => chip(s.team_id, 'Reflect on ' + shortDate(s.session_on), open('practice', s.id, 'reflect'))),
+    items.filter(i => i.status === 'requested' && headOf(i.team_id)).map(i => ({ i, s: sessions.find(x => x.id === i.session_id) }))
+      .filter(r => r.s && r.s.session_on >= today).map(({ i, s }) => chip(i.team_id, 'Request: ' + (i.activities?.name || 'an activity'), () => openBuilder(s))),
+    live.filter(g => !scored(g) && kickedOff(g) && headOf(g.team_id)).map(g => chip(g.team_id, 'No score yet', open('game', g.id))),
+    others.map(t => { const a = unanswered(sessions.filter(s => s.team_id === t.id), avail);
+      return a.length ? chip(t.id, a.length === 1 ? 'Are you coming ' + shortDate(a[0].session_on) + '?' : a.length + ' practices need your answer', open('practice', a[0].id)) : null; }).filter(Boolean),
+    others.filter(t => t.role === 'head').map(t => { const d = sessions.filter(s => s.team_id === t.id && !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7);
+      return d.length ? chip(t.id, d.length + (d.length === 1 ? ' practice' : ' practices') + ' still in draft', () => openBuilder(d[0])) : null; }).filter(Boolean)].flat();
+  return { cards, needs, flag };
+}
 
 // Times as minutes from midnight, or null when the schedule has none.
 const spanOf = (from, to, fallback) => from === null ? null : [from, to ?? from + fallback];

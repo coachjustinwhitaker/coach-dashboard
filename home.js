@@ -130,7 +130,7 @@ async function homeView() {
     drafts.length ? need(drafts.length + (drafts.length === 1 ? ' practice' : ' practices') + ' still in draft', 'In the next 7 days', 'Open', () => openBuilder(drafts[0])) : []].flat();
   // Nothing waiting: no strip at all.
   // Four at most until you ask for the rest, so the week stays near the top on a phone.
-  const attention = needs.length > 0 && h('div', { class: 'needs-strip', role: 'list', 'aria-label': 'Needs you' },
+  const attention = false && needs.length > 0 && h('div', { class: 'needs-strip', role: 'list', 'aria-label': 'Needs you' },
     state.homeNeedsAll ? needs : needs.slice(0, 4),
     needs.length > 4 && !state.homeNeedsAll && h('button', { type: 'button', class: 'need-chip more', onclick: () => { state.homeNeedsAll = true; render(); } }, '+ ' + (needs.length - 4) + ' more'));
 
@@ -268,7 +268,19 @@ async function homeView() {
       : h('div', { class: 'muted' }, [venue(g), g.location].filter(Boolean).join(' · ')),
     (g.keys || []).filter(Boolean).length > 0 && h('div', { class: 'muted' }, 'Keys: ' + g.keys.filter(Boolean).join(', ')),
     h('button', { type: 'button', class: 'secondary', onclick: open('game', g.id) }, scored(g) || kickedOff(g) ? 'Game notes' : 'Game day'));
-  const cards = [...weekSessions.map(x => [x.session_on + (startsAt(x) || ''), practiceCard(x)]), ...weekGames.map(g => [g.played_on + (g.kickoff || ''), gameCard(g)])]
+  // With more than one team: the other teams' week joins in, with clash flags across all of them.
+  const many = manyTeams();
+  const ownEvents = [...weekSessions.map(x => ({ kind: 'practice', row: x, team: state.teamId, on: x.session_on, at: minutesAt(startsAt(x)),
+      span: spanOf(minutesAt(startsAt(x)), minutesAt(sessionRule(x, rules)?.end_time), 90) })),
+    ...weekGames.map(g => ({ kind: 'game', row: g, team: state.teamId, on: g.played_on, at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120) }))];
+  const others = many ? await otherTeamsWeek(shownWeek, ownEvents) : { cards: [], needs: [], flag: () => null };
+  const mark = (el, e) => { if (!many) return el;
+    el.classList.add('tt' + teamTone(state.teamId));
+    el.prepend(h('div', { class: 'teamline' }, teamLogo(team(), 'line-logo') || h('span', { class: 'dot ttbg' + teamTone(state.teamId), 'aria-hidden': 'true' }), team().name));
+    const f = others.flag(e); if (f) el.querySelector('.day-tags, .muted')?.after(f);
+    return el; };
+  const keyOf = e => e.on + (e.at ?? 1440).toString().padStart(4, '0');
+  const cards = [...ownEvents.map(e => [keyOf(e), mark(e.kind === 'game' ? gameCard(e.row) : practiceCard(e.row), e)]), ...others.cards]
     .sort((a, b) => a[0].localeCompare(b[0])).map(([, c]) => c);
 
   // Off week: the next few things coming up, so Home is never empty.
@@ -286,9 +298,18 @@ async function homeView() {
     fb.length > 0 && h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, newNotes ? 'Reflections: ' + newNotes + (newNotes === 1 ? ' new note' : ' new notes') + ' from the staff ›' : 'Reflections: what the staff said ›', newNotes ? h('span', { class: 'new-dot', 'aria-hidden': 'true' }) : null),
     feed);
 
+  // Needs from every team you coach; with more than one, each chip says whose.
+  if (manyTeams()) needs.forEach(c => c.prepend(h('span', { class: 'chip-team' }, team().name + ' · ')));
+  const allNeeds = [...needs, ...others.needs];
+  const strip = allNeeds.length > 0 && h('div', { class: 'needs-strip', role: 'list', 'aria-label': 'Needs you' },
+    state.homeNeedsAll ? allNeeds : allNeeds.slice(0, 4),
+    allNeeds.length > 4 && !state.homeNeedsAll && h('button', { type: 'button', class: 'need-chip more', onclick: () => { state.homeNeedsAll = true; render(); } }, '+ ' + (allNeeds.length - 4) + ' more'));
+  // With two or more teams, the week's story follows the team picked here (same as the team menu).
+  const teamTabs = manyTeams() && h('div', { class: 'story-teams' }, myTeams().map(t => h('button', { type: 'button', class: 'chip tt' + teamTone(t.id),
+    'aria-pressed': String(t.id === state.teamId), onclick: () => { state.teamId = t.id; state.teamPicked = true; render(); } }, t.name)));
   return h('div', { class: 'home home-week' },
     h('div', { class: 'col' },
-      scopeSwitch(), banner, lookBack, attention, weekSwitch, story,
+      banner, lookBack, strip, h('div', { class: 'week-row' }, weekSwitch, teamTabs), story,
       cards.length > 0 && h('div', { class: 'week-cards' }, cards), offWeek,
       isHead() && weekFirst && h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, (state.homeNext ? 'Plan next week' : 'Plan this week') + ' in Session Builder ›'),
       latestLine),

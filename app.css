@@ -1046,3 +1046,14 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .glance-mini .pair{margin:4px 0}
 .need-chip.more{background:none;border:1px solid #e8d2a8}
 .glance-mini a{color:var(--navy)}
+/* Form: green win, gray draw, red loss */
+.result.W{background:#3f8f3a;border-color:#3f8f3a;color:#fff}
+.result.D{background:#8a93a3;border-color:#8a93a3;color:#fff}
+.result.L{background:#c2463e;border-color:#c2463e;color:#fff}
+/* My week with more than one team */
+.week-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.week-row .week-switch{margin:0}
+.story-teams{display:flex;gap:6px;flex-wrap:wrap}
+.chip-team{font-weight:800}
+.day-card .teamline{font-size:13px;font-weight:700;margin-bottom:2px}
+.day-card .clash{font-size:13px}
