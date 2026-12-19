@@ -239,11 +239,13 @@ async function homeView() {
     // A band in the block's color carries the week's theme.
     h('div', { class: 'story-band' }, h('div', { class: 'band-sub' }, [isBlock(weekFirst.block) && BLOCKS[weekFirst.block], isBlock(weekFirst.block) && LEVELS[weekFirst.level]].filter(Boolean).join(' · ')),
       h('div', { class: 'band-title' }, title)),
-    h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('p', { class: 'big-line' }, words.developing || 'Not set yet.')),
+    h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('p', { class: 'big-line' }, words.developing || (isHead() ? h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops ›') : '–'))),
     h('div', {}, h('div', { class: 'label' }, 'Why'), h('p', {}, words.why || '–')),
     h('div', {}, h('div', { class: 'label' }, 'Focus skills'), blocksThisWeek.length ? blocksThisWeek.map(b => {
-      const k = skillsOf(b); return h('div', { class: k.length ? '' : 'muted' }, blockShort(b) + ': ' + (k.join(', ') || 'not picked yet'));
-    }) : h('div', { class: 'muted' }, '–')),
+      const k = skillsOf(b);
+      return k.length ? h('div', {}, blockShort(b) + ': ' + k.join(', '))
+        : isHead() ? h('div', { class: 'muted' }, blockShort(b) + ': ', h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'pick focus skills ›')) : null;
+    }) : h('div', { class: 'muted' }, 'No block practices this week.')),
     weekRow?.watch && h('div', {}, h('div', { class: 'label' }, 'Watch in the game'), h('p', {}, weekRow.watch)));
 
   // The week's practices and game as cards. The button follows the day: Reflect, Run it, Plan it, Game day.
@@ -269,7 +271,7 @@ async function homeView() {
       // One line: how much is planned and how much is yours. The full list is on the practice.
       h('div', { class: 'muted' }, ran ? reflected + (reflected === 1 ? ' coach reflected' : ' coaches reflected')
         : acts.length ? [acts.length + (acts.length === 1 ? ' activity' : ' activities'), mins && mins + ' min', yours && (yours === acts.length ? 'you lead all' : 'you lead ' + yours)].filter(Boolean).join(' · ')
-        : 'No activities picked yet.'),
+        : isHead() ? 'Nothing planned yet.' : 'Your head coach is still building it.'),
       // Ask In / Maybe / Out until you've answered; after that a quiet line says what you said.
       !ran && (() => { const me = avail.find(r => r.session_id === x.id && r.user_id === state.user.id);
         return me ? h('div', { class: 'muted small-line' }, 'You: ' + AVAIL[me.status]) : rsvpPill(x, avail, names); })(),
@@ -345,7 +347,7 @@ async function homeView() {
       h('div', { class: 'label' }, 'Form'),
       lastFive.length ? h('div', { class: 'pair' }, lastFive.map(g => h('a', { class: 'result ' + result(g), href: hrefOf('game', g.id),
         title: vs(g) + ' · ' + shortDate(g.played_on), 'aria-label': result(g) + ' ' + vs(g) + ' ' + shortDate(g.played_on) }, result(g))))
-        : h('div', { class: 'muted' }, '0 games scored.'),
+        : h('div', { class: 'muted' }, 'Results show here after your first game.'),
       nextGame && !weekGames.includes(nextGame) && h('div', { class: 'muted' }, 'Next game: ', h('a', { href: hrefOf('game', nextGame.id) }, dayName(nextGame.played_on) + ' ' + vs(nextGame)))),
     countdown,
     fb.length > 0 && h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, newNotes ? 'Reflections: ' + newNotes + (newNotes === 1 ? ' new note' : ' new notes') + ' from the staff ›' : 'Reflections: what the staff said ›', newNotes ? h('span', { class: 'new-dot', 'aria-hidden': 'true' }) : null),

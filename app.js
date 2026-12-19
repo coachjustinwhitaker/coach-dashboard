@@ -503,7 +503,7 @@ async function gamesView(only) {
     h('div', { class: 'pair' }, lastFive.map(g => h('span', { class: 'result ' + result(g),
       title: fmt(g.played_on) + (g.opponent ? ' vs ' + g.opponent : '') }, result(g)))));
   const list = (title, items) => h('div', { class: 'card' }, h('h2', {}, title),
-    items.length ? items.map(row) : h('p', { class: 'muted' }, '0 games.'));
+    items.length ? items.map(row) : emptyNote(title === 'Coming up' || /upcoming|next/i.test(title) ? 'No games on the schedule yet.' : 'Played games show here with their scores.'));
 
   return [h('h1', {}, 'Team'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
@@ -522,11 +522,14 @@ async function gamesView(only) {
     past.length > 0 && list('Played', past)];
 }
 
+// An empty spot says what goes there and offers the next step, in one quiet line.
+const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, label && go && [' ', h('button', { type: 'button', class: 'link', onclick: go }, label + ' ›')]);
+
 // The menu: six tabs, each a job. Related screens share a tab and a switch at the top (see GROUPS).
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', gamesView], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  activity: ['Activity', activityPage], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  activity: ['Activity', activityPage], help: ['How it works', helpView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
@@ -609,7 +612,8 @@ async function render() {
       h('button', { class: 'extra', 'aria-current': state.tab === key ? 'page' : null, onclick: () => goTo(key) }, label))),
     h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || route ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
-    h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name), signOut));
+    h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name),
+      h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'help' ? 'page' : null, onclick: () => goTo('help') }, 'How it works'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season', 'phase'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),

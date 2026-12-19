@@ -106,7 +106,7 @@ async function practiceView(s, quiet) {
     !s.cancelled && availabilityBox(s, avail, ownNames, linkedStaff(link), 'line'),
     !scrim && items.length > 0 && packCard(s, items),
     // Editing is a small link on the time line; combining is planning, so it stays in Session Builder.
-    scrim ? h('div', { class: 'row' }, change) : items.length ? runList(s, items, times, names, editLink) : h('div', { class: 'row' }, h('p', { class: 'muted' }, '0 activities picked.'), change),
+    scrim ? h('div', { class: 'row' }, change) : items.length ? runList(s, items, times, names, editLink) : h('div', { class: 'row' }, emptyNote(isHead() ? 'Nothing planned yet.' : 'Nothing planned yet. Your head coach is still building it.'), isHead() && change),
     // The same switch as the top, for when the practice is done.
     past && h('div', { class: 'mode-switch-end' }, modeSwitch()),
     practiceControls(s, sessions));
@@ -145,7 +145,7 @@ function reflectList(s, items, fb, names) {
   });
   const left = items.filter(i => !done(i)).length;
   return h('div', { class: 'reflect-list' }, h('h2', {}, 'Activity reflection'),
-    h('p', { class: 'muted' }, items.length ? (left ? left + ' of ' + items.length + ' to go. Tap one to answer.' : 'All done. Thanks.') : '0 activities picked.'),
+    h('p', { class: 'muted' }, items.length ? (left ? left + ' of ' + items.length + ' to go. Tap one to answer.' : 'All done. Thanks.') : 'No activities were planned, so there\'s just the session to reflect on.'),
     h('div', { class: 'run' }, rows));
 }
 

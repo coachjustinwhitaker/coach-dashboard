@@ -1121,3 +1121,10 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .home-week .week-cards{align-items:stretch}
 .home-week .day-card{height:100%}
 .jump-note{margin:-2px 0 8px;font-size:14px}
+.empty-note{color:#5b6375;font-size:15px;margin:10px 0}
+.empty-note .link{padding:0}
+.help-sec h2{margin-top:0}
+.help-sec ul{margin:6px 0;padding-left:18px}
+.help-sec li{margin:6px 0}
+.lead{font-size:17px;max-width:640px}
+nav .help-link{font-size:14px;opacity:.85}

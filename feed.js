@@ -121,7 +121,7 @@ async function feedView() {
       h('div', { class: 'words' }, c.body))),
     reply(post));
 
-  return [title, scopes, from && composer, posts.length ? posts.map(card) : h('p', { class: 'muted' }, '0 posts.')];
+  return [title, scopes, from && composer, posts.length ? posts.map(card) : emptyNote('Nothing posted yet. Share a clip, a question or an activity your team liked.')];
 }
 
 // A shared progression: each step opens like an activity; a coach can add the whole sequence to a practice.

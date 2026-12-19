@@ -281,7 +281,7 @@ async function builderView() {
         const others = byName(found.filter(a => opener(a) && !inBlock(a, s.block)));
         return results.replaceChildren(...[isBlock(s.block) && group('Fits ' + BLOCKS[s.block].split(' ')[0], fits),
           group(isBlock(s.block) ? 'Other opening SSGs' : 'Opening SSGs', others), group('Open play', byName(found.filter(plain))),
-          !fits.length && !others.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
+          !fits.length && !others.length && emptyNote('Nothing here for this practice. Try Suggested or All.')].flat(3).filter(Boolean));
       }
       if (view !== 'suggested') {
         // Warm-ups open a practice; Closing holds the scrimmages and the huddle.
@@ -344,7 +344,7 @@ async function builderView() {
         : guide[0] === 'Looks complete' ? [h('div', { class: 'label guide' }, 'Looks complete'), h('p', { class: 'muted' }, 'A start, main work and a finish are in. Search or browse below to add more.')] : null);
       results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? (s.block === 'flex' ? 'Fits any practice' : BLOCKS[s.block]) : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
         rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
-        !found.length && h('p', { class: 'muted' }, '0 activities.')].flat(3).filter(Boolean));
+        !found.length && emptyNote('No activities match. Try another chip or clear the search.')].flat(3).filter(Boolean));
     };
     const search = h('input', { type: 'search', placeholder: 'Search activities', 'aria-label': 'Search activities', value: state.builderSearch || '',
       oninput: e => { state.builderSearch = e.target.value; draw(); } });
@@ -779,7 +779,7 @@ async function builderView() {
         isHead() && h('button', { type: 'button', class: 'primary', onclick: () => { state.seasonId = null; state.setupStep = null; goTo('guide'); } }, 'Set up the next season')),
       tabs, guest ? linkedPlanCard(link, library) : await weekFold(), header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
-      !scrim && !guest && !list.length && h('p', { class: 'muted' }, '0 activities picked.'),
+      !scrim && !guest && !list.length && emptyNote(bigScreen.matches ? 'Nothing planned yet. Start with a warm-up or an opening game from the library on the right, or drag one in.' : 'Nothing planned yet. Start with a warm-up or an opening game.'),
       picking && progressionBar(),
       isHead() && !picking && approved.length >= 2 && h('button', { type: 'button', class: 'link save-prog', onclick: () => {
         state.progPick = { session: s.id, ids: new Set() }; render();
