@@ -171,7 +171,7 @@ async function homeView() {
   const homeWeekTitles = await weekTitlesFor(homePosts);
   const feed = h('aside', { class: 'home-feed' },
     h('div', { class: 'label' }, 'Feed'),
-    postComposer({ key: 'home-' + state.teamId, week: mondayOf(nextDay || today) }),
+    postComposer({ key: 'home-' + state.teamId, week: mondayOf(nextDay || today), placeholder: 'Say something…' }),
     homePosts.length ? homePosts.map(p => postCard(p, { names, compact: true, weekTitles: homeWeekTitles }))
       : h('p', { class: 'muted' }, names.size > 1 ? 'Quiet lately. Say something to your coaches.' : 'Nothing posted yet.'),
     linkTo('Open the feed ›', 'feed'));

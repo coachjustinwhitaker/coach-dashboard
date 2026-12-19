@@ -86,7 +86,7 @@ function postComposer({ key, week, lockWeek = false, teamOnly = false, placehold
   const started = state.drafts.get('post-' + key) || state.drafts.get('link-' + key);
   const chip = (label, on, go, cls = '') => h('button', { type: 'button', class: 'chip small-chip ' + cls, 'aria-pressed': String(on), onclick: go }, label);
   const redraw = () => form.replaceWith(postComposer({ key, week, lockWeek, teamOnly, placeholder }));
-  const form = h('form', { class: 'composer' + (started || lockWeek ? ' open' : ''), onfocusin: e => e.currentTarget.classList.add('open'), onsubmit: e => {
+  const form = h('form', { class: 'composer' + (started ? ' open' : ''), onfocusin: e => e.currentTarget.classList.add('open'), onsubmit: e => {
       e.preventDefault();
       keepPlace(async () => {
         const club = canTeam ? st.club : true;
@@ -110,14 +110,15 @@ function postComposer({ key, week, lockWeek = false, teamOnly = false, placehold
 }
 
 // One post: who, when, who can read it, its week; the words, a video or link, a shared activity; reactions; replies folded.
-function postCard(post, { names, stepActs = new Map(), upcoming = [], compact = false, weekTitles = new Map() }) {
+function postCard(post, { names, stepActs = new Map(), upcoming = [], compact = false, weekTitles = new Map(), inWeek = false }) {
   const who = row => row.profiles?.display_name || names.get(row.author_id) || 'Coach';
   const when = row => { const d = dayNum(todayIso()) - dayNum(row.created_at.slice(0, 10));
     return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : new Date(row.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
   const mayRemove = row => row.author_id === state.user.id || (isHead() && post.team_id === state.teamId) || (post.club && state.docClubs.includes(post.club_id));
   const fromTeam = post.club && state.teams.find(t => t.id === post.team_id);
-  const scope = post.club ? 'Club' + (fromTeam && fromTeam.id !== state.teamId ? ' · from ' + fromTeam.name : '') : 'Team only';
-  const weekTag = post.week_of && !post.club && h('button', { type: 'button', class: 'week-tag', onclick: () => openWeek(post.week_of) },
+  const fromName = fromTeam ? (fromTeam.id !== state.teamId ? fromTeam.name : '') : post.from_team || '';
+  const scope = post.club ? 'Club' + (fromName ? ' · from ' + fromName : '') : 'Team only';
+  const weekTag = post.week_of && !post.club && !inWeek && h('button', { type: 'button', class: 'week-tag', onclick: () => openWeek(post.week_of) },
     weekTagText(post.week_of) + (weekTitles.get(post.week_of) ? ' · ' + weekTitles.get(post.week_of) : '') + ' ›');
   const replies = [...(post.post_comments || [])].sort((x, y) => x.created_at.localeCompare(y.created_at));
   const replyBox = () => {
@@ -131,7 +132,7 @@ function postCard(post, { names, stepActs = new Map(), upcoming = [], compact = 
   };
   return h('article', { class: 'card post-card' + (compact ? ' compact' : '') },
     h('div', { class: 'post-head' }, avatar(post.author_id, who(post), 'small'), h('strong', {}, who(post)),
-      h('span', { class: 'muted' }, '· ' + when(post) + ' · ' + scope), weekTag,
+      h('span', { class: 'muted post-meta' }, when(post) + ' · ' + scope), weekTag,
       mayRemove(post) && !compact && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id)))),
     h('div', { class: 'post-body' + (post.link && playerFor(post.link) ? ' with-thumb' : '') },
       post.body && h('div', { class: 'words' }, post.body),

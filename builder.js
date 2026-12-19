@@ -221,7 +221,7 @@ async function builderView() {
 
   const libraryPanel = () => {
     const band = AGE_BAND[(team().age_group || '').toLowerCase()];
-    const fits = a => !band || !a.ages.length || a.ages.includes(band);
+    const fits = a => !band || !a.ages?.length || a.ages.includes(band);
     const open = library.filter(a => !used.has(a.id) && !a.retired_at);
     const results = h('div', {});
     const row = (a, reason) => h('div', { class: 'lib-row with-thumb', 'data-act': mayDrop && !used.has(a.id) ? a.id : null }, thumb(a, () => peek(a.id)),
@@ -560,7 +560,7 @@ async function builderView() {
     const talk = posts.length > 0 && h('span', { class: 'muted' }, 'Talk (' + posts.length + ')');
     // Talk about this week: the team's posts tagged to this week. Posting here tags it; it shows in the Feed and on Home too.
     const talkSec = onTeam() && section('Talk about this week', null,
-      [...posts].reverse().map(p => postCard(p, { names })),
+      [...posts].reverse().map(p => postCard(p, { names, inWeek: true })),
       postComposer({ key: 'week-' + state.teamId + week, week, lockWeek: true }));
     return fold(key, { class: 'card week-fold plus' },
       h('span', { class: 'week-line' }, h('span', {}, h('strong', {}, 'This week: '), focus?.focus || h('span', { class: 'muted' }, 'no theme yet')),
