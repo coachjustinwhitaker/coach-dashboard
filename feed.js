@@ -41,87 +41,141 @@ function draftBox(key, tag, props) {
   return box;
 }
 
-async function feedView() {
-  const title = h('h1', {}, 'Feed');
-  // Two feeds: this team's own, and one for every coach in the club. A director who coaches no team here sees the club one.
-  const clubId = team().club_id;
-  const club = !onTeam() || state.feedScope === 'club';
-  const from = onTeam() ? state.teamId : state.teams.find(t => t.role !== 'view' && t.club_id === clubId)?.id;
-  const query = db.from('posts').select('*,profiles(display_name),activities(*),progressions(id,name,progression_steps(position,activity_id)),post_comments(*,profiles(display_name)),post_reactions(*)')
-    .eq('club', club).order('created_at', { ascending: false }).limit(50);
-  const posts = (await q(club ? query.eq('club_id', clubId) : query.eq('team_id', state.teamId))).filter(p => !!p.club === club);
-  const names = new Map([...(state.people || [])].map(([id, p]) => [id, p.display_name]));
-  for (const [id, name] of await coachNames()) names.set(id, name);
-  // Shared progressions: load their steps' activities, and this team's upcoming practices to add one to.
-  const stepIds = [...new Set(posts.flatMap(p => (p.progressions?.progression_steps || []).map(x => x.activity_id)))];
-  const stepActs = new Map(stepIds.length ? (await q(db.from('activities').select('*').in('id', stepIds))).map(a => [a.id, a]) : []);
-  const upcoming = stepIds.length && onTeam() ? await practicesToPlan() : [];
-  const scopes = onTeam() && h('div', { class: 'practice-tabs scope' }, [['team', 'This team'], ['club', 'Club']].map(([k, label]) =>
-    h('button', { type: 'button', 'aria-pressed': club === (k === 'club'), onclick: () => { state.feedScope = k; state.flash = null; render(); } }, label)));
-  const who = row => row.profiles?.display_name || 'Coach';
-  const when = row => new Date(row.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const mayRemove = (row, post) => row.author_id === state.user.id || (isHead() && post.team_id === state.teamId)
-    || (post.club && state.docClubs.includes(post.club_id));
+// ---- One feed, used on the Feed tab, on Home and in a week's Talk ----
+// Every post says who can read it (Team only or Club) and, when it's about a week, which week.
 
-  const draft = (club ? 'club-' : '') + state.teamId;
-  const words = draftBox('post-' + draft, 'textarea', { name: 'body', rows: 1, maxLength: 2000, 'aria-label': 'Your post',
-    placeholder: club ? 'Share with the club' : 'Share with the staff' });
-  const link = draftBox('link-' + draft, 'input', { name: 'link', maxLength: 500, inputMode: 'url', autocapitalize: 'none',
-    placeholder: 'YouTube, Vimeo or article link' });
-  // The link box and privacy note appear once you start. They stay put, so a click on Post never moves under you.
-  const started = state.drafts.get('post-' + draft) || state.drafts.get('link-' + draft);
-  const composer = h('form', { class: started ? 'card compose open' : 'card compose', onfocusin: e => e.currentTarget.classList.add('open'), onsubmit: e => {
+const weekTagText = w => 'Week of ' + new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+// The week coaches are talking about: the week of the team's next practice or game, else this week.
+async function talkWeek() {
+  const today = todayIso();
+  const [s] = await q(db.from('planned_sessions').select('session_on').eq('team_id', state.teamId).eq('cancelled', false).gte('session_on', today).order('session_on').limit(1));
+  return mondayOf(s?.session_on || today);
+}
+
+// Team posts for this team plus club posts, newest first. `week` keeps only that week's team posts.
+async function loadPosts({ week, limit = 50 } = {}) {
+  const sel = '*,profiles(display_name),activities(*),progressions(id,name,progression_steps(position,activity_id)),post_comments(*,profiles(display_name)),post_reactions(*)';
+  const clubId = team().club_id;
+  const teamQ = onTeam() ? db.from('posts').select(sel).eq('team_id', state.teamId).eq('club', false) : null;
+  const [mine, club] = await Promise.all([
+    teamQ ? q((week ? teamQ.eq('week_of', week) : teamQ).order('created_at', { ascending: false }).limit(limit)) : [],
+    week ? [] : q(db.from('posts').select(sel).eq('club', true).eq('club_id', clubId).order('created_at', { ascending: false }).limit(limit))]);
+  return [...mine, ...club].sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, limit);
+}
+
+// A video shows as a thumbnail; tap it to play here. Other links show their site.
+function videoThumb(link) {
+  if (!link || !/^https?:\/\//i.test(link)) return null;
+  const player = playerFor(link);
+  if (!player) return h('a', { class: 'post-link', href: link, target: '_blank', rel: 'noopener noreferrer' }, new URL(link).hostname.replace(/^www\./, '') + ' ↗');
+  const yt = player.match(/embed\/([\w-]{11})/)?.[1];
+  const box = h('button', { type: 'button', class: 'thumb-video', 'aria-label': 'Play the video', onclick: () => {
+    box.replaceWith(h('iframe', { class: 'clip', src: player + (player.includes('?') ? '&' : '?') + 'autoplay=1', title: 'Video clip', allow: 'autoplay; fullscreen', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin' }));
+  } }, yt && h('img', { src: 'https://i.ytimg.com/vi/' + yt + '/mqdefault.jpg', alt: '', loading: 'lazy' }), h('span', { class: 'play' }, '▶'));
+  return box;
+}
+
+// The composer: one line until you start, then who sees it, the week tag and a link.
+function postComposer({ key, week, lockWeek = false, teamOnly = false, placeholder }) {
+  const canClub = !teamOnly, canTeam = onTeam();
+  const st = (state.composer ||= {})[key] ||= { club: !canTeam, tagged: !!week };
+  const words = draftBox('post-' + key, 'textarea', { name: 'body', rows: 1, maxLength: 2000, 'aria-label': 'Your post',
+    placeholder: placeholder || (lockWeek ? 'Say something about this week…' : 'Share something with your staff…') });
+  const link = draftBox('link-' + key, 'input', { name: 'link', maxLength: 500, inputMode: 'url', autocapitalize: 'none', placeholder: 'YouTube, Vimeo or article link (optional)' });
+  const started = state.drafts.get('post-' + key) || state.drafts.get('link-' + key);
+  const chip = (label, on, go, cls = '') => h('button', { type: 'button', class: 'chip small-chip ' + cls, 'aria-pressed': String(on), onclick: go }, label);
+  const redraw = () => form.replaceWith(postComposer({ key, week, lockWeek, teamOnly, placeholder }));
+  const form = h('form', { class: 'composer' + (started || lockWeek ? ' open' : ''), onfocusin: e => e.currentTarget.classList.add('open'), onsubmit: e => {
       e.preventDefault();
       keepPlace(async () => {
-        const rec = { team_id: from, club, body: words.value.trim() || null, link: webLink(link.value) };
+        const club = canTeam ? st.club : true;
+        const rec = { team_id: onTeam() ? state.teamId : state.teams.find(t => t.role !== 'view' && t.club_id === team().club_id)?.id, club,
+          body: words.value.trim() || null, link: webLink(link.value), week_of: !club && week && (lockWeek || st.tagged) ? week : null };
         if (!rec.body && !rec.link) throw new Error('Write something or add a link first.');
         await q(db.from('posts').insert(rec));
-        state.drafts.delete('post-' + draft); state.drafts.delete('link-' + draft);
+        state.drafts.delete('post-' + key); state.drafts.delete('link-' + key);
       });
     } },
-    h('div', { class: 'byline top' }, avatar(state.user.id, state.name), h('div', { class: 'grow' }, words), h('button', { class: 'primary' }, 'Post')),
-    h('div', { class: 'more' }, h('label', {}, 'Link (optional)', link),
-      h('p', { class: 'muted' }, (club ? CLUB_NOTE : FEED_NOTE) + ' To share an activity, open it in the Library.')));
+    h('div', { class: 'compose-row' }, avatar(state.user.id, state.name, 'small'), words),
+    h('div', { class: 'compose-more' }, link,
+      h('div', { class: 'compose-opts' },
+        canTeam && canClub && !lockWeek && [h('span', { class: 'muted' }, 'Who sees this'),
+          chip(team().name + ' only', !st.club, () => { st.club = false; redraw(); }),
+          chip('Whole club', st.club, () => { st.club = true; st.tagged = false; redraw(); })],
+        week && !lockWeek && !st.club && chip((st.tagged ? '✓ ' : '+ ') + weekTagText(week), st.tagged, () => { st.tagged = !st.tagged; redraw(); }, 'week-chip'),
+        h('button', { class: 'primary small post-btn' }, 'Post')),
+      h('p', { class: 'muted compose-note' }, 'No medical info or private details about a player.' + (lockWeek ? ' Shows in the Feed and on Home too, tagged to this week.' : ''))));
+  return form;
+}
 
-  const reply = post => {
+// One post: who, when, who can read it, its week; the words, a video or link, a shared activity; reactions; replies folded.
+function postCard(post, { names, stepActs = new Map(), upcoming = [], compact = false, weekTitles = new Map() }) {
+  const who = row => row.profiles?.display_name || names.get(row.author_id) || 'Coach';
+  const when = row => { const d = dayNum(todayIso()) - dayNum(row.created_at.slice(0, 10));
+    return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : new Date(row.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+  const mayRemove = row => row.author_id === state.user.id || (isHead() && post.team_id === state.teamId) || (post.club && state.docClubs.includes(post.club_id));
+  const fromTeam = post.club && state.teams.find(t => t.id === post.team_id);
+  const scope = post.club ? 'Club' + (fromTeam && fromTeam.id !== state.teamId ? ' · from ' + fromTeam.name : '') : 'Team only';
+  const weekTag = post.week_of && !post.club && h('button', { type: 'button', class: 'week-tag', onclick: () => openWeek(post.week_of) },
+    weekTagText(post.week_of) + (weekTitles.get(post.week_of) ? ' · ' + weekTitles.get(post.week_of) : '') + ' ›');
+  const replies = [...(post.post_comments || [])].sort((x, y) => x.created_at.localeCompare(y.created_at));
+  const replyBox = () => {
     const key = 'reply-' + post.id;
     const box = draftBox(key, 'input', { maxLength: 2000, 'aria-label': 'Reply', placeholder: 'Reply' });
     return h('form', { class: 'reply', onsubmit: e => {
         e.preventDefault();
         const body = box.value.trim();
-        if (body) keepPlace(async () => {
-          await q(db.from('post_comments').insert({ post_id: post.id, team_id: post.team_id, body }));
-          state.drafts.delete(key);
-        });
-      } }, box, h('button', {}, 'Send'));
+        if (body) keepPlace(async () => { await q(db.from('post_comments').insert({ post_id: post.id, team_id: post.team_id, body })); state.drafts.delete(key); state.open.add('replies-' + post.id); });
+      } }, box, h('button', { class: 'secondary small' }, 'Send'));
   };
-
-  // A small line over each post says what it is, so the feed can be scanned.
-  const kicker = post => {
-    const kind = post.activities ? 'Activity' : post.progressions ? 'Progression' : !post.link ? null : /^https?:/i.test(post.link) && playerFor(post.link) ? 'Video' : 'Link';
-    const week = post.week_of && 'Week of ' + new Date(post.week_of + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const text = [post.from_team, kind, week].filter(Boolean).join(' · ');
-    return text && h('div', { class: 'label' }, text);
-  };
-
-  const card = post => h('article', { class: 'card post' },
-    kicker(post),
-    byline(post, who(post), when(post), null, null,
-      mayRemove(post, post) && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id)))),
-    post.body && h('div', { class: 'words' }, post.body),
-    linkBlock(post.link),
-    post.activities && fold('post-act-' + post.id, { class: 'shared tile bk-' + post.activities.block },
+  return h('article', { class: 'card post-card' + (compact ? ' compact' : '') },
+    h('div', { class: 'post-head' }, avatar(post.author_id, who(post), 'small'), h('strong', {}, who(post)),
+      h('span', { class: 'muted' }, '· ' + when(post) + ' · ' + scope), weekTag,
+      mayRemove(post) && !compact && removeBtn('this post and its replies', () => q(db.from('posts').delete().eq('id', post.id)))),
+    h('div', { class: 'post-body' + (post.link && playerFor(post.link) ? ' with-thumb' : '') },
+      post.body && h('div', { class: 'words' }, post.body),
+      videoThumb(post.link)),
+    !compact && post.activities && fold('post-act-' + post.id, { class: 'shared tile bk-' + post.activities.block },
       h('span', {}, h('span', { class: 'headline' }, post.activities.name), h('span', { class: 'kind' }, blockText(post.activities)), h('span', { class: 'peek' })),
       activityBody(post.activities)),
-    post.progressions && progressionBlock(post.progressions, stepActs, upcoming, 'post-prog-' + post.id),
-    reactionBar(post, names),
-    [...(post.post_comments || [])].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(c => h('div', { class: 'note' },
-      byline(c, who(c), when(c), 'small', null,
-        mayRemove(c, post) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id)))),
-      h('div', { class: 'words' }, c.body))),
-    reply(post));
+    compact && post.activities && h('div', { class: 'muted' }, 'Shared ' + post.activities.name),
+    !compact && post.progressions && progressionBlock(post.progressions, stepActs, upcoming, 'post-prog-' + post.id),
+    h('div', { class: 'post-foot' }, reactionBar(post, names),
+      compact ? (replies.length > 0 && h('span', { class: 'muted' }, replies.length + (replies.length === 1 ? ' reply' : ' replies')))
+        : fold('replies-' + post.id, { class: 'replies' }, replies.length ? replies.length + (replies.length === 1 ? ' reply' : ' replies') : 'Reply',
+          replies.map(c => h('div', { class: 'reply-line' },
+            h('div', {}, h('strong', {}, who(c)), h('span', { class: 'muted' }, ' · ' + when(c)),
+              mayRemove(c) && removeBtn('this reply', () => q(db.from('post_comments').delete().eq('id', c.id)))),
+            h('div', { class: 'words' }, c.body))),
+          onTeam() && replyBox())));
+}
 
-  return [title, scopes, from && composer, posts.length ? posts.map(card) : emptyNote('Nothing posted yet. Share a clip, a question or an activity your team liked.')];
+// Week titles for the week tags: the team's theme for each week.
+async function weekTitlesFor(posts) {
+  const weeks = [...new Set(posts.map(p => p.week_of).filter(Boolean))];
+  if (!weeks.length || !onTeam()) return new Map();
+  const rows = await q(db.from('week_focus').select('week_of,focus').eq('team_id', state.teamId).in('week_of', weeks)).catch(() => []);
+  return new Map(rows.filter(r => r.focus).map(r => [r.week_of, r.focus]));
+}
+
+async function feedView() {
+  const week = onTeam() ? await talkWeek() : null;
+  const all = await loadPosts();
+  const filter = state.feedFilter || 'all';
+  const posts = all.filter(p => filter === 'team' ? !p.club : filter === 'club' ? p.club : filter === 'week' ? p.week_of === week && !p.club : true);
+  const names = new Map([...(state.people || [])].map(([id, p]) => [id, p.display_name]));
+  for (const [id, name] of await coachNames()) names.set(id, name);
+  const stepIds = [...new Set(posts.flatMap(p => (p.progressions?.progression_steps || []).map(x => x.activity_id)))];
+  const stepActs = new Map(stepIds.length ? (await q(db.from('activities').select('*').in('id', stepIds))).map(a => [a.id, a]) : []);
+  const upcoming = stepIds.length && onTeam() ? await practicesToPlan() : [];
+  const weekTitles = await weekTitlesFor(posts);
+  // Filters only change what you see. Who can read a post is set when it's posted.
+  const chips = h('div', { class: 'chips feed-filters' }, [['all', 'All'], ...(onTeam() ? [['team', 'Team']] : []), ['club', 'Club'], ...(week ? [['week', 'This week']] : [])].map(([k, label]) =>
+    h('button', { type: 'button', class: 'chip', 'aria-pressed': String(filter === k), onclick: () => { state.feedFilter = k; render(); } }, label)));
+  return [h('h1', {}, 'Feed'), postComposer({ key: 'feed-' + state.teamId, week }), chips,
+    posts.length ? posts.map(p => postCard(p, { names, stepActs, upcoming, weekTitles }))
+      : emptyNote(filter === 'week' ? 'Nothing about this week yet. Ask your staff what they think of the plan.' : 'Nothing posted yet. Share a clip, a question or an activity your team liked.')];
 }
 
 // A shared progression: each step opens like an activity; a coach can add the whole sequence to a practice.

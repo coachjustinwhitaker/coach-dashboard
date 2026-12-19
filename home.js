@@ -166,15 +166,15 @@ async function homeView() {
   const fresh = posts.filter(p => dayNum(p.created_at.slice(0, 10)) >= dayNum(today) - 10);
   // A quiet staff, or a coach on their own, gets one line in place of an empty column.
   const quiet = !fresh.length;
-  const feed = mineTeam && h('aside', { class: quiet ? 'home-feed quiet' : 'home-feed' },
+  // The feed on Home: post from here, and see the latest from your staff and the club, labeled.
+  const homePosts = await loadPosts({ limit: 4 });
+  const homeWeekTitles = await weekTitlesFor(homePosts);
+  const feed = h('aside', { class: 'home-feed' },
     h('div', { class: 'label' }, 'Feed'),
-    // A short preview: who, when, one line. The full feed, with videos and reactions, is its own tab.
-    quiet ? fold('home-say', {}, names.size > 1 ? 'Quiet lately. Say something to your coaches' : 'Jot something down', say)
-      : [fresh.slice(0, 3).map(p => h('button', { type: 'button', class: 'feed-line', onclick: () => goTo('feed') },
-          h('span', { class: 'who' }, (p.profiles?.display_name || 'Coach') + ' · ' + ago(p.created_at)),
-          h('span', { class: 'what' }, said(p) || 'Shared a link'),
-          p.post_comments?.length > 0 && h('span', { class: 'muted' }, p.post_comments.length + (p.post_comments.length === 1 ? ' reply' : ' replies')))),
-        linkTo('Open the feed ›', 'feed')]);
+    postComposer({ key: 'home-' + state.teamId, week: mondayOf(nextDay || today) }),
+    homePosts.length ? homePosts.map(p => postCard(p, { names, compact: true, weekTitles: homeWeekTitles }))
+      : h('p', { class: 'muted' }, names.size > 1 ? 'Quiet lately. Say something to your coaches.' : 'Nothing posted yet.'),
+    linkTo('Open the feed ›', 'feed'));
   const latest = mineTeam && posts[0];
   const latestLine = latest && h('button', { type: 'button', class: 'latest', onclick: () => goTo('feed') },
     h('strong', {}, (latest.profiles?.display_name || 'Coach') + ': '), said(latest) + ' ›');

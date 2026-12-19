@@ -1128,3 +1128,46 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .help-sec li{margin:6px 0}
 .lead{font-size:17px;max-width:640px}
 nav .help-link{font-size:14px;opacity:.85}
+/* Feed: composer, labeled posts, week tags */
+.composer{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.composer .compose-row{display:flex;gap:8px;align-items:flex-start}
+.composer textarea{flex:1;min-height:38px;margin:0;resize:vertical}
+.composer .compose-more{display:none}
+.composer.open .compose-more{display:block}
+.composer .compose-more>input{width:100%;margin:8px 0 0}
+.compose-opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.compose-opts .post-btn{margin-left:auto}
+.small-chip{font-size:13px;padding:3px 11px}
+.week-chip[aria-pressed=true]{background:#eef0f4;color:var(--navy);border-color:#c9ced9}
+.compose-note{font-size:12px;margin:6px 0 0}
+.feed-filters{margin:0 0 10px}
+.post-card{padding:10px 14px;margin:0 0 8px}
+.post-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px}
+.post-head .muted{font-size:13px}
+.post-head .remove,.post-head .x{margin-left:auto}
+.week-tag{background:#eef0f4;color:var(--navy);border:0;border-radius:7px;padding:2px 8px;font-size:12px;font-weight:700;cursor:pointer}
+.post-body{margin:6px 0}
+.post-body.with-thumb{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:start}
+.post-body .words{white-space:pre-wrap}
+.thumb-video{position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;background:#22262e;border:0;padding:0;overflow:hidden;cursor:pointer}
+.thumb-video img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb-video .play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.post-body .clip{grid-column:1/-1;width:100%;aspect-ratio:16/9;border:0;border-radius:8px}
+.post-link{font-size:14px}
+.post-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.post-foot .reactions{margin:0;gap:4px}
+.post-foot .reactions button{padding:2px 8px;min-height:0;font-size:14px;border-radius:999px}
+.post-foot .replies{flex:1 1 100%}
+.post-foot .replies>summary{font-size:14px;font-weight:600;padding:2px 0}
+.reply-line{border-top:1px solid var(--line);padding:6px 0;font-size:14px}
+.post-card .reply{display:flex;gap:6px;margin-top:6px}
+.post-card .reply input{flex:1;margin:0}
+.post-card.compact{padding:8px 10px}
+.post-card.compact .post-body.with-thumb{grid-template-columns:minmax(0,1fr) 70px}
+.post-card.compact .words{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+.home-feed .composer{padding:8px}
+@media (max-width:700px){.post-body.with-thumb{grid-template-columns:minmax(0,1fr) 110px}}
+.post-card .post-foot .reactions button{width:auto;height:auto;min-width:0;padding:2px 9px;font-size:13px;border-radius:999px;line-height:1.5}
+.post-card .post-head .link.danger{margin-left:auto;color:#8a93a3;font-size:12px;padding:0}
+.post-card .post-head .link.danger:hover{color:#b3402a}
+.post-card .post-foot{margin-top:4px}

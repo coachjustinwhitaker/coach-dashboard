@@ -535,7 +535,7 @@ async function builderView() {
     const key = 'sb-week-' + s.season_id + week;
     const first = mine.find(x => isBlock(x.block) && !x.cancelled) || s;
     const words = weekWords(focus, first);
-    const posts = onTeam() ? await q(db.from('posts').select('id').eq('team_id', state.teamId).eq('week_of', week).eq('club', false)) : [];
+    const posts = onTeam() ? await loadPosts({ week }) : [];
     const skills = isBlock(s.block) ? focusFor(s, sessions, standards) : [];
     const area = (label, name, value, max) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: max, value }));
     const edit = () => h('form', { class: 'add', onsubmit: onSubmit(async v => {
@@ -557,12 +557,15 @@ async function builderView() {
       words.why && h('p', { class: 'wk-line' }, h('span', { class: 'muted' }, 'Why: '), words.why),
       focus?.watch && h('p', { class: 'wk-line' }, h('span', { class: 'muted' }, 'Watch in the game: '), focus.watch));
     // Closed, it's one line with the essentials. Open it to change the theme, focus skills or resources.
-    const talk = posts.length > 0 && h('button', { type: 'button', class: 'link week-talk', onclick: e => { e.preventDefault(); goTo('feed'); } },
-      posts.length + (posts.length === 1 ? ' post' : ' posts') + ' about this week ›');
+    const talk = posts.length > 0 && h('span', { class: 'muted' }, 'Talk (' + posts.length + ')');
+    // Talk about this week: the team's posts tagged to this week. Posting here tags it; it shows in the Feed and on Home too.
+    const talkSec = onTeam() && section('Talk about this week', null,
+      [...posts].reverse().map(p => postCard(p, { names })),
+      postComposer({ key: 'week-' + state.teamId + week, week, lockWeek: true }));
     return fold(key, { class: 'card week-fold plus' },
       h('span', { class: 'week-line' }, h('span', {}, h('strong', {}, 'This week: '), focus?.focus || h('span', { class: 'muted' }, 'no theme yet')),
         isBlock(s.block) && h('span', { class: 'muted' }, 'Focus: ' + (skills.length ? skills.map(r => r.area).join(', ') : 'not picked')), talk),
-      h('div', { class: 'wk-body' }, story, focusCard(s, sessions, standards), weekResourcesCard(res, week, weekPhase)));
+      h('div', { class: 'wk-body' }, story, focusCard(s, sessions, standards), weekResourcesCard(res, week, weekPhase), talkSec));
   }
 
   function weekResourcesCard(res, week, phase) {
