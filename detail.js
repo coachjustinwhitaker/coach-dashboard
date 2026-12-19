@@ -111,6 +111,9 @@ async function practiceView(s, quiet) {
     past && h('div', { class: 'mode-switch-end' }, modeSwitch()),
     practiceControls(s, sessions));
 
+  // Staff answers stay hidden until you've finished your whole reflection: the session and every activity.
+  const mineDone = sa => { const f = fb.find(x => x.session_id === s.id && (x.session_activity_id || null) === sa && x.author_id === state.user.id); return !!(f?.objective && f?.difficulty); };
+  (state.reflectDone ||= {})[s.id] = mineDone(null) && (scrim || guest || items.every(i => mineDone(i.id)));
   return h('div', { class: 'detail' }, tabs, outLeadersCard(s, items, avail, names), goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
     onTeam() && selfCard(s, focus, selfNote),
