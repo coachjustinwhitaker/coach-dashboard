@@ -599,8 +599,14 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
     if (post) await q(db.from('posts').insert(post));
   });
   const other = { objective: 'difficulty', difficulty: 'objective' };
-  const taps = (label, column, options) => h('div', { class: 'taps' }, h('span', { class: 'muted' }, label),
-    h('div', { class: 'seg', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value),
+  // Answer first, then see the staff's answers, so nobody's answer leans on someone else's.
+  // "Show anyway" reveals them without answering, and then your answer is off for this one.
+  const peekKey = 'peek:' + state.user.id + ':' + session.id + ':' + (item?.id || 'session');
+  const peeked = (() => { try { return localStorage.getItem(peekKey) === '1'; } catch { return !!state.peeks?.has(peekKey); } })();
+  const answered = !!(mine?.objective || mine?.difficulty);
+  const locked = peeked && !answered;
+  const taps = (label, column, options) => h('div', { class: 'taps' + (locked ? ' locked' : '') }, h('span', { class: 'muted' }, label),
+    h('div', { class: 'seg', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value), disabled: locked,
       onclick: () => {
         const next = mine?.[column] === value ? null : value;
         if (next && mine?.[other[column]] && onBoth) onBoth(); // both answered: the caller moves on
@@ -654,7 +660,14 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
         h('label', { class: 'check' }, justMe, 'Just for me: keep what I wrote in my journal. The staff still see my answers above.'),
         h('label', { class: 'check' }, share, 'Also post what I wrote to the team feed'),
         h('button', { type: 'button', class: 'secondary', onclick: saveWritten }, 'Save'))],
-    others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
+    locked && h('p', { class: 'muted peek-note' }, 'You read the staff’s answers first, so your answer is off for this one.'),
+    others.length > 0 && onTeam() && !answered && !peeked && h('p', { class: 'muted hidden-answers' },
+      others.length + (others.length === 1 ? ' coach has' : ' coaches have') + ' answered. You’ll see theirs after yours. ',
+      h('button', { type: 'button', class: 'link', onclick: () => {
+        try { localStorage.setItem(peekKey, '1'); } catch { (state.peeks ||= new Set()).add(peekKey); }
+        render();
+      } }, 'Show anyway')),
+    (answered || peeked || !onTeam()) && others.map(f => h('div', { class: 'note' }, h('strong', {}, names.get(f.author_id) || 'Coach'),
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),
       [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)
         .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)), seenBit(f, names))));

@@ -1086,3 +1086,6 @@ details.lib-card .act-sum{display:flex;flex:1;min-width:0;max-width:none;gap:12p
 .home-week .day-card.game{border-left:1px solid var(--line)}
 .home-week .small-line{font-size:13px}
 .home-feed>.label{margin-bottom:2px}
+.taps.locked .seg{opacity:.45}
+.hidden-answers,.peek-note{font-size:14px;margin:8px 0 0}
+.hidden-answers .link{padding:0}
