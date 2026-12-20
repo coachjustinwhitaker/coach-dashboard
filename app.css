@@ -1371,3 +1371,8 @@ span.bk{cursor:pointer}
 .bk-explain p,.popbody p{margin:0;line-height:1.5}
 .popbody ul,.bk-explain ul{margin:2px 0 0;padding-left:20px;line-height:1.5}
 .bk-groups li{margin-bottom:4px}
+
+/* Alpha welcome */
+.alpha-welcome{border-left:4px solid var(--navy)}
+.alpha-welcome h2{margin:0 0 6px}
+.alpha-welcome .row{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}

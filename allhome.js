@@ -16,7 +16,20 @@ function teamTone(id) {
 
 // One Home for everyone: My week. With more than one team, the other teams' week joins in (see otherTeamsWeek).
 const scopeSwitch = () => null;
-const homeEntry = () => homeView();
+const homeEntry = async () => [alphaWelcome(), ...[await homeView()].flat()];
+
+// Alpha (Dec 20): a one-time welcome on a coach's first Home, per person and device. Links to the tester page.
+const welcomeKey = () => 'alpha-welcome-' + state.user?.id;
+function alphaWelcome() {
+  try { if (localStorage.getItem(welcomeKey())) return null; } catch (e) { if (state.welcomed) return null; }
+  const done = () => { try { localStorage.setItem(welcomeKey(), '1'); } catch (e) { state.welcomed = true; } render(); };
+  return h('div', { class: 'card alpha-welcome' },
+    h('h2', {}, 'Welcome to the alpha'),
+    h('p', {}, 'Thanks for testing. Plan, coach, reflect: try the whole loop with your demo team, and tell me what gets in your way.'),
+    h('p', { class: 'muted' }, 'Demo data only. Send feedback is in the menu under your name.'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'What to try'),
+      h('button', { type: 'button', class: 'link', onclick: done }, 'Got it')));
+}
 
 // The rest of your teams for one week: their practices and games as cards with the team's stripe, their needs as chips,
 // and clash flags across every team. The team picked in the menu is drawn by Home itself; its events come in as `own`.
