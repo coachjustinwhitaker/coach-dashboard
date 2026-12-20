@@ -1,0 +1,377 @@
+'use strict';
+// Individual Development Plans (Dec 19). Team > IDPs lists the roster for a checkpoint; a player's page shows
+// their plan; Rate walks block by block (simple or skill by skill), then character, then notes.
+// "Sit down with" is the same walk with the player: a switch says who's tapping, and the player's own answers
+// are kept beside the coach's. They never count toward a block being met.
+// An assistant's IDP goes to the head coach for approval. Only approved IDPs count.
+
+const IDP_BLOCKS = ['ball', 'teammates', 'defending', 'game', 'moment'];
+const bname = b => BLOCKS[b].replace(/^B\d · /, '');
+const playerName = p => p ? p.first_name + (p.last_name ? ' ' + p.last_name[0] + '.' : '') : 'Player';
+
+async function loadIdp() {
+  const [checkpoints, players, ratings, plans, names] = await Promise.all([
+    q(db.from('idp_checkpoints').select('*').eq('team_id', state.teamId).order('opened_on')),
+    q(db.from('players').select('id,first_name,last_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')),
+    q(db.from('idp_ratings').select('*').eq('team_id', state.teamId)),
+    q(db.from('idp_plans').select('*').eq('team_id', state.teamId)),
+    coachNames()]);
+  return { checkpoints, players: players.filter(p => p.active), allPlayers: players, ratings, plans, names };
+}
+const openCheckpoint = cps => {
+  if (state.idpCp && cps.some(c => c.id === state.idpCp)) return cps.find(c => c.id === state.idpCp);
+  return [...cps].reverse().find(c => !c.closed_at) || cps[cps.length - 1] || null;
+};
+const prevCheckpoint = (cps, cp) => cp && [...cps].filter(c => c.opened_on < cp.opened_on || (c.opened_on === cp.opened_on && c.created_at < cp.created_at)).pop();
+
+// The IDP that counts for a player at a checkpoint: an approved one (the head coach's own first), else none.
+function countedPlan(d, cp, pid) {
+  const ok = d.plans.filter(p => p.checkpoint_id === cp?.id && p.player_id === pid && p.status === 'approved');
+  return ok.find(p => p.author_id === p.approved_by) || ok[0] || null;
+}
+const myPlan = (d, cp, pid) => d.plans.find(p => p.checkpoint_id === cp?.id && p.player_id === pid && p.author_id === state.user.id) || null;
+const ratingsOf = (d, cp, pid, author, source = 'coach') => d.ratings.filter(r => r.checkpoint_id === cp?.id && r.player_id === pid
+  && r.source === source && (source === 'player' || r.rater_id === author));
+
+// A block's picture from one coach's ratings: simple (one rating) or deep (skill by skill).
+function blockState(rs, block) {
+  const skills = Object.keys(IDP_SKILL_LINES[block] || {});
+  const deep = rs.filter(r => r.kind === 'skill' && r.block === block);
+  const whole = rs.find(r => r.kind === 'block' && r.area === block);
+  if (deep.length) {
+    const levels = deep.map(r => r.level).filter(Boolean).sort((a, b) => a - b);
+    const at = levels.filter(l => l >= IDP_BENCHMARK).length;
+    const need = Math.ceil(skills.length * 2 / 3);
+    return { mode: 'deep', level: levels.length ? levels[Math.floor((levels.length - 1) / 2)] : null, at, of: skills.length, need, rated: levels.length, met: at >= need };
+  }
+  return { mode: 'simple', level: whole?.level || null, met: !!whole?.level && whole.level >= IDP_BENCHMARK, note: whole?.note };
+}
+const metOf = (plan, rs, block) => typeof plan?.met?.[block] === 'boolean' ? plan.met[block] : blockState(rs, block).met;
+const metCount = (plan, rs) => IDP_BLOCKS.filter(b => metOf(plan, rs, b)).length;
+const charLevel = (rs, key) => rs.find(r => r.kind === 'character' && r.area === key)?.level || null;
+
+// Small pictures: four bars, the third outlined (the benchmark).
+function levelBars(n, cls = '') {
+  return h('span', { class: 'lv ' + cls, title: n ? IDP_LEVELS[n - 1] : 'Not rated' },
+    [1, 2, 3, 4].map(i => h('i', { class: (n && i <= n ? 'on' : '') + (i === IDP_BENCHMARK ? ' bench' : '') })));
+}
+const miniBars = n => h('span', { class: 'mini', title: n ? IDP_LEVELS[n - 1] : 'Not rated' }, [1, 2, 3, 4].map(i => h('i', { class: n && i <= n ? 'on' : '' })));
+const changeMark = (now, before) => now == null || before == null ? h('span', { class: 'same' }, '–')
+  : now > before ? h('span', { class: 'up' }, '↑') : now < before ? h('span', { class: 'down' }, '↓') : h('span', { class: 'same' }, '=');
+
+// Player vs coach: how many places the player rated themself higher or lower.
+function selfVsCoach(coach, mine) {
+  let over = 0, under = 0, same = 0;
+  for (const b of IDP_BLOCKS) {
+    const c = blockState(coach, b).level, p = mine.find(r => r.kind === 'block' && r.area === b)?.level;
+    if (!c || !p) continue;
+    if (p > c) over++; else if (p < c) under++; else same++;
+  }
+  for (const t of IDP_CHARACTER) {
+    const c = charLevel(coach, t.key), p = charLevel(mine, t.key);
+    if (!c || !p) continue;
+    if (p > c) over++; else if (p < c) under++; else same++;
+  }
+  return { over, under, same, any: over + under + same > 0 };
+}
+const selfText = s => !s.any ? '' : s.over > s.under + 1 ? 'Rates self higher (' + s.over + ' higher, ' + s.under + ' lower)'
+  : s.under > s.over + 1 ? 'Rates self lower (' + s.under + ' lower, ' + s.over + ' higher)' : 'Close to the coach (' + s.over + ' higher, ' + s.under + ' lower)';
+
+function checkpointChips(d, cp, onAdd) {
+  return h('div', { class: 'chips cp' }, d.checkpoints.map(c => {
+    const done = d.players.filter(p => countedPlan(d, c, p.id)).length;
+    return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(c.id === cp?.id), onclick: () => { state.idpCp = c.id; render(); } },
+      (c.closed_at ? '✓ ' : '') + c.name + (c.id === cp?.id && !c.closed_at ? ' · ' + done + ' of ' + d.players.length + ' done' : ''));
+  }), isHead() && onAdd && h('button', { type: 'button', class: 'chip', onclick: onAdd }, '+ Checkpoint'));
+}
+
+function newCheckpointForm(d) {
+  const n = d.checkpoints.length;
+  const form = h('form', { class: 'card add', onsubmit: onSubmit(async v => {
+      await q(db.from('idp_checkpoints').insert({ team_id: state.teamId, season_id: state.seasonId || null, name: v.name.trim(), due_on: v.due || null }));
+      state.idpNew = false; state.idpCp = null;
+    }, 'Checkpoint opened. Coaches can start rating.') },
+    h('h2', {}, 'Open a checkpoint'),
+    hint('A snapshot of every player, once or twice a season. Each one is kept, so you can see progress from one to the next.'),
+    field('Name', { name: 'name', required: true, maxLength: 60, value: n % 2 === 0 ? 'Midseason' : 'End of season' }),
+    field('Finish by (optional)', { name: 'due', type: 'date' }),
+    h('button', { class: 'primary' }, 'Open it'),
+    h('button', { type: 'button', class: 'link', onclick: () => { state.idpNew = false; render(); } }, 'Cancel'));
+  return form;
+}
+
+// What the signed-in coach sees as this player's status at a checkpoint.
+function idpStatus(d, cp, p) {
+  const counted = countedPlan(d, cp, p.id), mine = myPlan(d, cp, p.id);
+  if (isHead()) {
+    if (counted) return { text: counted.talked ? 'Done · talked' : 'Done', cls: 'done' };
+    const ready = d.plans.find(x => x.checkpoint_id === cp.id && x.player_id === p.id && x.status === 'ready');
+    if (ready) return { text: (d.names.get(ready.author_id) || 'Assistant') + ' · ready for your OK', cls: 'flag' };
+    if (mine) return { text: 'Started', cls: '' };
+    const other = d.plans.find(x => x.checkpoint_id === cp.id && x.player_id === p.id);
+    if (other) return { text: (d.names.get(other.author_id) || 'Assistant') + ' started', cls: '' };
+    return { text: 'Not started', cls: '' };
+  }
+  if (!mine) return { text: 'Not started', cls: '' };
+  return mine.status === 'approved' ? { text: 'Approved', cls: 'done' } : mine.status === 'ready' ? { text: 'Sent to head coach', cls: 'flag' } : { text: 'Started', cls: '' };
+}
+
+// The ratings shown for a player: the counted IDP, else your own draft.
+function shownRatings(d, cp, pid) {
+  const waiting = isHead() && d.plans.find(x => x.checkpoint_id === cp?.id && x.player_id === pid && x.status === 'ready' && x.author_id !== state.user.id);
+  const plan = countedPlan(d, cp, pid) || waiting || myPlan(d, cp, pid);
+  return { plan, coach: plan ? ratingsOf(d, cp, pid, plan.author_id) : [], self: ratingsOf(d, cp, pid, null, 'player') };
+}
+
+async function idpsView() {
+  const d = await loadIdp();
+  const cp = openCheckpoint(d.checkpoints);
+  state.head = { title: 'IDPs', sub: cp ? cp.name + ' checkpoint · opened ' + shortDate(cp.opened_on) + (cp.due_on ? ' · finish by ' + shortDate(cp.due_on) : '') : 'Individual Development Plans' };
+  const title = null;
+  if (!cp) return [title, state.idpNew || isHead() ? newCheckpointForm(d) : emptyNote('No checkpoint yet. Your head coach opens one when it\'s time to rate players.')];
+  const before = prevCheckpoint(d.checkpoints, cp);
+  const order = st => st.text === 'Not started' ? 0 : st.cls === 'done' ? 3 : st.cls === 'flag' ? 1 : 2;
+  const rows = d.players.map(p => ({ p, st: idpStatus(d, cp, p) })).sort((a, b) => order(a.st) - order(b.st) || (a.p.first_name).localeCompare(b.p.first_name));
+  const next = rows.find(r => r.st.text === 'Not started' || r.st.text === 'Started');
+  const table = h('table', { class: 'tbl idp-table' },
+    h('tr', {}, h('th', {}, 'Player'), IDP_BLOCKS.map(b => h('th', {}, blockShort(b))), h('th', {}, 'Met'), h('th', {}, 'Change'), h('th', {}, 'Self vs coach'), h('th', {}, 'Status')),
+    rows.map(({ p, st }) => {
+      const { plan, coach, self } = shownRatings(d, cp, p.id);
+      const old = before && countedPlan(d, before, p.id);
+      const oldRs = old ? ratingsOf(d, before, p.id, old.author_id) : [];
+      const met = coach.length ? metCount(plan, coach) : null;
+      const sv = selfVsCoach(coach, self);
+      return h('tr', { class: 'clicky', onclick: () => { state.playerId = p.id; goTo('player'); } },
+        h('td', {}, h('strong', {}, playerName(p)), p.jersey != null && h('span', { class: 'muted' }, ' #' + p.jersey)),
+        IDP_BLOCKS.map(b => h('td', {}, coach.length ? miniBars(blockState(coach, b).level) : h('span', { class: 'muted' }, '–'))),
+        h('td', {}, met == null ? '–' : met + ' of 5'),
+        h('td', {}, met == null || !old ? h('span', { class: 'same' }, '–') : (() => { const dlt = met - metCount(old, oldRs);
+          return h('span', { class: dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'same' }, dlt > 0 ? '↑ ' + dlt : dlt < 0 ? '↓ ' + -dlt : '='); })()),
+        h('td', { class: 'muted' }, sv.any ? (sv.over > sv.under ? '↑ ' + sv.over + ' higher' : sv.under > sv.over ? '↓ ' + sv.under + ' lower' : 'Close') : '–'),
+        h('td', {}, h('span', { class: 'st ' + st.cls }, st.text)));
+    }));
+  state.head.action = next && !cp.closed_at && h('button', { type: 'button', class: 'primary', onclick: () => startRating(cp, next.p, false) }, 'Rate next player ›');
+  return [
+    checkpointChips(d, cp, () => { state.idpNew = true; render(); }),
+    state.idpNew && newCheckpointForm(d),
+    d.players.length ? h('div', { class: 'card' }, table,
+      hint(isHead() ? 'Not started first. An assistant can fill out a whole IDP and send it to you to approve. Compare a player only to their own last checkpoint.'
+        : 'Rate players you know well. When you finish, it goes to the head coach to approve.'))
+      : emptyNote('Add players on the Players page first.', 'Players', () => goTo('roster')),
+    isHead() && !cp.closed_at && h('button', { type: 'button', class: 'link', onclick: () => { if (confirm('Close ' + cp.name + '? It stays as a snapshot. You can still open it to look.')) act(() => q(db.from('idp_checkpoints').update({ closed_at: new Date().toISOString() }).eq('id', cp.id)), 'Closed.'); } }, 'Close this checkpoint')];
+}
+
+function startRating(cp, p, talk) {
+  state.idpRate = { cp: cp.id, player: p.id, step: 0, talk, who: talk ? 'player' : 'coach' };
+  goTo('idprate');
+}
+
+async function playerView() {
+  const d = await loadIdp();
+  const p = d.allPlayers.find(x => x.id === state.playerId);
+  if (!p) return [h('h1', {}, 'Player'), emptyNote('Pick a player from the roster.', 'Players', () => goTo('roster'))];
+  const cp = openCheckpoint(d.checkpoints);
+  state.head = { title: playerName(p) + (p.jersey != null ? ' #' + p.jersey : ''),
+    sub: h('button', { type: 'button', class: 'link crumb', onclick: () => goTo('roster') }, '‹ Players'),
+    action: cp && !cp.closed_at && h('div', { class: 'actions' },
+      h('button', { type: 'button', class: 'secondary', onclick: () => startRating(cp, p, false) }, myPlan(d, cp, p.id) ? 'Keep rating' : 'Rate on my own'),
+      h('button', { type: 'button', class: 'primary', onclick: () => startRating(cp, p, true) }, 'Sit down with ' + p.first_name)) };
+  const head = null;
+  if (!cp) return [head, emptyNote('No IDP checkpoint yet.', isHead() ? 'Open one on IDPs' : null, isHead() ? () => goTo('idps') : null)];
+
+  const { plan, coach, self } = shownRatings(d, cp, p.id);
+  const before = prevCheckpoint(d.checkpoints, cp);
+  const old = before && countedPlan(d, before, p.id);
+  const oldRs = old ? ratingsOf(d, before, p.id, old.author_id) : [];
+  const met = coach.length ? metCount(plan, coach) : 0;
+  const sv = selfVsCoach(coach, self);
+  const author = plan && plan.author_id !== state.user.id ? d.names.get(plan.author_id) : 'you';
+  const legend = h('div', { class: 'legend' }, h('span', {}, levelBars(3), ' Coach'), h('span', {}, levelBars(3, 'me'), ' ' + p.first_name),
+    h('span', {}, h('i', { class: 'bench-key' }), 'Proficient is the U13 benchmark'));
+
+  const blockRows = IDP_BLOCKS.map((b, i) => {
+    const s = blockState(coach, b), me = self.find(r => r.kind === 'block' && r.area === b)?.level;
+    const was = old ? blockState(oldRs, b).level : null;
+    return h('div', { class: 'brow' }, h('div', { class: 'nm' }, shortTag(b), bname(b)),
+      h('div', {}, h('span', { class: 'lvname' }, s.level ? IDP_LEVELS[s.level - 1] : 'Not rated'), levelBars(s.level),
+        h('span', { class: 'mode' }, s.mode === 'deep' ? 'Skill by skill · ' + s.at + ' of ' + s.of + ' at Proficient' : '')),
+      h('div', {}, levelBars(me, 'me'), me && s.level && me !== s.level && h('span', { class: 'gap ' + (me > s.level ? 'over' : 'under') }, me > s.level ? '+' + (me - s.level) : '−' + (s.level - me))),
+      h('div', {}, changeMark(s.level, was)),
+      h('div', {}, coach.length ? h('span', { class: 'met' + (metOf(plan, coach, b) ? ' yes' : '') }, metOf(plan, coach, b) ? 'Met' : 'Not yet') : null));
+  });
+  const charRows = IDP_CHARACTER.map(t => {
+    const c = charLevel(coach, t.key), me = charLevel(self, t.key), was = old ? charLevel(oldRs, t.key) : null;
+    return h('div', { class: 'brow' }, h('div', { class: 'nm' }, t.name),
+      h('div', {}, h('span', { class: 'lvname' }, c ? IDP_LEVELS[c - 1] : 'Not rated'), levelBars(c)),
+      h('div', {}, levelBars(me, 'me'), me && c && me !== c && h('span', { class: 'gap ' + (me > c ? 'over' : 'under') }, me > c ? '+' + (me - c) : '−' + (c - me))),
+      h('div', {}, changeMark(c, was)), h('div', {}));
+  });
+  const charAt = IDP_CHARACTER.filter(t => (charLevel(coach, t.key) || 0) >= IDP_BENCHMARK).length;
+
+  // Waiting on the head coach: an assistant's IDP to approve or send back.
+  const waiting = isHead() && d.plans.filter(x => x.checkpoint_id === cp.id && x.player_id === p.id && x.status === 'ready' && x.author_id !== state.user.id);
+  const approveCard = waiting?.length > 0 && h('div', { class: 'card needs-card' }, waiting.map(w => h('div', { class: 'row' },
+    h('span', { class: 'grow' }, h('strong', {}, (d.names.get(w.author_id) || 'Assistant') + ' finished ' + p.first_name + '\'s IDP.'), ' Shown below. Approve it, or send it back with a note in person.'),
+    h('button', { type: 'button', class: 'primary', onclick: () => act(() => q(db.from('idp_plans').update({ status: 'approved' }).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', w.author_id)), 'Approved. It counts now.') }, 'Approve'),
+    h('button', { type: 'button', class: 'link', onclick: () => act(() => q(db.from('idp_plans').update({ status: 'draft' }).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', w.author_id)), 'Sent back.') }, 'Send back'))));
+  // Where the head coach and an assistant both rated, the different picks.
+  const others = isHead() && d.plans.filter(x => x.checkpoint_id === cp.id && x.player_id === p.id && x.author_id !== (plan?.author_id));
+  const diffs = (others || []).flatMap(o => {
+    const rs = ratingsOf(d, cp, p.id, o.author_id);
+    return IDP_BLOCKS.filter(b => { const a = blockState(rs, b).level, c = blockState(coach, b).level; return a && c && a !== c; })
+      .map(b => (o.author_id === state.user.id ? 'You' : d.names.get(o.author_id) || 'Assistant') + ' picked ' + IDP_LEVELS[blockState(rs, b).level - 1] + ' on ' + blockShort(b));
+  });
+  // A preview of someone else's IDP when it's the one waiting (the counted one is shown otherwise).
+  const shownPlan = plan || (waiting?.[0]);
+
+  const notes = shownPlan && h('div', { class: 'card tp' }, h('h2', {}, 'Talking points'),
+    [['Going well', shownPlan.going_well], ['Working on', shownPlan.working_on], [p.first_name + ' is good at', shownPlan.player_good_at],
+      [p.first_name + '\'s own goal', shownPlan.player_goal], ['What supports it', shownPlan.supports]]
+      .filter(([, v]) => v).map(([k, v]) => [h('div', { class: 'sec-label' }, k), h('p', {}, v)]),
+    ![shownPlan.going_well, shownPlan.working_on, shownPlan.supports, shownPlan.player_goal].some(Boolean) && h('p', { class: 'muted' }, 'No notes yet.'));
+
+  const history = d.checkpoints.filter(c => countedPlan(d, c, p.id));
+  const overTime = history.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Over time'),
+    h('div', { class: 'trend' }, history.map(c => { const pl = countedPlan(d, c, p.id), rs = ratingsOf(d, c, p.id, pl.author_id);
+      return h('div', {}, h('span', { class: 'muted' }, c.name), h('span', { class: 'trend-bars' }, IDP_BLOCKS.map(b => miniBars(blockState(rs, b).level)), h('span', { class: 'muted' }, ' ' + metCount(pl, rs) + ' met'))); })),
+    h('p', { class: 'muted' }, 'B1 to B5, approved ratings. Compared only to ' + p.first_name + '\'s own earlier checkpoints.'));
+
+  return [head, checkpointChips(d, cp), approveCard,
+    h('div', { class: 'cols idp-cols' }, h('div', {},
+      h('div', { class: 'card summary' }, h('div', {}, h('div', { class: 'big' }, met + ' of 5'), h('div', { class: 'muted' }, 'blocks met')),
+        h('div', {}, old && coach.length ? (() => { const dlt = met - metCount(old, oldRs); return h('div', {}, h('span', { class: dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'same' }, dlt > 0 ? '↑ ' + dlt : dlt < 0 ? '↓ ' + -dlt : '='), ' since ' + before.name); })()
+          : h('div', { class: 'muted' }, coach.length ? 'First checkpoint' : 'Not rated yet at this checkpoint.'),
+          coach.length > 0 && h('div', { class: 'muted' }, IDP_CHARACTER.some(t => charLevel(coach, t.key)) ? 'Character: ' + charAt + ' of 5 at Proficient or above' : 'Character not rated yet'),
+          sv.any && h('div', { class: 'muted' }, p.first_name + ': ' + selfText(sv).toLowerCase())),
+        h('div', { class: 'muted right' }, plan ? (plan.status === 'approved' ? 'Approved' : plan.status === 'ready' ? 'Waiting for ' + (isHead() ? 'your OK' : 'the head coach') : 'Draft') + ' · rated by ' + author : '',
+          self.length > 0 && h('div', {}, p.first_name + ' rated their own'))),
+      diffs.length > 0 && h('div', { class: 'card' }, h('div', { class: 'sec-label' }, 'Different picks'), diffs.map(t => h('p', { class: 'muted' }, t))),
+      h('div', { class: 'card' }, h('h2', {}, 'Blocks'), legend, blockRows),
+      h('div', { class: 'card' }, h('h2', {}, 'Character'), charRows)),
+    h('div', {}, notes, overTime))];
+}
+
+// ---- Rating: block by block, then character, then notes ----
+const IDP_STEPS = [...IDP_BLOCKS, 'character', 'notes'];
+
+async function idpRateView() {
+  const r = state.idpRate;
+  if (!r) return [h('h1', {}, 'IDP'), emptyNote('Pick a player to rate.', 'IDPs', () => goTo('idps'))];
+  const d = await loadIdp();
+  const cp = d.checkpoints.find(c => c.id === r.cp), p = d.allPlayers.find(x => x.id === r.player);
+  if (!cp || !p) return [h('h1', {}, 'IDP'), emptyNote('That checkpoint or player is gone.', 'IDPs', () => goTo('idps'))];
+  const plan = myPlan(d, cp, p.id);
+  const mine = ratingsOf(d, cp, p.id, state.user.id), self = ratingsOf(d, cp, p.id, null, 'player');
+  const before = prevCheckpoint(d.checkpoints, cp), old = before && countedPlan(d, before, p.id);
+  const oldRs = old ? ratingsOf(d, before, p.id, old.author_id) : [];
+  const step = IDP_STEPS[r.step];
+  const talking = r.talk, whoPlayer = talking && r.who === 'player';
+  const locked = plan?.status === 'approved' && !isHead() || cp.closed_at;
+
+  const ensurePlan = () => plan ? null : q(db.from('idp_plans').upsert({ checkpoint_id: cp.id, player_id: p.id, team_id: state.teamId },
+    { onConflict: 'checkpoint_id,player_id,author_id', ignoreDuplicates: true }));
+  const save = (kind, block, area, level, source = whoPlayer ? 'player' : 'coach') => keepPlace(async () => {
+    await ensurePlan();
+    await q(db.from('idp_ratings').upsert({ checkpoint_id: cp.id, player_id: p.id, team_id: state.teamId, source, kind, block, area, level, updated_at: new Date().toISOString() },
+      { onConflict: 'checkpoint_id,player_id,rater_id,source,kind,block,area' }));
+  });
+  const saveNote = (kind, block, area, note) => keepPlace(async () => {
+    await ensurePlan();
+    const have = mine.find(x => x.kind === kind && x.block === block && x.area === area);
+    await q(db.from('idp_ratings').upsert({ checkpoint_id: cp.id, player_id: p.id, team_id: state.teamId, source: 'coach', kind, block, area, level: have?.level ?? null, note: note.trim() || null, updated_at: new Date().toISOString() },
+      { onConflict: 'checkpoint_id,player_id,rater_id,source,kind,block,area' }));
+  });
+  const savePlan = change => keepPlace(async () => { await ensurePlan(); await q(db.from('idp_plans').update(change).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', state.user.id)); });
+  const go = n => { state.idpRate = { ...r, step: n }; window.scrollTo(0, 0); render(); };
+
+  const whoSwitch = talking && h('div', { class: 'who-row' }, h('span', { class: 'muted' }, 'Who\'s tapping?'),
+    h('div', { class: 'mode-switch', role: 'group', 'aria-label': 'Who is tapping' }, [['player', p.first_name], ['coach', 'Coach']].map(([k, label]) =>
+      h('button', { type: 'button', 'aria-pressed': String(r.who === k), onclick: () => { state.idpRate = { ...r, who: k }; render(); } }, label))));
+  const tags = (coachL, selfL, level) => h('span', { class: 'tags' }, coachL === level && h('span', { class: 'tg c' }, 'Coach'), selfL === level && h('span', { class: 'tg p' }, p.first_name));
+
+  let body;
+  if (IDP_BLOCKS.includes(step)) {
+    const b = step, s = blockState(mine, b);
+    const deepOn = state.idpDeep?.[b] ?? s.mode === 'deep';
+    const whole = mine.find(x => x.kind === 'block' && x.area === b);
+    const selfL = self.find(x => x.kind === 'block' && x.area === b)?.level || null;
+    const prev = old ? blockState(oldRs, b).level : null;
+    if (talking) {
+      const lines = IDP_BLOCK_LINES[b][whoPlayer ? 'player' : 'coach'];
+      body = h('div', { class: 'card' }, h('div', { class: 'muted' }, whoPlayer ? p.first_name + ', which sounds most like you?' : 'Coach, which fits what you\'ve seen?'),
+        h('div', { class: 'talk' }, lines.map((t, i) => h('button', { type: 'button', class: (whoPlayer ? selfL : s.level) === i + 1 ? 'picked' : '', disabled: locked,
+          onclick: () => save('block', '', b, i + 1) }, h('b', {}, IDP_LEVELS[i]), h('span', {}, t), tags(s.level, selfL, i + 1)))),
+        s.level && selfL && s.level !== selfL && h('p', { class: 'muted' }, 'You picked different lines. Worth asking: "Show me a time you did that."'));
+    } else {
+      body = [h('div', { class: 'card bk-' + b + ' rate-card' },
+        h('div', { class: 'muted' }, 'Pick the line that fits what you\'ve seen.' + (prev ? ' The gold edge is the last checkpoint.' : '')),
+        h('div', { class: 'ans' }, IDP_BLOCK_LINES[b].coach.map((t, i) => h('button', { type: 'button', disabled: locked || deepOn,
+          class: (s.mode === 'simple' && s.level === i + 1 ? 'pick' : '') + (prev === i + 1 ? ' prev' : ''), onclick: () => save('block', '', b, i + 1) },
+          h('b', {}, IDP_LEVELS[i]), h('span', {}, t)))),
+        deepOn && h('p', { class: 'muted' }, 'Rated skill by skill below.'),
+        !deepOn && h('button', { type: 'button', class: 'link', onclick: () => save('block', '', b, null) }, 'Not seen enough yet'),
+        h('div', { class: 'sec-label' }, 'What you saw (optional)'),
+        h('textarea', { rows: 2, maxLength: 1000, value: whole?.note || '', placeholder: 'The behavior, not the opinion: "Scanned before receiving in 4 of 6 reps."',
+          onchange: e => saveNote('block', '', b, e.target.value) })),
+      h('div', { class: 'card' }, h('div', { class: 'row deep-head' }, h('h2', { class: 'grow' }, 'Go deep: the ' + Object.keys(IDP_SKILL_LINES[b]).length + ' skills in this block'),
+          h('button', { type: 'button', class: 'secondary', onclick: () => { state.idpDeep = { ...(state.idpDeep || {}), [b]: !deepOn }; render(); } }, deepOn ? 'Back to whole block' : 'Rate skill by skill')),
+        deepOn ? [h('p', { class: 'muted' }, 'Met is suggested at about two thirds at Proficient (here ' + s.need + ' of ' + s.of + '). You decide.'),
+          Object.entries(IDP_SKILL_LINES[b]).map(([skill, lines]) => {
+            const lvl = mine.find(x => x.kind === 'skill' && x.block === b && x.area === skill)?.level || null;
+            const key = 'idp-skill-' + b + skill;
+            return h('div', { class: 'skill-block' }, h('div', { class: 'skill' }, h('div', {}, skill),
+                h('div', { class: 'seg' }, IDP_LEVELS.map((l, j) => h('button', { type: 'button', disabled: locked, class: lvl === j + 1 ? 'pick' : '', onclick: () => save('skill', b, skill, j + 1) }, l)),
+                  h('button', { type: 'button', class: 'ns', disabled: locked, onclick: () => save('skill', b, skill, null) }, 'Not seen'))),
+              fold(key, { class: 'lvfold' }, 'What each level looks like', h('div', { class: 'lvdesc' }, lines.map((t, j) => h('div', { class: lvl === j + 1 ? 'on' : '' }, h('b', {}, IDP_LEVELS[j]), h('span', {}, t))))));
+          }),
+          h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', {}, s.at + ' of ' + s.of + ' at Proficient or above.'), ' Suggested: ' + (s.met ? 'Met.' : 'Not yet.')))]
+          : h('p', { class: 'muted' }, 'Optional. Rate each skill when you want more detail, or when the whole block doesn\'t fit one line.')),
+      h('div', { class: 'card row' }, h('span', { class: 'grow' }, 'Block met? ', h('span', { class: 'muted' }, 'Suggested from your rating. Tap to decide.')),
+        ['Met', 'Not yet'].map(t => { const val = t === 'Met', cur = metOf(plan, mine, b);
+          return h('button', { type: 'button', class: 'chip', disabled: locked, 'aria-pressed': String(cur === val), onclick: () => savePlan({ met: { ...(plan?.met || {}), [b]: val } }) }, t); }))];
+    }
+  } else if (step === 'character') {
+    body = h('div', { class: 'card' }, h('p', { class: 'muted' }, talking ? (whoPlayer ? p.first_name + ', pick what sounds most like you for each.' : 'Coach, pick what fits for each.') : 'Rated one by one. Never counted in the blocks.'),
+      IDP_CHARACTER.map(t => {
+        const c = charLevel(mine, t.key), me = charLevel(self, t.key);
+        if (talking) {
+          return h('div', { class: 'char-talk' }, h('div', { class: 'sec-label' }, t.name),
+            h('div', { class: 'talk' }, t[whoPlayer ? 'player' : 'coach'].map((line, i) => h('button', { type: 'button', disabled: locked, class: (whoPlayer ? me : c) === i + 1 ? 'picked' : '',
+              onclick: () => save('character', '', t.key, i + 1) }, h('b', {}, IDP_LEVELS[i]), h('span', {}, line), tags(c, me, i + 1)))));
+        }
+        return h('div', { class: 'skill-block' }, h('div', { class: 'skill' }, h('div', {}, t.name, me && h('span', { class: 'muted' }, ' · ' + p.first_name + ': ' + IDP_LEVELS[me - 1])),
+            h('div', { class: 'seg' }, IDP_LEVELS.map((l, j) => h('button', { type: 'button', disabled: locked, class: c === j + 1 ? 'pick' : '', onclick: () => save('character', '', t.key, j + 1) }, l)))),
+          fold('idp-char-' + t.key, { class: 'lvfold' }, 'What each level looks like', h('div', { class: 'lvdesc' }, t.coach.map((line, j) => h('div', { class: c === j + 1 ? 'on' : '' }, h('b', {}, IDP_LEVELS[j]), h('span', {}, line))))));
+      }));
+  } else {
+    const box = (label, key, rows, ph) => [h('div', { class: 'sec-label' }, label),
+      h('textarea', { rows, maxLength: 1500, value: plan?.[key] || '', placeholder: ph, disabled: locked, onchange: e => savePlan({ [key]: e.target.value.trim() || null }) })];
+    body = h('div', { class: 'card' },
+      talking && box(whoPlayer ? 'I\'m good at' : p.first_name + ' is good at', 'player_good_at', 2, ''),
+      talking && box(whoPlayer ? 'I\'d like to get better at' : p.first_name + ' would like to get better at', 'player_goal', 2, ''),
+      (!talking || !whoPlayer) && [box('Going well', 'going_well', 3, 'What you see them do well.'),
+        box('Working on (2 or 3)', 'working_on', 3, '1. …\n2. …'),
+        box('What supports it', 'supports', 2, 'Role, position, minutes, extra reps.')],
+      !talking && plan?.player_goal && [h('div', { class: 'sec-label' }, p.first_name + '\'s own goal'), h('p', {}, plan.player_goal)]);
+  }
+
+  const lastStep = r.step === IDP_STEPS.length - 1;
+  const stepName = n => IDP_BLOCKS.includes(IDP_STEPS[n]) ? bname(IDP_STEPS[n]) : IDP_STEPS[n] === 'character' ? 'Character' : 'Notes';
+  const finish = async () => {
+    await ensurePlan();
+    const met = Object.fromEntries(IDP_BLOCKS.map(b => [b, metOf(plan, mine, b)]));
+    await q(db.from('idp_plans').update({ met, talked: plan?.talked || !!talking, status: isHead() ? 'approved' : 'ready' }).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', state.user.id));
+    state.idpRate = null; state.idpDeep = null; state.playerId = p.id;
+    goTo('player');
+  };
+  const nav = h('div', { class: 'setup-nav' },
+    r.step > 0 ? h('button', { type: 'button', class: 'secondary', onclick: () => go(r.step - 1) }, '‹ ' + (bigScreen.matches ? stepName(r.step - 1) : 'Back')) : h('button', { type: 'button', class: 'secondary', onclick: () => { state.playerId = p.id; goTo('player'); } }, '‹ ' + p.first_name),
+    h('div', { class: 'grow' }),
+    lastStep ? !locked && h('button', { type: 'button', class: 'primary', onclick: () => act(finish, isHead() ? 'Done. This IDP counts now.' : 'Sent to the head coach to approve.') }, isHead() ? 'Finish' : 'Send to head coach')
+      : h('button', { type: 'button', class: 'primary', onclick: () => go(r.step + 1) }, bigScreen.matches ? 'Next: ' + stepName(r.step + 1) + ' ›' : 'Next ›'));
+  const steps = h('ol', { class: 'setup-steps' }, IDP_STEPS.map((s, n) => h('li', {}, h('button', { type: 'button', class: 'chip', 'aria-current': n === r.step ? 'step' : null, onclick: () => go(n) },
+    (IDP_BLOCKS.includes(s) ? blockShort(s) : stepName(n))))));
+  state.head = { title: step === 'notes' ? 'Notes' : step === 'character' ? 'Character' : bname(step),
+    sub: (talking ? 'Talking with ' : '') + playerName(p) + ' · ' + cp.name + ' · ' + (r.step + 1) + ' of ' + IDP_STEPS.length };
+  return [steps, locked && h('p', { class: 'muted' }, cp.closed_at ? 'This checkpoint is closed.' : 'Approved. Only the head coach can change it now.'), whoSwitch, body, nav];
+}

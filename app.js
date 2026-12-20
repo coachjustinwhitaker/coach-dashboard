@@ -118,7 +118,8 @@ async function rosterView() {
 
   const row = p => h('div', { class: 'row' },
     h('div', { class: 'grow' },
-      h('strong', {}, [p.jersey !== null ? '#' + p.jersey : null, p.first_name, p.last_name].filter(Boolean).join(' ')),
+      h('button', { type: 'button', class: 'link player-link', onclick: () => { state.playerId = p.id; goTo('player'); } },
+        h('strong', {}, [p.jersey !== null ? '#' + p.jersey : null, p.first_name, p.last_name].filter(Boolean).join(' '))),
       !p.active && h('span', { class: 'badge' }, 'Left'),
       isHead() && h('div', { class: 'muted' }, emailOf(p) || 'No parent email')),
     isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editRow(p)) }, 'Edit'));
@@ -530,7 +531,7 @@ const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, lab
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', () => gamesView()], pregame: ['Pregame routine', () => gamesView(null, 'pregame')], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  activity: ['Activity', activityPage], help: ['How it works', helpView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  activity: ['Activity', activityPage], help: ['How it works', helpView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
@@ -538,7 +539,7 @@ const GROUPS = [
   { tab: 'Library', keys: ['library', 'resources'], also: ['activity'], labels: { library: 'Activities' } },
   { tab: 'Games', keys: ['games', 'pregame'], labels: { games: 'Schedule' } },
   { tab: 'Reflect', keys: ['reflections'] },
-  { tab: 'Team', keys: ['roster', 'coaches'] },
+  { tab: 'Team', keys: ['roster', 'idps', 'coaches'], also: ['player', 'idprate'] },
   { tab: 'Feed', keys: ['feed'] }];
 const groupOf = key => GROUPS.find(g => g.keys.includes(key) || g.also?.includes(key));
 state.lastIn ||= {};
@@ -607,17 +608,17 @@ async function render() {
       onclick: () => { if (key === 'builder') state.builder = null; goTo(key); } }, label), // from the menu, Session Builder opens the next practice to plan
       // The screens behind a tab, listed under it: on a Mac or iPad only under the tab you're in; on a phone, all of them under More.
       g.keys.length > 1 && g.keys.map(k => h('button', { class: 'extra subnav' + (g === group ? ' sub-here' : ''),
-        'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup') || (k === 'library' && state.tab === 'activity')) ? 'page' : null,
+        'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup') || (k === 'library' && state.tab === 'activity') || (k === 'roster' && state.tab === 'player') || (k === 'idps' && state.tab === 'idprate')) ? 'page' : null,
         onclick: () => { if (k === 'builder') state.builder = null; goTo(k); } }, g.labels?.[k] || VIEWS[k][0])),
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
-    admin.length > 0 && h('div', { class: 'admin-tabs' }, h('div', { class: 'admin-label' }, 'Admin'), admin.map(([key, label]) =>
+    admin.length > 0 && h('div', { class: 'admin-tabs' }, h('div', { class: 'extra admin-label' }, 'Admin'), admin.map(([key, label]) =>
       h('button', { class: 'extra', 'aria-current': state.tab === key ? 'page' : null, onclick: () => goTo(key) }, label))),
     h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || route ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name),
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'help' ? 'page' : null, onclick: () => goTo('help') }, 'How it works'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
-    h('main', { class: !route && (['home', 'builder', 'season', 'phase'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
+    h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
