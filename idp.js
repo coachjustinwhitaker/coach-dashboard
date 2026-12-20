@@ -10,17 +10,22 @@ const bname = b => BLOCKS[b].replace(/^B\d · /, '');
 const playerName = p => p ? p.first_name + (p.last_name ? ' ' + p.last_name[0] + '.' : '') : 'Player';
 
 async function loadIdp() {
-  const [checkpoints, players, ratings, plans, names] = await Promise.all([
+  const [checkpoints, players, ratings, plans, names, notes] = await Promise.all([
     q(db.from('idp_checkpoints').select('*').eq('team_id', state.teamId).order('opened_on')),
     q(db.from('players').select('id,first_name,last_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')),
     q(db.from('idp_ratings').select('*').eq('team_id', state.teamId)),
     q(db.from('idp_plans').select('*').eq('team_id', state.teamId)),
-    coachNames()]);
-  return { checkpoints, players: players.filter(p => p.active), allPlayers: players, ratings, plans, names };
+    coachNames(), loadPlayerNotes().catch(() => [])]);
+  return { checkpoints, players: players.filter(p => p.active), allPlayers: players, ratings, plans, names, notes };
 }
 const openCheckpoint = cps => {
   if (state.idpCp && cps.some(c => c.id === state.idpCp)) return cps.find(c => c.id === state.idpCp);
   return [...cps].reverse().find(c => !c.closed_at) || cps[cps.length - 1] || null;
+};
+// Notes that count toward a checkpoint: written since the one before it opened.
+const notesFor = (d, cp, pid, block) => {
+  const from = prevCheckpoint(d.checkpoints, cp)?.opened_on || '0000';
+  return d.notes.filter(n => n.player_id === pid && n.noted_on >= from && (block === undefined || n.block === block));
 };
 const prevCheckpoint = (cps, cp) => cp && [...cps].filter(c => c.opened_on < cp.opened_on || (c.opened_on === cp.opened_on && c.created_at < cp.created_at)).pop();
 
@@ -152,6 +157,9 @@ async function idpsView() {
   return [
     checkpointChips(d, cp, () => { state.idpNew = true; render(); }),
     state.idpNew && newCheckpointForm(d),
+    (() => { const none = d.players.filter(p => !notesFor(d, cp, p.id).length);
+      return d.players.length > 0 && none.length > 0 && h('p', { class: 'muted pn-none' }, none.length + (none.length === 1 ? ' player has' : ' players have') + ' no notes ' + (before ? 'since ' + before.name : 'yet') + ': '
+        + none.slice(0, 6).map(playerName).join(', ') + (none.length > 6 ? ', …' : '') + ' · Add notes after a practice or game.'); })(),
     d.players.length ? h('div', { class: 'card' }, table,
       hint(isHead() ? 'Not started first. An assistant can fill out a whole IDP and send it to you to approve. Compare a player only to their own last checkpoint.'
         : 'Rate players you know well. When you finish, it goes to the head coach to approve.'))
@@ -229,6 +237,13 @@ async function playerView() {
       .filter(([, v]) => v).map(([k, v]) => [h('div', { class: 'sec-label' }, k), h('p', {}, v)]),
     ![shownPlan.going_well, shownPlan.working_on, shownPlan.supports, shownPlan.player_goal].some(Boolean) && h('p', { class: 'muted' }, 'No notes yet.'));
 
+  const mineNotes = notesFor(d, cp, p.id);
+  const notesCard = h('div', { class: 'card' }, h('h2', {}, 'Notes'),
+    h('p', { class: 'muted' }, before ? 'Since ' + before.name + '.' : 'This season.'),
+    fold('pn-add-' + p.id, { class: 'plus' }, 'Add a note', noteForm(p, { key: 'pp', onSaved: () => state.open.delete('pn-add-' + p.id) })),
+    mineNotes.length ? mineNotes.slice(0, state.notesAll ? 999 : 8).map(n => noteRow(n, { players: d.allPlayers, names: d.names, showPlayer: false }))
+      : h('p', { class: 'muted' }, 'No notes yet. Add them from a practice\'s or game\'s Reflect page.'),
+    mineNotes.length > 8 && !state.notesAll && h('button', { type: 'button', class: 'link', onclick: () => { state.notesAll = true; render(); } }, 'See all ' + mineNotes.length));
   const history = d.checkpoints.filter(c => countedPlan(d, c, p.id));
   const overTime = history.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Over time'),
     h('div', { class: 'trend' }, history.map(c => { const pl = countedPlan(d, c, p.id), rs = ratingsOf(d, c, p.id, pl.author_id);
@@ -247,7 +262,7 @@ async function playerView() {
       diffs.length > 0 && h('div', { class: 'card' }, h('div', { class: 'sec-label' }, 'Different picks'), diffs.map(t => h('p', { class: 'muted' }, t))),
       h('div', { class: 'card' }, h('h2', {}, 'Blocks'), legend, blockRows),
       h('div', { class: 'card' }, h('h2', {}, 'Character'), charRows)),
-    h('div', {}, notes, overTime))];
+    h('div', {}, notes, notesCard, overTime))];
 }
 
 // ---- Rating: block by block, then character, then notes ----
@@ -289,6 +304,12 @@ async function idpRateView() {
       h('button', { type: 'button', 'aria-pressed': String(r.who === k), onclick: () => { state.idpRate = { ...r, who: k }; render(); } }, label))));
   const tags = (coachL, selfL, level) => h('span', { class: 'tags' }, coachL === level && h('span', { class: 'tg c' }, 'Coach'), selfL === level && h('span', { class: 'tg p' }, p.first_name));
 
+  // The evidence: notes on this block (character on the character step) since the last checkpoint.
+  const stepNotes = IDP_STEPS[r.step] === 'notes' ? [] : notesFor(d, cp, p.id, IDP_BLOCKS.includes(step) ? step : 'character')
+    .filter(n => !talking || n.shareable);
+  const evidence = stepNotes.length > 0 && h('div', { class: 'card pn-evidence' },
+    h('div', { class: 'sec-label' }, talking ? 'Coach noticed' : 'Your notes on this ' + (step === 'character' ? 'area' : 'block') + ' (' + stepNotes.length + ')'),
+    stepNotes.slice(0, 6).map(n => noteRow(n, { players: d.allPlayers, names: d.names, showPlayer: false })));
   let body;
   if (IDP_BLOCKS.includes(step)) {
     const b = step, s = blockState(mine, b);
@@ -387,7 +408,7 @@ async function idpRateView() {
     (IDP_BLOCKS.includes(s) ? blockShort(s) : stepName(n))))));
   state.head = { title: step === 'notes' ? 'Notes' : step === 'character' ? 'Character' : bname(step),
     sub: (talking ? 'Talking with ' : '') + playerName(p) + ' · ' + cp.name + ' · ' + (r.step + 1) + ' of ' + IDP_STEPS.length };
-  return [steps, locked && h('p', { class: 'muted' }, cp.closed_at ? 'This checkpoint is closed.' : 'Approved. Only the head coach can change it now.'), whoSwitch, body, nav];
+  return [steps, locked && h('p', { class: 'muted' }, cp.closed_at ? 'This checkpoint is closed.' : 'Approved. Only the head coach can change it now.'), whoSwitch, body, evidence, nav];
 }
 
 // ---- The player handout: development notes for the player and family, printable or saved as a PDF ----

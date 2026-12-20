@@ -46,7 +46,8 @@ async function detailView([, kind, id]) {
     state.open.add('film-' + row.id);
     const body = await gamesView(row.id);
     state.head = { title: row.opponent ? 'vs ' + row.opponent : 'Game', sub: shortDate(row.played_on), action: backButton() };
-    return body;
+    // After the game: notes on players, the same as after a practice.
+    return [body, onTeam() && row.played_on <= todayIso() && !row.cancelled && playerNotesCard({ key: 'g' + row.id, gameId: row.id, date: row.played_on })].flat();
   }
   return practiceView(row);
 }
@@ -117,6 +118,7 @@ async function practiceView(s, quiet) {
   return h('div', { class: 'detail' }, tabs, outLeadersCard(s, items, avail, names), goalCard,
     h('div', { class: 'card' }, h('h2', {}, 'Session reflection'), feedbackBlock(s, null, fb, names, false)),
     onTeam() && selfCard(s, focus, selfNote),
+    onTeam() && !guest && playerNotesCard({ key: 's' + s.id, sessionId: s.id, block: isBlock(s.block) ? s.block : null, date: s.session_on }),
     scrim || guest ? h('div', { class: 'row' }, change) : reflectList(s, items, fb, names),
     !guest && h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: () => goTo('reflections') }, 'See the season\'s reflections')),
     past && h('div', { class: 'mode-switch-end' }, modeSwitch()));

@@ -1306,3 +1306,27 @@ nav .help-link{font-size:14px;opacity:.85}
   body{background:#fff}.handout{padding:0;max-width:none}
   .ho-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* Player notes */
+.pn-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pn-count{font-weight:700}
+.pnote-form{border:1px solid var(--sage);border-radius:10px;padding:10px;margin:8px 0;display:flex;flex-direction:column;gap:8px;background:#fbfcfa}
+.pnote-form textarea{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--slate);border-radius:8px;width:100%}
+.pnote-opts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pnote-opts select{font-size:14px;padding:6px 8px}
+.pnote-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pnote-rule{font-size:12px;margin:0}
+.pnote{border-top:1px solid var(--sage);padding:8px 0}
+.pnote p{margin:4px 0;white-space:pre-wrap}
+.pnote-head{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}
+.pnote-kind{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#e4ebf5;color:#1b2b4b}
+.pnote.well .pnote-kind{background:#e3efe6;color:#1f5634}
+.pnote.work .pnote-kind{background:#faf6ef;color:#7a4a08;border:1px solid #e9d3a8}
+.pnote-share{font-size:11px;font-weight:600;color:var(--slate-dark);border:1px dashed var(--slate);border-radius:999px;padding:1px 7px}
+.pnote-x{margin-left:auto;font-size:12px;padding:0;color:#8a93a3}
+.clip-link{display:inline-block;font-size:14px;font-weight:600;color:var(--navy);margin-top:2px}
+.pn-none{margin:-4px 0 10px}
+.mode-switch.small button{padding:5px 12px;font-size:13px}
+.pnote-foot2{display:flex;justify-content:space-between;align-items:center}
+.pnote-foot2 .pnote-x{margin-left:0}
+.pnote-opts .mode-switch{margin:0}.pnote-opts .mode-switch button{white-space:nowrap}
+.pnote-opts select{flex:1;min-width:140px}
