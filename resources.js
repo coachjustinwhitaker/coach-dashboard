@@ -112,7 +112,7 @@ function weekResources(res, week, phase, theme, key) {
 
 // The Resources screen: the team's shelf, and putting things on a week or a whole phase.
 async function resourcesView() {
-  const title = h('h1', {}, 'Library');
+  const title = h('h1', {}, 'Resources');
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const season = seasons.length ? defaultSeason(seasons) : undefined;
   const res = await loadResources(season?.id || null);
@@ -173,8 +173,7 @@ async function resourcesView() {
       } }, 'Delete from shelf')));
   };
 
-  const standards = await loadStandards().catch(() => []);
-  return [title, methodSection(), aboutAgeSection(standards), picker,
+  return [title, picker,
     !weeks.length && h('p', { class: 'muted' }, 'Build the season to put resources on weeks.'),
     addNew,
     res.shelf.map(item),

@@ -534,12 +534,12 @@ const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, lab
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', () => gamesView()], pregame: ['Pregame routine', () => gamesView(null, 'pregame')], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  activity: ['Activity', activityPage], help: ['How it works', helpView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  activity: ['Activity', activityPage], help: ['How it works', helpView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
   { tab: 'Session Builder', keys: ['builder', 'phase', 'season'], also: ['setup', 'plan'], labels: { builder: 'Practice' } },
-  { tab: 'Library', keys: ['library', 'resources'], also: ['activity'], labels: { library: 'Activities' } },
+  { tab: 'Library', keys: ['library', 'resources', 'method'], also: ['activity'], labels: { library: 'Activities' } },
   { tab: 'Games', keys: ['games', 'pregame'], labels: { games: 'Schedule' } },
   { tab: 'Reflect', keys: ['reflections'] },
   { tab: 'Team', keys: ['roster', 'idps', 'coaches'], also: ['player', 'idprate', 'handout'] },

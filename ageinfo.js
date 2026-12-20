@@ -110,3 +110,10 @@ function methodSection() {
       pg.parts.map(x => x.quote ? h('p', { class: 'age-quote' }, x.quote)
         : [x.h && h('h3', {}, x.h), h('p', {}, x.p)]))));
 }
+
+// Library > Methodology: the reading, kept apart from the team's resource shelf.
+async function methodView() {
+  const standards = await loadStandards().catch(() => []);
+  state.head = { title: 'Methodology', sub: 'How it works, and what this age looks like' };
+  return [methodSection(), aboutAgeSection(standards)];
+}
