@@ -305,15 +305,29 @@ async function idpRateView() {
       body = [h('div', { class: 'card bk-' + b + ' rate-card' },
         h('div', { class: 'muted' }, 'Pick the line that fits what you\'ve seen.' + (prev ? ' The gold edge is the last checkpoint.' : '')),
         h('div', { class: 'ans' }, IDP_BLOCK_LINES[b].coach.map((t, i) => h('button', { type: 'button', disabled: locked || deepOn,
-          class: (s.mode === 'simple' && s.level === i + 1 ? 'pick' : '') + (prev === i + 1 ? ' prev' : ''), onclick: () => save('block', '', b, i + 1) },
+          class: (s.mode === 'simple' && s.level === i + 1 ? 'pick' : '') + (deepOn && whole?.level === i + 1 ? ' was' : '') + (prev === i + 1 ? ' prev' : ''), onclick: () => save('block', '', b, i + 1) },
           h('b', {}, IDP_LEVELS[i]), h('span', {}, t)))),
-        deepOn && h('p', { class: 'muted' }, 'Rated skill by skill below.'),
+        deepOn && h('p', { class: 'muted' }, 'Rated skill by skill below. The skills count, not the line above.'),
+        // A whole-block pick that the skills disagree with: say so, so the coach can check what they're thinking.
+        deepOn && whole?.level && s.mode === 'deep' && s.level && whole.level !== s.level && h('div', { class: 'idp-mismatch' },
+          h('strong', {}, 'Your skills and your first pick don\'t match. '),
+          'You picked ' + IDP_LEVELS[whole.level - 1] + ' for the whole block; the skills you\'ve rated land at ' + IDP_LEVELS[s.level - 1] + ' (' + s.at + ' of ' + s.of + ' at Proficient). ',
+          whole.level > s.level ? 'Maybe one skill is pulling the block down, or the first pick was generous. ' : 'Maybe the first pick was too tough, or one skill stands out. ',
+          'The skills count. Go back to the whole block to use your first pick instead.'),
         !deepOn && h('button', { type: 'button', class: 'link', onclick: () => save('block', '', b, null) }, 'Not seen enough yet'),
         h('div', { class: 'sec-label' }, 'What you saw (optional)'),
         h('textarea', { rows: 2, maxLength: 1000, value: whole?.note || '', placeholder: 'The behavior, not the opinion: "Scanned before receiving in 4 of 6 reps."',
           onchange: e => saveNote('block', '', b, e.target.value) })),
       h('div', { class: 'card' }, h('div', { class: 'row deep-head' }, h('h2', { class: 'grow' }, 'Go deep: the ' + Object.keys(IDP_SKILL_LINES[b]).length + ' skills in this block'),
-          h('button', { type: 'button', class: 'secondary', onclick: () => { state.idpDeep = { ...(state.idpDeep || {}), [b]: !deepOn }; render(); } }, deepOn ? 'Back to whole block' : 'Rate skill by skill')),
+          h('button', { type: 'button', class: 'secondary', disabled: locked && deepOn, onclick: () => {
+            const rated = mine.filter(x => x.kind === 'skill' && x.block === b);
+            state.idpDeep = { ...(state.idpDeep || {}), [b]: !deepOn };
+            if (deepOn && rated.length) {
+              if (!confirm('Clear your ' + rated.length + ' skill rating' + (rated.length === 1 ? '' : 's') + ' and use the whole-block pick?')) { state.idpDeep[b] = true; return; }
+              return keepPlace(() => q(db.from('idp_ratings').delete().in('id', rated.map(x => x.id))), 'Back to the whole block.');
+            }
+            render();
+          } }, deepOn ? 'Back to whole block' : 'Rate skill by skill')),
         deepOn ? [h('p', { class: 'muted' }, 'Met is suggested at about two thirds at Proficient (here ' + s.need + ' of ' + s.of + '). You decide.'),
           Object.entries(IDP_SKILL_LINES[b]).map(([skill, lines]) => {
             const lvl = mine.find(x => x.kind === 'skill' && x.block === b && x.area === skill)?.level || null;
