@@ -86,7 +86,7 @@ function postComposer({ key, week, lockWeek = false, teamOnly = false, placehold
   const started = state.drafts.get('post-' + key) || state.drafts.get('link-' + key);
   const chip = (label, on, go, cls = '') => h('button', { type: 'button', class: 'chip small-chip ' + cls, 'aria-pressed': String(on), onclick: go }, label);
   const redraw = () => form.replaceWith(postComposer({ key, week, lockWeek, teamOnly, placeholder }));
-  const form = h('form', { class: 'composer' + (started ? ' open' : ''), onfocusin: e => e.currentTarget.classList.add('open'), onsubmit: e => {
+  const form = h('form', { class: 'composer' + (started || st.open ? ' open' : ''), onfocusin: e => { st.open = true; e.currentTarget.classList.add('open'); }, onsubmit: e => {
       e.preventDefault();
       keepPlace(async () => {
         const club = canTeam ? st.club : true;
@@ -95,6 +95,7 @@ function postComposer({ key, week, lockWeek = false, teamOnly = false, placehold
         if (!rec.body && !rec.link) throw new Error('Write something or add a link first.');
         await q(db.from('posts').insert(rec));
         state.drafts.delete('post-' + key); state.drafts.delete('link-' + key);
+        st.open = false;
       });
     } },
     h('div', { class: 'compose-row' }, avatar(state.user.id, state.name, 'small'), words),
