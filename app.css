@@ -1362,3 +1362,4 @@ nav .help-link{font-size:14px;opacity:.85}
 .age-block>summary{font-weight:600}
 .age-level h4{margin:10px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-dark)}
 .age-area{margin:4px 0 8px}.age-area ul{margin:2px 0 0;padding-left:20px;font-size:14px}
+.age-quote{font-style:italic;border-left:3px solid var(--sage);padding-left:10px;color:var(--slate-dark)}

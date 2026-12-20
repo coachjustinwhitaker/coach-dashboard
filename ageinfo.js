@@ -65,3 +65,48 @@ function aboutAgeSection(standards) {
     !info && h('p', { class: 'muted' }, 'The player page and game rules for ' + label + ' aren\'t in the app yet.'),
     player, rules, std || h('p', { class: 'muted' }, 'Standards for ' + label + ' aren\'t in the app yet.'));
 }
+
+// "How the methodology works" (Dec 20): Justin's coach education pages from the old methodology site
+// (Why We Periodize, How to Use This Site, Rec to Comp), lightly edited for the app: site navigation removed,
+// club and team names taken out, "he" made "they", and the fall plan's phases shown as an example.
+const METHOD_PAGES = [
+  { key: 'levels', title: 'Introduction, Development, Application',
+    parts: [
+      { p: 'Players develop best when coaches understand where they are, plan where they are going, and sequence the work deliberately to get them there.' },
+      { h: 'Introduction', p: 'Players are becoming aware of a concept and trying it. Decisions are slow and execution is inconsistent. Every player at every position works through this level the same way; it is universal.' },
+      { h: 'Development', p: 'Players are making repeatable, intentional choices. They understand the concept and are beginning to apply it under pressure, but it is not yet automatic. Still universal, no position differentiation yet.' },
+      { h: 'Application', p: 'Decisions are fast and reliable under real game pressure. This is where position-specific depth begins to show up, grouped by who actually executes the action together, not by fixed labels.' },
+      { p: 'Your goal is not to push every player to Application by the end of the season. Your goal is to recognize where each player is and create the right conditions for them to move forward from there. Some players will arrive at Introduction and leave at Development. That is progress. Some will arrive at Development and reach Application under pressure by the final weeks. That is a great season.' },
+      { p: 'Introduction and Development stay universal in every block: every player needs the same foundational habits regardless of position. Application is where specialization begins, grouped by function rather than assigned upfront. A player\'s technique and decision-making at Application are still revealing what kind of player they are becoming. Locking a player into a position too early risks missing who they actually turn out to be.' },
+      { h: 'The blocks', p: 'Each block addresses a specific game problem. They are not drills or exercises. They are the environments and challenges players need to develop the skills that show up in matches. Me & the Ball is the foundation: scanning, first touch, body shape, playing forward under pressure. Everything else builds from it, and it stays position-blind at every level. If a player is struggling in defending or in transition, look back at Me & the Ball first.' },
+      { p: 'The blocks are sequenced across the season as a spiral, revisited at deeper levels as players grow. Each week also carries a theme you can build session content and study topics around.' },
+    ] },
+  { key: 'periodize', title: 'Why we periodize',
+    parts: [
+      { p: 'Periodization ties every week of training to a developmental standard, what players actually need to be building at this point in their growth, sequenced in the order that lets those habits compound. It\'s not a guess about what to work on. It\'s a plan built against a framework, and it holds regardless of how last Saturday went.' },
+      { p: 'Compare that to the alternative: after a tough loss, it\'s tempting to chase the scoreline. Conceded on transitions, so Tuesday becomes a transition drill. Missed a few chances, so Wednesday is finishing. It feels responsive, but it treats symptoms instead of building players, and nothing compounds.' },
+      { p: 'A periodized plan stays with the standard instead. Trust the sequence, and problems like transitions and finishing tend to solve themselves, because the foundation underneath them is solid.' },
+      { h: 'How it works', p: 'The blocks do not run once and finish. The season is designed as a spiral: a concept is introduced, the team moves to other work, then returns to that concept at a deeper level, with real spacing between reps so each return visit is a genuine retention check, not just a continuation. Each time a block reappears, players bring more experience to it. Introduction becomes Development. Development becomes Application. The work compounds.' },
+      { h: 'An example season', p: 'An 18-week fall season in three phases. Preseason (weeks 1 to 6): no Application-level work yet, there is no real pressure to apply anything against until games start; players install and repeat the universal habits and technique every later block depends on. In-Season (weeks 7 to 12): games provide the pressure that Application requires; transitions and finishing come online. Peak Performance (weeks 13 to 18): not mastery, the point where players are the fittest and best trained they will be before the break; every block cycles at Application through repeated performance, not new content.' },
+      { h: 'Weekly themes', p: 'Alongside the block sequencing, every week carries a theme, a mental-and-technical thread separate from the underlying block logic. Where the block sequence tells you which skill area is being installed or reinforced, the theme gives you something a player can actually hold onto: a focus word or idea you can build a session around or discuss before or after training. The themes aren\'t a second curriculum. They\'re a lens on the same week\'s work, connecting it to something bigger: tempo, composure, decision-making, ownership.' },
+      { h: 'Why this protects your players', p: 'A coach who reacts to every result is unintentionally sending a message: what we are working on depends on whether we won last week. Players feel that instability. They start playing not to make mistakes rather than playing to get better. A periodized plan sends a different message. We know where we are going. We know what we are building. This week\'s session connects to last week\'s and next week\'s. Players develop confidence not just in their skills but in the process itself.' },
+      { h: 'What it asks of you', p: 'It asks you to hold the line when the instinct to fix things is strong. You will have sessions after difficult games where you want to throw the plan out and run transition drills for 90 minutes. Sometimes that is the right call. But the default should always be the plan, because the plan was built when you were thinking clearly, not in the 24 hours after a difficult loss.' },
+    ] },
+  { key: 'reccomp', title: 'Rec to comp: what changes',
+    parts: [
+      { p: 'Competitive soccer is not harder rec soccer. It is the next environment for players who are ready to be challenged at a higher level, and you are the coach helping them get there. You love this game and you love what it does for kids. That does not change. It just gets more room to work.' },
+      { h: 'The players', p: 'The players in front of you chose to be here. They tried out, earned a spot, and showed up ready to work. That changes what you can ask of them in training. They want to be pushed. They want to get better. When you build a training environment where they feel challenged and supported at the same time, they will run through a wall for you.' },
+      { h: 'The game', p: 'The game moves faster and the technical demands grow with it. Players are learning to know where they are going before the ball arrives, to make decisions in tighter windows, and to read the game rather than just react to it. These are teachable skills, taught deliberately, over a full season, in the right order. You do not need to have all the answers on day one. You need a plan and a willingness to learn alongside your players.' },
+      { h: 'Your preparation', p: 'Sessions have a specific purpose. You will think about individual players during the week, not just on game day. That investment is what separates a developmental environment from just showing up and playing. Watching a player do something in a game on Saturday that you worked on together on Wednesday is a feeling that does not get old.' },
+      { h: 'The measure of success', p: 'Wins matter. These are competitors and you should not pretend otherwise. But the scoreline on Saturday is not the measure of whether you are doing the job well. Development is slow and the work is cumulative. The habits built in the first four weeks of a season show up in the last four. And somewhere in there, if you are paying attention, you will see a kid fall a little deeper in love with this game. That is what we are actually here for.' },
+      { quote: '"We\'re not coaching to just create better athletes. We\'re coaching to develop better humans."' },
+    ] },
+];
+
+function methodSection() {
+  return h('div', { class: 'card about-age' }, h('h2', {}, 'How the methodology works'),
+    h('p', { class: 'muted' }, 'The why behind the blocks, the levels and the season plan.'),
+    METHOD_PAGES.map(pg => fold('method-' + pg.key, { class: 'age-fold' }, pg.title,
+      pg.parts.map(x => x.quote ? h('p', { class: 'age-quote' }, x.quote)
+        : [x.h && h('h3', {}, x.h), h('p', {}, x.p)]))));
+}

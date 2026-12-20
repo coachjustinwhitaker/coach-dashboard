@@ -174,7 +174,7 @@ async function resourcesView() {
   };
 
   const standards = await loadStandards().catch(() => []);
-  return [title, aboutAgeSection(standards), picker,
+  return [title, methodSection(), aboutAgeSection(standards), picker,
     !weeks.length && h('p', { class: 'muted' }, 'Build the season to put resources on weeks.'),
     addNew,
     res.shelf.map(item),

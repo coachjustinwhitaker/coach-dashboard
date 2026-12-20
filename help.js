@@ -31,7 +31,7 @@ function helpView() {
       list([
         ['Home:', 'your week. What needs you, the week at a glance, what’s coming up.'],
         ['Session Builder:', 'Practice, Phase and Season. Plan one practice, a block of weeks, or the whole season.'],
-        ['Library:', 'activities, progressions and resources. Add one to a practice from here or drag it onto the tray.'],
+        ['Library:', 'activities, progressions and resources. Add one to a practice from here or drag it onto the tray. Resources starts with How the methodology works and About this age (the players, game rules, standards).'],
         ['Reflect:', 'what the staff said, by block and by activity. Mine is your private coaching journal and focus.'],
         ['Team:', 'players, games and staff.'],
         ['Feed:', 'the one place to talk with your staff or the club.']])),
