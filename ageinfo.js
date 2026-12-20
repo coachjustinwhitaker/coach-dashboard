@@ -115,5 +115,5 @@ function methodSection() {
 async function methodView() {
   const standards = await loadStandards().catch(() => []);
   state.head = { title: 'Methodology', sub: 'How it works, and what this age looks like' };
-  return [methodSection(), aboutAgeSection(standards)];
+  return [blocksSection(), methodSection(), aboutAgeSection(standards)];
 }
