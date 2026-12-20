@@ -113,3 +113,24 @@ const IDP_SKILL_LINES = {
     'Preparation & Body Shape': ['Body is wrong for the shot.', 'Sets the body when there is time.', 'Sets up quickly before the ball arrives.', 'Adjusts body shape on the move.'],
   },
 };
+
+// For the player handout: what each block is, in plain words for players and families,
+// and one question to ask at home. DRAFT by Claude (Dec 19) from Justin's methodology wording, for Justin to edit.
+const IDP_BLOCK_ABOUT = {
+  ball: { tag: 'See first. Prepare the body. Play forward.',
+    about: 'Everything starts here. This block is about seeing the field before the ball arrives, getting the body ready to receive, and using the first touch to make space and play forward, even with a defender close. Every player works on it, keeper to forward, because every other part of the game depends on it.',
+    ask: 'What did you see before the ball got to you?' },
+  teammates: { tag: 'Create advantage. Solve pressure together.',
+    about: 'How players use each other to beat pressure: getting to a good angle before a teammate needs help, passing and moving, making 2v1s, and moving the ball forward together. It builds on Me & the Ball: a player has to control the ball under pressure before they can combine at game speed.',
+    ask: 'Who helped you get out of pressure today, and how?' },
+  defending: { tag: 'Compact. Coordinated. Aggressive.',
+    about: 'Defending is not just for defenders. The whole team works to win the ball back: one player pressures the ball, the next one covers, and everyone stays close together so the other team can\'t play through us. It starts the moment we lose the ball.',
+    ask: 'When we lost the ball, what was your first job?' },
+  game: { tag: 'Recognize the moment and act fast.',
+    about: 'The seconds right after the ball changes hands decide a lot of games. This block teaches players to react right away: press or get back when we lose it, look forward and support when we win it. It pulls together everything from the first three blocks.',
+    ask: 'What did you do the second we won the ball back?' },
+  moment: { tag: 'Turn advantage into goals.',
+    about: 'Turning good play into goals: seeing the chance early, getting set before the ball arrives, finishing with composure, and choosing between a shot and a pass. Most goals come from the team working together, not one player alone.',
+    ask: 'When did you have a chance to score, and what did you choose?' },
+};
+const IDP_CHARACTER_ABOUT = 'How a player learns, competes and treats teammates. Rated separately from the soccer blocks, and just as important.';

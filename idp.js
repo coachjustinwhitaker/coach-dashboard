@@ -174,6 +174,7 @@ async function playerView() {
     action: cp && !cp.closed_at && h('div', { class: 'actions' },
       h('button', { type: 'button', class: 'secondary', onclick: () => startRating(cp, p, false) }, myPlan(d, cp, p.id) ? 'Keep rating' : 'Rate on my own'),
       h('button', { type: 'button', class: 'primary', onclick: () => startRating(cp, p, true) }, 'Sit down with ' + p.first_name)) };
+  const handoutLink = cp && countedPlan(d, cp, p.id) && h('button', { type: 'button', class: 'secondary', onclick: () => { state.idpCp = cp.id; goTo('handout'); } }, 'Player handout');
   const head = null;
   if (!cp) return [head, emptyNote('No IDP checkpoint yet.', isHead() ? 'Open one on IDPs' : null, isHead() ? () => goTo('idps') : null)];
 
@@ -234,7 +235,7 @@ async function playerView() {
       return h('div', {}, h('span', { class: 'muted' }, c.name), h('span', { class: 'trend-bars' }, IDP_BLOCKS.map(b => miniBars(blockState(rs, b).level)), h('span', { class: 'muted' }, ' ' + metCount(pl, rs) + ' met'))); })),
     h('p', { class: 'muted' }, 'B1 to B5, approved ratings. Compared only to ' + p.first_name + '\'s own earlier checkpoints.'));
 
-  return [head, checkpointChips(d, cp), approveCard,
+  return [head, h('div', { class: 'row cp-row' }, checkpointChips(d, cp), handoutLink), approveCard,
     h('div', { class: 'cols idp-cols' }, h('div', {},
       h('div', { class: 'card summary' }, h('div', {}, h('div', { class: 'big' }, met + ' of 5'), h('div', { class: 'muted' }, 'blocks met')),
         h('div', {}, old && coach.length ? (() => { const dlt = met - metCount(old, oldRs); return h('div', {}, h('span', { class: dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'same' }, dlt > 0 ? '↑ ' + dlt : dlt < 0 ? '↓ ' + -dlt : '='), ' since ' + before.name); })()
@@ -387,4 +388,48 @@ async function idpRateView() {
   state.head = { title: step === 'notes' ? 'Notes' : step === 'character' ? 'Character' : bname(step),
     sub: (talking ? 'Talking with ' : '') + playerName(p) + ' · ' + cp.name + ' · ' + (r.step + 1) + ' of ' + IDP_STEPS.length };
   return [steps, locked && h('p', { class: 'muted' }, cp.closed_at ? 'This checkpoint is closed.' : 'Approved. Only the head coach can change it now.'), whoSwitch, body, nav];
+}
+
+// ---- The player handout: development notes for the player and family, printable or saved as a PDF ----
+// Plain words, full block names, no codes. Only approved IDPs.
+async function handoutView() {
+  const d = await loadIdp();
+  const p = d.allPlayers.find(x => x.id === state.playerId);
+  const cp = d.checkpoints.find(c => c.id === state.idpCp) || openCheckpoint(d.checkpoints);
+  const plan = p && cp && countedPlan(d, cp, p.id);
+  if (!plan) return [h('h1', {}, 'Player handout'), emptyNote('A handout is ready once this player\'s IDP is approved.', 'Back', () => goTo('player'))];
+  const coach = ratingsOf(d, cp, p.id, plan.author_id), self = ratingsOf(d, cp, p.id, null, 'player');
+  const before = prevCheckpoint(d.checkpoints, cp), old = before && countedPlan(d, before, p.id);
+  const oldRs = old ? ratingsOf(d, before, p.id, old.author_id) : [];
+  const word = n => n ? IDP_LEVELS[n - 1] : 'Not rated yet';
+  const levels = (c, me, was) => h('div', { class: 'ho-levels' },
+    h('span', {}, h('span', { class: 'muted' }, 'Coach: '), h('strong', {}, word(c))),
+    me && h('span', {}, h('span', { class: 'muted' }, p.first_name + ': '), h('strong', {}, word(me))),
+    was && h('span', {}, h('span', { class: 'muted' }, 'Last time: '), word(was)));
+  state.head = { title: 'Player handout', sub: playerName(p) + ' · ' + cp.name,
+    action: h('div', { class: 'actions no-print' }, h('button', { type: 'button', class: 'secondary', onclick: () => goTo('player') }, '‹ Back'),
+      h('button', { type: 'button', class: 'primary', onclick: () => window.print() }, 'Print or save as PDF')) };
+  const team = state.teams.find(t => t.id === state.teamId);
+  return [h('div', { class: 'handout' },
+    h('div', { class: 'ho-top' }, h('div', {}, h('div', { class: 'ho-kicker' }, (team?.name || '') + ' · ' + cp.name),
+      h('div', { class: 'ho-name' }, p.first_name + ' ' + (p.last_name || '')), h('div', { class: 'muted' }, 'Development notes from ' + (d.names.get(plan.author_id) || 'your coach') + (plan.approved_at ? ' · ' + new Date(plan.approved_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : ''))),
+      h('div', { class: 'ho-count' }, h('strong', {}, metCount(plan, coach) + ' of 5'), h('span', {}, 'areas at the U13 target'))),
+    h('div', { class: 'ho-how' }, h('strong', {}, 'How to read this. '),
+      'Each area has four levels: Emerging, Developing, Proficient and Advanced. Proficient is the target for a U13 player. ',
+      'These are notes on where ' + p.first_name + ' is right now, not a grade. We compare ' + p.first_name + ' only to their own earlier notes, never to teammates. ',
+      self.length ? p.first_name + '\'s own rating is shown next to the coach\'s; where they differ is a good conversation to have.' : ''),
+    h('h2', {}, 'Talking points'),
+    [['Going well', plan.going_well], ['Working on next', plan.working_on], [p.first_name + ' says they\'re good at', plan.player_good_at], [p.first_name + '\'s own goal', plan.player_goal], ['How we\'ll support it', plan.supports]]
+      .filter(([, v]) => v).map(([k, v]) => h('div', { class: 'ho-note' }, h('div', { class: 'sec-label' }, k), h('p', {}, v)))),
+    h('h2', {}, 'The five areas of the game'),
+    IDP_BLOCKS.map(b => {
+      const s = blockState(coach, b), me = self.find(r => r.kind === 'block' && r.area === b)?.level, a = IDP_BLOCK_ABOUT[b];
+      return h('div', { class: 'ho-block bk-' + b }, h('div', { class: 'ho-head' }, h('h3', {}, bname(b)), h('span', { class: 'ho-met' }, metOf(plan, coach, b) ? 'At the U13 target' : 'Working toward it')),
+        h('p', { class: 'ho-tag' }, a.tag), h('p', {}, a.about),
+        levels(s.level, me, old ? blockState(oldRs, b).level : null),
+        s.level && h('p', { class: 'ho-line' }, h('span', { class: 'muted' }, 'What we see now: '), IDP_BLOCK_LINES[b].coach[s.level - 1]),
+        h('p', { class: 'ho-ask' }, h('span', { class: 'muted' }, 'Ask at home: '), '"' + a.ask + '"'));
+    }),
+    h('h2', {}, 'Character'), h('p', { class: 'muted' }, IDP_CHARACTER_ABOUT),
+    h('div', { class: 'ho-chars' }, IDP_CHARACTER.map(t => h('div', {}, h('strong', {}, t.name), levels(charLevel(coach, t.key), charLevel(self, t.key), old ? charLevel(oldRs, t.key) : null))))];
 }

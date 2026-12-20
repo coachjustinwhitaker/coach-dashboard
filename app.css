@@ -1280,3 +1280,29 @@ nav .help-link{font-size:14px;opacity:.85}
 @media (max-width:700px){.seg-row{grid-template-columns:1fr;gap:6px}.seg-row .ns{justify-self:start;padding:4px 10px;font-size:12px}.seg button{font-size:13px;padding:9px 2px}}
 .idp-mismatch{background:#faf6ef;border:1px solid #e9d3a8;border-radius:8px;padding:10px 12px;font-size:14px;margin:8px 0;color:#5a3a06}
 .ans button.was{border:2px solid var(--navy)}
+/* Player handout */
+.cp-row{border-top:0;padding:0;margin:0 0 14px;justify-content:space-between}.cp-row .chips.cp{margin:0}
+.handout{background:#fff;border-radius:var(--radius);padding:28px 32px;max-width:820px;color:var(--navy)}
+.handout h2{margin:22px 0 8px}
+.ho-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid var(--navy);padding-bottom:14px}
+.ho-kicker{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate-dark)}
+.ho-name{font:700 36px/1.1 var(--display)}
+.ho-count{text-align:right}.ho-count strong{display:block;font:700 34px/1 var(--display)}.ho-count span{font-size:13px;color:var(--slate-dark)}
+.ho-how{background:#f4f6f1;border-radius:8px;padding:10px 12px;font-size:14px;margin-top:14px}
+.ho-block{border-left:5px solid var(--bk-solid);padding:6px 0 6px 14px;margin:0 0 16px;break-inside:avoid}
+.ho-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ho-head h3{font:700 22px/1.1 var(--display);margin:0}
+.ho-met{font-size:12px;font-weight:700;color:var(--bk-ink);background:var(--bk-soft);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.ho-tag{font-style:italic;color:var(--slate-dark);margin:2px 0 6px}
+.ho-block p{margin:4px 0;font-size:14px;line-height:1.5}
+.ho-levels{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0}
+.ho-chars{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
+.ho-chars>div{break-inside:avoid}
+.ho-note{break-inside:avoid}.ho-note p{margin:2px 0 8px;white-space:pre-wrap}
+@media (max-width:700px){.handout{padding:16px}.ho-chars{grid-template-columns:1fr}.ho-name{font-size:28px}}
+@media print{
+  nav,.no-print,.msg,.phone-bar,.bar,.pagehead{display:none!important}
+  .shell{display:block}main,main.wide{max-width:none;padding:0}
+  body{background:#fff}.handout{padding:0;max-width:none}
+  .ho-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

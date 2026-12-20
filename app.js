@@ -531,7 +531,7 @@ const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, lab
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', () => gamesView()], pregame: ['Pregame routine', () => gamesView(null, 'pregame')], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  activity: ['Activity', activityPage], help: ['How it works', helpView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  activity: ['Activity', activityPage], help: ['How it works', helpView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
@@ -539,7 +539,7 @@ const GROUPS = [
   { tab: 'Library', keys: ['library', 'resources'], also: ['activity'], labels: { library: 'Activities' } },
   { tab: 'Games', keys: ['games', 'pregame'], labels: { games: 'Schedule' } },
   { tab: 'Reflect', keys: ['reflections'] },
-  { tab: 'Team', keys: ['roster', 'idps', 'coaches'], also: ['player', 'idprate'] },
+  { tab: 'Team', keys: ['roster', 'idps', 'coaches'], also: ['player', 'idprate', 'handout'] },
   { tab: 'Feed', keys: ['feed'] }];
 const groupOf = key => GROUPS.find(g => g.keys.includes(key) || g.also?.includes(key));
 state.lastIn ||= {};
@@ -608,7 +608,7 @@ async function render() {
       onclick: () => { if (key === 'builder') state.builder = null; goTo(key); } }, label), // from the menu, Session Builder opens the next practice to plan
       // The screens behind a tab, listed under it: on a Mac or iPad only under the tab you're in; on a phone, all of them under More.
       g.keys.length > 1 && g.keys.map(k => h('button', { class: 'extra subnav' + (g === group ? ' sub-here' : ''),
-        'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup') || (k === 'library' && state.tab === 'activity') || (k === 'roster' && state.tab === 'player') || (k === 'idps' && state.tab === 'idprate')) ? 'page' : null,
+        'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup') || (k === 'library' && state.tab === 'activity') || (k === 'roster' && (state.tab === 'player' || state.tab === 'handout')) || (k === 'idps' && state.tab === 'idprate')) ? 'page' : null,
         onclick: () => { if (k === 'builder') state.builder = null; goTo(k); } }, g.labels?.[k] || VIEWS[k][0])),
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
     admin.length > 0 && h('div', { class: 'admin-tabs' }, h('div', { class: 'extra admin-label' }, 'Admin'), admin.map(([key, label]) =>
