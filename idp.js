@@ -184,7 +184,9 @@ async function playerView() {
       h('button', { type: 'button', class: 'primary', onclick: () => startRating(cp, p, true) }, 'Sit down with ' + p.first_name)) };
   const handoutLink = cp && countedPlan(d, cp, p.id) && h('button', { type: 'button', class: 'secondary', onclick: () => { state.idpCp = cp.id; goTo('handout'); } }, 'Player handout');
   const head = null;
-  if (!cp) return [head, emptyNote('No IDP checkpoint yet.', isHead() ? 'Open one on IDPs' : null, isHead() ? () => goTo('idps') : null)];
+  const avail = (await loadAvailabilityMap()).get(p.id);
+  const availCard = h('div', { class: 'card' }, h('h2', {}, 'Availability ', availPill(avail)), availControl(p, avail));
+  if (!cp) return [head, availCard, emptyNote('No IDP checkpoint yet.', isHead() ? 'Open one on IDPs' : null, isHead() ? () => goTo('idps') : null)];
 
   const { plan, coach, self } = shownRatings(d, cp, p.id);
   const before = prevCheckpoint(d.checkpoints, cp);
@@ -262,7 +264,7 @@ async function playerView() {
       diffs.length > 0 && h('div', { class: 'card' }, h('div', { class: 'sec-label' }, 'Different picks'), diffs.map(t => h('p', { class: 'muted' }, t))),
       h('div', { class: 'card' }, h('h2', {}, 'Blocks'), legend, blockRows),
       h('div', { class: 'card' }, h('h2', {}, 'Character'), charRows)),
-    h('div', {}, notes, notesCard, overTime))];
+    h('div', {}, availCard, notes, notesCard, overTime))];
 }
 
 // ---- Rating: block by block, then character, then notes ----

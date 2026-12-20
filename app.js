@@ -89,7 +89,7 @@ function signInScreen() {
 
 async function loadTeams() {
   const mine = await q(db.from('team_members').select('team_id,role').eq('user_id', state.user.id));
-  const teams = await q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color').order('name'));
+  const teams = await q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color,features').order('name'));
   state.teams = teams.map(t => ({ ...t, role: mine.find(m => m.team_id === t.id)?.role || 'view' }));
   const clubs = await q(db.from('club_members').select('club_id').eq('user_id', state.user.id));
   state.docClubs = clubs.map(c => c.club_id);
@@ -113,6 +113,7 @@ async function seasonPositions() {
 async function rosterView() {
   const players = await q(db.from('players').select('id,first_name,last_name,jersey,active,player_contacts(parent_email)')
     .eq('home_team_id', state.teamId).order('first_name'));
+  const avail = await loadAvailabilityMap();
   const active = players.filter(p => p.active).length;
   const emailOf = p => [].concat(p.player_contacts || [])[0]?.parent_email || '';
 
@@ -120,6 +121,7 @@ async function rosterView() {
     h('div', { class: 'grow' },
       h('button', { type: 'button', class: 'link player-link', onclick: () => { state.playerId = p.id; goTo('player'); } },
         h('strong', {}, [p.jersey !== null ? '#' + p.jersey : null, p.first_name, p.last_name].filter(Boolean).join(' '))),
+      availPill(avail.get(p.id)),
       !p.active && h('span', { class: 'badge' }, 'Left'),
       isHead() && h('div', { class: 'muted' }, emailOf(p) || 'No parent email')),
     isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(editRow(p)) }, 'Edit'));
@@ -170,6 +172,7 @@ async function coachesView() {
   return [h('h1', {}, 'Team'),
     teamCard(),
     isHead() && teamLogoCard(),
+    featuresCard(),
     h('div', { class: 'card' }, h('h2', {}, 'Coaches'), members.map(m => h('div', { class: 'row' },
       avatar(m.user_id, m.profiles?.display_name),
       h('div', { class: 'grow' }, h('strong', {}, m.profiles?.display_name || 'Coach'), h('div', { class: 'muted' }, roleName(m.role)),

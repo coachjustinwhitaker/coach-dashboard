@@ -47,7 +47,7 @@ async function detailView([, kind, id]) {
     const body = await gamesView(row.id);
     state.head = { title: row.opponent ? 'vs ' + row.opponent : 'Game', sub: shortDate(row.played_on), action: backButton() };
     // After the game: notes on players, the same as after a practice.
-    return [body, onTeam() && row.played_on <= todayIso() && !row.cancelled && playerNotesCard({ key: 'g' + row.id, gameId: row.id, date: row.played_on })].flat();
+    return [body, onTeam() && !row.cancelled && gameReportCard(row), onTeam() && row.played_on <= todayIso() && !row.cancelled && playerNotesCard({ key: 'g' + row.id, gameId: row.id, date: row.played_on })].flat();
   }
   return practiceView(row);
 }

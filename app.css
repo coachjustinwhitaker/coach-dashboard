@@ -1330,3 +1330,23 @@ nav .help-link{font-size:14px;opacity:.85}
 .pnote-foot2 .pnote-x{margin-left:0}
 .pnote-opts .mode-switch{margin:0}.pnote-opts .mode-switch button{white-space:nowrap}
 .pnote-opts select{flex:1;min-width:140px}
+/* Depth features, availability, game reports */
+.feature-row{align-items:flex-start;gap:10px;padding:8px 0}.feature-row .block{display:block;font-size:13px}
+.avail-pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle;white-space:nowrap}
+.avail-pill.limited{background:#faf6ef;color:#7a4a08;border:1px solid #e9d3a8}
+.avail-pill.out{background:#f6e3df;color:#8a2a14;border:1px solid #e7b9ad}
+.avail-control{display:flex;flex-direction:column;gap:8px}.avail-control .mode-switch{margin:0;align-self:flex-start}
+.avail-control .until{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap}
+.avail-control p{margin:0;font-size:12px}
+.game-report .gr-sec{border-top:1px solid var(--sage);padding:10px 0}
+.game-report .gr-sec .sec-label{margin-top:0}
+.game-report textarea,.game-report input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--slate);border-radius:8px;width:100%}
+.game-report .mode-switch{margin:0 0 6px}
+.gr-other{font-size:14px;color:var(--slate-dark);background:#f4f6f1;border-radius:8px;padding:6px 10px;margin-top:6px;white-space:pre-wrap}
+.gr-who{font-weight:700;color:var(--navy)}
+.gr-add{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.gr-add input{flex:1;min-width:120px;width:auto}.gr-add .gr-min{flex:0 0 70px;min-width:0}
+.gr-add select{flex:0 1 220px}
+.gr-moment,.gr-theme{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px}.gr-moment .pnote-x,.gr-theme .pnote-x{margin-left:auto}
+.gr-counts{border-collapse:collapse}.gr-counts th{font-size:12px;color:var(--slate-dark);text-align:left;padding:4px 6px}.gr-counts td{padding:3px}
+.gr-counts input{width:70px}
+.gr-finish{padding-top:10px}
