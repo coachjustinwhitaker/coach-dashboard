@@ -136,6 +136,18 @@ function levelText(levels) {
 const shortTag = b => isBlock(b) ? h('span', { class: 'bk bk-' + b, title: BLOCKS[b] }, blockShort(b)) : blockTag(b, actBlockName(b));
 // The Run it card's layout, for reading an activity anywhere: objective, diagram, then the four sections.
 const activityDetail = a => runPanel({ id: 'lib-' + a.id, activities: a }, []).filter(Boolean).slice(1);
+// The planning view of an activity (Session Builder's side panel): one gray facts line, what it trains, then the same card as Library and Run it.
+function activityPeek(a, top) {
+  const facts = [playerText(a), a.space && a.space + ' field', fieldText(a), levelText(a.levels)].filter(Boolean).join(' · ');
+  const drafted = state.editor && (!a.tags_checked || !a.skills_checked);
+  return h('div', { class: 'peek-card' },
+    h('div', { class: 'peek-tags' }, shortTag(a.block), a.block2 && shortTag(a.block2), a.kind && h('span', { class: 'muted' }, a.kind)),
+    top,
+    facts && h('p', { class: 'muted peek-facts' }, facts),
+    a.skills?.length > 0 && h('div', { class: 'peek-skills' }, h('span', { class: 'muted' }, 'Trains'), a.skills.map(t => h('span', { class: 'skill-tag' }, t))),
+    drafted && h('p', { class: 'muted' }, h('span', { class: 'badge' }, 'Drafted'), ' Field facts or skills not checked yet (editor only).'),
+    h('div', { class: 'lib-detail' }, activityDetail(a)));
+}
 const teamFavorites = async () => new Set((await q(db.from('activity_favorites').select('activity_id').eq('team_id', state.teamId))).map(r => r.activity_id));
 
 function activityBody(a, onCard) {

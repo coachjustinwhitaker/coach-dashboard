@@ -367,7 +367,7 @@ async function builderView() {
     const led = item && isHead() && item.status === 'approved' && pick('Led by', 'led', [['', 'The coach'], ...leaders.map(l => [l, l])], item.led_by || '');
     if (led) led.querySelector('select').addEventListener('change', e => keepPlace(() => q(db.from('session_activities').update({ led_by: e.target.value || null }).eq('id', item.id))));
     return [h('div', { class: 'actions' }, h('button', { type: 'button', class: 'secondary', onclick: () => peek(null) }, item ? '‹ Close' : '‹ Library'), !item && addButton(a)),
-      h('h2', {}, a.name), led, activityBody(a)];
+      h('h2', {}, a.name), activityPeek(a, led)];
   };
 
   function drawPanel() {

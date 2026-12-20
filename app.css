@@ -1178,3 +1178,10 @@ nav .help-link{font-size:14px;opacity:.85}
 .post-card.compact .post-head{row-gap:2px}
 .post-card.compact .post-meta{flex-basis:100%;margin-left:34px;margin-top:-6px}
 .post-card.compact .week-tag{margin-left:0}
+/* Session Builder side panel: same card as Library */
+.peek-card .peek-tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}
+.peek-card .peek-facts{font-size:14px;margin:0 0 8px;line-height:1.45}
+.peek-skills{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 10px;font-size:13px}
+.skill-tag{background:#eef0f4;color:var(--navy);border-radius:6px;padding:1px 7px;font-size:12px}
+#peek .lib-detail,.peek .lib-detail{margin-top:4px}
+.peek-card>label{margin:4px 0 10px}
