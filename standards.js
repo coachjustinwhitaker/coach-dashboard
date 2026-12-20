@@ -78,7 +78,8 @@ function focusCard(s, sessions, standards, bare) {
   const rows = rowsFor(standards, s);
   const title = h('h2', {}, bare ? blockTag(s.block) : 'Focus skills');
   if (!rows.length) {
-    return h('div', { class: 'card focus' }, title, h('p', { class: 'muted' }, '0 standards loaded for ' + BLOCKS[s.block] + ' at ' + LEVELS[s.level] + '.'));
+    return h('div', { class: 'card focus' }, title, h('p', { class: 'muted' }, !ageBand() ? 'Set your team\'s age group to see focus skills.'
+      : 'Standards for ' + (team()?.age_group || 'this age') + ' aren\'t in the app yet, so there are no focus skills to pick.'));
   }
   const picked = focusFor(s, sessions, standards);
   const shown = picked.length ? picked : isHead() ? suggestFocus(s, sessions, standards) : [];
