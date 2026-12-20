@@ -10,6 +10,7 @@ const SETUP_STEPS = [
   { key: 'plan', title: 'Block plan', help: 'Choose where your team needs more or less work. Normal everywhere is a balanced season.' },
   { key: 'phases', title: 'Phases and themes', help: 'Optional. Group the season into phases and give weeks a theme. Easy to come back to on Season.', optional: true },
   { key: 'roster', title: 'Roster', help: 'Paste your roster from a spreadsheet or add players one at a time. Only names, number and a parent email are kept.' },
+  { key: 'routine', title: 'Practice routine', help: 'Optional. What every practice starts and ends with, like a dynamic warm-up and a closing scrimmage. It fills each new practice, and you build the middle. Easy to change later on Season.', optional: true },
   { key: 'coaches', title: 'Coaches', help: 'Invite your assistants. They get a sign-in email and join the team.', optional: true },
 ];
 // Simple by default (Dec 15): one screen builds the season, the app chooses the rest.
@@ -17,6 +18,7 @@ const SETUP_STEPS = [
 const QUICK_STEPS = [
   { key: 'quick', title: 'Season', help: 'Dates and practice days. The app builds the block plan for you.' },
   SETUP_STEPS.find(s => s.key === 'roster'),
+  SETUP_STEPS.find(s => s.key === 'routine'),
   SETUP_STEPS.find(s => s.key === 'coaches'),
 ];
 const fullSetup = () => { try { return localStorage.getItem('setup-full') === '1'; } catch (e) { return false; } };
@@ -31,13 +33,13 @@ function markSetup(key) { try { const s = setupMarks(); s.add(key); localStorage
 // What is already done, read from the team's own data.
 async function setupStatus() {
   const of = (table, cols = 'id') => q(db.from(table).select(cols).eq('team_id', state.teamId));
-  const [seasons, rules, sessions, phases, members, invites] = await Promise.all([
+  const [seasons, rules, sessions, phases, members, invites, routine] = await Promise.all([
     q(db.from('seasons').select('id,name,starts_on,ends_on,plan_mix').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
     of('schedule_rules', 'id,season_id,kind,title,weekday,start_time,end_time,location,effective_from,effective_to'),
     of('planned_sessions', 'id,season_id,slot'),
     of('season_phases', 'id,season_id'),
     of('team_members', 'user_id'),
-    q(db.from('team_invites').select('id').eq('team_id', state.teamId).is('claimed_at', null))]);
+    q(db.from('team_invites').select('id').eq('team_id', state.teamId).is('claimed_at', null)), of('practice_routine')]);
   const players = await q(db.from('players').select('id').eq('home_team_id', state.teamId));
   const season = seasons.find(s => s.id === state.seasonId && seasonStatus(s) !== 'past') || defaultSeason(seasons.filter(s => seasonStatus(s) !== 'past'));
   const sid = season?.id;
@@ -50,6 +52,7 @@ async function setupStatus() {
     plan: sessions.some(s => s.season_id === sid && (s.slot || 'team') === 'team'), // specialty sessions are not the block plan
     phases: marks.has('phases') || phases.some(p => p.season_id === sid),
     roster: players.length > 0,
+    routine: marks.has('routine') || routine.length > 0,
     coaches: marks.has('coaches') || members.length > 1 || invites.length > 0,
   };
   done.quick = done.season && done.schedule && (fullSetup() || done.plan); // the detailed setup has its own Block plan step
@@ -101,6 +104,7 @@ async function setupView() {
     body = stepDef.key === 'plan' ? [st.done.plan && h('p', { class: 'ok' }, 'Your plan is built with a balanced season. Change the emphasis and rebuild if your team needs it.'), p.tools]
       : [p.rebalance, phaseSetup(st.season, await q(db.from('season_phases').select('*').eq('season_id', st.season.id)), await loadMilestones()), p.phases];
   } else if (stepDef.key === 'roster') body = (await rosterView()).slice(1);
+  else if (stepDef.key === 'routine') body = await routineCard();
   else body = (await coachesView()).filter(el => el?.querySelector?.('h2')?.textContent?.match(/Coaches|Invite/));
 
   const chips = h('ol', { class: 'setup-steps' }, SETUP.map((s, k) => h('li', {},

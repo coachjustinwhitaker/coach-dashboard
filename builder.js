@@ -126,7 +126,7 @@ async function builderView() {
   const routine = await q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position'));
   // The routine fills an empty practice once, the first time the head coach opens it.
   // Not while the routine itself is open for editing: that would fill the practice with half a routine.
-  if (isHead() && !scrim && !guest && routine.length && !s.routine_added && !state.open.has('practice-routine') && !items.some(i => i.session_id === s.id)) {
+  if (isHead() && !scrim && !guest && routine.length && !s.routine_added && !items.some(i => i.session_id === s.id)) {
     const order = [...routine.filter(r => r.place === 'start'), ...routine.filter(r => r.place === 'end')];
     await q(db.from('session_activities').insert(order.map((r, n) => ({ session_id: s.id, team_id: state.teamId, activity_id: r.activity_id,
       status: 'approved', owner_id: state.user.id, position: n + 1, minutes: r.minutes, led_by: r.led_by }))));
@@ -473,33 +473,6 @@ async function builderView() {
         mayRemove && icon('×', 'Remove ' + name, remove)));
   };
 
-  // The practice routine: what every practice starts and ends with. Fills each empty practice once.
-  function routineBox() {
-    const pickable = [...library].filter(a => !a.retired_at).sort((a, b) => a.name.localeCompare(b.name));
-    const nameOf = id => library.find(a => a.id === id)?.name || 'Activity';
-    const part = (place, label) => {
-      const these = routine.filter(r => r.place === place);
-      const sel = h('select', { 'aria-label': 'Add to ' + label.toLowerCase() }, h('option', { value: '' }, 'Pick an activity…'),
-        pickable.map(a => h('option', { value: a.id }, a.name)));
-      return h('div', { class: 'routine-part' }, h('div', { class: 'label' }, label),
-        these.length ? h('ol', {}, these.map(r => h('li', {},
-          h('span', { class: 'grow' }, nameOf(r.activity_id)),
-          h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 90, value: r.minutes || library.find(a => a.id === r.activity_id)?.minutes || '',
-            'aria-label': 'Minutes for ' + nameOf(r.activity_id), onchange: e => keepPlace(() => q(db.from('practice_routine').update({ minutes: Number(e.target.value) || null }).eq('id', r.id))) }), 'min'),
-          removeBtn(nameOf(r.activity_id) + ' from the routine', () => q(db.from('practice_routine').delete().eq('id', r.id)))))) : h('p', { class: 'muted' }, 'Nothing yet.'),
-        h('div', { class: 'row' }, sel, h('button', { type: 'button', class: 'secondary', onclick: () => sel.value && keepPlace(() =>
-          q(db.from('practice_routine').insert({ team_id: state.teamId, activity_id: sel.value, place, position: these.length + 1,
-            minutes: library.find(a => a.id === sel.value)?.minutes || null }))) }, 'Add')));
-    };
-    return fold('practice-routine', { class: 'card routine' }, 'Practice routine' + (routine.length ? ' (' + routine.length + ')' : ''),
-      hint('What every practice starts and ends with. It fills each empty practice the first time you open it here, and you build the middle.'),
-      part('start', 'Every practice starts with'), part('end', 'Every practice ends with'),
-      routine.length > 0 && list.length === 0 && !scrim && !guest && h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(async () => {
-        await q(db.from('planned_sessions').update({ routine_added: false }).eq('id', s.id));
-        state.open.delete('practice-routine');
-      }) }, 'Add the routine to this practice'));
-  }
-
   // Copy this plan into another upcoming practice: title, goal, question and every activity with its minutes,
   // leader, stations, notes and huddle questions. A practice that already has a plan is asked about first, then replaced.
   function copyPlanBox() {
@@ -807,7 +780,9 @@ async function builderView() {
         until: link.info.other.review_until, published: null, items: link.info.items || [], reviews: guestReviews, lead: false, waitingIds: [], guest: link.info.other_team }),
       checking && publishCheckCard(),
       isHead() && !scrim && !guest && list.length > 0 && copyPlanBox(),
-      isHead() && routineBox(),
+      isHead() && routine.length > 0 && list.length === 0 && !scrim && !guest && h('div', { class: 'row routine-add' },
+        h('button', { type: 'button', class: 'secondary', onclick: () => keepPlace(() => q(db.from('planned_sessions').update({ routine_added: false }).eq('id', s.id))) }, 'Add the practice routine'),
+        h('button', { type: 'button', class: 'link', onclick: () => goTo('season') }, 'Edit the routine on Season ›')),
       combineCard(s, link), practiceControls(s, sessions));
   enableDrag(plan, dragOrder);
   if (mayDrop) enableLibraryDrag(panel, plan, attachAt);
@@ -923,4 +898,30 @@ function enableLibraryDrag(panel, plan, onDrop) {
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
   });
+}
+
+// The practice routine: what every practice starts and ends with. Fills each empty practice once.
+// Set once a season, so it lives on Season and in setup, not in Session Builder (Justin, Dec 19).
+async function routineCard() {
+  const [routine, library] = await Promise.all([
+    q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position')), libraryRows()]);
+  const pickable = [...library].filter(a => !a.retired_at).sort((a, b) => a.name.localeCompare(b.name));
+  const nameOf = id => library.find(a => a.id === id)?.name || 'Activity';
+  const part = (place, label) => {
+    const these = routine.filter(r => r.place === place);
+    const sel = h('select', { 'aria-label': 'Add to ' + label.toLowerCase() }, h('option', { value: '' }, 'Pick an activity…'),
+      pickable.map(a => h('option', { value: a.id }, a.name)));
+    return h('div', { class: 'routine-part' }, h('div', { class: 'label' }, label),
+      these.length ? h('ol', {}, these.map(r => h('li', {},
+        h('span', { class: 'grow' }, nameOf(r.activity_id)),
+        h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 90, value: r.minutes || library.find(a => a.id === r.activity_id)?.minutes || '',
+          'aria-label': 'Minutes for ' + nameOf(r.activity_id), onchange: e => keepPlace(() => q(db.from('practice_routine').update({ minutes: Number(e.target.value) || null }).eq('id', r.id))) }), 'min'),
+        removeBtn(nameOf(r.activity_id) + ' from the routine', () => q(db.from('practice_routine').delete().eq('id', r.id)))))) : h('p', { class: 'muted' }, 'Nothing yet.'),
+      h('div', { class: 'row' }, sel, h('button', { type: 'button', class: 'secondary', onclick: () => sel.value && keepPlace(() =>
+        q(db.from('practice_routine').insert({ team_id: state.teamId, activity_id: sel.value, place, position: these.length + 1,
+          minutes: library.find(a => a.id === sel.value)?.minutes || null }))) }, 'Add')));
+  };
+  return h('div', { class: 'card routine' }, h('h2', {}, 'Practice routine'),
+    hint('What every practice starts and ends with. It fills each empty practice the first time you open it in Session Builder, and you build the middle.'),
+    part('start', 'Every practice starts with'), part('end', 'Every practice ends with'));
 }
