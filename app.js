@@ -341,7 +341,7 @@ async function seasonView(setup, only, mode) {
     blocks, addSeason];
 }
 
-async function gamesView(only) {
+async function gamesView(only, mode) {
   const seasons = await q(db.from('seasons').select('id,name').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const games = await q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on'));
   const VENUES = { home: 'Home', away: 'Away', neutral: 'Neutral' };
@@ -505,7 +505,10 @@ async function gamesView(only) {
   const list = (title, items) => h('div', { class: 'card' }, h('h2', {}, title),
     items.length ? items.map(row) : emptyNote(title === 'Coming up' || /upcoming|next/i.test(title) ? 'No games on the schedule yet.' : 'Played games show here with their scores.'));
 
-  return [h('h1', {}, 'Team'),
+  if (mode === 'pregame') return [h('h1', {}, 'Pregame routine'),
+    hint('What the team does before every game. Change it for one game from that game\'s page.'),
+    isHead() || teamRoutine(pregame).length > 0 ? routineCard(pregame, null, library) : emptyNote('No pregame routine yet. Your head coach sets it here.')];
+  return [h('h1', {}, 'Games'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
     form,
     needsScore.length > 0 && h('div', { class: 'card' }, h('h2', {}, needsScore.length === 1 ? 'How did it go?' : needsScore.length + ' games need a score'),
@@ -517,8 +520,6 @@ async function gamesView(only) {
           season_id: v.season || seasons[0].id, team_id: state.teamId, ...gameRecord(v) })), 'Game added.') },
         seasons.length > 1 && pick('Season', 'season', seasons.map(x => [x.id, x.name])),
         gameFields(), h('button', { class: 'primary' }, 'Add game'))),
-    // The team's pregame routine sits after the games; the played list is history and grows long, so it goes last.
-    (isHead() || teamRoutine(pregame).length > 0) && routineCard(pregame, null, library),
     past.length > 0 && list('Played', past)];
 }
 
@@ -528,15 +529,16 @@ const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, lab
 // The menu: six tabs, each a job. Related screens share a tab and a switch at the top (see GROUPS).
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
-  roster: ['Players', rosterView], games: ['Games', gamesView], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
+  roster: ['Players', rosterView], games: ['Games', () => gamesView()], pregame: ['Pregame routine', () => gamesView(null, 'pregame')], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
   activity: ['Activity', activityPage], help: ['How it works', helpView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
   { tab: 'Session Builder', keys: ['builder', 'phase', 'season'], also: ['setup', 'plan'], labels: { builder: 'Practice' } },
   { tab: 'Library', keys: ['library', 'resources'], also: ['activity'], labels: { library: 'Activities' } },
+  { tab: 'Games', keys: ['games', 'pregame'], labels: { games: 'Schedule' } },
   { tab: 'Reflect', keys: ['reflections'] },
-  { tab: 'Team', keys: ['roster', 'games', 'coaches'] },
+  { tab: 'Team', keys: ['roster', 'coaches'] },
   { tab: 'Feed', keys: ['feed'] }];
 const groupOf = key => GROUPS.find(g => g.keys.includes(key) || g.also?.includes(key));
 state.lastIn ||= {};
@@ -608,7 +610,7 @@ async function render() {
         'aria-current': !route && (state.tab === k || (k === 'season' && state.tab === 'setup') || (k === 'library' && state.tab === 'activity')) ? 'page' : null,
         onclick: () => { if (k === 'builder') state.builder = null; goTo(k); } }, g.labels?.[k] || VIEWS[k][0])),
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
-    admin.length > 0 && h('div', { class: 'admin-tabs' }, admin.map(([key, label]) =>
+    admin.length > 0 && h('div', { class: 'admin-tabs' }, h('div', { class: 'admin-label' }, 'Admin'), admin.map(([key, label]) =>
       h('button', { class: 'extra', 'aria-current': state.tab === key ? 'page' : null, onclick: () => goTo(key) }, label))),
     h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || route ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),

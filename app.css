@@ -1186,3 +1186,5 @@ nav .help-link{font-size:14px;opacity:.85}
 #peek .lib-detail,.peek .lib-detail{margin-top:4px}
 .peek-card>label{margin:4px 0 10px}
 .focus-card>*{border:0!important;padding:0!important;margin:0!important;background:none!important}
+.admin-tabs .admin-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55);padding:12px 10px 4px;font-weight:700}
+.admin-tabs .admin-label{color:currentColor;opacity:.55}
