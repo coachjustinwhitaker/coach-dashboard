@@ -1185,3 +1185,4 @@ nav .help-link{font-size:14px;opacity:.85}
 .skill-tag{background:#eef0f4;color:var(--navy);border-radius:6px;padding:1px 7px;font-size:12px}
 #peek .lib-detail,.peek .lib-detail{margin-top:4px}
 .peek-card>label{margin:4px 0 10px}
+.focus-card>*{border:0!important;padding:0!important;margin:0!important;background:none!important}
