@@ -38,13 +38,11 @@ function blockState(rs, block) {
   const skills = Object.keys(IDP_SKILL_LINES[block] || {});
   const deep = rs.filter(r => r.kind === 'skill' && r.block === block);
   const whole = rs.find(r => r.kind === 'block' && r.area === block);
-  if (deep.length) {
-    const levels = deep.map(r => r.level).filter(Boolean).sort((a, b) => a - b);
-    const at = levels.filter(l => l >= IDP_BENCHMARK).length;
-    const need = Math.ceil(skills.length * 2 / 3);
-    return { mode: 'deep', level: levels.length ? levels[Math.floor((levels.length - 1) / 2)] : null, at, of: skills.length, need, rated: levels.length, met: at >= need };
-  }
-  return { mode: 'simple', level: whole?.level || null, met: !!whole?.level && whole.level >= IDP_BENCHMARK, note: whole?.note };
+  const levels = deep.map(r => r.level).filter(Boolean).sort((a, b) => a - b);
+  const at = levels.filter(l => l >= IDP_BENCHMARK).length;
+  const counts = { at, of: skills.length, need: Math.ceil(skills.length * 2 / 3), rated: levels.length };
+  if (deep.length) return { mode: 'deep', level: levels.length ? levels[Math.floor((levels.length - 1) / 2)] : null, ...counts, met: at >= counts.need };
+  return { mode: 'simple', level: whole?.level || null, met: !!whole?.level && whole.level >= IDP_BENCHMARK, note: whole?.note, ...counts };
 }
 const metOf = (plan, rs, block) => typeof plan?.met?.[block] === 'boolean' ? plan.met[block] : blockState(rs, block).met;
 const metCount = (plan, rs) => IDP_BLOCKS.filter(b => metOf(plan, rs, b)).length;
@@ -282,6 +280,7 @@ async function idpRateView() {
       { onConflict: 'checkpoint_id,player_id,rater_id,source,kind,block,area' }));
   });
   const savePlan = change => keepPlace(async () => { await ensurePlan(); await q(db.from('idp_plans').update(change).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', state.user.id)); });
+  const seenNot = (b, skill) => mine.some(x => x.kind === 'skill' && x.block === b && x.area === skill && x.level == null);
   const go = n => { state.idpRate = { ...r, step: n }; window.scrollTo(0, 0); render(); };
 
   const whoSwitch = talking && h('div', { class: 'who-row' }, h('span', { class: 'muted' }, 'Who\'s tapping?'),
@@ -320,8 +319,8 @@ async function idpRateView() {
             const lvl = mine.find(x => x.kind === 'skill' && x.block === b && x.area === skill)?.level || null;
             const key = 'idp-skill-' + b + skill;
             return h('div', { class: 'skill-block' }, h('div', { class: 'skill' }, h('div', {}, skill),
-                h('div', { class: 'seg' }, IDP_LEVELS.map((l, j) => h('button', { type: 'button', disabled: locked, class: lvl === j + 1 ? 'pick' : '', onclick: () => save('skill', b, skill, j + 1) }, l)),
-                  h('button', { type: 'button', class: 'ns', disabled: locked, onclick: () => save('skill', b, skill, null) }, 'Not seen'))),
+                h('div', { class: 'seg-row' }, h('div', { class: 'seg' }, IDP_LEVELS.map((l, j) => h('button', { type: 'button', disabled: locked, class: lvl === j + 1 ? 'pick' : '', onclick: () => save('skill', b, skill, j + 1) }, l))),
+                  h('button', { type: 'button', class: 'ns' + (seenNot(b, skill) ? ' pick' : ''), disabled: locked, onclick: () => save('skill', b, skill, null) }, 'Not seen'))),
               fold(key, { class: 'lvfold' }, 'What each level looks like', h('div', { class: 'lvdesc' }, lines.map((t, j) => h('div', { class: lvl === j + 1 ? 'on' : '' }, h('b', {}, IDP_LEVELS[j]), h('span', {}, t))))));
           }),
           h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', {}, s.at + ' of ' + s.of + ' at Proficient or above.'), ' Suggested: ' + (s.met ? 'Met.' : 'Not yet.')))]

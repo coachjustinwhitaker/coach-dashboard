@@ -1273,3 +1273,8 @@ nav .help-link{font-size:14px;opacity:.85}
   .card.summary .big{font-size:32px}
   .trend>div{grid-template-columns:1fr}
 }
+.seg-row{display:flex;gap:8px;align-items:center}
+.seg-row .ns{border:1px dashed var(--slate);background:#fff;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;color:var(--slate-dark);cursor:pointer;white-space:nowrap}
+.seg-row .ns.pick{border-style:solid;background:#eef0f4;color:var(--navy);font-weight:600}
+@media (max-width:700px){.seg-row{display:grid;grid-template-columns:1fr auto}.seg{display:grid;grid-template-columns:repeat(4,1fr);flex-wrap:nowrap}.seg button{padding:8px 2px;font-size:12px}}
+@media (max-width:700px){.seg-row{grid-template-columns:1fr;gap:6px}.seg-row .ns{justify-self:start;padding:4px 10px;font-size:12px}.seg button{font-size:13px;padding:9px 2px}}
