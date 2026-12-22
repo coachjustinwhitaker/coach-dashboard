@@ -1378,3 +1378,4 @@ span.bk{cursor:pointer}
 .alpha-welcome .row{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
 form.add p.wide{flex:1 1 100%;margin:0}
 .signin h1.brand img{display:block;width:100%;max-width:280px;height:auto;margin:0 auto 8px}
+.splash{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:center;margin:0;background:#1B2946}.splash img{width:min(70vw,300px);height:auto}

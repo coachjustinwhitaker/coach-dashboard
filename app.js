@@ -634,6 +634,13 @@ async function render() {
   warmOffline();
 }
 
+// The launch animation gets to finish once per visit; a slow load has already used up its time.
+const splashDone = new Promise(done => {
+  let seen = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { seen ||= !!sessionStorage.getItem('splash'); sessionStorage.setItem('splash', '1'); } catch (e) { /* no storage: play it */ }
+  setTimeout(done, seen ? 0 : Math.max(0, 1500 - performance.now()));
+});
+
 async function start(session) {
   state.user = session?.user || null;
   if (state.user) {
@@ -643,6 +650,7 @@ async function start(session) {
       if (navigator.onLine) { await loadStarter(); await syncLibraries(); await publishDueReviews(); }
     } catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
+  await splashDone;
   await render();
 }
 
