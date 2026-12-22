@@ -9,3 +9,8 @@ Coaching dashboard: logins, teams, roles, roster, season setup.
 
 ## Starter activities
 `starter-activities.json` and `diagrams/` are a one-time copy from the coach-craft library. The first DOC sign-in loads them into that club's library.
+
+## Tests and the tester site
+
+- `python3 tests/smoke.py` opens every screen (head, assistant, owner; phone and desktop) with a mocked database. Needs Python Playwright.
+- `tools/release_alpha.sh` copies the app to `alpha/`, the tester site, only if the tests pass. Database changes must keep working with that older copy.

@@ -7,6 +7,7 @@ async function noTeamScreen() {
   const mine = await q(db.from('team_requests').select('*').eq('user_id', state.user.id).order('created_at', { ascending: false })).catch(() => []);
   const pending = mine.find(r => r.status === 'pending');
   const declined = !pending && mine[0]?.status === 'declined';
+  const canDemo = await q(db.rpc('can_create_demo')).catch(() => false);
   const ask = h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('team_requests').insert({
       email: state.user.email, coach_name: v.coach_name.trim(), club_name: v.club_name.trim(), team_name: v.team_name.trim(),
       age_group: v.age_group || null, note: v.note.trim() || null })).then(() => noTeamScreen()),
@@ -21,6 +22,9 @@ async function noTeamScreen() {
   root.replaceChildren(h('div', { class: 'signin' }, flash(),
     h('div', { class: 'card' }, h('h2', {}, 'No team yet'),
       h('p', {}, 'Joining a team that is already here? Ask its head coach to invite ' + state.user.email + ', then reload.')),
+    canDemo && h('div', { class: 'card callout' }, h('h2', {}, 'Testing the alpha?'),
+      h('p', {}, 'Make a demo U13 team with made-up players, a season underway and a few reflections. It is yours to change.'),
+      h('button', { type: 'button', class: 'primary', onclick: e => { e.target.disabled = true; e.target.textContent = 'Building your team…'; act(makeDemoTeam, 'Your demo team is ready.'); } }, 'Create demo team')),
     pending
       ? h('div', { class: 'card' }, h('h2', {}, 'Request waiting'),
           h('p', {}, 'You asked to start ' + pending.team_name + ' at ' + pending.club_name + ' on ' + shortDate(pending.created_at.slice(0, 10)) + '. You get in once it is approved.'),

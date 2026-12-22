@@ -1,0 +1,31 @@
+[
+  {
+    "slug": "goal-kick-press",
+    "name": "Goal Kick Press",
+    "steps": [
+      "arc-sprint-press",
+      "4v4-coordinated-press-shape",
+      "8v8-press-recognize-and-execute",
+      "8v8-goal-kick-press-live"
+    ]
+  },
+  {
+    "slug": "pressure-cover-support",
+    "name": "Pressure, Cover, Support",
+    "steps": [
+      "battle-box-1v1-defending",
+      "1v2-pressure-cover",
+      "2v3-pressure-cover-support",
+      "ive-got-pressure"
+    ]
+  },
+  {
+    "slug": "overload",
+    "name": "Overload",
+    "steps": [
+      "overload-find-the-open-lane",
+      "overload-play-away-from-pressure",
+      "overload-lose-it-recover"
+    ]
+  }
+]

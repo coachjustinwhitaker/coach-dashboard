@@ -23,9 +23,12 @@ const welcomeKey = () => 'alpha-welcome-' + state.user?.id;
 function alphaWelcome() {
   try { if (localStorage.getItem(welcomeKey())) return null; } catch (e) { if (state.welcomed) return null; }
   const done = () => { try { localStorage.setItem(welcomeKey(), '1'); } catch (e) { state.welcomed = true; } render(); };
+  const assistant = myTeams().length > 0 && myTeams().every(t => t.role === 'assistant');
   return h('div', { class: 'card alpha-welcome' },
     h('h2', {}, 'Welcome to the alpha'),
-    h('p', {}, 'Thanks for testing. Plan, coach, reflect: try the whole loop with your demo team, and tell me what gets in your way.'),
+    h('p', {}, assistant
+      ? 'You are an assistant coach here. See each plan, run your activities, reflect and suggest changes. The head coach approves requests and publishes.'
+      : 'Thanks for testing. Plan, coach, reflect: try the whole loop with your demo team, and tell me what gets in your way.'),
     h('p', { class: 'muted' }, 'Demo data only. Send feedback is in the menu under your name.'),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'What to try'),
       h('button', { type: 'button', class: 'link', onclick: done }, 'Got it')));

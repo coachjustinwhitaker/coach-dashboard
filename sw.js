@@ -28,7 +28,12 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(SHELL);
     // The page itself: fresh when there is signal, kept copy when not.
     if (req.mode === 'navigate') {
-      try { const res = await fetch(req); if (res.ok) cache.put('./index.html', res.clone()); return res; }
+      try {
+        const res = await fetch(req), home = new URL(self.registration.scope).pathname;
+        // Only the app's own page is the kept copy, not the tester or privacy pages (or the tester site under this one).
+        if (res.ok && (url.pathname === home || url.pathname === home + 'index.html')) cache.put('./index.html', res.clone());
+        return res;
+      }
       catch (err) { return (await cache.match('./index.html')) || Response.error(); }
     }
     // Everything else carries a version in its address, so a kept copy is the right one.

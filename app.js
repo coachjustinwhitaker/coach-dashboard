@@ -77,7 +77,7 @@ const flash = () => state.flash && h('div', { class: 'msg' + (state.flash.error 
 
 function signInScreen() {
   root.replaceChildren(h('div', { class: 'signin' },
-    h('h1', {}, 'Coach Dashboard'),
+    h('h1', { class: 'brand' }, h('img', { src: 'brand/fieldwork-soccer-navy.svg', alt: 'Fieldwork Soccer', width: 280 })),
     flash(),
     h('form', { class: 'card', onsubmit: onSubmit(async v => {
       await q(db.auth.signInWithOtp({ email: v.email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } }));
@@ -200,6 +200,7 @@ async function coachesView() {
       }, 'Invite sent.') },
         field('Email', { name: 'email', type: 'email', required: true }),
         pick('Role', 'role', [['assistant', 'Assistant'], ['head', 'Head coach']]),
+        h('p', { class: 'muted wide' }, 'Assistants see every plan, run their activities, reflect and suggest changes. Only a head coach approves requests and publishes.'),
         h('button', { class: 'primary' }, 'Invite')))];
 }
 
@@ -534,7 +535,7 @@ const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, lab
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', () => gamesView()], pregame: ['Pregame routine', () => gamesView(null, 'pregame')], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  activity: ['Activity', activityPage], help: ['How it works', helpView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  activity: ['Activity', activityPage], help: ['How it works', helpView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], feedback: ['Send feedback', feedbackView], inbox: ['Feedback', inboxView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
@@ -590,7 +591,7 @@ async function render() {
   try { await loadPeople(); } catch (e) { state.people = new Map(); } // faces are never worth blocking a screen
   const route = detailRoute();
   try { body = [await (route ? detailView(route) : VIEWS[state.tab][1]())].flat(); }
-  catch (e) { body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
+  catch (e) { reportCrash(e); body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
   const heading = body[0]?.tagName === 'H1' ? body.shift() : null;
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.teamPicked = true; state.flash = null; render(); } },
@@ -599,11 +600,11 @@ async function render() {
   if (group) state.lastIn[group.tab] = group.keys.includes(state.tab) ? state.tab : state.lastIn[group.tab];
   const tabs = GROUPS.filter(g => g.tab !== 'Feed' || onTeam() || state.docClubs.length)
     .map(g => [g.tab === 'Session Builder' ? 'builder' : state.lastIn[g.tab] || g.keys[0], [g.tab], g]);
-  const admin = [state.editor && ['requests', 'Team requests'], state.docClubs.length && ['review', 'Review']].filter(Boolean);
+  const admin = [state.editor && ['requests', 'Team requests'], state.editor && ['inbox', 'Feedback'], state.docClubs.length && ['review', 'Review']].filter(Boolean);
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
-    state.teams.length > 1 ? h('div', { class: 'team' }, 'Coach Dashboard') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
+    state.teams.length > 1 ? h('div', { class: 'team' }, 'Fieldwork') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
     tabs.map(([key, [label], g]) => [h('button', { class: (main.includes(key) ? 'main-tab' : 'extra') + (g === group && g.keys.length > 1 ? ' has-subs' : ''),
@@ -619,7 +620,8 @@ async function render() {
     h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || route ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name),
-      h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'help' ? 'page' : null, onclick: () => goTo('help') }, 'How it works'), signOut));
+      h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'help' ? 'page' : null, onclick: () => goTo('help') }, 'How it works'),
+      h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'feedback' ? 'page' : null, onclick: openFeedback }, 'Send feedback'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),

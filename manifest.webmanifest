@@ -1,0 +1,14 @@
+{
+  "name": "Fieldwork Soccer",
+  "short_name": "Fieldwork",
+  "description": "The craft of coaching.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#F2EFE7",
+  "theme_color": "#1B2946",
+  "icons": [
+    { "src": "brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "brand/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1376,3 +1376,5 @@ span.bk{cursor:pointer}
 .alpha-welcome{border-left:4px solid var(--navy)}
 .alpha-welcome h2{margin:0 0 6px}
 .alpha-welcome .row{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
+form.add p.wide{flex:1 1 100%;margin:0}
+.signin h1.brand img{display:block;width:100%;max-width:280px;height:auto;margin:0 auto 8px}
