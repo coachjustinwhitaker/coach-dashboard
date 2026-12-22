@@ -14,7 +14,7 @@ const routineFor = (items, gameId) => gameRoutine(items, gameId).length ? gameRo
 const stepName = i => i.label || i.activities?.name || 'Step';
 
 // The routine card. game is null on the Games tab (the team routine), or one game on its page.
-function routineCard(items, game, library) {
+function pregameCard(items, game, library) {
   const own = game ? gameRoutine(items, game.id) : [];
   const steps = game ? routineFor(items, game.id) : teamRoutine(items);
   const editing = isHead() && (!game || own.length > 0); // a game edits only its own copy

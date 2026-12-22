@@ -52,6 +52,10 @@ function pastSeasonNote(season, seasons) {
 const team = () => state.teams.find(t => t.id === state.teamId);
 const isHead = () => team()?.role === 'head';
 
+// Start a read now and use it further down: screens ask for everything at once instead of one thing after another.
+// The empty catch only stops a warning if the screen returns early; awaiting it still throws.
+const early = p => { p.catch(() => {}); return p; };
+
 async function q(promise) {
   const { data, error } = await promise;
   if (error) throw error;
@@ -75,12 +79,16 @@ const removeBtn = (what, fn) => h('button', { type: 'button', class: 'link dange
 } }, 'Remove');
 const flash = () => state.flash && h('div', { class: 'msg' + (state.flash.error ? ' error' : ''), role: 'status' }, state.flash.text);
 
+// The email service limits how many sign-in links it sends in an hour.
+const emailProblem = e => /rate limit|security purposes/i.test(e.message) ? 'Too many sign-in emails just now. Wait a while, then try once. An earlier link in your inbox may still work.' : e.message;
+
 function signInScreen() {
   root.replaceChildren(h('div', { class: 'signin' },
     h('h1', { class: 'brand' }, h('img', { src: 'brand/fieldwork-soccer-navy.svg', alt: 'Fieldwork Soccer', width: 280 })),
     flash(),
     h('form', { class: 'card', onsubmit: onSubmit(async v => {
-      await q(db.auth.signInWithOtp({ email: v.email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } }));
+      await q(db.auth.signInWithOtp({ email: v.email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } }))
+        .catch(e => { throw new Error(emailProblem(e)); });
     }, 'Check your email for the sign-in link.') },
       field('Email', { name: 'email', type: 'email', required: true, autocomplete: 'email' }),
       h('p', {}, h('button', { class: 'primary' }, 'Email me a sign-in link'))),
@@ -196,7 +204,7 @@ async function coachesView() {
         await q(db.from('team_invites').delete().eq('team_id', state.teamId).eq('email', email));
         await q(db.from('team_invites').insert({ team_id: state.teamId, email, role: v.role }));
         const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-        if (error) throw new Error('Invite saved, but the email did not send (' + error.message + '). Send them the app link instead.');
+        if (error) throw new Error('Invite saved, but the email did not send (' + emailProblem(error) + '). Send them the app link instead.');
       }, 'Invite sent.') },
         field('Email', { name: 'email', type: 'email', required: true }),
         pick('Role', 'role', [['assistant', 'Assistant'], ['head', 'Head coach']]),
@@ -210,9 +218,10 @@ const hint = text => h('p', { class: 'muted hint' }, text);
 const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), help && hint(help), kids);
 
 async function seasonView(setup, only, mode) {
-  const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
-  const rules = await q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from'));
-  const breaks = await q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'));
+  const [seasons, rules, breaks] = await Promise.all([
+    q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
+    q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from')),
+    q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'))]);
   const mondayFirst = (a, b) => (a.weekday + 6) % 7 - (b.weekday + 6) % 7;
 
   const seasonFields = (s = {}) => [
@@ -496,7 +505,7 @@ async function gamesView(only, mode) {
     const g = games.find(x => x.id === only);
     const before = !g.cancelled && !scored(g);
     const keys = !g.cancelled && keysCard(g);
-    return [before && keys, before && routineCard(pregame, g, library), h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
+    return [before && keys, before && pregameCard(pregame, g, library), h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
       ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g)), !before && keys];
   }
 
@@ -512,7 +521,7 @@ async function gamesView(only, mode) {
 
   if (mode === 'pregame') return [h('h1', {}, 'Pregame routine'),
     hint('What the team does before every game. Change it for one game from that game\'s page.'),
-    isHead() || teamRoutine(pregame).length > 0 ? routineCard(pregame, null, library) : emptyNote('No pregame routine yet. Your head coach sets it here.')];
+    isHead() || teamRoutine(pregame).length > 0 ? pregameCard(pregame, null, library) : emptyNote('No pregame routine yet. Your head coach sets it here.')];
   return [h('h1', {}, 'Games'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
     form,
@@ -582,16 +591,30 @@ async function openPractice() {
   if (location.hash === hash) render(); else location.hash = hash;
 }
 
+let renderCount = 0;
 async function render() {
+  // A thin bar across the top while a screen loads (app.css shows it only if the wait is noticeable).
+  const mine = ++renderCount;
+  document.body.classList.add('loading');
+  try { await renderScreen(() => mine !== renderCount); }
+  finally { if (mine === renderCount) document.body.classList.remove('loading'); }
+}
+
+// stale(): a newer tap has started another screen, so this one is dropped instead of drawing over it.
+async function renderScreen(stale) {
   if (!state.user) return signInScreen();
   const signOut = h('button', { onclick: () => db.auth.signOut() }, 'Sign out');
   if (!team()) return noTeamScreen(); // invited, or asking to start a team
   let body;
   state.head = null; // a screen can give its own title, subtitle and button
-  try { await loadPeople(); } catch (e) { state.people = new Map(); } // faces are never worth blocking a screen
+  const people = loadPeople().catch(() => { state.people = new Map(); }); // faces are never worth blocking a screen
+  if (state.peopleTeam !== state.teamId) await people; // first time for a team: the screen needs them as it draws
   const route = detailRoute();
   try { body = [await (route ? detailView(route) : VIEWS[state.tab][1]())].flat(); }
   catch (e) { reportCrash(e); body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
+  await people;
+  state.peopleTeam = state.teamId;
+  if (stale()) return;
   const heading = body[0]?.tagName === 'H1' ? body.shift() : null;
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.teamPicked = true; state.flash = null; render(); } },
@@ -604,7 +627,8 @@ async function render() {
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
-    state.teams.length > 1 ? h('div', { class: 'team' }, 'Fieldwork') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
+    h('img', { class: 'nav-brand', src: 'brand/fieldwork-soccer-chalk.svg', alt: 'Fieldwork Soccer' }),
+    state.teams.length > 1 ? null : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
     tabs.map(([key, [label], g]) => [h('button', { class: (main.includes(key) ? 'main-tab' : 'extra') + (g === group && g.keys.length > 1 ? ' has-subs' : ''),
@@ -624,7 +648,7 @@ async function render() {
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'feedback' ? 'page' : null, onclick: openFeedback }, 'Send feedback'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
-      h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),
+      h('header', { class: 'pagehead' + (state.tab === 'home' && !route ? ' branded' : '') }, state.tab === 'home' && !route && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-chalk.svg', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(), state.tab === 'home' && !route && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
       offlineBanner(), flash(), body)));
@@ -676,3 +700,11 @@ document.addEventListener('keydown', e => {
   const next = stops[stops.indexOf(e.target) + (e.shiftKey ? -1 : 1)];
   if (next) { e.preventDefault(); next.focus(); }
 });
+
+// The tapped menu button lights up at once, before its screen has loaded.
+document.addEventListener('click', e => {
+  const hit = e.target.closest?.('.shell > nav button:not(.more):not(.help-link):not(.myself)');
+  if (!hit || hit.closest('.me')) return;
+  hit.parentElement.closest('nav').querySelectorAll('[aria-current]').forEach(b => b.removeAttribute('aria-current'));
+  hit.setAttribute('aria-current', 'page');
+}, true);

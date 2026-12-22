@@ -46,7 +46,8 @@ const segmentMinutes = u => u.stations ? u.stations.reduce((n, i) => n + minutes
 // Draft, In review (sent to the assistants with a deadline) or Published.
 // Not started (nothing in it yet), Draft, In review (sent to the assistants with a deadline) or Published.
 // Pass the activity rows you have; without them, an unpublished practice reads Draft.
-const planState = (s, items) => s.published_at ? 'Published' : s.review_until ? 'In review'
+// A day that has passed without publishing reads Not published: it may well have been run, so it still takes reflections.
+const planState = (s, items) => s.published_at ? 'Published' : s.session_on < todayIso() ? 'Not published' : s.review_until ? 'In review'
   : items && (!s.title || isSpecialty(s)) && !s.aim && !items.some(i => i.session_id === s.id && i.status === 'approved') ? 'Not started' : 'Draft';
 // Reviewed practices publish at their deadline the next time anyone on the team opens the app.
 async function publishDueReviews() {
@@ -76,6 +77,29 @@ async function openWeek(week, teamId = state.teamId) {
   if (first) openBuilder(first); else { state.builder = null; goTo('builder'); }
 }
 
+// What to carry into this practice: your own "Next time I'll" from the last practice you wrote one, and the head
+// coach's takeaways from the last game. Takeaways follow the game report's rule: the head coach, or an assistant who
+// has finished their own report for that game.
+function lastTimeCard(s, myNotes, games, reports, members) {
+  const note = myNotes.filter(n => n.next_time && n.planned_sessions && n.planned_sessions.session_on < s.session_on)
+    .sort((a, b) => b.planned_sessions.session_on.localeCompare(a.planned_sessions.session_on))[0];
+  const today = todayIso();
+  const game = games.filter(g => !g.cancelled && g.played_on < s.session_on && g.played_on <= today)
+    .sort((a, b) => b.played_on.localeCompare(a.played_on))[0];
+  const forGame = game ? reports.filter(r => r.game_id === game.id) : [];
+  const mayRead = isHead() || forGame.some(r => r.author_id === state.user.id && r.done);
+  const heads = new Set(members.filter(m => m.role === 'head').map(m => m.user_id));
+  const report = mayRead && forGame.find(r => heads.has(r.author_id) && (r.takeaways || r.next_match));
+  if (!note && !report) return null;
+  return h('div', { class: 'card last-time' },
+    note && h('div', {}, h('div', { class: 'label' }, 'Next time I\'ll · only you see this'), h('p', {}, note.next_time),
+      h('div', { class: 'muted' }, 'From ' + shortDate(note.planned_sessions.session_on))),
+    report && h('div', {}, h('div', { class: 'label' }, 'Last game · ' + (game.opponent ? 'vs ' + game.opponent : shortDate(game.played_on))),
+      report.takeaways && h('p', {}, report.takeaways),
+      report.next_match && h('p', {}, h('span', { class: 'muted' }, 'For next match: '), report.next_match),
+      h('a', { href: hrefOf('game', game.id) }, 'Open the report ›')));
+}
+
 async function builderView() {
   await saving;
   const title = h('h1', {}, 'Session Builder');
@@ -95,35 +119,45 @@ async function builderView() {
   const mine = sessions.filter(x => mondayOf(x.session_on) === week);
   const go = id => { state.builder = id; state.peek = null; state.flash = null; render(); };
 
-  const rules = await q(db.from('schedule_rules').select('*').eq('season_id', s.season_id));
-  const focus = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
-  // The week's reading and videos (and the phase's), shown while planning.
-  const res = await loadResources(s.season_id);
-  const weekPhase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', s.season_id)), week);
-  const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
-  const names = await coachNames();
-  const assistants = (await q(db.from('team_members').select('user_id,role').eq('team_id', state.teamId))).filter(m => m.role === 'assistant');
-  const reviews = await q(db.from('plan_reviews').select('*').eq('session_id', s.id).order('created_at'));
-  const pastNotes = await activityNotes(s.id);
-  const avail = await loadAvailability([s.id]);
+  // Everything the screen needs is asked for at once.
+  const read = table => q(db.from(table).select('*').eq('season_id', s.season_id));
+  const [rules, focusRows, res, phaseRows, items, names, members, reviews, pastNotes, avail, library, favorites, approvedRows, players, standards, link, routine, progs, myNotes, games, reports] = await Promise.all([
+    read('schedule_rules'), read('week_focus'),
+    loadResources(s.season_id), // the week's reading and videos (and the phase's), shown while planning
+    read('season_phases'),
+    q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')),
+    coachNames(),
+    q(db.from('team_members').select('user_id,role').eq('team_id', state.teamId)),
+    q(db.from('plan_reviews').select('*').eq('session_id', s.id).order('created_at')),
+    activityNotes(s.id),
+    loadAvailability([s.id]),
+    onTeam() ? libraryRows() : [],
+    onTeam() ? teamFavorites() : new Set(),
+    q(db.from('session_activities').select('activity_id').eq('team_id', state.teamId).eq('status', 'approved')),
+    isHead() ? q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [],
+    loadStandards(),
+    loadLink(s),
+    q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position')),
+    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')),
+    // Your own "Next time I'll" lines. The database only ever returns yours; neither read is worth blocking the screen.
+    q(db.from('coach_session_notes').select('next_time,planned_sessions(session_on)').eq('team_id', state.teamId).eq('author_id', state.user.id)).catch(() => []),
+    featureOn('game_reports') ? q(db.from('games').select('id,played_on,opponent,cancelled').eq('team_id', state.teamId)).catch(() => []) : [],
+    featureOn('game_reports') ? q(db.from('game_reports').select('game_id,author_id,takeaways,next_match,done').eq('team_id', state.teamId)).catch(() => []) : []]);
+  const lastTime = lastTimeCard(s, myNotes, games, reports, members);
+  const focus = focusRows.find(f => f.week_of === week);
+  const weekPhase = phaseOf(phaseRows, week);
+  const assistants = members.filter(m => m.role === 'assistant');
   const here = availabilityOf(s, avail, names);
-  const library = onTeam() ? await libraryRows() : [];
-  const favorites = onTeam() ? await teamFavorites() : new Set();
   // What this team has added most across its practices: the go-tos, without starring them.
   const usedCount = new Map();
-  for (const r of await q(db.from('session_activities').select('activity_id').eq('team_id', state.teamId).eq('status', 'approved'))) usedCount.set(r.activity_id, (usedCount.get(r.activity_id) || 0) + 1);
-  const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
+  for (const r of approvedRows) usedCount.set(r.activity_id, (usedCount.get(r.activity_id) || 0) + 1);
   const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
-
-  const standards = await loadStandards();
   // A scrimmage has no activities. Any it had stay saved and come back if it changes back.
   const scrim = s.block === 'scrimmage';
-  const link = await loadLink(s);
   const guest = !!linkedItems(link);
   // A guest sees the lead team's review comments, to add theirs.
   const guestReviews = guest && link.info.other?.review_until ? await q(db.from('plan_reviews').select('*').eq('session_id', link.info.other_session_id).order('created_at')) : [];
   const askers = withLinkedNames(names, link); // a combined practice: the other staff can suggest too
-  const routine = await q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position'));
   // The routine fills an empty practice once, the first time the head coach opens it.
   // Not while the routine itself is open for editing: that would fill the practice with half a routine.
   if (isHead() && !scrim && !guest && routine.length && !s.routine_added && !items.some(i => i.session_id === s.id)) {
@@ -149,7 +183,6 @@ async function builderView() {
   // Heads can always change a practice. Assistants can ask for activities while it is a draft.
   const mayAdd = !scrim && !guest && onTeam() && (isHead() || !s.published_at);
   // Progressions: saved sequences of activities, club wide.
-  const progs = await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'));
   const progOf = id => progs.find(p => p.id === id);
   const stepsOf = p => [...(p.progression_steps || [])].sort((a, b) => a.position - b.position);
   const actName = id => library.find(a => a.id === id)?.name || 'Activity';
@@ -342,8 +375,12 @@ async function builderView() {
       } else guide = ['Looks complete', []];
       const guided = guide && (guide[1].length ? [h('div', { class: 'label guide' }, guide[0]), guide[1].map(([a, why]) => row(a, why))]
         : guide[0] === 'Looks complete' ? [h('div', { class: 'label guide' }, 'Looks complete'), h('p', { class: 'muted' }, 'A start, main work and a finish are in. Search or browse below to add more.')] : null);
-      results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? (s.block === 'flex' ? 'Fits any practice' : BLOCKS[s.block]) : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
-        rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
+      // Anything already offered above is not listed again below.
+      const offered = new Set((guide?.[1] || []).map(([a]) => a.id));
+      const fresh = list => list.filter(a => !offered.has(a.id));
+      const others = fresh(rest);
+      results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), fresh(onFocus)), group('Team favorites', fresh(star)), group(!isBlock(s.block) ? (s.block === 'flex' ? 'Fits any practice' : BLOCKS[s.block]) : 'Fits ' + BLOCKS[s.block].split(' ')[0], fresh(block)),
+        others.length > 0 && (text ? group('Everything else', others) : fold('builder-rest', {}, 'Everything else (' + others.length + ')', others.map(row))),
         !found.length && emptyNote('No activities match. Try another chip or clear the search.')].flat(3).filter(Boolean));
     };
     const search = h('input', { type: 'search', placeholder: 'Search activities', 'aria-label': 'Search activities', value: state.builderSearch || '',
@@ -753,7 +790,7 @@ async function builderView() {
       !sessions.some(x => x.session_on >= today && !x.cancelled) && h('div', { class: 'card callout' },
         h('p', {}, h('strong', {}, 'No practices coming up. '), 'This is the last practice of the season. Scores and reflections stay open.'),
         isHead() && h('button', { type: 'button', class: 'primary', onclick: () => { state.seasonId = null; state.setupStep = null; goTo('guide'); } }, 'Set up the next season')),
-      tabs, guest ? linkedPlanCard(link, library) : await weekFold(), header,
+      tabs, guest ? linkedPlanCard(link, library) : await weekFold(), lastTime, header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && emptyNote(bigScreen.matches ? 'Nothing planned yet. Start with a warm-up or an opening game from the library on the right, or drag one in.' : 'Nothing planned yet. Start with a warm-up or an opening game.'),
       picking && progressionBar(),

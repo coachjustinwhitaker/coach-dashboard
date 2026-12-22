@@ -8,26 +8,28 @@ async function homeView() {
   const mineTeam = onTeam();
   const today = todayIso();
   const of = table => db.from(table).select('*').eq('team_id', state.teamId);
-  const sessions = (await q(of('planned_sessions').order('session_on'))).filter(s => !s.cancelled); // a cancelled practice is off Home
-  const games = await q(of('games').order('played_on'));
-  const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
-  const focus = await q(of('week_focus'));
-  const rules = await q(of('schedule_rules'));
-  const fb = await q(of('feedback'));
-  await loadSeen();
+  const bannerRead = early(setupBanner()), homePostsRead = early(loadPosts({ limit: 4 }));
+  const seasonRead = early(q(of('seasons').order('starts_on', { ascending: false }))), standardsRead = early(loadStandards());
+  const postsRead = early(mineTeam ? q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
+    .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : Promise.resolve([]));
+  const namesRead = early(coachNames());
+  const [allSessions, games, items, focus, rules, fb] = await Promise.all([
+    q(of('planned_sessions').order('session_on')), q(of('games').order('played_on')),
+    q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')),
+    q(of('week_focus')), q(of('schedule_rules')), q(of('feedback')), loadSeen()]);
+  const sessions = allSessions.filter(s => !s.cancelled); // a cancelled practice is off Home
   // Only notes Reflections can show: this season's practices (the season of the latest practice so far).
   const nowSeason = sessions.filter(s => s.session_on <= todayIso()).pop()?.season_id;
   const seasonIds = new Set(sessions.filter(s => s.season_id === nowSeason).map(s => s.id));
   const newNotes = unseenNotes(fb.filter(f => seasonIds.has(f.session_id))).length;
-  const posts = mineTeam ? await q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
-    .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : [];
-  const names = await coachNames();
+  const posts = await postsRead;
+  const names = await namesRead;
   const who = id => names.get(id) || 'Coach';
 
   const sub = new Date(today + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   state.head = { title: 'Home', sub };
   if (!sessions.length && !games.length) {
-    return [await setupBanner() || h('div', { class: 'card' }, h('p', {}, isHead() ? 'Your season has no practices yet.' : 'No plan yet.'),
+    return [await bannerRead || h('div', { class: 'card' }, h('p', {}, isHead() ? 'Your season has no practices yet.' : 'No plan yet.'),
       isHead() && linkTo('Set up the season', 'season'))];
   }
 
@@ -167,7 +169,7 @@ async function homeView() {
   // A quiet staff, or a coach on their own, gets one line in place of an empty column.
   const quiet = !fresh.length;
   // The feed on Home: post from here, and see the latest from your staff and the club, labeled.
-  const homePosts = await loadPosts({ limit: 4 });
+  const homePosts = await homePostsRead;
   const homeWeekTitles = await weekTitlesFor(homePosts);
   const feed = h('aside', { class: 'home-feed' },
     h('div', { class: 'label' }, 'Feed'),
@@ -180,9 +182,9 @@ async function homeView() {
     h('strong', {}, (latest.profiles?.display_name || 'Coach') + ': '), said(latest) + ' ›');
 
   // Until the season, schedule, plan and roster are in, setup stays on top of Home.
-  const banner = await setupBanner();
+  const banner = await bannerRead;
   // For two weeks after a season ends: a short look back. Scores and reflections stay open after the end.
-  const seasonRows = await q(of('seasons').order('starts_on', { ascending: false }));
+  const seasonRows = await seasonRead;
   const ended = seasonRows.find(x => x.ends_on && x.ends_on < today && dayNum(today) - dayNum(x.ends_on) <= 14);
   const lookBack = ended && (() => {
     const ran = sessions.filter(s => s.season_id === ended.id && s.session_on <= ended.ends_on && !isSpecialty(s));
@@ -211,7 +213,7 @@ async function homeView() {
   })();
   // The week: This week, or Next to look ahead.
   const shownWeek = state.homeNext ? new Date(new Date(week + 'T12:00').getTime() + 7 * 864e5).toISOString().slice(0, 10) : week;
-  const standardsAll = await loadStandards();
+  const standardsAll = await standardsRead;
   const inWeek = d => mondayOf(d) === shownWeek;
   const weekSessions = sessions.filter(x => inWeek(x.session_on));
   const weekGames = live.filter(g => inWeek(g.played_on));
@@ -235,12 +237,14 @@ async function homeView() {
   // The week's story: what we develop and why, the focus skills. Changing it happens in Session Builder.
   const blocksThisWeek = [...new Set(weekSessions.filter(x => isBlock(x.block)).map(x => x.block))];
   const skillsOf = b => { const x = weekSessions.find(y => y.block === b); return x ? focusFor(x, sessions, standardsAll).map(r => r.area) : []; };
-  const story = weekFirst && h('div', { class: 'card week-story-home bk-' + weekFirst.block },
-    // A band in the block's color carries the week's theme.
-    h('div', { class: 'story-band' }, h('div', { class: 'band-sub' }, [isBlock(weekFirst.block) && BLOCKS[weekFirst.block], isBlock(weekFirst.block) && LEVELS[weekFirst.level]].filter(Boolean).join(' · ')),
-      h('div', { class: 'band-title' }, title)),
-    h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('p', { class: 'big-line' }, words.developing || (isHead() ? h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops ›') : '–'))),
-    h('div', {}, h('div', { class: 'label' }, 'Why'), h('p', {}, words.why || '–')),
+  const story = weekFirst && h('div', { class: 'card week-story-home' },
+    h('div', { class: 'eyebrow caps' }, state.homeNext || jumped ? 'That week’s intention' : 'This week’s intention'),
+    h('h2', {}, title),
+    // One theme for the week; every block its practices work on is named under it.
+    blocksThisWeek.length > 0 && h('div', { class: 'week-blocks' }, blocksThisWeek.map(b => h('span', { class: 'bk bk-' + b },
+      BLOCKS[b] + ' · ' + LEVELS[weekSessions.find(x => x.block === b).level]))),
+    h('p', { class: 'big-line' }, words.developing || (isHead() ? h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops ›') : '–')),
+    h('div', { class: 'part-why' }, h('div', { class: 'label' }, 'Why it matters'), h('p', {}, words.why || '–')),
     h('div', {}, h('div', { class: 'label' }, 'Focus skills'), blocksThisWeek.length ? blocksThisWeek.map(b => {
       const k = skillsOf(b);
       return k.length ? h('div', {}, blockShort(b) + ': ' + k.join(', '))
@@ -265,13 +269,13 @@ async function homeView() {
     const reflected = new Set(fb.filter(f => f.session_id === x.id && !f.session_activity_id).map(f => f.author_id)).size;
     return h('div', { class: 'card day-card' + (x === nextUp ? ' next' : '') + (x.session_on === today ? ' today' : '') },
       h('div', { class: 'day-top' }, h('span', { class: 'label' }, [x.session_on === today ? 'Today' : dayName(x.session_on), startsAt(x) && clock(startsAt(x))].filter(Boolean).join(' · ')),
-        h('span', { class: 'day-state' }, ran ? 'Ran' : planState(x, items))),
+        h('span', { class: 'day-state state-pill st-' + (ran && x.published_at ? 'ran' : planState(x, items).toLowerCase().replace(' ', '-')) }, ran && x.published_at ? 'Ran' : planState(x, items))),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', x.id) }, (x.title || (isSpecialty(x) ? x.title || BLOCKS.specialty : BLOCKS[x.block])) + ' ›')),
-      h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block)), isBlock(x.block) && h('span', { class: 'muted' }, LEVELS[x.level])),
+      h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block))),
       // One line: how much is planned and how much is yours. The full list is on the practice.
       h('div', { class: 'muted' }, ran ? reflected + (reflected === 1 ? ' coach reflected' : ' coaches reflected')
-        : acts.length ? [acts.length + (acts.length === 1 ? ' activity' : ' activities'), mins && mins + ' min', yours && (yours === acts.length ? 'you lead all' : 'you lead ' + yours)].filter(Boolean).join(' · ')
-        : isHead() ? 'Nothing planned yet.' : 'Your head coach is still building it.'),
+        : acts.length ? [isBlock(x.block) && LEVELS[x.level], acts.length + (acts.length === 1 ? ' activity' : ' activities'), mins && mins + ' min', yours && (yours === acts.length ? 'you lead all' : 'you lead ' + yours)].filter(Boolean).join(' · ')
+        : [isBlock(x.block) && LEVELS[x.level], isHead() ? 'Nothing planned yet.' : 'Your head coach is still building it.'].filter(Boolean).join(' · ')),
       // Ask In / Maybe / Out until you've answered; after that a quiet line says what you said.
       !ran && (() => { const me = avail.find(r => r.session_id === x.id && r.user_id === state.user.id);
         return me ? h('div', { class: 'muted small-line' }, 'You: ' + AVAIL[me.status]) : rsvpPill(x, avail, names); })(),
@@ -341,6 +345,16 @@ async function homeView() {
   // Off week: the next few things coming up, so Home is never empty.
   const offWeek = !cards.length && coming.length > 0 && [h('div', { class: 'label' }, 'Nothing this week. Coming up'), h('div', { class: 'week-cards' }, coming)];
 
+  // Your own last practice reflection, in your own words. Other coaches' answers stay in Reflect.
+  const mineLast = fb.filter(f => f.author_id === state.user.id && !f.session_activity_id && (f.needs_work || f.comment || f.went_well))
+    .map(f => ({ f, x: sessions.find(s => s.id === f.session_id) })).filter(r => r.x && r.x.session_on <= today)
+    .sort((a, b) => b.x.session_on.localeCompare(a.x.session_on))[0];
+  const lastReflection = mineLast && h('div', { class: 'card insight' },
+    h('div', { class: 'eyebrow caps' }, 'From your last reflection'),
+    h('div', { class: 'muted' }, [dayName(mineLast.x.session_on), mineLast.x.title || BLOCKS[mineLast.x.block]].join(' · ')),
+    h('p', { class: 'quote' }, mineLast.f.needs_work || mineLast.f.comment || mineLast.f.went_well),
+    h('button', { type: 'button', class: 'link', onclick: () => { state.practiceMode[mineLast.x.id] = 'reflect'; open('practice', mineLast.x.id)(); } }, 'Open that reflection ›'));
+
   // Side column: form, the next big game, reflections, and the feed.
   const side = h('aside', { class: 'home-side' },
     h('div', { class: 'card glance-mini' },
@@ -358,22 +372,24 @@ async function homeView() {
   const LIMIT = 5, shownNeeds = state.homeNeedsAll ? allNeeds : allNeeds.slice(0, LIMIT);
   const groupsOf = many ? myTeams().map(t => [t, shownNeeds.filter(n => n.team === t.id)]).filter(([, r]) => r.length) : [[team(), shownNeeds]];
   const strip = allNeeds.length > 0 && h('div', { class: 'card needs-card' },
-    h('div', { class: 'label' }, 'Needs you · ' + allNeeds.length),
+    h('div', { class: 'card-head' }, h('h2', {}, 'Needs you'), h('span', { class: 'count-badge' }, allNeeds.length + (allNeeds.length === 1 ? ' item' : ' items'))),
     groupsOf.map(([t, rows]) => h('div', { class: 'need-group' },
       many && h('span', { class: 'team-tag' }, h('span', { class: 'dot ttbg' + teamTone(t.id), 'aria-hidden': 'true' }), t.name),
       rows.map(n => n.el))),
     allNeeds.length > LIMIT && !state.homeNeedsAll && h('button', { type: 'button', class: 'link', onclick: () => { state.homeNeedsAll = true; render(); } }, '+ ' + (allNeeds.length - LIMIT) + ' more'));
   const teamTabs = null; // the team menu decides whose story and form show
+  const weekCard = h('div', { class: 'card week-card' },
+    h('div', { class: 'week-row' }, h('h2', {}, shownLabel), weekSwitch),
+    jumped && !state.homeNext && h('p', { class: 'muted jump-note' }, 'Nothing on ' + team().name + '’s schedule this week.'),
+    weekStrip,
+    pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'past-rows' }, pastRows)]);
+  const comingUp = cards.length > 0 && h('div', { class: 'home-next' },
+    h('div', { class: 'section-head' }, h('div', { class: 'label section-label' }, 'Coming up'),
+      isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, jumped || state.homeNext ? 'Plan that week' : 'Plan this week')),
+    h('div', { class: 'week-cards' }, cards));
+  // A wide screen has two columns; a phone stacks them with what needs you first (see app.css).
+  side.prepend(...[strip, lastReflection].filter(Boolean));
   return h('div', { class: 'home home-week' },
-    h('div', { class: 'col' },
-      banner, lookBack, strip,
-      h('div', { class: 'week-row' }, h('div', { class: 'label section-label' }, shownLabel), weekSwitch),
-      jumped && !state.homeNext && h('p', { class: 'muted jump-note' }, 'Nothing on ' + team().name + '’s schedule this week.'),
-      weekStrip, story,
-      pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'card past-rows' }, pastRows)],
-      cards.length > 0 && [h('div', { class: 'section-head' }, h('div', { class: 'label section-label' }, 'Coming up'),
-          isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, jumped || state.homeNext ? 'Plan that week' : 'Plan this week')),
-        h('div', { class: 'week-cards' }, cards)], offWeek,
-      latestLine),
+    h('div', { class: 'col' }, banner, lookBack, weekCard, story, comingUp, offWeek && h('div', { class: 'home-next' }, offWeek), latestLine),
     side);
 }
