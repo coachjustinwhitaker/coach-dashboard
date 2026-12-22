@@ -1458,3 +1458,12 @@ nav .myself>*:first-child{flex:none}
 body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%;background:var(--gold);z-index:99;opacity:0;animation:loading 1.1s ease-in-out .15s infinite}
 @keyframes loading{0%{opacity:1;transform:translateX(-100%)}100%{opacity:1;transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){body.loading::before{width:100%;animation:none;opacity:1}}
+/* Phone: the open More menu scrolls on short screens, with the bar's own buttons held at the bottom. */
+@media (max-width:700px){
+  nav.open{display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px - env(safe-area-inset-top));
+    overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:0;box-shadow:0 -6px 24px #1B294633}
+  nav.open .extra,nav.open .me{flex:0 0 100%}
+  nav.open .main-tab:not(.extra),nav.open .more,nav.open .phone-only{flex:1 1 25%;position:sticky;bottom:0;background:#fff;padding-bottom:calc(13px + env(safe-area-inset-bottom))}
+}
+.last-time{display:grid;gap:12px;border-left:4px solid var(--gold)}
+.last-time p{margin:2px 0;white-space:pre-line}

@@ -11,21 +11,20 @@ async function reflectionsView() {
   if (!seasons.length) return [title, h('p', { class: 'muted' }, 'Set up a season first.')];
   const season = defaultSeason(seasons);
   const today = todayIso();
-  const [sessions, fb, items] = await Promise.all([
+  const main = early(Promise.all([
     q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on')),
     q(db.from('feedback').select('*').eq('team_id', state.teamId)),
-    q(db.from('session_activities').select('id,session_id,activity_id,status,activities(id,name,block,block2)').eq('team_id', state.teamId).eq('status', 'approved'))]);
+    q(db.from('session_activities').select('id,session_id,activity_id,status,activities(id,name,block,block2)').eq('team_id', state.teamId).eq('status', 'approved'))]));
   // The journal's other sources: your private entries (only ever returned to you) and your game notes.
-  const [entries, gameNotes, games] = await Promise.all([
+  const journalReads = early(Promise.all([
     q(db.from('journal_entries').select('*').order('written_on', { ascending: false })).catch(() => []),
     q(db.from('game_notes').select('*').eq('team_id', state.teamId).eq('author_id', state.user.id)),
-    q(db.from('games').select('id,played_on,opponent,season_id').eq('team_id', state.teamId))]);
+    q(db.from('games').select('id,played_on,opponent,season_id').eq('team_id', state.teamId))]));
   // Self-reflection: your coaching focus (now and before) and your private notes on each practice.
-  const [focuses, selfNotes] = await Promise.all([
+  const selfReads = early(Promise.all([
     q(db.from('coach_focuses').select('*').order('started_on', { ascending: false })).catch(() => []),
-    q(db.from('coach_session_notes').select('*,planned_sessions(session_on,block)')).catch(() => [])]);
-  const names = await coachNames();
-  await loadSeen();
+    q(db.from('coach_session_notes').select('*,planned_sessions(session_on,block)')).catch(() => [])]));
+  const [[sessions, fb, items], [entries, gameNotes, games], [focuses, selfNotes], names] = await Promise.all([main, journalReads, selfReads, coachNames(), loadSeen()]);
   const who = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
   const ran = sessions.filter(s => !s.cancelled && s.session_on <= today && isBlock(s.block)).sort((a, b) => a.session_on.localeCompare(b.session_on));
   const ranIds = new Set(ran.map(s => s.id));

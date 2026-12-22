@@ -77,6 +77,29 @@ async function openWeek(week, teamId = state.teamId) {
   if (first) openBuilder(first); else { state.builder = null; goTo('builder'); }
 }
 
+// What to carry into this practice: your own "Next time I'll" from the last practice you wrote one, and the head
+// coach's takeaways from the last game. Takeaways follow the game report's rule: the head coach, or an assistant who
+// has finished their own report for that game.
+function lastTimeCard(s, myNotes, games, reports, members) {
+  const note = myNotes.filter(n => n.next_time && n.planned_sessions && n.planned_sessions.session_on < s.session_on)
+    .sort((a, b) => b.planned_sessions.session_on.localeCompare(a.planned_sessions.session_on))[0];
+  const today = todayIso();
+  const game = games.filter(g => !g.cancelled && g.played_on < s.session_on && g.played_on <= today)
+    .sort((a, b) => b.played_on.localeCompare(a.played_on))[0];
+  const forGame = game ? reports.filter(r => r.game_id === game.id) : [];
+  const mayRead = isHead() || forGame.some(r => r.author_id === state.user.id && r.done);
+  const heads = new Set(members.filter(m => m.role === 'head').map(m => m.user_id));
+  const report = mayRead && forGame.find(r => heads.has(r.author_id) && (r.takeaways || r.next_match));
+  if (!note && !report) return null;
+  return h('div', { class: 'card last-time' },
+    note && h('div', {}, h('div', { class: 'label' }, 'Next time I\'ll · only you see this'), h('p', {}, note.next_time),
+      h('div', { class: 'muted' }, 'From ' + shortDate(note.planned_sessions.session_on))),
+    report && h('div', {}, h('div', { class: 'label' }, 'Last game · ' + (game.opponent ? 'vs ' + game.opponent : shortDate(game.played_on))),
+      report.takeaways && h('p', {}, report.takeaways),
+      report.next_match && h('p', {}, h('span', { class: 'muted' }, 'For next match: '), report.next_match),
+      h('a', { href: hrefOf('game', game.id) }, 'Open the report ›')));
+}
+
 async function builderView() {
   await saving;
   const title = h('h1', {}, 'Session Builder');
@@ -98,7 +121,7 @@ async function builderView() {
 
   // Everything the screen needs is asked for at once.
   const read = table => q(db.from(table).select('*').eq('season_id', s.season_id));
-  const [rules, focusRows, res, phaseRows, items, names, members, reviews, pastNotes, avail, library, favorites, approvedRows, players, standards, link, routine, progs] = await Promise.all([
+  const [rules, focusRows, res, phaseRows, items, names, members, reviews, pastNotes, avail, library, favorites, approvedRows, players, standards, link, routine, progs, myNotes, games, reports] = await Promise.all([
     read('schedule_rules'), read('week_focus'),
     loadResources(s.season_id), // the week's reading and videos (and the phase's), shown while planning
     read('season_phases'),
@@ -115,7 +138,12 @@ async function builderView() {
     loadStandards(),
     loadLink(s),
     q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position')),
-    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'))]);
+    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')),
+    // Your own "Next time I'll" lines. The database only ever returns yours; neither read is worth blocking the screen.
+    q(db.from('coach_session_notes').select('next_time,planned_sessions(session_on)').eq('team_id', state.teamId).eq('author_id', state.user.id)).catch(() => []),
+    featureOn('game_reports') ? q(db.from('games').select('id,played_on,opponent,cancelled').eq('team_id', state.teamId)).catch(() => []) : [],
+    featureOn('game_reports') ? q(db.from('game_reports').select('game_id,author_id,takeaways,next_match,done').eq('team_id', state.teamId)).catch(() => []) : []]);
+  const lastTime = lastTimeCard(s, myNotes, games, reports, members);
   const focus = focusRows.find(f => f.week_of === week);
   const weekPhase = phaseOf(phaseRows, week);
   const assistants = members.filter(m => m.role === 'assistant');
@@ -762,7 +790,7 @@ async function builderView() {
       !sessions.some(x => x.session_on >= today && !x.cancelled) && h('div', { class: 'card callout' },
         h('p', {}, h('strong', {}, 'No practices coming up. '), 'This is the last practice of the season. Scores and reflections stay open.'),
         isHead() && h('button', { type: 'button', class: 'primary', onclick: () => { state.seasonId = null; state.setupStep = null; goTo('guide'); } }, 'Set up the next season')),
-      tabs, guest ? linkedPlanCard(link, library) : await weekFold(), header,
+      tabs, guest ? linkedPlanCard(link, library) : await weekFold(), lastTime, header,
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && emptyNote(bigScreen.matches ? 'Nothing planned yet. Start with a warm-up or an opening game from the library on the right, or drag one in.' : 'Nothing planned yet. Start with a warm-up or an opening game.'),
       picking && progressionBar(),

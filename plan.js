@@ -238,6 +238,10 @@ async function syncSpecialty(season, rules, breaks, existing) {
 
 async function planTools(season, rules, breaks, setup, mixStep = false) {
   const ids = { season_id: season.id, team_id: state.teamId };
+  // Ask for the practices, phases, themes and milestone games together.
+  const phaseRead = early(q(db.from('season_phases').select('*').eq('season_id', season.id)));
+  const focusRead = early(q(db.from('week_focus').select('*').eq('season_id', season.id)));
+  const milestoneRead = early(loadMilestones());
   const everything = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
   const sessions = everything.filter(x => !isSpecialty(x)); // the season map and levels are the block plan only
   const mix = season.plan_mix || DEFAULT_MIX;
@@ -301,8 +305,8 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
 
   if (!sessions.length) return { tools: isHead() ? h('div', { class: 'card' }, h('h2', {}, 'Build ' + season.name + ': where should the work go?'), buildForm())
     : h('p', { class: 'muted' }, 'No plan yet.') };
-  const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
-  const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
+  const phases = await phaseRead;
+  const focus = await focusRead;
   // A week opens its first practice in Session Builder.
   const open = week => {
     const first = sessions.filter(x => mondayOf(x.session_on) === week && !x.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on))[0];
@@ -310,7 +314,7 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     if (first) openBuilder(first); else goTo('builder');
   };
   // The guided setup's Block plan step: the emphasis form up front, then levels.
-  const milestones = await loadMilestones();
+  const milestones = await milestoneRead;
   // Practices changed by hand pull the season off its mix. Say by how much, and offer to rebalance the empty upcoming ones.
   const inMix = sessions.filter(x => x.block in mix && !x.cancelled);
   const target = scaleMix(mix, inMix.length);

@@ -218,9 +218,10 @@ const hint = text => h('p', { class: 'muted hint' }, text);
 const step = (title, help, ...kids) => h('section', {}, h('h3', {}, title), help && hint(help), kids);
 
 async function seasonView(setup, only, mode) {
-  const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
-  const rules = await q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from'));
-  const breaks = await q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'));
+  const [seasons, rules, breaks] = await Promise.all([
+    q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
+    q(db.from('schedule_rules').select('*').eq('team_id', state.teamId).order('effective_from')),
+    q(db.from('season_breaks').select('*').eq('team_id', state.teamId).order('starts_on'))]);
   const mondayFirst = (a, b) => (a.weekday + 6) % 7 - (b.weekday + 6) % 7;
 
   const seasonFields = (s = {}) => [
