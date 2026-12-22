@@ -1452,3 +1452,5 @@ nav button[aria-current=page]{background:var(--bg)}
 @media (max-width:700px){.pagehead .sub *:not(.bk):not(.state-pill):not(button.secondary):not(button.primary),.pagehead .muted,.pagehead a:not(.go),.pagehead .link{color:var(--bg)}}
 nav .myself,nav .team{overflow-wrap:anywhere;min-width:0}
 nav .myself>*:first-child{flex:none}
+.week-blocks{display:flex;flex-wrap:wrap;gap:6px}
+.state-pill.st-not-published{background:var(--sage);color:var(--slate-dark)}

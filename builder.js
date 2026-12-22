@@ -46,7 +46,8 @@ const segmentMinutes = u => u.stations ? u.stations.reduce((n, i) => n + minutes
 // Draft, In review (sent to the assistants with a deadline) or Published.
 // Not started (nothing in it yet), Draft, In review (sent to the assistants with a deadline) or Published.
 // Pass the activity rows you have; without them, an unpublished practice reads Draft.
-const planState = (s, items) => s.published_at ? 'Published' : s.review_until ? 'In review'
+// A day that has passed without publishing reads Not published: it may well have been run, so it still takes reflections.
+const planState = (s, items) => s.published_at ? 'Published' : s.session_on < todayIso() ? 'Not published' : s.review_until ? 'In review'
   : items && (!s.title || isSpecialty(s)) && !s.aim && !items.some(i => i.session_id === s.id && i.status === 'approved') ? 'Not started' : 'Draft';
 // Reviewed practices publish at their deadline the next time anyone on the team opens the app.
 async function publishDueReviews() {

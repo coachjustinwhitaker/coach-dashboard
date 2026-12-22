@@ -238,7 +238,9 @@ async function homeView() {
   const story = weekFirst && h('div', { class: 'card week-story-home' },
     h('div', { class: 'eyebrow caps' }, state.homeNext || jumped ? 'That week’s intention' : 'This week’s intention'),
     h('h2', {}, title),
-    isBlock(weekFirst.block) && h('span', { class: 'bk bk-' + weekFirst.block }, BLOCKS[weekFirst.block] + ' · ' + LEVELS[weekFirst.level]),
+    // One theme for the week; every block its practices work on is named under it.
+    blocksThisWeek.length > 0 && h('div', { class: 'week-blocks' }, blocksThisWeek.map(b => h('span', { class: 'bk bk-' + b },
+      BLOCKS[b] + ' · ' + LEVELS[weekSessions.find(x => x.block === b).level]))),
     h('p', { class: 'big-line' }, words.developing || (isHead() ? h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops ›') : '–')),
     h('div', { class: 'part-why' }, h('div', { class: 'label' }, 'Why it matters'), h('p', {}, words.why || '–')),
     h('div', {}, h('div', { class: 'label' }, 'Focus skills'), blocksThisWeek.length ? blocksThisWeek.map(b => {
@@ -265,7 +267,7 @@ async function homeView() {
     const reflected = new Set(fb.filter(f => f.session_id === x.id && !f.session_activity_id).map(f => f.author_id)).size;
     return h('div', { class: 'card day-card' + (x === nextUp ? ' next' : '') + (x.session_on === today ? ' today' : '') },
       h('div', { class: 'day-top' }, h('span', { class: 'label' }, [x.session_on === today ? 'Today' : dayName(x.session_on), startsAt(x) && clock(startsAt(x))].filter(Boolean).join(' · ')),
-        h('span', { class: 'day-state state-pill st-' + (ran ? 'ran' : planState(x, items).toLowerCase().replace(' ', '-')) }, ran ? 'Ran' : planState(x, items))),
+        h('span', { class: 'day-state state-pill st-' + (ran && x.published_at ? 'ran' : planState(x, items).toLowerCase().replace(' ', '-')) }, ran && x.published_at ? 'Ran' : planState(x, items))),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', x.id) }, (x.title || (isSpecialty(x) ? x.title || BLOCKS.specialty : BLOCKS[x.block])) + ' ›')),
       h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block))),
       // One line: how much is planned and how much is yours. The full list is on the practice.
