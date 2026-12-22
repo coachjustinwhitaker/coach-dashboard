@@ -96,35 +96,40 @@ async function builderView() {
   const mine = sessions.filter(x => mondayOf(x.session_on) === week);
   const go = id => { state.builder = id; state.peek = null; state.flash = null; render(); };
 
-  const rules = await q(db.from('schedule_rules').select('*').eq('season_id', s.season_id));
-  const focus = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
-  // The week's reading and videos (and the phase's), shown while planning.
-  const res = await loadResources(s.season_id);
-  const weekPhase = phaseOf(await q(db.from('season_phases').select('*').eq('season_id', s.season_id)), week);
-  const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
-  const names = await coachNames();
-  const assistants = (await q(db.from('team_members').select('user_id,role').eq('team_id', state.teamId))).filter(m => m.role === 'assistant');
-  const reviews = await q(db.from('plan_reviews').select('*').eq('session_id', s.id).order('created_at'));
-  const pastNotes = await activityNotes(s.id);
-  const avail = await loadAvailability([s.id]);
+  // Everything the screen needs is asked for at once.
+  const read = table => q(db.from(table).select('*').eq('season_id', s.season_id));
+  const [rules, focusRows, res, phaseRows, items, names, members, reviews, pastNotes, avail, library, favorites, approvedRows, players, standards, link, routine, progs] = await Promise.all([
+    read('schedule_rules'), read('week_focus'),
+    loadResources(s.season_id), // the week's reading and videos (and the phase's), shown while planning
+    read('season_phases'),
+    q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')),
+    coachNames(),
+    q(db.from('team_members').select('user_id,role').eq('team_id', state.teamId)),
+    q(db.from('plan_reviews').select('*').eq('session_id', s.id).order('created_at')),
+    activityNotes(s.id),
+    loadAvailability([s.id]),
+    onTeam() ? libraryRows() : [],
+    onTeam() ? teamFavorites() : new Set(),
+    q(db.from('session_activities').select('activity_id').eq('team_id', state.teamId).eq('status', 'approved')),
+    isHead() ? q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [],
+    loadStandards(),
+    loadLink(s),
+    q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position')),
+    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'))]);
+  const focus = focusRows.find(f => f.week_of === week);
+  const weekPhase = phaseOf(phaseRows, week);
+  const assistants = members.filter(m => m.role === 'assistant');
   const here = availabilityOf(s, avail, names);
-  const library = onTeam() ? await libraryRows() : [];
-  const favorites = onTeam() ? await teamFavorites() : new Set();
   // What this team has added most across its practices: the go-tos, without starring them.
   const usedCount = new Map();
-  for (const r of await q(db.from('session_activities').select('activity_id').eq('team_id', state.teamId).eq('status', 'approved'))) usedCount.set(r.activity_id, (usedCount.get(r.activity_id) || 0) + 1);
-  const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
+  for (const r of approvedRows) usedCount.set(r.activity_id, (usedCount.get(r.activity_id) || 0) + 1);
   const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
-
-  const standards = await loadStandards();
   // A scrimmage has no activities. Any it had stay saved and come back if it changes back.
   const scrim = s.block === 'scrimmage';
-  const link = await loadLink(s);
   const guest = !!linkedItems(link);
   // A guest sees the lead team's review comments, to add theirs.
   const guestReviews = guest && link.info.other?.review_until ? await q(db.from('plan_reviews').select('*').eq('session_id', link.info.other_session_id).order('created_at')) : [];
   const askers = withLinkedNames(names, link); // a combined practice: the other staff can suggest too
-  const routine = await q(db.from('practice_routine').select('*').eq('team_id', state.teamId).order('position'));
   // The routine fills an empty practice once, the first time the head coach opens it.
   // Not while the routine itself is open for editing: that would fill the practice with half a routine.
   if (isHead() && !scrim && !guest && routine.length && !s.routine_added && !items.some(i => i.session_id === s.id)) {
@@ -150,7 +155,6 @@ async function builderView() {
   // Heads can always change a practice. Assistants can ask for activities while it is a draft.
   const mayAdd = !scrim && !guest && onTeam() && (isHead() || !s.published_at);
   // Progressions: saved sequences of activities, club wide.
-  const progs = await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'));
   const progOf = id => progs.find(p => p.id === id);
   const stepsOf = p => [...(p.progression_steps || [])].sort((a, b) => a.position - b.position);
   const actName = id => library.find(a => a.id === id)?.name || 'Activity';

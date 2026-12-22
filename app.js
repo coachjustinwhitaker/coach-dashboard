@@ -52,6 +52,10 @@ function pastSeasonNote(season, seasons) {
 const team = () => state.teams.find(t => t.id === state.teamId);
 const isHead = () => team()?.role === 'head';
 
+// Start a read now and use it further down: screens ask for everything at once instead of one thing after another.
+// The empty catch only stops a warning if the screen returns early; awaiting it still throws.
+const early = p => { p.catch(() => {}); return p; };
+
 async function q(promise) {
   const { data, error } = await promise;
   if (error) throw error;
@@ -586,16 +590,30 @@ async function openPractice() {
   if (location.hash === hash) render(); else location.hash = hash;
 }
 
+let renderCount = 0;
 async function render() {
+  // A thin bar across the top while a screen loads (app.css shows it only if the wait is noticeable).
+  const mine = ++renderCount;
+  document.body.classList.add('loading');
+  try { await renderScreen(() => mine !== renderCount); }
+  finally { if (mine === renderCount) document.body.classList.remove('loading'); }
+}
+
+// stale(): a newer tap has started another screen, so this one is dropped instead of drawing over it.
+async function renderScreen(stale) {
   if (!state.user) return signInScreen();
   const signOut = h('button', { onclick: () => db.auth.signOut() }, 'Sign out');
   if (!team()) return noTeamScreen(); // invited, or asking to start a team
   let body;
   state.head = null; // a screen can give its own title, subtitle and button
-  try { await loadPeople(); } catch (e) { state.people = new Map(); } // faces are never worth blocking a screen
+  const people = loadPeople().catch(() => { state.people = new Map(); }); // faces are never worth blocking a screen
+  if (state.peopleTeam !== state.teamId) await people; // first time for a team: the screen needs them as it draws
   const route = detailRoute();
   try { body = [await (route ? detailView(route) : VIEWS[state.tab][1]())].flat(); }
   catch (e) { reportCrash(e); body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
+  await people;
+  state.peopleTeam = state.teamId;
+  if (stale()) return;
   const heading = body[0]?.tagName === 'H1' ? body.shift() : null;
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
   const teamSelect = () => state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => { closeDetail(); state.teamId = e.target.value; state.teamPicked = true; state.flash = null; render(); } },
@@ -681,3 +699,11 @@ document.addEventListener('keydown', e => {
   const next = stops[stops.indexOf(e.target) + (e.shiftKey ? -1 : 1)];
   if (next) { e.preventDefault(); next.focus(); }
 });
+
+// The tapped menu button lights up at once, before its screen has loaded.
+document.addEventListener('click', e => {
+  const hit = e.target.closest?.('.shell > nav button:not(.more):not(.help-link):not(.myself)');
+  if (!hit || hit.closest('.me')) return;
+  hit.parentElement.closest('nav').querySelectorAll('[aria-current]').forEach(b => b.removeAttribute('aria-current'));
+  hit.setAttribute('aria-current', 'page');
+}, true);

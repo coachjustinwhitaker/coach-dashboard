@@ -8,26 +8,28 @@ async function homeView() {
   const mineTeam = onTeam();
   const today = todayIso();
   const of = table => db.from(table).select('*').eq('team_id', state.teamId);
-  const sessions = (await q(of('planned_sessions').order('session_on'))).filter(s => !s.cancelled); // a cancelled practice is off Home
-  const games = await q(of('games').order('played_on'));
-  const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
-  const focus = await q(of('week_focus'));
-  const rules = await q(of('schedule_rules'));
-  const fb = await q(of('feedback'));
-  await loadSeen();
+  const bannerRead = early(setupBanner()), homePostsRead = early(loadPosts({ limit: 4 }));
+  const seasonRead = early(q(of('seasons').order('starts_on', { ascending: false }))), standardsRead = early(loadStandards());
+  const postsRead = early(mineTeam ? q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
+    .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : Promise.resolve([]));
+  const namesRead = early(coachNames());
+  const [allSessions, games, items, focus, rules, fb] = await Promise.all([
+    q(of('planned_sessions').order('session_on')), q(of('games').order('played_on')),
+    q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')),
+    q(of('week_focus')), q(of('schedule_rules')), q(of('feedback')), loadSeen()]);
+  const sessions = allSessions.filter(s => !s.cancelled); // a cancelled practice is off Home
   // Only notes Reflections can show: this season's practices (the season of the latest practice so far).
   const nowSeason = sessions.filter(s => s.session_on <= todayIso()).pop()?.season_id;
   const seasonIds = new Set(sessions.filter(s => s.season_id === nowSeason).map(s => s.id));
   const newNotes = unseenNotes(fb.filter(f => seasonIds.has(f.session_id))).length;
-  const posts = mineTeam ? await q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
-    .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : [];
-  const names = await coachNames();
+  const posts = await postsRead;
+  const names = await namesRead;
   const who = id => names.get(id) || 'Coach';
 
   const sub = new Date(today + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   state.head = { title: 'Home', sub };
   if (!sessions.length && !games.length) {
-    return [await setupBanner() || h('div', { class: 'card' }, h('p', {}, isHead() ? 'Your season has no practices yet.' : 'No plan yet.'),
+    return [await bannerRead || h('div', { class: 'card' }, h('p', {}, isHead() ? 'Your season has no practices yet.' : 'No plan yet.'),
       isHead() && linkTo('Set up the season', 'season'))];
   }
 
@@ -167,7 +169,7 @@ async function homeView() {
   // A quiet staff, or a coach on their own, gets one line in place of an empty column.
   const quiet = !fresh.length;
   // The feed on Home: post from here, and see the latest from your staff and the club, labeled.
-  const homePosts = await loadPosts({ limit: 4 });
+  const homePosts = await homePostsRead;
   const homeWeekTitles = await weekTitlesFor(homePosts);
   const feed = h('aside', { class: 'home-feed' },
     h('div', { class: 'label' }, 'Feed'),
@@ -180,9 +182,9 @@ async function homeView() {
     h('strong', {}, (latest.profiles?.display_name || 'Coach') + ': '), said(latest) + ' ›');
 
   // Until the season, schedule, plan and roster are in, setup stays on top of Home.
-  const banner = await setupBanner();
+  const banner = await bannerRead;
   // For two weeks after a season ends: a short look back. Scores and reflections stay open after the end.
-  const seasonRows = await q(of('seasons').order('starts_on', { ascending: false }));
+  const seasonRows = await seasonRead;
   const ended = seasonRows.find(x => x.ends_on && x.ends_on < today && dayNum(today) - dayNum(x.ends_on) <= 14);
   const lookBack = ended && (() => {
     const ran = sessions.filter(s => s.season_id === ended.id && s.session_on <= ended.ends_on && !isSpecialty(s));
@@ -211,7 +213,7 @@ async function homeView() {
   })();
   // The week: This week, or Next to look ahead.
   const shownWeek = state.homeNext ? new Date(new Date(week + 'T12:00').getTime() + 7 * 864e5).toISOString().slice(0, 10) : week;
-  const standardsAll = await loadStandards();
+  const standardsAll = await standardsRead;
   const inWeek = d => mondayOf(d) === shownWeek;
   const weekSessions = sessions.filter(x => inWeek(x.session_on));
   const weekGames = live.filter(g => inWeek(g.played_on));
