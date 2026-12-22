@@ -674,6 +674,7 @@ async function start(session) {
       if (navigator.onLine) { await loadStarter(); await syncLibraries(); await publishDueReviews(); }
     } catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
+  recordVisit();
   await splashDone;
   await render();
 }

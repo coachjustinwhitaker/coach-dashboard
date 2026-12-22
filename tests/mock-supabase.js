@@ -34,6 +34,7 @@
     idp_plans: [{ checkpoint_id: 'cp1', player_id: 'p0', author_id: ME, team_id: T, going_well: 'First touch', working_on: 'Moving after the pass', status: 'approved', approved_by: ME, met: {} }],
     posts: [{ id: 'post1', team_id: T, author_id: ME, body: 'Welcome.', link: null, week_of: null, club: false, club_id: null, from_team: null, created_at: day(-1) }],
     app_feedback: [{ id: 'af1', kind: 'error', body: 'Sample crash', who: 'tester@example.com', screen: 'home', role: 'head', version: '1', device: 'phone', created_at: new Date().toISOString() }],
+    app_visits: [{ user_id: OTHER, who: 'tester@example.com', day: day(-2) }, { user_id: OTHER, who: 'tester@example.com', day: day(-1) }],
     alpha_testers: [{ email: 'tester@example.com', added_at: day(-1) }],
   };
   const table = name => db[name] ||= [];
