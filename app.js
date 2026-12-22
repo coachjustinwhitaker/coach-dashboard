@@ -604,7 +604,8 @@ async function render() {
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
-    state.teams.length > 1 ? h('div', { class: 'team' }, 'Fieldwork') : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
+    h('img', { class: 'nav-brand', src: 'brand/fieldwork-soccer-chalk.svg', alt: 'Fieldwork Soccer' }),
+    state.teams.length > 1 ? null : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
     tabs.map(([key, [label], g]) => [h('button', { class: (main.includes(key) ? 'main-tab' : 'extra') + (g === group && g.keys.length > 1 ? ' has-subs' : ''),
@@ -624,7 +625,7 @@ async function render() {
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'feedback' ? 'page' : null, onclick: openFeedback }, 'Send feedback'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
-      h('header', { class: 'pagehead' }, teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(),
+      h('header', { class: 'pagehead' + (state.tab === 'home' && !route ? ' branded' : '') }, state.tab === 'home' && !route && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-chalk.svg', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(), state.tab === 'home' && !route && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
       offlineBanner(), flash(), body)));

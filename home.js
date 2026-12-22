@@ -235,12 +235,12 @@ async function homeView() {
   // The week's story: what we develop and why, the focus skills. Changing it happens in Session Builder.
   const blocksThisWeek = [...new Set(weekSessions.filter(x => isBlock(x.block)).map(x => x.block))];
   const skillsOf = b => { const x = weekSessions.find(y => y.block === b); return x ? focusFor(x, sessions, standardsAll).map(r => r.area) : []; };
-  const story = weekFirst && h('div', { class: 'card week-story-home bk-' + weekFirst.block },
-    // A band in the block's color carries the week's theme.
-    h('div', { class: 'story-band' }, h('div', { class: 'band-sub' }, [isBlock(weekFirst.block) && BLOCKS[weekFirst.block], isBlock(weekFirst.block) && LEVELS[weekFirst.level]].filter(Boolean).join(' · ')),
-      h('div', { class: 'band-title' }, title)),
-    h('div', {}, h('div', { class: 'label' }, 'What we are developing'), h('p', { class: 'big-line' }, words.developing || (isHead() ? h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops ›') : '–'))),
-    h('div', {}, h('div', { class: 'label' }, 'Why'), h('p', {}, words.why || '–')),
+  const story = weekFirst && h('div', { class: 'card week-story-home' },
+    h('div', { class: 'eyebrow caps' }, state.homeNext || jumped ? 'That week’s intention' : 'This week’s intention'),
+    h('h2', {}, title),
+    isBlock(weekFirst.block) && h('span', { class: 'bk bk-' + weekFirst.block }, BLOCKS[weekFirst.block] + ' · ' + LEVELS[weekFirst.level]),
+    h('p', { class: 'big-line' }, words.developing || (isHead() ? h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops ›') : '–')),
+    h('div', { class: 'part-why' }, h('div', { class: 'label' }, 'Why it matters'), h('p', {}, words.why || '–')),
     h('div', {}, h('div', { class: 'label' }, 'Focus skills'), blocksThisWeek.length ? blocksThisWeek.map(b => {
       const k = skillsOf(b);
       return k.length ? h('div', {}, blockShort(b) + ': ' + k.join(', '))
@@ -265,13 +265,13 @@ async function homeView() {
     const reflected = new Set(fb.filter(f => f.session_id === x.id && !f.session_activity_id).map(f => f.author_id)).size;
     return h('div', { class: 'card day-card' + (x === nextUp ? ' next' : '') + (x.session_on === today ? ' today' : '') },
       h('div', { class: 'day-top' }, h('span', { class: 'label' }, [x.session_on === today ? 'Today' : dayName(x.session_on), startsAt(x) && clock(startsAt(x))].filter(Boolean).join(' · ')),
-        h('span', { class: 'day-state' }, ran ? 'Ran' : planState(x, items))),
+        h('span', { class: 'day-state state-pill st-' + (ran ? 'ran' : planState(x, items).toLowerCase().replace(' ', '-')) }, ran ? 'Ran' : planState(x, items))),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', x.id) }, (x.title || (isSpecialty(x) ? x.title || BLOCKS.specialty : BLOCKS[x.block])) + ' ›')),
-      h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block)), isBlock(x.block) && h('span', { class: 'muted' }, LEVELS[x.level])),
+      h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block))),
       // One line: how much is planned and how much is yours. The full list is on the practice.
       h('div', { class: 'muted' }, ran ? reflected + (reflected === 1 ? ' coach reflected' : ' coaches reflected')
-        : acts.length ? [acts.length + (acts.length === 1 ? ' activity' : ' activities'), mins && mins + ' min', yours && (yours === acts.length ? 'you lead all' : 'you lead ' + yours)].filter(Boolean).join(' · ')
-        : isHead() ? 'Nothing planned yet.' : 'Your head coach is still building it.'),
+        : acts.length ? [isBlock(x.block) && LEVELS[x.level], acts.length + (acts.length === 1 ? ' activity' : ' activities'), mins && mins + ' min', yours && (yours === acts.length ? 'you lead all' : 'you lead ' + yours)].filter(Boolean).join(' · ')
+        : [isBlock(x.block) && LEVELS[x.level], isHead() ? 'Nothing planned yet.' : 'Your head coach is still building it.'].filter(Boolean).join(' · ')),
       // Ask In / Maybe / Out until you've answered; after that a quiet line says what you said.
       !ran && (() => { const me = avail.find(r => r.session_id === x.id && r.user_id === state.user.id);
         return me ? h('div', { class: 'muted small-line' }, 'You: ' + AVAIL[me.status]) : rsvpPill(x, avail, names); })(),
@@ -341,6 +341,16 @@ async function homeView() {
   // Off week: the next few things coming up, so Home is never empty.
   const offWeek = !cards.length && coming.length > 0 && [h('div', { class: 'label' }, 'Nothing this week. Coming up'), h('div', { class: 'week-cards' }, coming)];
 
+  // Your own last practice reflection, in your own words. Other coaches' answers stay in Reflect.
+  const mineLast = fb.filter(f => f.author_id === state.user.id && !f.session_activity_id && (f.needs_work || f.comment || f.went_well))
+    .map(f => ({ f, x: sessions.find(s => s.id === f.session_id) })).filter(r => r.x && r.x.session_on <= today)
+    .sort((a, b) => b.x.session_on.localeCompare(a.x.session_on))[0];
+  const lastReflection = mineLast && h('div', { class: 'card insight' },
+    h('div', { class: 'eyebrow caps' }, 'From your last reflection'),
+    h('div', { class: 'muted' }, [dayName(mineLast.x.session_on), mineLast.x.title || BLOCKS[mineLast.x.block]].join(' · ')),
+    h('p', { class: 'quote' }, mineLast.f.needs_work || mineLast.f.comment || mineLast.f.went_well),
+    h('button', { type: 'button', class: 'link', onclick: () => { state.practiceMode[mineLast.x.id] = 'reflect'; open('practice', mineLast.x.id)(); } }, 'Open that reflection ›'));
+
   // Side column: form, the next big game, reflections, and the feed.
   const side = h('aside', { class: 'home-side' },
     h('div', { class: 'card glance-mini' },
@@ -358,22 +368,24 @@ async function homeView() {
   const LIMIT = 5, shownNeeds = state.homeNeedsAll ? allNeeds : allNeeds.slice(0, LIMIT);
   const groupsOf = many ? myTeams().map(t => [t, shownNeeds.filter(n => n.team === t.id)]).filter(([, r]) => r.length) : [[team(), shownNeeds]];
   const strip = allNeeds.length > 0 && h('div', { class: 'card needs-card' },
-    h('div', { class: 'label' }, 'Needs you · ' + allNeeds.length),
+    h('div', { class: 'card-head' }, h('h2', {}, 'Needs you'), h('span', { class: 'count-badge' }, allNeeds.length + (allNeeds.length === 1 ? ' item' : ' items'))),
     groupsOf.map(([t, rows]) => h('div', { class: 'need-group' },
       many && h('span', { class: 'team-tag' }, h('span', { class: 'dot ttbg' + teamTone(t.id), 'aria-hidden': 'true' }), t.name),
       rows.map(n => n.el))),
     allNeeds.length > LIMIT && !state.homeNeedsAll && h('button', { type: 'button', class: 'link', onclick: () => { state.homeNeedsAll = true; render(); } }, '+ ' + (allNeeds.length - LIMIT) + ' more'));
   const teamTabs = null; // the team menu decides whose story and form show
+  const weekCard = h('div', { class: 'card week-card' },
+    h('div', { class: 'week-row' }, h('h2', {}, shownLabel), weekSwitch),
+    jumped && !state.homeNext && h('p', { class: 'muted jump-note' }, 'Nothing on ' + team().name + '’s schedule this week.'),
+    weekStrip,
+    pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'past-rows' }, pastRows)]);
+  const comingUp = cards.length > 0 && h('div', { class: 'home-next' },
+    h('div', { class: 'section-head' }, h('div', { class: 'label section-label' }, 'Coming up'),
+      isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, jumped || state.homeNext ? 'Plan that week' : 'Plan this week')),
+    h('div', { class: 'week-cards' }, cards));
+  // A wide screen has two columns; a phone stacks them with what needs you first (see app.css).
+  side.prepend(...[strip, lastReflection].filter(Boolean));
   return h('div', { class: 'home home-week' },
-    h('div', { class: 'col' },
-      banner, lookBack, strip,
-      h('div', { class: 'week-row' }, h('div', { class: 'label section-label' }, shownLabel), weekSwitch),
-      jumped && !state.homeNext && h('p', { class: 'muted jump-note' }, 'Nothing on ' + team().name + '’s schedule this week.'),
-      weekStrip, story,
-      pastRows.length > 0 && [h('div', { class: 'label section-label' }, state.homeNext ? 'Earlier' : 'Earlier this week'), h('div', { class: 'card past-rows' }, pastRows)],
-      cards.length > 0 && [h('div', { class: 'section-head' }, h('div', { class: 'label section-label' }, 'Coming up'),
-          isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, jumped || state.homeNext ? 'Plan that week' : 'Plan this week')),
-        h('div', { class: 'week-cards' }, cards)], offWeek,
-      latestLine),
+    h('div', { class: 'col' }, banner, lookBack, weekCard, story, comingUp, offWeek && h('div', { class: 'home-next' }, offWeek), latestLine),
     side);
 }

@@ -111,7 +111,7 @@ async function reflectionsView() {
   const actTab = state.reflActTab || (rework.length ? 'rework' : tooEasy.length ? 'easy' : 'works');
   const ACT = { rework: ['Not landing', rework, 'Marked No or Too difficult more than once. Rework it, swap it, or try it at a lower level.'],
     easy: ['Too easy', tooEasy, 'Try its harder version, or the next step.'], works: ['Working', works, 'Mostly Yes, never too difficult. Worth using again.'] };
-  const flags = (rework.length || tooEasy.length || works.length) && h('div', { class: 'card' },
+  const flags = rework.length + tooEasy.length + works.length > 0 && h('div', { class: 'card' },
     h('h2', {}, 'Activities'),
     h('div', { class: 'refl-counts' }, Object.entries(ACT).map(([k, [label, list]]) => h('button', { type: 'button', class: 'refl-count c-' + k,
       'aria-pressed': String(actTab === k), onclick: () => { state.reflActTab = k; render(); } }, h('strong', {}, String(list.length)), h('span', {}, label)))),
