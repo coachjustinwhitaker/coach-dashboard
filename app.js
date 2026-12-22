@@ -75,12 +75,16 @@ const removeBtn = (what, fn) => h('button', { type: 'button', class: 'link dange
 } }, 'Remove');
 const flash = () => state.flash && h('div', { class: 'msg' + (state.flash.error ? ' error' : ''), role: 'status' }, state.flash.text);
 
+// The email service limits how many sign-in links it sends in an hour.
+const emailProblem = e => /rate limit|security purposes/i.test(e.message) ? 'Too many sign-in emails just now. Wait a while, then try once. An earlier link in your inbox may still work.' : e.message;
+
 function signInScreen() {
   root.replaceChildren(h('div', { class: 'signin' },
     h('h1', { class: 'brand' }, h('img', { src: 'brand/fieldwork-soccer-navy.svg', alt: 'Fieldwork Soccer', width: 280 })),
     flash(),
     h('form', { class: 'card', onsubmit: onSubmit(async v => {
-      await q(db.auth.signInWithOtp({ email: v.email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } }));
+      await q(db.auth.signInWithOtp({ email: v.email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } }))
+        .catch(e => { throw new Error(emailProblem(e)); });
     }, 'Check your email for the sign-in link.') },
       field('Email', { name: 'email', type: 'email', required: true, autocomplete: 'email' }),
       h('p', {}, h('button', { class: 'primary' }, 'Email me a sign-in link'))),
@@ -196,7 +200,7 @@ async function coachesView() {
         await q(db.from('team_invites').delete().eq('team_id', state.teamId).eq('email', email));
         await q(db.from('team_invites').insert({ team_id: state.teamId, email, role: v.role }));
         const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-        if (error) throw new Error('Invite saved, but the email did not send (' + error.message + '). Send them the app link instead.');
+        if (error) throw new Error('Invite saved, but the email did not send (' + emailProblem(error) + '). Send them the app link instead.');
       }, 'Invite sent.') },
         field('Email', { name: 'email', type: 'email', required: true }),
         pick('Role', 'role', [['assistant', 'Assistant'], ['head', 'Head coach']]),
@@ -496,7 +500,7 @@ async function gamesView(only, mode) {
     const g = games.find(x => x.id === only);
     const before = !g.cancelled && !scored(g);
     const keys = !g.cancelled && keysCard(g);
-    return [before && keys, before && routineCard(pregame, g, library), h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
+    return [before && keys, before && pregameCard(pregame, g, library), h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
       ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g)), !before && keys];
   }
 
@@ -512,7 +516,7 @@ async function gamesView(only, mode) {
 
   if (mode === 'pregame') return [h('h1', {}, 'Pregame routine'),
     hint('What the team does before every game. Change it for one game from that game\'s page.'),
-    isHead() || teamRoutine(pregame).length > 0 ? routineCard(pregame, null, library) : emptyNote('No pregame routine yet. Your head coach sets it here.')];
+    isHead() || teamRoutine(pregame).length > 0 ? pregameCard(pregame, null, library) : emptyNote('No pregame routine yet. Your head coach sets it here.')];
   return [h('h1', {}, 'Games'),
     seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
     form,

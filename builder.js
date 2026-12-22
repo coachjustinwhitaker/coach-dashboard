@@ -342,8 +342,12 @@ async function builderView() {
       } else guide = ['Looks complete', []];
       const guided = guide && (guide[1].length ? [h('div', { class: 'label guide' }, guide[0]), guide[1].map(([a, why]) => row(a, why))]
         : guide[0] === 'Looks complete' ? [h('div', { class: 'label guide' }, 'Looks complete'), h('p', { class: 'muted' }, 'A start, main work and a finish are in. Search or browse below to add more.')] : null);
-      results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), onFocus), group('Team favorites', star), group(!isBlock(s.block) ? (s.block === 'flex' ? 'Fits any practice' : BLOCKS[s.block]) : 'Fits ' + BLOCKS[s.block].split(' ')[0], block),
-        rest.length > 0 && (text ? group('Everything else', rest) : fold('builder-rest', {}, 'Everything else (' + rest.length + ')', rest.map(row))),
+      // Anything already offered above is not listed again below.
+      const offered = new Set((guide?.[1] || []).map(([a]) => a.id));
+      const fresh = list => list.filter(a => !offered.has(a.id));
+      const others = fresh(rest);
+      results.replaceChildren(...[guided, group('Fits this week\'s focus: ' + focusAreas.join(', '), fresh(onFocus)), group('Team favorites', fresh(star)), group(!isBlock(s.block) ? (s.block === 'flex' ? 'Fits any practice' : BLOCKS[s.block]) : 'Fits ' + BLOCKS[s.block].split(' ')[0], fresh(block)),
+        others.length > 0 && (text ? group('Everything else', others) : fold('builder-rest', {}, 'Everything else (' + others.length + ')', others.map(row))),
         !found.length && emptyNote('No activities match. Try another chip or clear the search.')].flat(3).filter(Boolean));
     };
     const search = h('input', { type: 'search', placeholder: 'Search activities', 'aria-label': 'Search activities', value: state.builderSearch || '',

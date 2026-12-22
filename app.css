@@ -1450,3 +1450,5 @@ nav button[aria-current=page]{background:var(--bg)}
 .day-card .rsvp .segmented>*{flex:1;justify-content:center;text-align:center}
 .home-side>.link{align-self:flex-start}
 @media (max-width:700px){.pagehead .sub *:not(.bk):not(.state-pill):not(button.secondary):not(button.primary),.pagehead .muted,.pagehead a:not(.go),.pagehead .link{color:var(--bg)}}
+nav .myself,nav .team{overflow-wrap:anywhere;min-width:0}
+nav .myself>*:first-child{flex:none}

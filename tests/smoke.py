@@ -40,6 +40,8 @@ def check(page, errors, label):
     page.wait_for_timeout(150)
     if page.locator('text=Could not load').count():
         failures.append(label + ': ' + page.locator('text=Could not load').first.inner_text())
+    if '[object ' in page.inner_text('body'):
+        failures.append(label + ': shows [object ...] on the page')
     over = page.evaluate('document.documentElement.scrollWidth - window.innerWidth')
     if over > 1:
         failures.append(f'{label}: {over}px sideways scroll')
