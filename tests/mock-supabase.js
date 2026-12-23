@@ -10,7 +10,7 @@
     kind: 'game', status: 'approved', levels: ['intro', 'dev'], minutes: 15, objective: 'Keep it and look up.', coaching_points: 'Scan early.',
     setup: '20 by 20 grid.', diagram: null, ages: [], players: '8+', equipment: 'Cones', progressions: null, retired_at: null, created_by: ME, created_at: day(-30) }));
   const sessions = [-9, -7, -2, 1, 3, 8].map((d, i) => ({ id: 'ses-' + i, season_id: S, team_id: T, session_on: day(d), block: blocks[1 + i % 3], level: 'intro',
-    published_at: d < 4 ? day(d - 3) : null, title: null, aim: null, ask: null, skills: [], cancelled: false, rule_id: null, slot: 'team', pinned: false, routine_added: false, review_until: null }));
+    published_at: d < (opts.drafts ? 1 : 4) ? day(d - 3) : null, title: null, aim: null, ask: null, skills: [], cancelled: false, rule_id: null, slot: 'team', pinned: false, routine_added: false, review_until: null }));
   const items = sessions.flatMap(s => [0, 1, 2, 4].map((a, n) => ({ id: s.id + '-' + n, session_id: s.id, team_id: T, activity_id: 'act-' + a,
     status: n === 2 && s.published_at === null ? 'requested' : 'approved', owner_id: null, requested_by: OTHER, led_by: null, position: n + 1, minutes: 20, created_at: day(-10) })));
   const players = ['Avery', 'Blake', 'Casey', 'Devon', 'Emery', 'Finley', 'Harper', 'Jordan'].map((n, i) => ({ id: 'p' + i, club_id: C, home_team_id: T, first_name: n, last_name: 'Demo', jersey: i + 1, active: true }));
@@ -37,6 +37,7 @@
     app_visits: [{ user_id: OTHER, who: 'tester@example.com', day: day(-2) }, { user_id: OTHER, who: 'tester@example.com', day: day(-1) }],
     alpha_testers: [{ email: 'tester@example.com', added_at: day(-1) }],
   };
+  window.mockDb = db;
   const table = name => db[name] ||= [];
   const one = (name, key, val) => table(name).find(r => r[key] === val) || null;
   const embed = (name, row, cols) => {
@@ -55,9 +56,14 @@
   const query = name => {
     const filters = [], orders = [];
     let cols = '*', single = false, limit = 0, write = null;
+    const filtered = {};
     const api = new Proxy({}, { get: (_, k) => {
       if (k === 'then') return (ok, bad) => {
-        if (write) { (window.mockWrites ||= []).push([name, write[0], write[1]]); return Promise.resolve({ data: null, error: null }).then(ok, bad); }
+        if (write) { // Writes are recorded, not applied: the tests check what the app asked the database to do.
+          (window.mockWrites ||= []).push([name, write[0], write[1], filtered]);
+          const made = write[0] === 'insert' ? [].concat(write[1]).map((r, n) => ({ id: 'new-' + n, ...r })) : [];
+          return Promise.resolve({ data: single ? made[0] || null : made, error: null }).then(ok, bad);
+        }
         let rows = table(name).filter(r => filters.every(f => f(r)));
         for (const [c, asc] of orders.slice().reverse()) rows = rows.slice().sort((a, b) => String(a[c] ?? '').localeCompare(String(b[c] ?? '')) * (asc ? 1 : -1));
         if (limit) rows = rows.slice(0, limit);
@@ -65,6 +71,7 @@
         return Promise.resolve({ data: single ? rows[0] || null : rows, error: null }).then(ok, bad);
       };
       return (...a) => {
+        if (k === 'eq' || k === 'in') filtered[a[0]] = a[1];
         if (k === 'select') cols = a[0] || '*';
         else if (k === 'eq') filters.push(r => r[a[0]] === undefined || r[a[0]] === a[1]);
         else if (k === 'neq') filters.push(r => r[a[0]] !== a[1]);
