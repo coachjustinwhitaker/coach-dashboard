@@ -556,7 +556,7 @@ async function builderView() {
           const rows = inOrder(list.filter(i => i.status === 'approved'));
           await q(db.from('session_activities').insert(rows.map((i, n) => ({ session_id: t.id, team_id: state.teamId, activity_id: i.activity_id,
             status: 'approved', owner_id: i.owner_id, led_by: i.led_by, position: n + 1, minutes: i.minutes, station_set: i.station_set,
-            progression_id: i.progression_id, progression_step: i.progression_step, questions: i.questions, note: i.note }))));
+            progression_id: i.progression_id, progression_step: i.progression_step, questions: i.questions, note: i.note, slot: i.slot }))));
           state.open.delete('copy-plan-' + s.id);
         }, 'Copied to ' + day(t.session_on) + '.');
       } }, 'Copy')),
