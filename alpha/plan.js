@@ -134,7 +134,9 @@ async function planView() {
   const weekCard = (week, i) => {
     const text = themeOf(week);
     const inWeek = sessions.filter(s => mondayOf(s.session_on) === week);
-    const drafts = inWeek.filter(s => !s.published_at);
+    // An assistant's practice publishes once they've sent it for review.
+    const unpublished = inWeek.filter(s => !s.published_at);
+    const drafts = unpublished.filter(s => !(s.assigned_to && !s.submitted_at));
     const editFocus = () => h('form', { class: 'add', onsubmit: onSubmit(async v => {
         const span = weeks.slice(i, i + (Number(v.span) || 1));
         const value = v.focus.trim();
@@ -145,7 +147,7 @@ async function planView() {
       field('For how many weeks', { name: 'span', type: 'number', min: 1, max: 12, value: 1 }),
       h('button', { class: 'primary' }, 'Save'),
       h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'));
-    const status = !drafts.length ? 'Published' : drafts.length === inWeek.length ? 'Draft' : 'Part published';
+    const status = !unpublished.length ? 'Published' : unpublished.length === inWeek.length ? 'Draft' : 'Part published';
     return fold('week-' + season.id + week, { class: 'card week' },
       h('span', {}, h('strong', {}, 'Week ' + (i + 1) + ', ' + fmt(week)), ' ',
         h('span', { class: 'muted' }, [text, inWeek.length + (inWeek.length === 1 ? ' session' : ' sessions'), status].filter(Boolean).join(' · '))),
@@ -194,7 +196,7 @@ async function buildPlan(season, rules, breaks, allSessions, { mix, weeks = 16, 
   // Planned practices stay as they are: past ones, anything with a plan, and anything set by hand.
   const upcoming = sessions.filter(s => s.session_on >= today);
   const withItems = new Set(upcoming.length ? (await q(db.from('session_activities').select('session_id').in('session_id', upcoming.map(s => s.id)))).map(i => i.session_id) : []);
-  const planned = s => s.session_on < today || s.pinned || s.cancelled || s.published_at || s.title || s.aim || s.ask || s.skills?.length
+  const planned = s => s.session_on < today || s.pinned || s.cancelled || s.published_at || s.assigned_to || s.title || s.aim || s.ask || s.skills?.length
     || s.block === 'scrimmage' || withItems.has(s.id);
   const onDay = new Map(sessions.map(s => [s.session_on, s]));
   const fixed = {};

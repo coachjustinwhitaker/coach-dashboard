@@ -124,7 +124,7 @@ async function reflectionsView() {
     const line = rows.length ? [tally(rows, 'objective', REACHED), tally(rows, 'difficulty', DIFFICULTY)].filter(Boolean).join(' | ') : 'No reflections yet';
     return fold('refl-' + s.id, { class: 'plus refl-practice' },
       h('span', { class: 'refl-head' }, h('strong', {}, shortDate(s.session_on) + (s.title ? ' · ' + s.title : '')),
-        h('span', { class: 'muted block' }, LEVELS[s.level] + ' · ' + line)),
+        h('span', { class: 'muted block' }, [LEVELS[s.level], s.assigned_to && 'Built by ' + who(s.assigned_to), line].filter(Boolean).join(' · '))),
       rows.map(f => h('div', { class: 'muted' }, who(f.author_id) + ': ' + [f.objective && REACHED[f.objective], f.difficulty && DIFFICULTY[f.difficulty]].filter(Boolean).join(' · '))),
       notes.map(([a, k, v]) => h('div', { class: 'refl-note' }, k && h('span', { class: 'muted' }, k + ': '), v, h('span', { class: 'muted' }, ' · ' + who(a)))),
       h('button', { type: 'button', class: 'link', onclick: () => { state.practiceMode[s.id] = 'reflect'; location.hash = hrefOf('practice', s.id); } }, 'Open this practice'));

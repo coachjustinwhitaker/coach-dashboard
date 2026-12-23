@@ -27,7 +27,7 @@ function alphaWelcome() {
   return h('div', { class: 'card alpha-welcome' },
     h('h2', {}, 'Welcome to the alpha'),
     h('p', {}, assistant
-      ? 'You are an assistant coach here. See each plan, run your activities, reflect and suggest changes. The head coach approves requests and publishes.'
+      ? 'You are an assistant coach here. See each plan, run your activities, reflect and suggest changes. If the head coach assigns you a practice, build it and send it for review. The head coach approves and publishes.'
       : 'Thanks for testing. Plan, coach, reflect: try the whole loop with your demo team, and tell me what gets in your way.'),
     h('p', { class: 'muted' }, 'Demo data only. Send feedback is in the menu under your name.'),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'What to try'),
@@ -95,7 +95,7 @@ async function otherTeamsWeek(week, own) {
     const ran = isGame ? kickedOff(x) : started(x);
     const label = [x.session_on === today || x.played_on === today ? 'Today' : dayName(e.on), (isGame ? x.kickoff : startOf(x)) && clock(isGame ? x.kickoff : startOf(x))].filter(Boolean).join(' · ');
     const btn = isGame ? [ran ? 'Game notes' : 'Game day', open('game', x.id)] : ran ? ['Reflect', open('practice', x.id, 'reflect')]
-      : !x.published_at && headOf(e.team) ? ['Build it', () => { state.teamId = e.team; openBuilder(x); }]
+      : !x.published_at && (headOf(e.team) || assignedToMe(x)) ? [x.submitted_at && headOf(e.team) ? 'Review it' : 'Build it', () => { state.teamId = e.team; openBuilder(x); }]
       : !x.published_at ? ['See the plan', open('practice', x.id, 'run')] : ['Run it', open('practice', x.id, 'run')];
     return [e.on + (e.at ?? 1440).toString().padStart(4, '0'), h('div', { class: 'card day-card other' },
       teamTag(e.team),
@@ -109,6 +109,8 @@ async function otherTeamsWeek(week, own) {
   // Their needs, as chips that say whose they are.
   const chip = (id, text, go) => ({ team: id, el: h('button', { type: 'button', class: 'need-chip', onclick: () => { state.teamId = id; go(); } }, text + ' ›') });
   const needs = [
+    sessions.filter(s => s.assigned_to && !s.published_at && s.session_on >= today && (headOf(s.team_id) ? s.submitted_at : assignedToMe(s) && !s.submitted_at))
+      .map(s => chip(s.team_id, (headOf(s.team_id) ? 'Review the plan for ' : 'Build ') + shortDate(s.session_on), () => openBuilder(s))),
     // This week's practices to reflect on show in Earlier this week instead.
     sessions.filter(s => started(s) && dayNum(s.session_on) >= dayNum(today) - 3 && !answered(s) && !inWeek(s.session_on)).reverse()
       .map(s => chip(s.team_id, 'Reflect on ' + shortDate(s.session_on), open('practice', s.id, 'reflect'))),

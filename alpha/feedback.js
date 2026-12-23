@@ -22,6 +22,17 @@ function reportCrash(what) {
 window.addEventListener('error', e => reportCrash(e.error || e.message));
 window.addEventListener('unhandledrejection', e => reportCrash(e.reason));
 
+// Alpha visit record: that you opened the app today. Who and which day, nothing about what you did.
+let visitDay;
+function recordVisit() {
+  const day = todayIso();
+  if (!state.user || !navigator.onLine || visitDay === state.user.id + day) return;
+  visitDay = state.user.id + day;
+  db.rpc('record_visit').then(() => {}, () => {});
+}
+// A home-screen app can stay open for days, so coming back to it counts too.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recordVisit(); });
+
 // The screen you were on when you tapped Send feedback is the one that gets recorded.
 function openFeedback() {
   if (state.tab !== 'feedback') state.feedbackFrom = feedbackContext().screen;
@@ -40,10 +51,13 @@ function feedbackView() {
 
 async function inboxView() {
   if (!state.editor) return [h('h1', {}, 'Feedback'), h('p', { class: 'muted' }, 'Only the app owner reads feedback.')];
-  const [rows, testers, canDemo] = await Promise.all([
+  const [rows, testers, canDemo, visits] = await Promise.all([
     q(db.from('app_feedback').select('*').order('created_at', { ascending: false }).limit(100)),
     q(db.from('alpha_testers').select('email,added_at').order('added_at')),
-    q(db.rpc('can_create_demo'))]);
+    q(db.rpc('can_create_demo')),
+    q(db.from('app_visits').select('who,day').order('day', { ascending: false }).limit(1000))]);
+  const byCoach = new Map();
+  for (const v of visits) byCoach.set(v.who, [...byCoach.get(v.who) || [], v.day]);
   const card = f => h('div', { class: 'card' },
     h('p', {}, f.kind === 'error' && h('span', { class: 'badge' }, 'Crash'), ' ', f.body),
     h('p', { class: 'muted' }, [f.who, f.screen, f.role, 'v' + f.version, new Date(f.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })].filter(Boolean).join(' · ')),
@@ -58,6 +72,12 @@ async function inboxView() {
         field('Tester email', { name: 'email', type: 'email', required: true, autocomplete: 'off' }),
         h('button', { class: 'primary' }, 'Add tester')),
       canDemo && h('button', { type: 'button', class: 'secondary', onclick: () => act(makeDemoTeam, 'Demo team ready. Pick Demo U13 in the team menu.') }, 'Make my own demo team')),
+    h('div', { class: 'card' }, h('h2', {}, 'Days opened'),
+      h('p', { class: 'muted' }, 'Which days each person opened the app. Nothing about what they did. Delete it when the alpha ends.'),
+      byCoach.size ? [...byCoach].map(([who, days]) => h('div', { class: 'row' }, h('div', { class: 'grow' }, who,
+        h('div', { class: 'muted' }, days.slice(0, 10).map(d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })).join(', '))),
+        h('span', { class: 'badge' }, days.length + (days.length === 1 ? ' day' : ' days')))) : h('p', { class: 'muted' }, 'Nothing yet.'),
+      byCoach.size > 0 && removeBtn('all visit records', () => q(db.from('app_visits').delete().gte('day', '2000-01-01')))),
     h('h2', {}, 'Messages'),
     rows.length ? rows.map(card) : h('p', { class: 'muted' }, 'Nothing yet.')];
 }

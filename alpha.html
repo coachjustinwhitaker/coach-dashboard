@@ -7,62 +7,90 @@
 <link rel="icon" href="brand/favicon.ico" sizes="48x48">
 <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="stylesheet" href="theme.css">
 <style>
-  body{font-family:Inter,system-ui,-apple-system,sans-serif;max-width:680px;margin:0 auto;padding:24px 18px 60px;color:#1B2946;line-height:1.55;background:#F2EFE7}
-  h1{font-size:28px;margin:8px 0 4px} h2{font-size:18px;margin:26px 0 6px}
-  .draft{background:#FFF1E0;border-left:4px solid #E07B00;padding:10px 12px;border-radius:6px}
-  ul,ol{padding-left:20px} li{margin:4px 0} .muted{color:#5B6B7A;font-size:14px}
-  .go{display:inline-block;background:#1B2946;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;margin-top:8px}
-  .loop{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-  .loop span{background:#fff;border:1px solid #D7D5CD;border-radius:999px;padding:4px 12px;font-weight:600}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--navy);font:16px/1.55 var(--font)}
+  header{background:var(--navy);color:var(--bg);padding:calc(28px + env(safe-area-inset-top)) 20px 56px}
+  .wrap{max-width:680px;margin:0 auto}
+  header img{display:block;width:210px;height:auto;margin-bottom:28px}
+  header .eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+  h1{font:700 34px/1.15 var(--display);letter-spacing:-.01em;margin:6px 0 10px}
+  header p{margin:0;opacity:.9}
+  main{max-width:680px;margin:-32px auto 0;padding:0 14px calc(48px + env(safe-area-inset-bottom))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px #1B29460B;padding:18px;margin-bottom:12px}
+  h2{font:700 19px/1.25 var(--display);margin:0 0 10px}
+  p{margin:0 0 10px} p:last-child,ul:last-child,ol:last-child{margin-bottom:0}
+  ul{padding-left:20px;margin:0 0 10px} li{margin:6px 0}
+  .loop{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}
+  .loop span{background:var(--navy);color:#fff;border-radius:8px;padding:12px 2px;text-align:center;font-weight:700;font-size:14px}
+  .try{list-style:none;padding:0;margin:0;counter-reset:n}
+  .try li{counter-increment:n;display:flex;gap:12px;margin:0;padding:11px 0;border-top:1px solid var(--sage)}
+  .try li:first-child{border-top:0;padding-top:0}
+  .try li::before{content:counter(n);flex:0 0 28px;height:28px;border-radius:50%;background:var(--sage);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .go{display:block;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;text-align:center;padding:14px 20px;border-radius:10px;margin:18px 0 10px}
+  .muted{color:var(--slate-dark);font-size:14px;text-align:center}
+  a{color:inherit} a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 </style>
 </head>
 <body>
-<h1>Thanks for testing</h1>
-<p class="muted">Fieldwork · early alpha</p>
-<p class="draft">Draft. Justin edits this before it goes to testers.</p>
-
+<header><div class="wrap">
+  <img src="brand/fieldwork-soccer-chalk.svg" alt="Fieldwork Soccer">
+  <div class="eyebrow">Early alpha</div>
+  <h1>Thanks for testing</h1>
+  <p>Plan. Apply. Reflect. Adapt.</p>
+</div></header>
+<main>
+<section class="card">
 <p>This is a coaching app I've been building around how I plan, run and look back on a season. It's not a drill library. It's the whole loop: a season plan, the practices that come out of it, what happened when you ran them, and how each player is growing.</p>
 <p>You're one of a handful of coaches seeing it first. I want to know what makes sense, what doesn't, and what gets in your way.</p>
-
+</section>
+<section class="card">
 <h2>The short version</h2>
 <ul>
   <li><strong>One to two weeks.</strong> Then it moves toward a wider beta for spring.</li>
   <li><strong>Demo data only.</strong> You get a made-up team. Please don't put real players in.</li>
   <li><strong>It changes every day.</strong> I'm still building, and fixes land overnight. If something looks different tomorrow, that's why.</li>
 </ul>
-
+</section>
+<section class="card">
 <h2>Coach the whole loop</h2>
-<p><strong>Plan. Apply. Reflect. Adapt.</strong></p>
-<div class="loop"><span>Plan</span><span>Apply</span><span>Reflect</span><span>Adapt</span></div>
+<div class="loop" aria-label="Plan. Apply. Reflect. Adapt."><span>Plan</span><span>Apply</span><span>Reflect</span><span>Adapt</span></div>
 <p>Most of us are good at the middle part. The app is built to make the other two easy enough that they actually happen. After a practice, take two minutes to reflect: what landed, what didn't, what you'd change. Reflect also has a journal that's just for you. Over a season that's what makes you a better coach, not just a busier one. And it's the same idea for players: IDPs and player notes are how you see each kid grow, not just the team.</p>
-
+</section>
+<section class="card">
 <h2>What to try</h2>
-<ol>
-  <li>Plan two practices, then run them from your phone (Run it), and reflect on each.</li>
-  <li>Leave a few player notes after a practice or game.</li>
-  <li>Do one IDP sit-down with a demo player. Let the "player" tap their own answers.</li>
-  <li>Fill out one game report.</li>
-  <li>Poke around anything else. Getting lost is useful feedback too.</li>
+<ol class="try">
+  <li><div>Plan two practices, then run them from your phone (Run it), and reflect on each.</div></li>
+  <li><div>Leave a few player notes after a practice or game.</div></li>
+  <li><div>Do one IDP sit-down with a demo player. Let the "player" tap their own answers.</div></li>
+  <li><div>Fill out one game report.</div></li>
+  <li><div>Have an assistant coach on your team? Assign them a practice in Session Builder. They build it, you publish it.</div></li>
+  <li><div>Poke around anything else. Getting lost is useful feedback too.</div></li>
 </ol>
-
+</section>
+<section class="card">
 <h2>The blocks</h2>
 <p>Every practice belongs to a block, and each block solves one problem in the game. Tap any colored block tag to read about it, or open Library, then Methodology.</p>
-
+</section>
+<section class="card">
 <h2>Tell me things</h2>
 <p>Use <strong>Send feedback</strong> in the menu under your name. It's one text box. It sends what screen you were on so you don't have to explain where you were. Small stuff counts: a confusing word, a button you couldn't find, a "why would I do this?"</p>
-
+</section>
+<section class="card">
 <h2>What it's not yet</h2>
 <ul>
   <li>No native app. It's a web page you add to your home screen.</li>
   <li>Only a few ages are filled in. U13 is the most complete.</li>
   <li>Things will break. When they do, tell me what you were doing.</li>
 </ul>
-
+</section>
+<section class="card">
 <h2>Privacy</h2>
 <p>No birthdays, addresses or medical information, ever. Your notes stay with your team's coaches. <a href="privacy.html">The full privacy notice</a>.</p>
-
+</section>
 <a class="go" href="./">Open the app</a>
 <p class="muted">Questions? Text me or use Send feedback. Justin</p>
+</main>
 </body>
 </html>

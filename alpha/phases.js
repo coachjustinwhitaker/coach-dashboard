@@ -131,7 +131,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
       }
       return h('div', { class: 'wk-practice' },
         h('button', { type: 'button', class: 'link', onclick: () => openBuilder(x) }, dayOf(x.session_on) + ' ›'),
-        h('span', { class: 'state-pill st-' + st.toLowerCase().replace(' ', '-') }, (st === 'Published' ? '✓ ' : '') + st),
+        h('span', { class: 'state-pill st-' + st.toLowerCase().replace(/ /g, '-') }, (st === 'Published' ? '✓ ' : '') + st),
         sel || blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : undefined));
     })));
   };

@@ -1516,3 +1516,9 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .built-by{font-size:13px;font-weight:700;color:var(--navy)}
 .assigned-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:0;border-top:1px solid var(--line);padding:6px 0;font:inherit;color:var(--navy);text-align:left;cursor:pointer}
 .assigned-row .block{display:block;font-size:13px}
+/* Phone: an assistant's plain block tag and status must not push the Phase list wider than the screen. */
+@media (max-width:700px){
+  .wk-practices{grid-template-columns:auto minmax(0,1fr)}
+  .wk-practice>.link{min-width:0}
+  .wk-practice>.bk,.wk-practice>.bk-pick{grid-column:1/-1;justify-self:start;white-space:normal;min-width:0;margin-bottom:6px}
+}

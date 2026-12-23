@@ -27,7 +27,7 @@ function alphaWelcome() {
   return h('div', { class: 'card alpha-welcome' },
     h('h2', {}, 'Welcome to the alpha'),
     h('p', {}, assistant
-      ? 'You are an assistant coach here. See each plan, run your activities, reflect and suggest changes. The head coach approves requests and publishes.'
+      ? 'You are an assistant coach here. See each plan, run your activities, reflect and suggest changes. If the head coach assigns you a practice, build it and send it for review. The head coach approves and publishes.'
       : 'Thanks for testing. Plan, coach, reflect: try the whole loop with your demo team, and tell me what gets in your way.'),
     h('p', { class: 'muted' }, 'Demo data only. Send feedback is in the menu under your name.'),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'What to try'),
