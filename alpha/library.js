@@ -17,6 +17,17 @@ const inBlock = (a, k) => a.block === k || a.block2 === k;
 const fold = (key, props, summary, ...kids) => h('details', { ...props, open: state.open.has(key),
   ontoggle: e => { if (e.target.open) state.open.add(key); else state.open.delete(key); } }, h('summary', {}, summary), kids);
 
+// Shows a tapped choice straight away, before it has saved.
+function markTap(button, on) {
+  for (const b of button.parentElement.children) b.setAttribute('aria-pressed', String(on && b === button));
+}
+
+function queueSave(key, run) {
+  const queue = ((state.saveQueue ||= {})[key] ||= { last: Promise.resolve(), waiting: 0 });
+  queue.waiting++;
+  return (queue.last = queue.last.then(run).catch(() => {}).then(() => { queue.waiting--; }));
+}
+
 // Redraws without jumping back to the top.
 async function keepPlace(fn, done) {
   const y = window.scrollY;
@@ -601,7 +612,11 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
       onblur: () => { const v = area.value.trim() || null; if (v !== ((entry ? entry[JCOL[name]] : mine?.[name]) || null)) saveText(false); } });
     return area;
   };
-  const save = (change, post) => keepPlace(async () => {
+  // Saves for one reflection run one at a time, each against the row as it is by then, so quick taps
+  // (or a tap while a box is saving) never overwrite each other.
+  const save = (change, post) => queueSave(key, () => keepPlace(async () => {
+    const mine = (await q(db.from('feedback').select('*').eq('session_id', session.id).eq('author_id', state.user.id)))
+      .find(f => (f.session_activity_id || null) === (item?.id || null));
     const next = { difficulty: mine?.difficulty || null, objective: mine?.objective || null, comment: mine?.comment || null,
       ...(item ? {} : { went_well: mine?.went_well || null, needs_work: mine?.needs_work || null }), ...change };
     if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
@@ -609,6 +624,14 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
       : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
     if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
     if (post) await q(db.from('posts').insert(post));
+  }));
+  // What you have tapped but the database has not confirmed yet counts as your answer.
+  const chosen = column => { const p = state.pendingTaps?.[key]; return p && column in p ? p[column] : mine?.[column] ?? null; };
+  const saveTap = (column, value) => save({ [column]: value }).then(() => {
+    const failed = state.lastFlash?.error;
+    if (failed) (state.tapFailed ||= {})[key] = true;
+    // Once nothing else is waiting, the screen goes back to showing what was saved.
+    if (!state.saveQueue[key].waiting) { delete state.pendingTaps?.[key]; if (failed) return render(); }
   });
   const other = { objective: 'difficulty', difficulty: 'objective' };
   // Answer first, then see the staff's answers, so nobody's answer leans on someone else's.
@@ -621,12 +644,16 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   // Shown only once your whole reflection is finished (or you chose to look first).
   const finished = state.reflectDone?.[session.id] ?? answered;
   const taps = (label, column, options) => h('div', { class: 'taps' + (locked ? ' locked' : '') }, h('span', { class: 'muted' }, label),
-    h('div', { class: 'seg', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value), disabled: locked,
-      onclick: () => {
-        const next = mine?.[column] === value ? null : value;
-        if (next && mine?.[other[column]] && onBoth) onBoth(); // both answered: the caller moves on
-        save({ [column]: next });
-      } }, text))));
+    h('div', { class: 'seg', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(chosen(column) === value), disabled: locked,
+      onclick: e => {
+        const next = chosen(column) === value ? null : value;
+        ((state.pendingTaps ||= {})[key] ||= {})[column] = next;
+        delete state.tapFailed?.[key];
+        markTap(e.currentTarget, !!next);
+        if (next && chosen(other[column]) && onBoth) onBoth(); // both answered: the caller moves on
+        saveTap(column, next);
+      } }, text))),
+    column === 'difficulty' && state.tapFailed?.[key] && h('div', { class: 'msg error', role: 'alert' }, 'That answer did not save. Tap it again.'));
   // A whole session gets the same boxes as game notes. An activity gets one comment box.
   const fields = item ? [['comment', 'Comment']] : [['went_well', 'What went well'], ['needs_work', 'What needs work'], ['comment', 'Anything else']];
   const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);
