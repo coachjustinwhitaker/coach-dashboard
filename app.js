@@ -89,7 +89,7 @@ function signInScreen() {
     h('form', { class: 'card', onsubmit: onSubmit(async v => {
       await q(db.auth.signInWithOtp({ email: v.email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } }))
         .catch(e => { throw new Error(emailProblem(e)); });
-    }, 'Check your email for the sign-in link.') },
+    }, 'Check your email for the sign-in link. Not there? Look in your spam folder.') },
       field('Email', { name: 'email', type: 'email', required: true, autocomplete: 'email' }),
       h('p', {}, h('button', { class: 'primary' }, 'Email me a sign-in link'))),
     h('p', { class: 'muted' }, APP_CONFIG.label, ' · ', h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))));
