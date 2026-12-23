@@ -25,10 +25,11 @@ function alphaWelcome() {
   const done = () => { try { localStorage.setItem(welcomeKey(), '1'); } catch (e) { state.welcomed = true; } render(); };
   const assistant = myTeams().length > 0 && myTeams().every(t => t.role === 'assistant');
   return h('div', { class: 'card alpha-welcome' },
-    h('h2', {}, 'Welcome to the alpha'),
+    h('div', { class: 'eyebrow' }, 'Founding Coach · Early Alpha'),
+    h('h2', {}, 'Welcome to Fieldwork'),
     h('p', {}, assistant
       ? 'You are an assistant coach here. See each plan, run your activities, reflect and suggest changes. If the head coach assigns you a practice, build it and send it for review. The head coach approves and publishes.'
-      : 'Thanks for testing. Plan, coach, reflect: try the whole loop with your demo team, and tell me what gets in your way.'),
+      : 'I\u2019ve been building Fieldwork around how I plan, coach and learn throughout a season. The goal is to help us become better coaches. Try the whole loop with your demo team, and tell me what gets in your way.'),
     h('p', { class: 'muted' }, 'Demo data only. Send feedback is in the menu under your name.'),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'What to try'),
       h('button', { type: 'button', class: 'link', onclick: done }, 'Got it')));
