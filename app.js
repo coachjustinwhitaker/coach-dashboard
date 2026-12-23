@@ -645,7 +645,8 @@ async function renderScreen(stale) {
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name),
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'help' ? 'page' : null, onclick: () => goTo('help') }, 'How it works'),
-      h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'feedback' ? 'page' : null, onclick: openFeedback }, 'Send feedback'), signOut));
+      h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'feedback' ? 'page' : null, onclick: openFeedback }, 'Send feedback'),
+      h('button', { type: 'button', class: 'help-link', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'Alpha guide'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' + (state.tab === 'home' && !route ? ' branded' : '') }, state.tab === 'home' && !route && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-chalk.svg', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(), state.tab === 'home' && !route && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
