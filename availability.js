@@ -182,7 +182,7 @@ function practiceControls(s, sessions) {
       if (confirm('Cancel this session? It stays marked cancelled, and you can restore it.')) set({ cancelled: true }, 'Session cancelled.');
     } }, 'Cancel session')));
   // Change what kind of practice it is: a block, Flex or a Scrimmage.
-  const kind = pick('Practice type', 'block', PRACTICE_TYPES, s.block);
+  const kind = pick('Practice type', 'block', practiceTypes(team().age_group, s.block), s.block);
   const level = pick('Level', 'level', Object.entries(LEVELS), s.level);
   const showLevel = () => { level.hidden = !isBlock(kind.querySelector('select').value); };
   kind.querySelector('select').addEventListener('change', showLevel);

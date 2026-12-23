@@ -17,7 +17,13 @@ const SKILL_AREAS = {
   game: ['Perception & Awareness', 'Reaction & Speed', 'Decision-Making'],
   moment: ['Recognizing the Moment', 'Executing Final Actions', 'Composure & Ownership', 'Preparation & Body Shape'] };
 // What a practice can be: the five blocks, Flex or a Scrimmage. Warm-up is only a library category.
-const PRACTICE_TYPES = Object.entries(BLOCKS).filter(([k]) => k !== 'warmup' && k !== 'specialty');
+// Blocks come online with age: U11-U12 plays B1 to B4. An age not listed here has all five.
+const AGE_BLOCKS = { u11: ['ball', 'teammates', 'defending', 'game'], u12: ['ball', 'teammates', 'defending', 'game'] };
+const ageHasBlock = (age, b) => !isBlock(b) || !AGE_BLOCKS[(age || '').toLowerCase()] || AGE_BLOCKS[(age || '').toLowerCase()].includes(b);
+// A season mix without the blocks this age doesn't have yet.
+const ageMix = (age, mix) => Object.fromEntries(Object.entries(mix).filter(([k]) => ageHasBlock(age, k)));
+// The choices for one practice. A block it already has stays listed, so nothing changes by being opened.
+const practiceTypes = (age, current) => Object.entries(BLOCKS).filter(([k]) => k !== 'warmup' && k !== 'specialty' && (k === current || ageHasBlock(age, k)));
 // A specialty session is an extra training outside the regular schedule, made from its own schedule day.
 const isSpecialty = s => s?.block === 'specialty';
 // The schedule day a session comes from: its own for a specialty session, else the weekly practice that day.
@@ -99,4 +105,4 @@ function spiral(dates, mix, ballFirst, fixed = {}) {
   }
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { dayNum, isoDay, mondayOf, practiceDates, scaleMix, spiral, DEFAULT_MIX, BLOCKS, LEVELS, isBlock };
+if (typeof module !== 'undefined') module.exports = { dayNum, isoDay, mondayOf, practiceDates, scaleMix, spiral, ageMix, ageHasBlock, DEFAULT_MIX, BLOCKS, LEVELS, isBlock };

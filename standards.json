@@ -985,5 +985,629 @@
    "Win the second ball or clear it after the block",
    "Intercept a long ball at its highest point"
   ]
- }
+ },
+{
+ "id": "u12-b1-perception-preparation-intro",
+ "age": "u12",
+ "block": "ball",
+ "level": "intro",
+ "area": "Perception & Preparation",
+ "position": 0,
+ "bullets": [
+  "Scan occasionally before receiving to identify pressure or teammates",
+  "Begin adjusting body shape to face the field when possible",
+  "Recognize obvious moments of time vs. immediate pressure"
+ ]
+},
+{
+ "id": "u12-b1-perception-preparation-dev",
+ "age": "u12",
+ "block": "ball",
+ "level": "dev",
+ "area": "Perception & Preparation",
+ "position": 1,
+ "bullets": [
+  "Scan regularly before receiving under light to moderate pressure",
+  "Receive on the half-turn when space allows",
+  "Recognize when one-touch play is needed vs. when they can take a touch"
+ ]
+},
+{
+ "id": "u12-b1-perception-preparation-app",
+ "age": "u12",
+ "block": "ball",
+ "level": "app",
+ "area": "Perception & Preparation",
+ "position": 2,
+ "bullets": [
+  "Scan early and often, even under active pressure",
+  "Adjust position before receiving to create time and space",
+  "Consistently recognize tempo: one-touch, two-touch, or carry"
+ ]
+},
+{
+ "id": "u12-b1-footwork-ball-mastery-intro",
+ "age": "u12",
+ "block": "ball",
+ "level": "intro",
+ "area": "Footwork & Ball Mastery",
+ "position": 3,
+ "bullets": [
+  "Use small, controlled touches to settle the ball",
+  "Show basic coordination when changing direction",
+  "Begin using body position to protect the ball when pressured"
+ ]
+},
+{
+ "id": "u12-b1-footwork-ball-mastery-dev",
+ "age": "u12",
+ "block": "ball",
+ "level": "dev",
+ "area": "Footwork & Ball Mastery",
+ "position": 4,
+ "bullets": [
+  "Use first touch to move the ball away from pressure",
+  "Adjust footwork to receive with inside or outside foot as needed",
+  "Protect the ball using body shape when pressure arrives"
+ ]
+},
+{
+ "id": "u12-b1-footwork-ball-mastery-app",
+ "age": "u12",
+ "block": "ball",
+ "level": "app",
+ "area": "Footwork & Ball Mastery",
+ "position": 5,
+ "bullets": [
+  "First touch consistently creates a new angle or breaks pressure",
+  "Maintain balance and coordination while changing direction at speed",
+  "Shield the ball effectively under pressure"
+ ]
+},
+{
+ "id": "u12-b1-feints-body-movement-intro",
+ "age": "u12",
+ "block": "ball",
+ "level": "intro",
+ "area": "Feints & Body Movement",
+ "position": 6,
+ "bullets": [
+  "Use simple body movements to suggest one action and take another",
+  "Show balance and coordination when shifting weight or changing direction",
+  "Begin recognizing when a defender is close enough to manipulate"
+ ]
+},
+{
+ "id": "u12-b1-feints-body-movement-dev",
+ "age": "u12",
+ "block": "ball",
+ "level": "dev",
+ "area": "Feints & Body Movement",
+ "position": 7,
+ "bullets": [
+  "Use body feints to commit or delay a defender before first touch",
+  "Coordinate feint and first touch to move into space",
+  "Maintain balance and control while changing direction under light pressure"
+ ]
+},
+{
+ "id": "u12-b1-feints-body-movement-app",
+ "age": "u12",
+ "block": "ball",
+ "level": "app",
+ "area": "Feints & Body Movement",
+ "position": 8,
+ "bullets": [
+  "Choose between feint, first touch, or immediate pass based on defender position",
+  "Use body movement to create space to play forward or escape pressure",
+  "Execute feints at game speed while scanning for next action"
+ ]
+},
+{
+ "id": "u12-b1-passing-receiving-intro",
+ "age": "u12",
+ "block": "ball",
+ "level": "intro",
+ "area": "Passing & Receiving",
+ "position": 9,
+ "bullets": [
+  "Complete short passes with correct surface",
+  "Receive the ball with intent to control first",
+  "Attempt to pass to open teammates rather than defaulting forward"
+ ]
+},
+{
+ "id": "u12-b1-passing-receiving-dev",
+ "age": "u12",
+ "block": "ball",
+ "level": "dev",
+ "area": "Passing & Receiving",
+ "position": 10,
+ "bullets": [
+  "Weight and pace the pass so the teammate can continue without slowing down",
+  "Avoid passing to a teammate surrounded by two or more opponents",
+  "Receive on the bounce or from the air with a soft first touch"
+ ]
+},
+{
+ "id": "u12-b1-passing-receiving-app",
+ "age": "u12",
+ "block": "ball",
+ "level": "app",
+ "area": "Passing & Receiving",
+ "position": 11,
+ "bullets": [
+  "Play the right pass at the right speed and time under active pressure",
+  "Play a long pass in the air to a teammate in space",
+  "Play first time when the picture demands it and the pass can be accurate"
+ ]
+},
+{
+ "id": "u12-b1-shooting-intro",
+ "age": "u12",
+ "block": "ball",
+ "level": "intro",
+ "area": "Shooting",
+ "position": 12,
+ "bullets": [
+  "Shoot on goal when the chance is there instead of passing it up",
+  "Strike the ball cleanly with the laces or inside of the foot",
+  "Look at the goal and the goalkeeper before shooting"
+ ]
+},
+{
+ "id": "u12-b1-shooting-dev",
+ "age": "u12",
+ "block": "ball",
+ "level": "dev",
+ "area": "Shooting",
+ "position": 13,
+ "bullets": [
+  "Read the goalkeeper's position and select a target before the shot",
+  "Aim for the far side when shooting from an angle and the goalkeeper protects the near post",
+  "Shoot after a dribble or a pass, not only from a set ball"
+ ]
+},
+{
+ "id": "u12-b1-shooting-app",
+ "age": "u12",
+ "block": "ball",
+ "level": "app",
+ "area": "Shooting",
+ "position": 14,
+ "bullets": [
+  "Finish in one touch when closely marked",
+  "Keep clean technique and target selection with a defender closing",
+  "Pick the shot over the extra touch when the window is short"
+ ]
+},
+{
+ "id": "u12-b1-decision-making-intro",
+ "age": "u12",
+ "block": "ball",
+ "level": "intro",
+ "area": "Decision-Making",
+ "position": 15,
+ "bullets": [
+  "Recognize when a forward option exists",
+  "Begin to understand that keeping possession is sometimes the best choice",
+  "Decisions are slow but intentional"
+ ]
+},
+{
+ "id": "u12-b1-decision-making-dev",
+ "age": "u12",
+ "block": "ball",
+ "level": "dev",
+ "area": "Decision-Making",
+ "position": 16,
+ "bullets": [
+  "Choose between playing forward or keeping possession more consistently",
+  "Make decisions faster as comfort increases",
+  "Begin recognizing simple combination opportunities"
+ ]
+},
+{
+ "id": "u12-b1-decision-making-app",
+ "age": "u12",
+ "block": "ball",
+ "level": "app",
+ "area": "Decision-Making",
+ "position": 17,
+ "bullets": [
+  "Play forward or line-breaking passes when available",
+  "Use appropriate passing surface and weight instinctively",
+  "Receive the ball to immediately connect play"
+ ]
+},
+{
+ "id": "u12-b2-perception-preparation-intro",
+ "age": "u12",
+ "block": "teammates",
+ "level": "intro",
+ "area": "Perception & Preparation",
+ "position": 18,
+ "bullets": [
+  "Begin scanning beyond the ball to identify nearby teammates",
+  "Recognize simple support positions: behind, beside, ahead",
+  "Start to see when a teammate is under pressure or free"
+ ]
+},
+{
+ "id": "u12-b2-perception-preparation-dev",
+ "age": "u12",
+ "block": "teammates",
+ "level": "dev",
+ "area": "Perception & Preparation",
+ "position": 19,
+ "bullets": [
+  "Scan to identify numbers-up situations: 2v1, 3v2",
+  "Recognize defensive pressure cues that signal the need to combine",
+  "Anticipate teammate movement rather than reacting late"
+ ]
+},
+{
+ "id": "u12-b2-perception-preparation-app",
+ "age": "u12",
+ "block": "teammates",
+ "level": "app",
+ "area": "Perception & Preparation",
+ "position": 20,
+ "bullets": [
+  "Scan early to recognize overloads and defensive imbalance",
+  "Position proactively to create passing triangles",
+  "Read teammate cues: movement, body shape, eye line"
+ ]
+},
+{
+ "id": "u12-b2-technique-for-combination-play-intro",
+ "age": "u12",
+ "block": "teammates",
+ "level": "intro",
+ "area": "Technique for Combination Play",
+ "position": 21,
+ "bullets": [
+  "Execute basic wall passes at walking or jogging speed",
+  "Use simple supporting movements after passing",
+  "Adjust passing technique to play to feet rather than space"
+ ]
+},
+{
+ "id": "u12-b2-technique-for-combination-play-dev",
+ "age": "u12",
+ "block": "teammates",
+ "level": "dev",
+ "area": "Technique for Combination Play",
+ "position": 22,
+ "bullets": [
+  "Execute wall passes, overlaps, and simple third-man runs at game speed",
+  "Use first touch to set up combination play",
+  "Adjust passing surface and weight for moving teammates"
+ ]
+},
+{
+ "id": "u12-b2-technique-for-combination-play-app",
+ "age": "u12",
+ "block": "teammates",
+ "level": "app",
+ "area": "Technique for Combination Play",
+ "position": 23,
+ "bullets": [
+  "Execute combinations cleanly under active pressure",
+  "Use one-touch or two-touch play to increase tempo",
+  "Adjust technique instinctively based on space, pressure, and timing"
+ ]
+},
+{
+ "id": "u12-b2-passing-movement-intro",
+ "age": "u12",
+ "block": "teammates",
+ "level": "intro",
+ "area": "Passing & Movement",
+ "position": 24,
+ "bullets": [
+  "Pass and then move to a new supporting position",
+  "Offer a clear passing option when a teammate has the ball",
+  "Begin understanding basic spacing: not standing directly behind defenders"
+ ]
+},
+{
+ "id": "u12-b2-passing-movement-dev",
+ "age": "u12",
+ "block": "teammates",
+ "level": "dev",
+ "area": "Passing & Movement",
+ "position": 25,
+ "bullets": [
+  "Pass with purpose and move to unbalance defenders",
+  "Maintain spacing to create passing lanes and angles",
+  "Support play at appropriate distances to keep possession alive"
+ ]
+},
+{
+ "id": "u12-b2-passing-movement-app",
+ "age": "u12",
+ "block": "teammates",
+ "level": "app",
+ "area": "Passing & Movement",
+ "position": 26,
+ "bullets": [
+  "Anticipate as the third player who will receive after a pass between two teammates",
+  "Switch positions with a teammate to lose a direct opponent",
+  "Time the run past the ball to overload wide"
+ ]
+},
+{
+ "id": "u12-b2-decision-making-intro",
+ "age": "u12",
+ "block": "teammates",
+ "level": "intro",
+ "area": "Decision-Making",
+ "position": 27,
+ "bullets": [
+  "Recognize when playing with a teammate is safer than dribbling",
+  "Choose simple combinations over individual actions when prompted",
+  "Decisions are deliberate and often reactive"
+ ]
+},
+{
+ "id": "u12-b2-decision-making-dev",
+ "age": "u12",
+ "block": "teammates",
+ "level": "dev",
+ "area": "Decision-Making",
+ "position": 28,
+ "bullets": [
+  "Choose when to combine vs. when to carry the ball",
+  "Begin using teammates to break pressure or advance play",
+  "Decisions are quicker and more connected to team shape"
+ ]
+},
+{
+ "id": "u12-b2-decision-making-app",
+ "age": "u12",
+ "block": "teammates",
+ "level": "app",
+ "area": "Decision-Making",
+ "position": 29,
+ "bullets": [
+  "Use teammates to manipulate defenders and advance play",
+  "Recognize when combination play creates a better outcome than direct play",
+  "Solve problems collaboratively without verbal prompting"
+ ]
+},
+{
+ "id": "u12-b3-perception-preparation-intro",
+ "age": "u12",
+ "block": "defending",
+ "level": "intro",
+ "area": "Perception & Preparation",
+ "position": 30,
+ "bullets": [
+  "React to losing the ball with urgency",
+  "Identify the ball carrier as the first priority",
+  "Recognize nearby teammates as defensive support"
+ ]
+},
+{
+ "id": "u12-b3-perception-preparation-dev",
+ "age": "u12",
+ "block": "defending",
+ "level": "dev",
+ "area": "Perception & Preparation",
+ "position": 31,
+ "bullets": [
+  "Scan to recognize pressing cues and cover positions",
+  "Identify dangerous spaces: central channels, shooting lanes",
+  "Recognize when pressure has been broken"
+ ]
+},
+{
+ "id": "u12-b3-perception-preparation-app",
+ "age": "u12",
+ "block": "defending",
+ "level": "app",
+ "area": "Perception & Preparation",
+ "position": 32,
+ "bullets": [
+  "Anticipate transitions before possession is fully lost",
+  "Read opponents’ next actions: pass, dribble, shot",
+  "Maintain awareness of teammates and space while pressing"
+ ]
+},
+{
+ "id": "u12-b3-defensive-technique-movement-intro",
+ "age": "u12",
+ "block": "defending",
+ "level": "intro",
+ "area": "Defensive Technique & Movement",
+ "position": 33,
+ "bullets": [
+  "Apply basic pressure to slow the attacker",
+  "Approach the ball under control, not diving in",
+  "Adjust body shape to show play away from goal"
+ ]
+},
+{
+ "id": "u12-b3-defensive-technique-movement-dev",
+ "age": "u12",
+ "block": "defending",
+ "level": "dev",
+ "area": "Defensive Technique & Movement",
+ "position": 34,
+ "bullets": [
+  "Apply controlled pressure to deny forward play",
+  "Provide cover at appropriate distance and angle",
+  "Intercept passes by anticipating rather than reacting"
+ ]
+},
+{
+ "id": "u12-b3-defensive-technique-movement-app",
+ "age": "u12",
+ "block": "defending",
+ "level": "app",
+ "area": "Defensive Technique & Movement",
+ "position": 35,
+ "bullets": [
+  "Apply pressure with clear defensive intent: win, delay, or force error",
+  "Support pressing teammates with compact shape",
+  "Block shots and passes in critical moments"
+ ]
+},
+{
+ "id": "u12-b3-defensive-decision-making-intro",
+ "age": "u12",
+ "block": "defending",
+ "level": "intro",
+ "area": "Defensive Decision-Making",
+ "position": 36,
+ "bullets": [
+  "Understand when to press vs. delay",
+  "Begin to recover goal-side when beaten",
+  "Recognize the importance of helping teammates defend"
+ ]
+},
+{
+ "id": "u12-b3-defensive-decision-making-dev",
+ "age": "u12",
+ "block": "defending",
+ "level": "dev",
+ "area": "Defensive Decision-Making",
+ "position": 37,
+ "bullets": [
+  "Decide when to step, delay, or recover",
+  "Shift as a unit toward the ball",
+  "Deny penetration and force play into less dangerous areas"
+ ]
+},
+{
+ "id": "u12-b3-defensive-decision-making-app",
+ "age": "u12",
+ "block": "defending",
+ "level": "app",
+ "area": "Defensive Decision-Making",
+ "position": 38,
+ "bullets": [
+  "Choose collective solutions over individual actions",
+  "Recognize when to press high vs. recover shape",
+  "Protect the goal first while looking for moments to regain possession"
+ ]
+},
+{
+ "id": "u12-b4-perception-awareness-intro",
+ "age": "u12",
+ "block": "game",
+ "level": "intro",
+ "area": "Perception & Awareness",
+ "position": 39,
+ "bullets": [
+  "Recognize when possession has changed",
+  "Identify immediate attacking or defensive cues",
+  "Begin scanning during chaotic moments"
+ ]
+},
+{
+ "id": "u12-b4-perception-awareness-dev",
+ "age": "u12",
+ "block": "game",
+ "level": "dev",
+ "area": "Perception & Awareness",
+ "position": 40,
+ "bullets": [
+  "Understand the idea of playing fast vs. recovering",
+  "Begin choosing action instead of freezing",
+  "Learn that hesitation creates disadvantage"
+ ]
+},
+{
+ "id": "u12-b4-perception-awareness-app",
+ "age": "u12",
+ "block": "game",
+ "level": "app",
+ "area": "Perception & Awareness",
+ "position": 41,
+ "bullets": [
+  "Read transition cues in real time",
+  "Recognize game state: risk vs. control",
+  "Communicate and organize teammates during transitions"
+ ]
+},
+{
+ "id": "u12-b4-technical-physical-actions-intro",
+ "age": "u12",
+ "block": "game",
+ "level": "intro",
+ "area": "Technical & Physical Actions",
+ "position": 42,
+ "bullets": [
+  "React quickly after losing or winning the ball",
+  "Accelerate toward the ball or space",
+  "Attempt forward passes after regaining possession"
+ ]
+},
+{
+ "id": "u12-b4-technical-physical-actions-dev",
+ "age": "u12",
+ "block": "game",
+ "level": "dev",
+ "area": "Technical & Physical Actions",
+ "position": 43,
+ "bullets": [
+  "Identify numbers-up or numbers-down situations",
+  "Recognize when space is available to attack",
+  "Anticipate transition moments before they fully occur"
+ ]
+},
+{
+ "id": "u12-b4-technical-physical-actions-app",
+ "age": "u12",
+ "block": "game",
+ "level": "app",
+ "area": "Technical & Physical Actions",
+ "position": 44,
+ "bullets": [
+  "Execute forward actions at speed under pressure",
+  "Transition seamlessly between attacking and defending roles",
+  "Maintain intensity through repeated transition moments"
+ ]
+},
+{
+ "id": "u12-b4-decision-making-intro",
+ "age": "u12",
+ "block": "game",
+ "level": "intro",
+ "area": "Decision-Making",
+ "position": 45,
+ "bullets": [
+  "Play forward on regain when space is open, otherwise keep the ball",
+  "Decide to press or recover based on whether the ball can be won",
+  "Make the first action quickly instead of waiting"
+ ]
+},
+{
+ "id": "u12-b4-decision-making-dev",
+ "age": "u12",
+ "block": "game",
+ "level": "dev",
+ "area": "Decision-Making",
+ "position": 46,
+ "bullets": [
+  "Choose between fast attack and possession",
+  "Recognize when the press has failed and recover",
+  "Support teammates rather than acting alone"
+ ]
+},
+{
+ "id": "u12-b4-decision-making-app",
+ "age": "u12",
+ "block": "game",
+ "level": "app",
+ "area": "Decision-Making",
+ "position": 47,
+ "bullets": [
+  "Choose speed or control at full speed based on the score and the picture",
+  "Decide between delaying the counterattack and pressing for the regain",
+  "Keep composure to find the player in a scoring position at speed"
+ ]
+}
 ]

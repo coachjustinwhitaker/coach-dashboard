@@ -319,6 +319,6 @@ function addPracticeCard(season, rules) {
         field('Start time', { name: 'start', type: 'time', required: true, value: last?.start_time?.slice(0, 5) || '17:30' }),
         field('End time', { name: 'end', type: 'time', required: true, value: last?.end_time?.slice(0, 5) || '19:00' })),
       field('Location (optional)', { name: 'location', value: last?.location || '' }),
-      pick('Type', 'type', [['', 'Let the plan choose'], ...PRACTICE_TYPES]),
+      pick('Type', 'type', [['', 'Let the plan choose'], ...practiceTypes(team().age_group)]),
       h('button', { class: 'primary' }, 'Add practice')));
 }
