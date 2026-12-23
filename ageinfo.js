@@ -39,6 +39,31 @@ const AGE_INFO = {
 
 const ageInfo = () => AGE_INFO[ageBand()] || null;
 
+// One fold per block, each with its skill areas at every level.
+const standardFolds = (standards, key) => [...new Set(standards.map(s => s.block))].filter(isBlock)
+  .sort((a, b) => Object.keys(BLOCKS).indexOf(a) - Object.keys(BLOCKS).indexOf(b))
+  .map(b => fold(key + b, { class: 'age-block bk-' + b }, BLOCKS[b],
+    Object.keys(LEVELS).map(l => { const rows = standards.filter(s => s.block === b && s.level === l).sort((x, y) => x.position - y.position);
+      return rows.length > 0 && h('div', { class: 'age-level' }, h('h4', {}, LEVELS[l]),
+        rows.map(s => h('div', { class: 'age-area' }, h('strong', {}, s.area), h('ul', {}, (s.bullets || []).map(x => h('li', {}, x)))))); })));
+
+// Admin > Standards: the app owner reads every age's standards, whatever their own team's age is. Read only.
+async function standardsView() {
+  if (!state.editor) return [h('h1', {}, 'Standards'), h('p', { class: 'muted' }, 'Only the app owner sees this.')];
+  const all = await q(db.from('standards').select('*').order('position'));
+  const ages = [...new Set(all.map(s => s.age))].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  state.head = { title: 'Standards', sub: 'Every age in the app' };
+  if (!ages.length) return [h('p', { class: 'muted' }, 'No standards are loaded yet.')];
+  const age = ages.includes(state.standardsAge) ? state.standardsAge : ages[0];
+  // The team ages that read this set, such as U11 and U12.
+  const teamsOf = band => Object.keys(AGE_BAND).filter(k => AGE_BAND[k] === band).map(k => k.toUpperCase()).join(' and ');
+  return [h('div', { class: 'chips', role: 'group', 'aria-label': 'Age' }, ages.map(a => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(a === age),
+      onclick: () => { state.standardsAge = a; render(); } }, teamsOf(a)))),
+    h('div', { class: 'card about-age' }, h('h2', {}, teamsOf(age) + ' standards'),
+      h('p', { class: 'muted' }, 'Teams of this age pick their focus skills from these.'),
+      standardFolds(all.filter(s => s.age === age), 'std-' + age + '-'))];
+}
+
 // Library > Resources, at the top: three folds, closed until opened.
 function aboutAgeSection(standards) {
   const band = ageBand();
@@ -54,13 +79,10 @@ function aboutAgeSection(standards) {
     h('table', { class: 'age-rules' }, info.rules.rows.map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, v)))),
     h('p', { class: 'muted' }, info.rules.source),
     info.rules.check && h('p', { class: info.rules.confirmed ? 'muted' : 'age-warn' }, info.rules.check));
-  const blocks = [...new Set(standards.map(s => s.block))].filter(isBlock);
-  const std = blocks.length > 0 && fold('age-std', { class: 'age-fold' }, 'Standards by block and level',
+  const blocks = standards.some(s => isBlock(s.block));
+  const std = blocks && fold('age-std', { class: 'age-fold' }, 'Standards by block and level',
     h('p', { class: 'muted' }, 'The skill areas behind each block. Focus skills and IDP skills come from these.'),
-    blocks.map(b => fold('age-std-' + b, { class: 'age-block bk-' + b }, BLOCKS[b],
-      Object.keys(LEVELS).map(l => { const rows = standards.filter(s => s.block === b && s.level === l);
-        return rows.length > 0 && h('div', { class: 'age-level' }, h('h4', {}, LEVELS[l]),
-          rows.map(s => h('div', { class: 'age-area' }, h('strong', {}, s.area), h('ul', {}, (s.bullets || []).map(x => h('li', {}, x)))))); }))));
+    standardFolds(standards, 'age-std-'));
   return h('div', { class: 'card about-age' }, h('h2', {}, 'About this age · ' + label),
     !info && h('p', { class: 'muted' }, 'The player page and game rules for ' + label + ' aren\'t in the app yet.'),
     player, rules, std || h('p', { class: 'muted' }, 'Standards for ' + label + ' aren\'t in the app yet.'));

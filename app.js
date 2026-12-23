@@ -544,7 +544,7 @@ const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, lab
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', () => gamesView()], pregame: ['Pregame routine', () => gamesView(null, 'pregame')], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  activity: ['Activity', activityPage], help: ['How it works', helpView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], feedback: ['Send feedback', feedbackView], inbox: ['Feedback', inboxView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  activity: ['Activity', activityPage], help: ['How it works', helpView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], feedback: ['Send feedback', feedbackView], inbox: ['Feedback', inboxView], standards: ['Standards', standardsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'] },
@@ -623,7 +623,7 @@ async function renderScreen(stale) {
   if (group) state.lastIn[group.tab] = group.keys.includes(state.tab) ? state.tab : state.lastIn[group.tab];
   const tabs = GROUPS.filter(g => g.tab !== 'Feed' || onTeam() || state.docClubs.length)
     .map(g => [g.tab === 'Session Builder' ? 'builder' : state.lastIn[g.tab] || g.keys[0], [g.tab], g]);
-  const admin = [state.editor && ['requests', 'Team requests'], state.editor && ['inbox', 'Feedback'], state.docClubs.length && ['review', 'Review']].filter(Boolean);
+  const admin = [state.editor && ['requests', 'Team requests'], state.editor && ['inbox', 'Feedback'], state.editor && ['standards', 'Standards'], state.docClubs.length && ['review', 'Review']].filter(Boolean);
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
