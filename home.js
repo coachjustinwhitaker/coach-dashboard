@@ -110,8 +110,8 @@ async function homeView() {
   // Practices in the next four weeks you haven't said whether you're coming to.
   const toAnswer = mineTeam ? unanswered(sessions, await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id))) : [];
   const answerNeed = toAnswer.length === 1
-    ? need('Are you coming? ' + dayName(toAnswer[0].session_on), 'Tell the staff: in, maybe or out', 'Answer', open('practice', toAnswer[0].id))
-    : toAnswer.length > 1 && need(toAnswer.length + ' practices need your answer', 'In the next 4 weeks, first ' + dayName(toAnswer[0].session_on), 'Answer', open('practice', toAnswer[0].id));
+    ? need('Are you coming? ' + dayName(toAnswer[0].session_on), 'Tell the staff: in, maybe or out', 'Answer', () => openToAnswer(toAnswer[0].id))
+    : toAnswer.length > 1 && need(toAnswer.length + ' practices need your answer', 'In the next 4 weeks, first ' + dayName(toAnswer[0].session_on), 'Answer', () => openToAnswer(toAnswer[0].id));
   // Review window: assistants see practices waiting on their feedback; the head coach sees open concerns.
   const inReview = sessions.filter(s => s.review_until && !s.published_at && !s.cancelled && s.session_on >= today);
   const planReviews = inReview.length ? await q(db.from('plan_reviews').select('session_id,author_id,kind,handled_at').in('session_id', inReview.map(s => s.id))) : [];

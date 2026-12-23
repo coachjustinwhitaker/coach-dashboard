@@ -150,6 +150,13 @@ function otherStaff(other, _, group) {
       group('No answer', a.none.map(id => h('li', {}, h('strong', {}, nameOf(id)))), 'none'))];
 }
 
+// "Answer" goes to the practice with In / Maybe / Out already showing, on Run it even once today's has finished.
+function openToAnswer(id) {
+  state.practiceMode[id] = 'run';
+  state.open.add('avail-line-' + id);
+  location.hash = hrefOf('practice', id);
+}
+
 // Practices in the next four weeks this coach hasn't answered.
 function unanswered(sessions, rows, today = todayIso()) {
   const until = isoDay(dayNum(today) + AVAIL_DAYS);
