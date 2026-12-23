@@ -32,13 +32,6 @@ function availabilityOf(s, rows, names) {
     of: id => mine.find(r => r.user_id === id) };
 }
 
-// One line for a card: "3 in · 1 out · 1 no answer".
-function availabilityLine(s, rows, names) {
-  const a = availabilityOf(s, rows, names);
-  return [a.in.length && a.in.length + ' in', a.maybe.length && a.maybe.length + ' maybe',
-    a.out.length && a.out.length + ' out', a.none.length && a.none.length + ' no answer'].filter(Boolean).join(' · ');
-}
-
 // Names, for a read-only line: "In: You, Sam · Out: Jim · No answer: Alex".
 function availabilityNames(s, rows, names) {
   const a = availabilityOf(s, rows, names);

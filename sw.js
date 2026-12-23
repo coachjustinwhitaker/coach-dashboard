@@ -2,6 +2,12 @@
 // Keeps the app's own files so it opens with no signal. Data is kept by the page, not here.
 const SHELL = 'cd-shell-v1';
 
+// Once a file's new version is kept, its older versions go. Matching on the full path leaves the tester site's copies alone.
+async function dropOld(cache, req) {
+  if (!new URL(req.url).search) return;
+  for (const k of await cache.keys(req, { ignoreSearch: true })) if (k.url !== req.url) await cache.delete(k);
+}
+
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(SHELL);
@@ -9,7 +15,10 @@ self.addEventListener('install', e => {
     const html = await page.clone().text();
     const files = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m => m[1]).filter(u => !/^(https?:|data:)/.test(u));
     await cache.put('./index.html', page);
-    await Promise.all(files.map(u => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+    await Promise.all(files.map(async u => {
+      const req = new Request(u, { cache: 'reload' });
+      try { await cache.add(req); await dropOld(cache, req); } catch (err) { /* kept the first time it is used */ }
+    }));
     self.skipWaiting();
   })());
 });
@@ -39,7 +48,7 @@ self.addEventListener('fetch', e => {
     // Everything else carries a version in its address, so a kept copy is the right one.
     const hit = await cache.match(req);
     if (hit) return hit;
-    try { const res = await fetch(req); if (res.ok) cache.put(req, res.clone()); return res; }
+    try { const res = await fetch(req); if (res.ok) { const copy = res.clone(); e.waitUntil(cache.put(req, copy).then(() => dropOld(cache, req)).catch(() => {})); } return res; }
     catch (err) { return Response.error(); }
   })());
 });

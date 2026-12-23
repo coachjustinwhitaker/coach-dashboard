@@ -26,6 +26,11 @@ def check(page, errors, label):
         failures.append(f'{label}: {e}')
     errors.clear()
 
+# Lists show a small copy of each diagram.
+for pic in (ROOT / 'diagrams').glob('*.*'):
+    if not (ROOT / 'diagrams' / 'thumbs' / (pic.stem + '.webp')).exists():
+        failures.append(f'no small copy of {pic.name}: run tools/diagrams/make_thumbs.py')
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     count = 0

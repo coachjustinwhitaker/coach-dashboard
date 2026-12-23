@@ -30,8 +30,8 @@ async function teamThemes() {
 }
 
 async function loadResources(seasonId) {
-  const shelf = await q(db.from('resources').select('*').eq('team_id', state.teamId).order('title'));
-  const uses = seasonId ? await q(db.from('resource_uses').select('*').eq('season_id', seasonId)) : [];
+  const [shelf, uses] = await Promise.all([q(db.from('resources').select('*').eq('team_id', state.teamId).order('title')),
+    seasonId ? q(db.from('resource_uses').select('*').eq('season_id', seasonId)) : []]);
   return { seasonId, shelf, uses };
 }
 
@@ -78,28 +78,6 @@ function addResource(res, target, key) {
     h('button', { class: 'primary' }, 'Add')));
 }
 
-// A plain message to paste into Spond or any team chat. Edit it before copying.
-function familyMessage(week, theme, items) {
-  const lines = items.filter(u => u.families).map(u => [RESOURCE_KINDS[u.resource.kind] + ': ' + u.resource.title + (u.note ? ', ' + u.note : ''), u.resource.url]
-    .filter(Boolean).join('\n'));
-  if (!lines.length) return null;
-  const day = new Date(week + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  return ['Player work for the week of ' + day + (theme ? ': ' + theme : ''), ...lines].join('\n\n');
-}
-
-function familyBox(week, theme, items, key) {
-  const message = familyMessage(week, theme, items);
-  if (!message) return null;
-  const box = h('textarea', { rows: 8, value: message, 'aria-label': 'Message for players and families' });
-  const status = h('span', { class: 'muted', role: 'status' });
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(box.value); status.textContent = 'Copied. Paste it into Spond.'; }
-    catch { box.select(); status.textContent = 'Press and hold to copy.'; }
-  };
-  return fold(key, {}, 'Message for Spond', h('div', { class: 'add' }, box,
-    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'secondary', onclick: copy }, 'Copy'), status)));
-}
-
 // Everything for one week: its own resources, plus the ones that run all phase.
 function weekResources(res, week, phase, theme, key) {
   const all = [...weekUses(res, week), ...phaseUses(res, phase)];
@@ -115,10 +93,10 @@ async function resourcesView() {
   const title = h('h1', {}, 'Resources');
   const seasons = await q(db.from('seasons').select('id,name,starts_on,ends_on').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
   const season = seasons.length ? defaultSeason(seasons) : undefined;
-  const res = await loadResources(season?.id || null);
-  const sessions = season ? await q(db.from('planned_sessions').select('session_on').eq('season_id', season.id).order('session_on')) : [];
-  const phases = season ? await q(db.from('season_phases').select('*').eq('season_id', season.id).order('starts_on')) : [];
-  const focus = season ? await q(db.from('week_focus').select('*').eq('season_id', season.id)) : [];
+  const [res, sessions, phases, focus] = await Promise.all([loadResources(season?.id || null),
+    season ? q(db.from('planned_sessions').select('session_on').eq('season_id', season.id).order('session_on')) : [],
+    season ? q(db.from('season_phases').select('*').eq('season_id', season.id).order('starts_on')) : [],
+    season ? q(db.from('week_focus').select('*').eq('season_id', season.id)) : []]);
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];
   const thisWeek = mondayOf(todayIso());
   const next = weeks.find(w => w >= thisWeek) || weeks[weeks.length - 1];

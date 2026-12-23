@@ -1,9 +1,6 @@
 'use strict';
 // Team feed. Nothing here is required: coaches post when there is something worth sharing.
 
-const FEED_NOTE = 'Coaches on this team can read this. No medical info or private details about a player.';
-const CLUB_NOTE = 'Every coach in the club can read this. Keep players out of it: no names, nothing private.';
-
 // A web address typed without http:// still works. Anything else is refused.
 function webLink(text) {
   const raw = (text || '').trim();
@@ -162,12 +159,11 @@ async function weekTitlesFor(posts) {
 }
 
 async function feedView() {
-  const week = onTeam() ? await talkWeek() : null;
-  const all = await loadPosts();
+  const [week, all, coaches] = await Promise.all([onTeam() ? talkWeek() : null, loadPosts(), coachNames()]);
   const filter = state.feedFilter || 'all';
   const posts = all.filter(p => filter === 'team' ? !p.club : filter === 'club' ? p.club : filter === 'week' ? p.week_of === week && !p.club : true);
   const names = new Map([...(state.people || [])].map(([id, p]) => [id, p.display_name]));
-  for (const [id, name] of await coachNames()) names.set(id, name);
+  for (const [id, name] of coaches) names.set(id, name);
   const stepIds = [...new Set(posts.flatMap(p => (p.progressions?.progression_steps || []).map(x => x.activity_id)))];
   const stepActs = new Map(stepIds.length ? (await q(db.from('activities').select('*').in('id', stepIds))).map(a => [a.id, a]) : []);
   const upcoming = stepIds.length && onTeam() ? await practicesToPlan() : [];

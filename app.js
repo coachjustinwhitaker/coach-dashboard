@@ -96,13 +96,16 @@ function signInScreen() {
 }
 
 async function loadTeams() {
-  const mine = await q(db.from('team_members').select('team_id,role').eq('user_id', state.user.id));
-  const teams = await q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color,features').order('name'));
+  const uid = state.user.id;
+  const [mine, teams, clubs, editors, me] = await Promise.all([
+    q(db.from('team_members').select('team_id,role').eq('user_id', uid)),
+    q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color,features').order('name')),
+    q(db.from('club_members').select('club_id').eq('user_id', uid)),
+    state.editor === undefined ? q(db.from('standard_editors').select('user_id').eq('user_id', uid)).catch(() => []) : null,
+    q(db.from('profiles').select('display_name,default_team_id').eq('id', uid).single())]);
   state.teams = teams.map(t => ({ ...t, role: mine.find(m => m.team_id === t.id)?.role || 'view' }));
-  const clubs = await q(db.from('club_members').select('club_id').eq('user_id', state.user.id));
   state.docClubs = clubs.map(c => c.club_id);
-  if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
-  const me = await q(db.from('profiles').select('display_name,default_team_id').eq('id', state.user.id).single());
+  if (editors) state.editor = editors.length > 0;
   state.name = me.display_name;
   state.defaultTeam = me.default_team_id;
   // Open on the team the coach chose, else the one they head, else the first.
@@ -119,9 +122,10 @@ async function seasonPositions() {
 }
 
 async function rosterView() {
-  const players = await q(db.from('players').select('id,first_name,last_name,jersey,active,player_contacts(parent_email)')
-    .eq('home_team_id', state.teamId).order('first_name'));
-  const avail = await loadAvailabilityMap();
+  const [players, avail, positions] = await Promise.all([
+    q(db.from('players').select('id,first_name,last_name,jersey,active,player_contacts(parent_email)')
+      .eq('home_team_id', state.teamId).order('first_name')),
+    loadAvailabilityMap(), isHead() ? seasonPositions() : null]);
   const active = players.filter(p => p.active).length;
   const emailOf = p => [].concat(p.player_contacts || [])[0]?.parent_email || '';
 
@@ -168,7 +172,7 @@ async function rosterView() {
         if (v.email.trim()) await saveEmail(p.id, v.email);
         state.focus = 'first_name'; // ready for the next player
       }, 'Player added.') }, inputs(), h('button', { class: 'primary' }, 'Add player'))),
-    isHead() && (players.length || state.open.add('roster-import'), rosterImportCard(players, emailOf, await seasonPositions()))];
+    isHead() && (players.length || state.open.add('roster-import'), rosterImportCard(players, emailOf, positions))];
 }
 
 async function coachesView() {
@@ -332,6 +336,7 @@ async function seasonView(setup, only, mode) {
 
   // Planning lives on Season. Dates, days, breaks and rebuilding live on Season setup.
   if (!setup && chosen) {
+    const routineRead = isHead() && mode !== 'phase' && early(routineCard());
     const plan = await planFor(chosen);
     if (plan?.built) {
       // Phase: the weeks of one phase, themes and focus. Season: the block map, setup and adding a practice.
@@ -339,7 +344,7 @@ async function seasonView(setup, only, mode) {
       return [h('h1', {}, 'Session Builder'),
         h('div', { class: 'toolbar' }, picker || h('strong', {}, chosen.name),
           h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks')),
-        pastSeasonNote(chosen, seasons), plan.rebalance, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id)), isHead() && await routineCard()];
+        pastSeasonNote(chosen, seasons), plan.rebalance, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id)), await routineRead];
     }
   }
 
@@ -356,8 +361,12 @@ async function seasonView(setup, only, mode) {
 }
 
 async function gamesView(only, mode) {
-  const seasons = await q(db.from('seasons').select('id,name').eq('team_id', state.teamId).order('starts_on', { ascending: false }));
-  const games = await q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on'));
+  const [seasons, games, notes, videos, pregame, library] = await Promise.all([
+    q(db.from('seasons').select('id,name').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
+    q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on')),
+    q(db.from('game_notes').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at')),
+    q(db.from('game_videos').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at')),
+    loadPregame(state.teamId), isHead() ? libraryRows() : []]);
   const VENUES = { home: 'Home', away: 'Away', neutral: 'Neutral' };
   const TYPES = { league: 'League', friendly: 'Friendly', state_cup: 'State Cup', tournament: 'Tournament', other: 'Other' };
   const now = new Date();
@@ -373,11 +382,7 @@ async function gamesView(only, mode) {
   const gameRecord = v => ({ played_on: v.on, game_type: v.game_type || null, venue: v.venue || null, opponent: v.opponent.trim() || null,
     kickoff: v.kickoff || null, location: v.location.trim() || null });
 
-  const notes = await q(db.from('game_notes').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at'));
-  const videos = await q(db.from('game_videos').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at'));
   const onTeam = team().role !== 'view';
-  const pregame = await loadPregame(state.teamId);
-  const library = isHead() ? await libraryRows() : [];
   const SHOWED = { yes: 'Yes', some: 'Some', no: 'No' };
   const area = (label, name, value) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: 2000, value: value || '' }));
 
@@ -556,14 +561,6 @@ const GROUPS = [
   { tab: 'Feed', keys: ['feed'] }];
 const groupOf = key => GROUPS.find(g => g.keys.includes(key) || g.also?.includes(key));
 state.lastIn ||= {};
-function groupSwitch(key) {
-  const g = groupOf(key);
-  if (!g || g.keys.length < 2) return null;
-  const on = g.keys.includes(key) ? key : key === 'setup' ? 'season' : g.keys[0];
-  return h('div', { class: 'mode-switch group-switch', role: 'group', 'aria-label': g.tab }, g.keys.map(k =>
-    h('button', { type: 'button', 'aria-pressed': String(k === on), onclick: () => { if (k === 'builder') state.builder = null; goTo(k); } }, g.labels?.[k] || VIEWS[k][0])));
-}
-
 // The Practice button: today's practice or the next one, across every team you coach.
 async function upcomingPractices() {
   const mine = new Set(state.teams.filter(t => t.role !== 'view').map(t => t.id));
@@ -614,6 +611,7 @@ async function renderScreen(stale) {
   catch (e) { reportCrash(e); body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
   await people;
   state.peopleTeam = state.teamId;
+  await splashDone;
   if (stale()) return;
   const heading = body[0]?.tagName === 'H1' ? body.shift() : null;
   const head = state.head || { title: heading?.textContent || VIEWS[state.tab][0] };
@@ -670,13 +668,19 @@ async function start(session) {
   state.user = session?.user || null;
   if (state.user) {
     try {
-      if (navigator.onLine) await q(db.rpc('claim_invites')).catch(() => {}); // joining by invite needs a signal
-      await loadTeams();
-      if (navigator.onLine) { await loadStarter(); await syncLibraries(); await publishDueReviews(); }
+      // Joining by invite needs a signal. Teams load alongside, and once more if an invite was just used.
+      const claimed = navigator.onLine ? q(db.rpc('claim_invites')).catch(() => 0) : 0;
+      const teamsRead = early(loadTeams());
+      if (await claimed) { await teamsRead.catch(() => {}); await loadTeams(); } else await teamsRead;
+      if (navigator.onLine) {
+        // Home doesn't wait for these. Screens that show the library wait for the sync themselves (libraryRows).
+        state.syncing = loadStarter().then(syncLibraries).catch(() => {});
+        publishDueReviews().then(n => { if (n && !document.activeElement?.closest?.('form, textarea')) render(); });
+      }
     } catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
   recordVisit();
-  await splashDone;
+  if (!state.user || !team()) await splashDone; // other screens load behind the animation
   await render();
 }
 

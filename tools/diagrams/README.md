@@ -10,7 +10,7 @@ Player size (Dec 12): small grids (squares, rondos, up to about 20 yds) draw pla
 - `low_block_switch_flat.py`: Low Block Switch, three stages on a full half field (80 by 60 yds, 5.5 px per yard), players 3 yards. Writes `lbsA/B/C.png`; run with `CURVE=1` for stage 3 with the curved run (`lbsCcurve.png`, the one in the app).
 - `six_v_three_flat.py`: 6v3 Combination Overload, end of the field cropped to about 36 yards, 6 px per yard, players 3 yards, yellow triangle neutrals. Writes `6v3-overload.png`.
 
-Run anywhere: `python3 <script>` (needs Python and Playwright with Chromium). Each writes an .svg and a 1200 px wide .png here. Copy the .png into `diagrams/` under a new file name (the app keeps old copies offline, so never reuse a name), then point the activity's `diagram` at it.
+Run anywhere: `python3 <script>` (needs Python and Playwright with Chromium). Each writes an .svg and a 1200 px wide .png here. Copy the .png into `diagrams/` under a new file name (the app keeps old copies offline, so never reuse a name), then point the activity's `diagram` at it. Then run `python3 tools/diagrams/make_thumbs.py` for the small copy lists show.
 
 Start a new diagram by copying the closest one and editing positions. The symbol functions (blue, red, tri, gk, cone, netgoal, pas, run, ghost, lab, coach, balls) carry the style; don't restyle them per diagram.
 - `drive_two_lanes_flat.py`: Drive With Two Wide Lanes on a half field flipped so Blue's real goal is at the bottom (Blue attacks up), portable goal at the bottom of the center circle, lanes 18 yds wide and 47 long. `V=plain` draws setup only. Writes `drive-center.png`.

@@ -59,8 +59,10 @@ const builtLine = (s, names) => !s.assigned_to ? null : s.published_at || s.sess
   : s.submitted_at ? 'Built by ' + coachLabel(s.assigned_to, names) + ' · with the head coach' : 'Assigned to ' + coachLabel(s.assigned_to, names);
 
 // Reviewed practices publish at their deadline the next time anyone on the team opens the app.
+// Gives back how many it published.
 async function publishDueReviews() {
-  await Promise.all(state.teams.map(t => q(db.rpc('publish_due_reviews', { p_team: t.id })).catch(() => 0)));
+  const counts = await Promise.all(state.teams.map(t => q(db.rpc('publish_due_reviews', { p_team: t.id })).catch(() => 0)));
+  return counts.reduce((n, c) => n + (c || 0), 0);
 }
 const unitItems = units => units.flatMap(u => u.stations || [u.item]);
 
