@@ -92,16 +92,21 @@ async function homeView() {
   const shownWeekFor = () => state.homeNext ? null : mondayOf(nextDay || today);
   const answered = s => fb.some(f => f.session_id === s.id && !f.session_activity_id && f.author_id === state.user.id);
   const toReflect = mineTeam ? sessions.filter(s => started(s) && dayNum(s.session_on) >= dayNum(today) - 3 && !answered(s)).reverse() : [];
-  const requests = isHead() ? items.filter(i => i.status === 'requested')
+  const requests = items.filter(i => i.status === 'requested' && i.requested_by !== state.user.id)
     .map(i => ({ item: i, session: sessions.find(s => s.id === i.session_id) }))
-    .filter(r => r.session && r.session.session_on >= today)
-    .sort((a, b) => a.session.session_on.localeCompare(b.session.session_on)) : [];
+    .filter(r => r.session && r.session.session_on >= today && (isHead() ? !(r.session.assigned_to && !r.session.submitted_at && !r.session.published_at)
+      : assignedToMe(r.session) && !r.session.published_at && !r.session.submitted_at))
+    .sort((a, b) => a.session.session_on.localeCompare(b.session.session_on));
   const unscored = isHead() ? live.filter(g => !scored(g) && kickedOff(g)) : [];
   // Head coach: a coach said Out but still leads activities in an upcoming practice.
   const soon = isHead() ? sessions.filter(s => s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + AVAIL_DAYS) : [];
   const soonAvail = soon.length ? await loadAvailability(soon.map(s => s.id)) : [];
   const outNeeds = soon.flatMap(s => outLeaders(s, items, soonAvail, names).filter(o => o.id !== state.user.id).map(o => ({ s, o })));
-  const drafts = isHead() ? sessions.filter(s => !s.published_at && !s.review_until && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
+  // Assigned practices: the assistant's to build, or waiting for the head coach.
+  const handed = sessions.filter(s => s.assigned_to && !s.published_at && s.session_on >= today);
+  const toBuild = isHead() ? [] : handed.filter(s => assignedToMe(s) && !s.submitted_at);
+  const toPublish = isHead() ? handed.filter(s => s.submitted_at) : [];
+  const drafts = isHead() ? sessions.filter(s => !s.published_at && !s.review_until && !s.assigned_to && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
   // Practices in the next four weeks you haven't said whether you're coming to.
   const toAnswer = mineTeam ? unanswered(sessions, await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id))) : [];
   const answerNeed = toAnswer.length === 1
@@ -117,6 +122,8 @@ async function homeView() {
   let combineAsks = [];
   if (isHead()) { try { combineAsks = (await q(db.rpc('pending_links'))).filter(w => w.guest_team_id === state.teamId); } catch (e) { /* not worth blocking Home */ } }
   const needs = [
+    toPublish.map(s => need('Review ' + who(s.assigned_to) + '\'s plan for ' + shortDate(s.session_on), 'Sent to you to publish', 'Review', () => openBuilder(s))),
+    toBuild.map(s => need((s.return_note ? 'Sent back: ' : 'Build ') + dayName(s.session_on), s.return_note || BLOCKS[s.block] + ' · yours to build', 'Build', () => openBuilder(s))),
     combineAsks.map(w => need(w.host_team_name + ' asked to combine', dayName(w.session_on) + ' · both teams would run their plan', 'Review', () => {
       const mine = sessions.find(x => x.session_on === w.session_on);
       if (mine) openBuilder(mine); else // combining is decided in Session Builder
@@ -261,6 +268,8 @@ async function homeView() {
     const empty = !acts.length && !x.published_at;
     // The button says what the practice needs: Reflect after, Run it once published, Build it while it's being planned.
     const go = ran ? ['Reflect', () => { state.practiceMode[x.id] = 'reflect'; open('practice', x.id)(); }]
+      : !x.published_at && x.assigned_to && isHead() ? [x.submitted_at ? 'Review it' : 'See progress', () => openBuilder(x)]
+      : !x.published_at && assignedToMe(x) ? [x.submitted_at ? 'See what you sent' : 'Build it', () => openBuilder(x)]
       : !x.published_at && isHead() ? ['Build it', () => openBuilder(x)]
       : !x.published_at ? ['See the plan', () => { state.practiceMode[x.id] = 'run'; open('practice', x.id)(); }]
       : ['Run it', () => { state.practiceMode[x.id] = 'run'; open('practice', x.id)(); }];
@@ -269,13 +278,14 @@ async function homeView() {
     const reflected = new Set(fb.filter(f => f.session_id === x.id && !f.session_activity_id).map(f => f.author_id)).size;
     return h('div', { class: 'card day-card' + (x === nextUp ? ' next' : '') + (x.session_on === today ? ' today' : '') },
       h('div', { class: 'day-top' }, h('span', { class: 'label' }, [x.session_on === today ? 'Today' : dayName(x.session_on), startsAt(x) && clock(startsAt(x))].filter(Boolean).join(' · ')),
-        h('span', { class: 'day-state state-pill st-' + (ran && x.published_at ? 'ran' : planState(x, items).toLowerCase().replace(' ', '-')) }, ran && x.published_at ? 'Ran' : planState(x, items))),
+        h('span', { class: 'day-state state-pill st-' + (ran && x.published_at ? 'ran' : planState(x, items).toLowerCase().replace(/ /g, '-')) }, ran && x.published_at ? 'Ran' : planState(x, items))),
       h('h3', {}, h('a', { class: 'open', href: hrefOf('practice', x.id) }, (x.title || (isSpecialty(x) ? x.title || BLOCKS.specialty : BLOCKS[x.block])) + ' ›')),
       h('div', { class: 'day-tags' }, blockTag(x.block, isSpecialty(x) ? x.title || BLOCKS.specialty : blockShort(x.block))),
+      builtLine(x, names) && h('div', { class: 'built-by' }, builtLine(x, names)),
       // One line: how much is planned and how much is yours. The full list is on the practice.
       h('div', { class: 'muted' }, ran ? reflected + (reflected === 1 ? ' coach reflected' : ' coaches reflected')
         : acts.length ? [isBlock(x.block) && LEVELS[x.level], acts.length + (acts.length === 1 ? ' activity' : ' activities'), mins && mins + ' min', yours && (yours === acts.length ? 'you lead all' : 'you lead ' + yours)].filter(Boolean).join(' · ')
-        : [isBlock(x.block) && LEVELS[x.level], isHead() ? 'Nothing planned yet.' : 'Your head coach is still building it.'].filter(Boolean).join(' · ')),
+        : [isBlock(x.block) && LEVELS[x.level], isHead() || x.assigned_to ? 'Nothing planned yet.' : 'Your head coach is still building it.'].filter(Boolean).join(' · ')),
       // Ask In / Maybe / Out until you've answered; after that a quiet line says what you said.
       !ran && (() => { const me = avail.find(r => r.session_id === x.id && r.user_id === state.user.id);
         return me ? h('div', { class: 'muted small-line' }, 'You: ' + AVAIL[me.status]) : rsvpPill(x, avail, names); })(),
@@ -388,7 +398,14 @@ async function homeView() {
       isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, jumped || state.homeNext ? 'Plan that week' : 'Plan this week')),
     h('div', { class: 'week-cards' }, cards));
   // A wide screen has two columns; a phone stacks them with what needs you first (see app.css).
-  side.prepend(...[strip, lastReflection].filter(Boolean));
+  // Every practice out with an assistant, this week or later, so both coaches can see where it stands.
+  const assignedList = handed.filter(s => isHead() || assignedToMe(s));
+  const assignedCard = assignedList.length > 0 && h('div', { class: 'card assigned-list' },
+    h('div', { class: 'label' }, isHead() ? 'Assigned practices' : 'Your assigned practices'),
+    assignedList.map(s => h('button', { type: 'button', class: 'assigned-row', onclick: () => openBuilder(s) },
+      h('span', {}, h('strong', {}, dayName(s.session_on)), h('span', { class: 'muted block' }, isHead() ? who(s.assigned_to) : BLOCKS[s.block])),
+      h('span', { class: 'state-pill ' + stateClass(planState(s, items)) }, s.submitted_at ? (isHead() ? 'Ready for review' : 'With head coach') : 'Building'))));
+  side.prepend(...[strip, assignedCard, lastReflection].filter(Boolean));
   return h('div', { class: 'home home-week' },
     h('div', { class: 'col' }, banner, lookBack, weekCard, story, comingUp, offWeek && h('div', { class: 'home-next' }, offWeek), latestLine),
     side);
