@@ -1467,3 +1467,37 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 }
 .last-time{display:grid;gap:12px;border-left:4px solid var(--gold)}
 .last-time p{margin:2px 0;white-space:pre-line}
+
+/* Session Builder, Fieldwork layout (Dec 22). Same controls, clearer order. */
+.builder .words-card{gap:12px;padding:16px}
+.builder .words-card label{font-weight:700;font-size:14px;color:var(--navy)}
+.builder .words-card input{margin-top:4px;font-weight:400}
+.builder .practice-tabs{background:var(--sage);border-radius:10px;padding:4px;gap:4px}
+.builder .practice-tabs button{border-color:transparent;background:transparent}
+.builder .practice-tabs button[aria-pressed=true]{background:#fff;color:var(--navy);border-color:var(--line);box-shadow:0 1px 3px #1B29461f}
+.builder .part{border:1px solid var(--line);border-left:4px solid var(--bk-solid,var(--slate));padding:12px 14px;gap:6px 10px;margin-bottom:10px}
+.builder .part.requested{background:#fff;border-color:var(--line);border-left-color:var(--bk-solid,var(--slate))}
+.builder .part .num{font-size:15px;color:var(--slate-dark);width:auto;min-width:14px}
+.builder .part>.name strong{font-size:17px}
+.builder .await{font-size:12px;font-weight:700;border-radius:8px;padding:3px 9px;background:#F5E2BC;color:#75480A}
+.builder .part>.tools{width:100%;margin:4px 0 0;justify-content:flex-end;align-items:flex-end;gap:8px}
+.builder .part>.tools>.link{order:2;margin-right:8px;min-height:44px;padding:0;font-weight:700;text-decoration:none;color:var(--navy)}
+.builder .part>.tools>.primary{order:2}
+.builder .part>.tools::before{content:'';order:3;flex:1}
+.builder .part>.tools>.lead{order:0;flex:1 1 160px;min-width:0;display:block;margin:0;font-size:12px;color:var(--slate-dark)}
+.builder .part>.tools .lead select{display:block;width:100%;margin-top:2px;font-weight:600}
+.builder .part>.tools>.mins{order:1;margin:0}
+.builder .part>.tools>.icon{order:4}
+.builder .part>.tools>.lead~.link,.builder .part>.tools>.link~.icon{margin-top:0}
+/* The second line starts after the picker and minutes, whatever is in it. */
+.builder .part>.tools::after{content:'';order:1;flex-basis:100%;height:0}
+.builder .publish-card{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.builder .publish-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.builder .publish-top .grow{flex:1 1 180px}
+.builder .publish-top .add-activity{width:auto;border:1px solid var(--slate);border-style:solid;border-radius:8px;background:#fff;padding:0 16px;margin:0}
+.builder .publish-card .save-prog{margin:0;align-self:flex-start;padding:0;min-height:32px}
+.builder .plan>.publish-card .foot{margin:0}
+.builder .publish-card .foot:empty{display:none}
+.builder aside .lib-row>.secondary{min-width:44px;height:40px}
+.builder aside .chips button,.builder aside .lib-filters button{border-radius:8px}
+.builder .part>.tools:empty{display:none}

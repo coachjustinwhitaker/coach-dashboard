@@ -192,6 +192,7 @@ async function builderView() {
   const rule = [sessionRule(s, rules)].find(r => r?.end_time);
   const length = rule ? minutes(rule) : 0;
   const total = approved.reduce((n, i) => n + minutesFor(i), 0);
+  const waitingMins = list.filter(i => i.status === 'requested').reduce((n, i) => n + minutesFor(i), 0);
   const untimed = approved.filter(i => !minutesFor(i)).length;
 
   const short = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -391,7 +392,7 @@ async function builderView() {
       'aria-pressed': String((state.builderFilter || 'suggested') === k), onclick: () => { state.builderFilter = k; drawFilters(); draw(); } }, label)));
     drawFilters();
     draw();
-    return [h('h2', {}, 'Library'), search, filterRow, results,
+    return [h('h2', {}, 'Activity library'), search, filterRow, results,
       mayAdd && fold('write-' + s.id, {}, 'Write a new one', activityForm({ block: s.block, levels: [s.level] }, async (rec, file) => {
         const d = newActivityDefaults();
         const id = await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra });
@@ -468,6 +469,7 @@ async function builderView() {
       link.info && h('optgroup', { label: link.info.other_team + ' coaches' }, [...askers.entries()].filter(([id]) => !names.has(id))
         .map(([id, n]) => h('option', { value: 'c:' + id, selected: !item.led_by && id === item.owner_id }, n))),
       item.status === 'approved' && h('optgroup', { label: 'Players lead' }, leaders.map(l => h('option', { value: 'p:' + l, selected: item.led_by === l }, l))));
+    const lead = owner && h('label', { class: 'lead' }, h('span', {}, 'Activity lead'), owner);
     const time = isHead() && !u && h('label', { class: 'mins' }, h('input', { type: 'number', min: 1, max: 240, inputMode: 'numeric', 'aria-label': 'Minutes for ' + name,
       value: item.minutes ?? a?.minutes ?? '', onchange: e => set(item, { minutes: Number(e.target.value) || null }) }), 'min');
     const mayRemove = isHead() || (requested && item.requested_by === state.user.id);
@@ -484,7 +486,7 @@ async function builderView() {
     const prog = item.progression_id && progOf(item.progression_id);
     const pickBox = picking && !u && !requested && h('input', { type: 'checkbox', class: 'prog-pick', 'aria-label': 'Use ' + name + ' in the progression',
       checked: picking.ids.has(item.id), onchange: e => { e.target.checked ? picking.ids.add(item.id) : picking.ids.delete(item.id); } });
-    return h('div', { class: requested ? 'part requested' : 'part', 'data-unit': u ? null : k },
+    return h('div', { class: ['part', requested && 'requested', a?.block && 'bk-' + a.block].filter(Boolean).join(' '), 'data-unit': u ? null : k },
       draggable ? grip(name) : null, pickBox || null,
       h('span', { class: 'num' }, label),
       h('button', { type: 'button', class: 'name', onclick: () => peek(item.activity_id) }, h('strong', {}, name + ' ›'),
@@ -494,6 +496,7 @@ async function builderView() {
           item.led_by && 'led by ' + (item.led_by === LED_CAPTAINS ? 'captains' : item.led_by),
           a?.objective].filter(Boolean).join(' · ')),
         item.owner_id && here.of(item.owner_id)?.status === 'out' && h('span', { class: 'warn block' }, (names.get(item.owner_id) || 'This coach') + ' is out for this practice')),
+      requested && h('span', { class: 'await' }, 'Awaiting approval'),
       notesLine(pastNotes.get(item.activity_id), names, 'b-notes-' + item.id),
       (a?.kind === 'huddle' || a?.kind === 'talk') && huddleBox(item, a.kind === 'talk'),
       !['huddle', 'break', 'talk'].includes(a?.kind) && noteBox(item, name),
@@ -504,7 +507,7 @@ async function builderView() {
         isHead() && u && h('button', { type: 'button', class: 'link', onclick: () => leave(u, item) }, 'Take out of stations'),
         isHead() && !requested && !item.note && !state.open.has('note-' + item.id) && !['huddle', 'break', 'talk'].includes(a?.kind)
           && h('button', { type: 'button', class: 'link', 'aria-label': 'Add a note to ' + name, onclick: () => { state.open.add('note-' + item.id); render(); } }, 'Add note'),
-        owner, time,
+        lead, time,
         isHead() && !u && icon('↑', 'Move up ' + name, () => move(k, -1), k === 0),
         isHead() && !u && icon('↓', 'Move down ' + name, () => move(k, 1), k === units.length - 1),
         mayRemove && icon('×', 'Remove ' + name, remove)));
@@ -683,6 +686,7 @@ async function builderView() {
   const timeLine = h('div', { class: 'grow' },
     h('strong', { class: 'big' }, length ? total + ' of ' + length + ' min' : total + ' min'), ' ',
     h('span', { class: 'muted' }, [length && total < length && (length - total) + ' min open', length && total > length && (total - length) + ' min over',
+      waitingMins && waitingMins + ' min awaiting approval',
       untimed && untimed + (untimed === 1 ? ' activity has' : ' activities have') + ' no time'].filter(Boolean).join(' · ')));
 
   // Tick the activities, name it, save. Steps keep the order they have in this practice.
@@ -794,21 +798,23 @@ async function builderView() {
       units.map((u, k) => u.stations ? stationCard(u, k) : row(u.item, k, String(k + 1))),
       !scrim && !guest && !list.length && emptyNote(bigScreen.matches ? 'Nothing planned yet. Start with a warm-up or an opening game from the library on the right, or drag one in.' : 'Nothing planned yet. Start with a warm-up or an opening game.'),
       picking && progressionBar(),
-      isHead() && !picking && approved.length >= 2 && h('button', { type: 'button', class: 'link save-prog', onclick: () => {
-        state.progPick = { session: s.id, ids: new Set() }; render();
-      } }, 'Save activities as a progression'),
+      h('div', { class: 'card publish-card' },
+        h('div', { class: 'publish-top' }, scrim || guest ? h('div', { class: 'grow' }) : timeLine,
       mayAdd && h('button', { type: 'button', class: 'add-activity', onclick: () => {
         peek(null);
         panel.querySelector('input[type=search]')?.focus();
         panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      } }, isHead() ? '+ Add activity' : '+ Request an activity'),
-      h('div', { class: 'foot' }, scrim || guest ? h('div', { class: 'grow' }) : timeLine,
+      } }, isHead() ? '+ Add activity' : '+ Request an activity')),
+      isHead() && !picking && approved.length >= 2 && h('button', { type: 'button', class: 'link save-prog', onclick: () => {
+        state.progPick = { session: s.id, ids: new Set() }; render();
+      } }, 'Save activities as a progression'),
+      h('div', { class: 'foot' },
         s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => tryPublish(drafts) }, 'Publish week'),
         isHead() && !s.published_at && !scrim && !guest && (assistants.length > 0 || (link.info?.role === 'host' && link.info.coaches?.length > 0)) && !s.review_until && list.length > 0 && h('button', { type: 'button', class: 'secondary',
           onclick: () => { state.reviewAsk = state.reviewAsk === s.id ? null : s.id; render(); } }, 'Send for review'),
-        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => tryPublish([s]) }, s.review_until ? 'Publish now' : 'Publish practice')),
+        isHead() && !s.published_at && h('button', { type: 'button', class: 'primary', onclick: () => tryPublish([s]) }, s.review_until ? 'Publish now' : 'Publish practice'))),
       state.reviewAsk === s.id && !s.review_until && isHead() && sendReviewBox(),
       (s.review_until || reviews.length > 0) && !scrim && !guest && reviewCard({ sid: s.id, teamId: state.teamId, until: s.review_until,
         published: s.published_at, items: list, reviews, lead: isHead(),
