@@ -1501,3 +1501,18 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .builder aside .lib-row>.secondary{min-width:44px;height:40px}
 .builder aside .chips button,.builder aside .lib-filters button{border-radius:8px}
 .builder .part>.tools:empty{display:none}
+
+/* Assigned practice */
+.state-pill.st-assigned,.st-assigned .state-pill{background:#E8E5DC;color:#1B2946}
+.state-pill.st-ready-for-review,.st-ready-for-review .state-pill{background:#F5E2BC;color:#75480A}
+.assign-card{display:flex;flex-direction:column;gap:10px}
+.assign-card h2,.assign-card p{margin:0}
+.assign-card>label{font-weight:700;font-size:14px}
+.assign-card select{display:block;width:100%;margin-top:4px}
+.send-back{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.send-back textarea{width:100%}
+.brief{border-left:4px solid var(--gold)}
+.brief-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px}
+.built-by{font-size:13px;font-weight:700;color:var(--navy)}
+.assigned-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:0;border-top:1px solid var(--line);padding:6px 0;font:inherit;color:var(--navy);text-align:left;cursor:pointer}
+.assigned-row .block{display:block;font-size:13px}

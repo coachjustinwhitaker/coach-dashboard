@@ -95,7 +95,7 @@ async function otherTeamsWeek(week, own) {
     const ran = isGame ? kickedOff(x) : started(x);
     const label = [x.session_on === today || x.played_on === today ? 'Today' : dayName(e.on), (isGame ? x.kickoff : startOf(x)) && clock(isGame ? x.kickoff : startOf(x))].filter(Boolean).join(' · ');
     const btn = isGame ? [ran ? 'Game notes' : 'Game day', open('game', x.id)] : ran ? ['Reflect', open('practice', x.id, 'reflect')]
-      : !x.published_at && headOf(e.team) ? ['Build it', () => { state.teamId = e.team; openBuilder(x); }]
+      : !x.published_at && (headOf(e.team) || assignedToMe(x)) ? [x.submitted_at && headOf(e.team) ? 'Review it' : 'Build it', () => { state.teamId = e.team; openBuilder(x); }]
       : !x.published_at ? ['See the plan', open('practice', x.id, 'run')] : ['Run it', open('practice', x.id, 'run')];
     return [e.on + (e.at ?? 1440).toString().padStart(4, '0'), h('div', { class: 'card day-card other' },
       teamTag(e.team),
@@ -109,6 +109,8 @@ async function otherTeamsWeek(week, own) {
   // Their needs, as chips that say whose they are.
   const chip = (id, text, go) => ({ team: id, el: h('button', { type: 'button', class: 'need-chip', onclick: () => { state.teamId = id; go(); } }, text + ' ›') });
   const needs = [
+    sessions.filter(s => s.assigned_to && !s.published_at && s.session_on >= today && (headOf(s.team_id) ? s.submitted_at : assignedToMe(s) && !s.submitted_at))
+      .map(s => chip(s.team_id, (headOf(s.team_id) ? 'Review the plan for ' : 'Build ') + shortDate(s.session_on), () => openBuilder(s))),
     // This week's practices to reflect on show in Earlier this week instead.
     sessions.filter(s => started(s) && dayNum(s.session_on) >= dayNum(today) - 3 && !answered(s) && !inWeek(s.session_on)).reverse()
       .map(s => chip(s.team_id, 'Reflect on ' + shortDate(s.session_on), open('practice', s.id, 'reflect'))),

@@ -37,6 +37,10 @@
     app_visits: [{ user_id: OTHER, who: 'tester@example.com', day: day(-2) }, { user_id: OTHER, who: 'tester@example.com', day: day(-1) }],
     alpha_testers: [{ email: 'tester@example.com', added_at: day(-1) }],
   };
+  // opts.assigned: { submitted, note } gives ses-4 to the assistant in the team.
+  if (opts.assigned) Object.assign(sessions[4], { published_at: null, assigned_to: role === 'head' ? OTHER : ME,
+    submitted_at: opts.assigned.submitted ? new Date().toISOString() : null, return_note: opts.assigned.note || null });
+  if (opts.assigned) items.filter(i => i.session_id === 'ses-4').forEach((i, n) => { i.status = n === 2 ? 'requested' : 'approved'; i.requested_by = n === 2 ? OTHER : null; });
   window.mockDb = db;
   const table = name => db[name] ||= [];
   const one = (name, key, val) => table(name).find(r => r[key] === val) || null;
@@ -92,7 +96,7 @@
   const session = opts.signedOut ? null : { user: { id: ME, email: 'coach@example.com' } };
   window.supabase = { createClient: () => ({
     from: query,
-    rpc: async (fn) => ({ data: fn === 'linked_practice' ? null : fn === 'can_create_demo' ? role === 'none' : fn === 'all_clubs' ? db.clubs : fn.startsWith('publish') ? null : [], error: null }),
+    rpc: async (fn, args) => ({ ...(/^(assigned_words|submit_practice)$/.test(fn) && void (window.mockWrites ||= []).push(['rpc', fn, args, {}])), data: fn === 'linked_practice' ? null : fn === 'can_create_demo' ? role === 'none' : fn === 'all_clubs' ? db.clubs : fn.startsWith('publish') ? null : [], error: null }),
     auth: { onAuthStateChange: cb => { setTimeout(() => cb('INITIAL_SESSION', session), 0); return { data: {} }; },
       signInWithOtp: async () => ({ error: null }), signOut: async () => ({ error: null }), getSession: async () => ({ data: { session } }) },
     storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }),
