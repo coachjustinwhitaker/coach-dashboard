@@ -120,7 +120,7 @@ async function otherTeamsWeek(week, own) {
     others.map(t => { const u = live.filter(g => g.team_id === t.id && !scored(g) && kickedOff(g) && headOf(g.team_id));
       return u.length ? chip(t.id, u.length === 1 ? 'Add the score: ' + vs(u[0]) : u.length + ' scores to add', open('game', u[0].id)) : null; }).filter(Boolean),
     others.map(t => { const a = unanswered(sessions.filter(s => s.team_id === t.id), avail);
-      return a.length ? chip(t.id, a.length === 1 ? 'Are you coming ' + shortDate(a[0].session_on) + '?' : a.length + ' practices need your answer', () => openToAnswer(a[0].id)) : null; }).filter(Boolean),
+      return a.length ? chip(t.id, a.length === 1 ? 'Are you coming ' + shortDate(a[0].session_on) + '?' : a.length + ' practices need your answer', () => { state.teamId = t.id; goTo('rsvp'); }) : null; }).filter(Boolean),
     others.filter(t => t.role === 'head').map(t => { const d = sessions.filter(s => s.team_id === t.id && !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7);
       return d.length ? chip(t.id, d.length + (d.length === 1 ? ' practice' : ' practices') + ' still in draft', () => openBuilder(d[0])) : null; }).filter(Boolean)].flat();
   // Their events for the week strip: done, and whether you've reflected or it's scored.
@@ -216,7 +216,7 @@ async function allHomeView() {
       const a = unanswered(sessions.filter(s => s.team_id === t.id), avail);
       return a.length ? need(t.id, a.length === 1 ? 'Are you coming? ' + shortDate(a[0].session_on) : a.length + ' practices need your answer',
         a.length === 1 ? 'Tell the staff: in, maybe or out' : 'In the next 4 weeks, first ' + shortDate(a[0].session_on), 'Answer',
-        () => openToAnswer(a[0].id)) : null;
+        () => { state.teamId = t.id; goTo('rsvp'); }) : null;
     }).filter(Boolean),
     mine.filter(t => t.role === 'head').map(t => {
       const d = sessions.filter(s => s.team_id === t.id && !s.published_at && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7);

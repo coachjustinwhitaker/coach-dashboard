@@ -150,11 +150,44 @@ function otherStaff(other, _, group) {
       group('No answer', a.none.map(id => h('li', {}, h('strong', {}, nameOf(id)))), 'none'))];
 }
 
-// "Answer" goes to the practice with In / Maybe / Out already showing, on Run it even once today's has finished.
-function openToAnswer(id) {
-  state.practiceMode[id] = 'run';
-  state.open.add('avail-line-' + id);
-  location.hash = hrefOf('practice', id);
+// Every practice in the next four weeks on one screen, to answer one after another. Answered ones stay listed so a
+// tap can be changed. Home's "Answer" comes here.
+async function rsvpView() {
+  const today = todayIso();
+  const until = isoDay(dayNum(today) + AVAIL_DAYS);
+  const sessions = (await q(db.from('planned_sessions').select('*').eq('team_id', state.teamId).order('session_on')))
+    .filter(s => !s.cancelled && s.session_on >= today && s.session_on <= until);
+  const rows = await loadAvailability(sessions.map(s => s.id));
+  const mine = s => rows.find(r => r.session_id === s.id && r.user_id === state.user.id);
+  const left = sessions.filter(s => !mine(s)).length;
+  const answer = (s, st) => {
+    const key = 'rsvp-' + s.id;
+    (state.pendingRsvp ||= {})[s.id] = st;
+    delete state.tapFailed?.[key];
+    queueSave(key, () => keepPlace(async () => {
+      // Read the row as it is now, so a note saved on the practice screen is kept.
+      const now = (await loadAvailability([s.id])).find(r => r.user_id === state.user.id);
+      await saveAnswer(s, now, { status: st });
+    })).then(() => {
+      const failed = state.lastFlash?.error;
+      if (failed) (state.tapFailed ||= {})[key] = true;
+      if (!state.saveQueue[key].waiting) { delete state.pendingRsvp[s.id]; if (failed) return render(); }
+    });
+  };
+  const row = s => {
+    const chosen = state.pendingRsvp?.[s.id] ?? mine(s)?.status;
+    const day = new Date(s.session_on + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    return h('div', { class: 'card rsvp-row' },
+      h('a', { href: hrefOf('practice', s.id) }, h('strong', {}, day)),
+      h('div', { class: 'muted' }, [s.title, BLOCKS[s.block]].filter(Boolean).join(' · ')),
+      h('div', { class: 'avail-me', role: 'group', 'aria-label': 'Are you coming ' + day + '?' },
+        Object.entries(AVAIL).map(([st, label]) => h('button', { type: 'button', class: 'avail-btn avail-' + st, 'aria-pressed': String(chosen === st),
+          onclick: e => { markTap(e.currentTarget, true); answer(s, st); } }, label))),
+      state.tapFailed?.['rsvp-' + s.id] && h('div', { class: 'msg error', role: 'alert' }, 'That answer did not save. Tap it again.'));
+  };
+  return [h('h1', {}, 'Are you coming?'),
+    h('p', { class: 'muted' }, !sessions.length ? 'No practices in the next 4 weeks.' : left ? left + ' of ' + sessions.length + ' still to answer.' : 'All answered. Thanks.'),
+    sessions.map(row)];
 }
 
 // Practices in the next four weeks this coach hasn't answered.
