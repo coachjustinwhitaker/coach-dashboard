@@ -91,13 +91,14 @@ function thumb(a, onclick) {
 }
 
 // One diagram, or several separated by ";" (variations), shown as a swipe row with one caption line each.
-function picture(a) {
+// keep: fetch it now so it is there with no signal. Practices do; the library waits until a card is opened.
+function picture(a, keep = true) {
   if (!a.diagram) return null;
   const paths = a.diagram.split(';').map(p => p.trim()).filter(Boolean);
   const caps = (a.diagram_caption || '').split('\n');
   const one = (path, i) => {
     const img = h('img', { class: 'diagram', alt: (paths.length > 1 ? caps[i] : a.diagram_caption) || 'Diagram for ' + a.name, loading: 'lazy' });
-    if (path.startsWith('diagrams/')) { img.src = path; if (navigator.onLine) fetch(path).catch(() => {}); } // fetched now so it is kept for later
+    if (path.startsWith('diagrams/')) { img.src = path; if (keep && navigator.onLine) fetch(path).catch(() => {}); }
     else diagramSrc(path).then(src => { if (src) img.src = src; });
     return img;
   };

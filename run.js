@@ -88,7 +88,7 @@ function runPanel(item, facts) {
     item.note && h('div', { class: 'act-note run' }, h('div', { class: 'label' }, 'Today'), item.note),
     a.objective && h('p', { class: 'aim' }, a.objective),
     // The diagram sits above the sections, so it stays in view whichever one is open.
-    picture(a),
+    picture(a, !String(item.id).startsWith('lib-')),
     stage('setup', 'Set it up', null, true, gearPart(a.equipment), list('Setup', a.setup)),
     (a.rules || hasScoring) && stage('run', 'How it runs', runHint, false,
       rulesPart(a, list), list('Scoring', hasScoring ? a.scoring : null, 'runpart scoring')),
