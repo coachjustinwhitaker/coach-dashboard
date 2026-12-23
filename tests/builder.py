@@ -116,7 +116,8 @@ with sync_playwright() as p:
             press('Spread it out')
             expect(W + 'fix times', writes(page, 'session_activities', 'update'), lambda w: w[2].get('minutes'))
             expect(W + 'fix then publish', writes(page, 'planned_sessions', 'update'), lambda w: w[2].get('published_at'))
-        case('fix times', spread)
+        # The practice needs a set length, so give its weekday a rule whatever day the test runs.
+        case('fix times', spread, prep="mockDb.schedule_rules[0].weekday = new Date(mockDb.planned_sessions[5].session_on + 'T12:00').getDay()")
         def week():
             press('Publish week')
             if main.get_by_role('button', name='Publish as is').count():
