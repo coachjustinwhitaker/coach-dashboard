@@ -1,5 +1,7 @@
 # Diagram tools
 
+**Last step for every diagram (Dec 24):** `python3 tools/diagrams/restyle.py drawing.svg diagrams/new-name.png`. The scripts still draw in their first colors and 3 yard players; `restyle.py` turns the .svg into the finished 2400 px picture in the Fieldwork colors with 3.5 yard players and rounded corners, and nudges players that would touch. Don't put a script's own .png in the app. Change the look in `restyle.py`, not in the scripts.
+
 Draws activity diagrams in the house style. The rules are in the Methodology project doc `claude/diagram-style-guide.md`.
 
 Player size (Dec 12): small grids (squares, rondos, up to about 20 yds) draw players about 60 px on the 1200 px image. Everything bigger, with or without field lines, draws players 3 yards across, never more than about 42 px. Each script sets its size near the top (`_sc(...)` or `SC=`).
@@ -8,7 +10,7 @@ Player size (Dec 12): small grids (squares, rondos, up to about 20 yds) draw pla
 - `end_zones_flat.py`: 3v3 With End Zones (zoned grid, 30 yds wide, players at the cap). Writes `ez75.png`.
 - `four_v_two_flat.py`: 4v2 to Goal on the field (real goal, 6-yard and 18-yard boxes, spot and arc to scale, 8 px per yard), players at the field cap. Writes `42size.png`.
 - `low_block_switch_flat.py`: Low Block Switch, three stages on a full half field (80 by 60 yds, 5.5 px per yard), players 3 yards. Writes `lbsA/B/C.png`; run with `CURVE=1` for stage 3 with the curved run (`lbsCcurve.png`, the one in the app).
-- `six_v_three_flat.py`: 6v3 Combination Overload, end of the field cropped to about 36 yards, 6 px per yard, players 3 yards, yellow triangle neutrals. Writes `6v3-overload.png`.
+- `six_v_three_flat.py`: Time the Run (6v3 Combination Overload), with Yellow moving it wide and a Blue run, end of the field cropped to about 36 yards, 6 px per yard, players 3 yards, yellow triangle neutrals. Writes `6v3-overload.png`.
 
 Run anywhere: `python3 <script>` (needs Python and Playwright with Chromium). Each writes an .svg and a 1200 px wide .png here. Copy the .png into `diagrams/` under a new file name (the app keeps old copies offline, so never reuse a name), then point the activity's `diagram` at it. Then run `python3 tools/diagrams/make_thumbs.py` for the small copy lists show.
 
