@@ -46,7 +46,7 @@
      {
       "a": {
        "slug": "1v1-to-endlines-goals",
-       "note": "Familiar from week 1 — push the challenge level"
+       "note": "Familiar from week 1: push the challenge level"
       },
       "b": {
        "slug": "rondo",
@@ -56,7 +56,7 @@
      {
       "a": {
        "slug": "shrinking-field",
-       "note": "Revisit — defending focus this time"
+       "note": "Revisit: defending focus this time"
       },
       "b": {
        "slug": "rondo",
@@ -78,7 +78,7 @@
      {
       "a": {
        "slug": "flying-numbers",
-       "note": "Anchor — familiar, high energy, resets attention"
+       "note": "Anchor: familiar, high energy, resets attention"
       },
       "b": {
        "slug": "gates-passing",
@@ -88,7 +88,7 @@
      {
       "a": {
        "slug": "gates-passing",
-       "note": "Revisit — add verbal communication requirement"
+       "note": "Revisit: add verbal communication requirement"
       },
       "b": {
        "slug": "gates-passing-triangle",
@@ -110,7 +110,7 @@
      {
       "a": {
        "slug": "gates-passing-triangle",
-       "note": "Revisit — now keep count and beat last round"
+       "note": "Revisit: now keep count and beat last round"
       },
       "b": {
        "slug": "numbers-passing",
@@ -120,11 +120,11 @@
      {
       "a": {
        "slug": "numbers-passing",
-       "note": "Add second ball — demands quicker decision-making"
+       "note": "Add second ball: demands quicker decision-making"
       },
       "b": {
        "slug": "2v2-to-endlines-attacking",
-       "note": "Use the 2v1 — drive at one, pass to the other"
+       "note": "Use the 2v1: drive at one, pass to the other"
       }
      }
     ]
@@ -142,7 +142,7 @@
      {
       "a": {
        "slug": "2v2-to-endlines-attacking",
-       "note": "Revisit — now explicitly ask about the 2v1 decision"
+       "note": "Revisit: now explicitly ask about the 2v1 decision"
       },
       "b": {
        "slug": "3v2-to-goal",
@@ -152,11 +152,11 @@
      {
       "a": {
        "slug": "3v2-to-goal",
-       "note": "Revisit — celebrate every pass around a committed defender"
+       "note": "Revisit: celebrate every pass around a committed defender"
       },
       "b": {
        "slug": "five-goal-game",
-       "note": "Change target when path is blocked — keep moving"
+       "note": "Change target when path is blocked: keep moving"
       }
      }
     ]

@@ -3,7 +3,7 @@
 // coach menu. Same tables as Coach, activities from the shared library, no player data.
 const ess = { week: null, day: 0, step: null, date: null };
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=1').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=2').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // The library club's row isn't readable by coaches, so ask for its id.
 let essLibId;
