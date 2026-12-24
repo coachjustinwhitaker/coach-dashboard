@@ -1575,7 +1575,6 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-go,.ess .add button.primary{width:100%;min-height:52px}
 .ess-share,.ess-answers{display:flex;gap:8px;margin:12px 0}
 .ess-share button,.ess-answers button{flex:1;min-height:52px}
-.ess-bar{display:flex;justify-content:space-between;align-items:center}
 .ess-diagram{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;background:#fff;border-radius:var(--radius)}
 .ess-lines{white-space:pre-line}
 .ess-say{background:var(--gold-soft)}
@@ -1587,9 +1586,8 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-days button{border:2px solid var(--ess);min-height:48px}
 .ess-days button[aria-pressed=true]{background:var(--ess);color:#17244A}
 .ess-steps .ess-num{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:99px;background:var(--ess);color:#17244A;font-size:22px}
-.ess-strip{height:10px;border-radius:99px;background:var(--ess);margin-bottom:8px}
 .ess-off{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-@media print{.ess-off,.ess-strip{display:none}}
+@media print{.ess-off,.ess-foot,.ess-how,.ess-answers{display:none}}
 
 .ess-weeknav span{background:var(--ess);color:#17244A;border-radius:99px;padding:4px 14px;font-weight:700}
 .ess-card{border-radius:16px;margin:8px 0;background:#FFFDF8}
@@ -1600,6 +1598,17 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-go:disabled{opacity:.4}
 .ess-answers button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .ess-last{border-left:6px solid var(--navy)}
-.ess-card .ess-open:not(:only-child){padding-bottom:0}
+.ess .ess-card .ess-open:has(~ .ess-swap){padding-bottom:0}
 .ess .ess-swap summary{min-height:0;margin:0;padding:6px 0;display:block}
 .ess-swap{margin:0;border:0}
+.ess-card{scroll-margin-top:8px}
+.ess-card.is-open{border:2px solid var(--navy)}
+.ess-card.is-open .ess-note{display:none}
+.ess-body{padding:8px 14px 10px}
+.ess-body h2{margin-top:12px}
+.ess-body .ess-say,.ess-body .ess-ask{border-radius:var(--radius);padding:12px;margin:10px 0}
+.ess-body .ess-ask{border:1px solid var(--line)}
+.ess-body .ess-say p,.ess-body .ess-ask p{margin:4px 0 0}
+.ess-body .ess-diagram{border:1px solid var(--line)}
+.ess-body .ess-foot{background:#FFFDF8}
+.ess-how{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}

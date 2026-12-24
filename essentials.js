@@ -1,7 +1,27 @@
 'use strict';
 // Fieldwork Essentials: the free rec layer. A team tagged 'essentials' gets these screens in place of the
 // coach menu. Same tables as Coach, activities from the shared library, no player data.
-const ess = { week: null, day: 0, step: null, date: null };
+const ess = { week: null, day: 0, step: null, date: null, guarded: false, restored: false };
+
+// Where the coach is (week, day, open activity) and any running timers are kept on the phone, so a
+// reload or the phone dropping the page doesn't lose them. Storage can be refused, so every use is guarded.
+const essStore = {
+  get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* not kept */ } } };
+const essKeep = () => essStore.set('ess-place', { team: state.teamId, week: ess.week, day: ess.day, step: ess.step, at: Date.now() });
+// Once per page load, and only for the same practice day: half a day later it starts on this week again.
+function essRestore() {
+  if (ess.restored) return;
+  ess.restored = true;
+  const k = essStore.get('ess-place');
+  if (k && k.team === state.teamId && k.step !== null && Date.now() - k.at < 12 * 3600e3) Object.assign(ess, { week: k.week, day: k.day, step: k.step });
+}
+// A swipe back with an activity open stays on this screen with it still open.
+function essGuard() {
+  if (ess.guarded || !history.state) return;
+  try { history.pushState({ ...history.state }, ''); ess.guarded = true; } catch (e) { /* Safari limit */ }
+}
+window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
 const essLoad = () => essContent ||= fetch('essentials/content.json?v=3').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
@@ -25,7 +45,7 @@ async function essentialsScreen(stale) {
       state.teamId = e.target.value; state.teamPicked = true; ess.week = ess.step = null; ess.day = 0; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
   root.replaceChildren(h('main', { class: 'ess' },
-    ess.step === null && h('div', { class: 'ess-top' }, picker || h('strong', {}, team().name),
+    h('div', { class: 'ess-top' }, picker || h('strong', {}, team().name),
       h('span', { class: 'muted' }, 'Essentials'),
       h('button', { type: 'button', class: 'link', onclick: () => db.auth.signOut() }, 'Sign out')),
     offlineBanner(), flash(), body));
@@ -115,7 +135,8 @@ async function essWeek(content, season) {
   const weeks = plan.length;
   const next = sessions.findIndex(s => s.session_on >= todayIso());
   const current = next < 0 ? weeks - 1 : Math.floor(next / 2);
-  if (ess.week === null) { ess.week = current; ess.day = next < 0 ? 1 : next % 2; }
+  essRestore();
+  if (ess.week === null || ess.week >= weeks) { ess.week = current; ess.day = next < 0 ? 1 : next % 2; }
   const w = plan[ess.week];
   const again = plan.indexOf(w) < ess.week;
   const session = sessions[ess.week * 2 + ess.day];
@@ -123,10 +144,9 @@ async function essWeek(content, season) {
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('session_id', session.id)))
     .filter(i => i.status === 'approved').sort((a, b) => a.position - b.position);
   const steps = items.length ? [...items, { closing: true }] : [];
-  if (ess.step !== null && steps.length) return essField(content, session, w, steps, essColor(w));
-  ess.step = null;
-
-  const move = n => { ess.week += n; ess.day = 0; render(); };
+  if (ess.step >= steps.length) ess.step = null;
+  const list = essList(content, session, w, steps, items);
+  const move = n => { ess.week += n; ess.day = 0; ess.step = null; essKeep(); render(); };
   const time = essTime(rules.find(r => r.weekday === new Date(session.session_on + 'T12:00').getDay())?.start_time);
   const parent = content.parents[w.block];
   const share = async () => {
@@ -159,15 +179,12 @@ async function essWeek(content, season) {
     lastTime && h('p', { class: 'card ess-last' }, lastTime),
     h('div', { class: 'ess-days ' + essColor(w) }, [0, 1].map(d => {
       const s = sessions[ess.week * 2 + d];
-      return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; render(); } }, shortDate(s.session_on));
+      return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; ess.step = null; essKeep(); render(); } }, shortDate(s.session_on));
     })),
     time && h('p', { class: 'muted' }, time + ' · about 75 minutes'),
-    h('div', { class: 'ess-steps ' + essColor(w) },
-    items.map((i, n) => essCard(n + 1, essLabel(i.slot) + ' · ' + i.minutes + ' min', i.activities.name, i.note, () => { ess.step = n; render(); },
-      isHead() && essSwap(i, items))),
-    items.length > 0 && essCard(items.length + 1, 'Play · ' + content.closing.minutes + ' min', content.closing.name, null, () => { ess.step = items.length; render(); })),
+    list.box,
     !items.length && essChoose(session),
-    steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => { ess.step = 0; render(); } }, 'Start practice'),
+    list.start,
     h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('strong', {}, 'Players ' + w.idea)),
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
@@ -177,10 +194,65 @@ async function essWeek(content, season) {
       hadWeekOff && h('button', { type: 'button', class: 'link', onclick: () => shift(-7, 'Bring this week and everything after 7 days earlier?', 'Moved a week earlier.') }, 'Undo the week off'))];
 }
 
-const essCard = (n, kicker, name, note, open, extra) => h('div', { class: 'card ess-card' },
-  h('button', { type: 'button', class: 'ess-open', onclick: open }, h('span', { class: 'ess-num' }, n),
-    h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), note && h('span', { class: 'muted block' }, note))),
-  extra);
+// The practice and the game as a list. Tapping one opens it in place, and only one is open at a time.
+// Opening and closing happens on the screen as it is, so it works with a weak signal.
+function essList(content, session, w, steps, items) {
+  const start = steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => open(0) }, 'Start practice');
+  const cards = steps.map((step, n) => {
+    const a = step.activities;
+    const name = step.closing ? content.closing.name : a.name;
+    const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
+      h('span', { class: 'ess-num' }, n + 1),
+      h('span', {}, h('span', { class: 'muted block' }, step.closing ? 'Play · ' + content.closing.minutes + ' min' : essLabel(step.slot) + ' · ' + step.minutes + ' min'),
+        h('strong', {}, name), !step.closing && step.note && h('span', { class: 'muted block ess-note' }, step.note)));
+    const body = h('div', { class: 'ess-body', hidden: true });
+    const card = h('div', { class: 'card ess-card' }, head, body, !step.closing && isHead() && essSwap(step, items));
+    return { step, name, head, body, card };
+  });
+  function show() {
+    cards.forEach((c, n) => {
+      const isOpen = ess.step === n;
+      if (isOpen && !c.body.firstChild) c.body.append(...essBody(content, session, w, c, n, n + 1 < cards.length && (() => open(n + 1))).flat(Infinity).filter(Boolean));
+      c.body.hidden = !isOpen;
+      c.card.classList.toggle('is-open', isOpen);
+      c.head.setAttribute('aria-expanded', String(isOpen));
+    });
+    if (start) start.hidden = ess.step !== null;
+  }
+  function open(n) {
+    ess.step = n;
+    essKeep();
+    show();
+    if (n === null) return;
+    essGuard();
+    cards[n].card.scrollIntoView({ block: 'start' });
+  }
+  show();
+  return { box: h('div', { class: 'ess-steps ' + essColor(w) }, cards.map(c => c.card)), start };
+}
+
+// What's inside an open activity. The game has a question to ask and the check-in under it.
+function essBody(content, session, w, { step, name }, n, next) {
+  const minutes = step.closing ? content.closing.minutes : step.minutes;
+  const foot = h('div', { class: 'ess-foot' }, essTimer(session.id + ':' + n, minutes),
+    next && h('button', { type: 'button', class: 'primary', onclick: next }, 'Next'));
+  if (step.closing) return [h('p', {}, content.closing.text),
+    h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Ask this'), h('p', {}, content.closing.ask)),
+    foot, ...essCheckIn(session, w)];
+  const a = step.activities;
+  const [first] = (a.coaching_points || '').split('\n');
+  const [cue, ask] = first.split(' Ask: ');
+  const more = [['Rules', a.rules], ['Scoring', a.scoring], ['Watch for', cue], ['Too easy or too hard', a.progressions]].filter(x => x[1]);
+  return [
+    a.diagram && h('img', { class: 'ess-diagram', src: a.diagram.split(';')[0], alt: a.diagram_caption || 'Set up for ' + name }),
+    h('h2', {}, 'Set up'), h('p', { class: 'ess-lines' }, a.setup || a.objective),
+    a.equipment && h('p', { class: 'muted' }, 'Bring: ' + a.equipment),
+    h('div', { class: 'ess-say' }, h('div', { class: 'eyebrow' }, 'Say this'), h('p', {}, step.note || a.objective)),
+    ask && h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Ask this'), h('p', {}, ask)),
+    more.length > 0 && h('details', { class: 'ess-more' }, h('summary', {}, 'Rules and more'),
+      more.map(([k, v]) => [h('h3', {}, k), h('p', { class: 'ess-lines' }, v)])),
+    foot];
+}
 
 // Swap one activity for another of the same block that isn't already in this practice.
 function essSwap(item, items) {
@@ -220,45 +292,26 @@ function essChoose(session) {
   return form;
 }
 
-// ---- on the field: one activity per screen ----
-function essField(content, session, w, steps, color) {
-  if (ess.step >= steps.length) return essCheckIn(session, w);
-  const step = steps[ess.step];
-  const a = step.activities;
-  const go = n => { ess.step = n; window.scrollTo(0, 0); render(); };
-  const name = step.closing ? content.closing.name : a.name;
-  const [first] = (a?.coaching_points || '').split('\n');
-  const [cue, ask] = first.split(' Ask: ');
-  const minutes = step.closing ? content.closing.minutes : step.minutes;
-  return [
-    h('div', { class: 'ess-strip ' + color }),
-    h('div', { class: 'ess-bar' }, h('button', { type: 'button', class: 'link', onclick: () => go(ess.step ? ess.step - 1 : null) }, ess.step ? 'Back' : 'This week'),
-      h('span', { class: 'muted' }, (ess.step + 1) + ' of ' + steps.length + ' · ' + (step.closing ? 'Play' : essLabel(step.slot)))),
-    h('h1', {}, name),
-    step.closing ? [h('p', { class: 'card' }, content.closing.text),
-      h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Ask this'), h('p', {}, content.closing.ask))] : [
-      a.diagram && h('img', { class: 'ess-diagram', src: a.diagram.split(';')[0], alt: a.diagram_caption || 'Set up for ' + name }),
-      h('h2', {}, 'Set up'), h('p', { class: 'ess-lines' }, a.setup || a.objective),
-      h('div', { class: 'card ess-say' }, h('div', { class: 'eyebrow' }, 'Say this'), h('p', {}, step.note || a.objective)),
-      ask && h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Ask this'), h('p', {}, ask)),
-      h('details', { class: 'card' }, h('summary', {}, 'Rules and more'),
-        [['Rules', a.rules], ['Scoring', a.scoring], ['Watch for', cue], ['Too easy or too hard', a.progressions], ['Bring', a.equipment]]
-          .filter(x => x[1]).map(([k, v]) => [h('h3', {}, k), h('p', { class: 'ess-lines' }, v)]))],
-    h('div', { class: 'ess-foot' }, essTimer(session.id + ':' + ess.step, minutes),
-      h('button', { type: 'button', class: 'primary', onclick: () => go(ess.step + 1) }, ess.step === steps.length - 1 ? 'Done' : 'Next'))];
-}
-
-// Counts down from the activity's minutes. It runs off the clock, so a locked phone doesn't slow it.
-const essTimers = new Map();
+// Counts down from the activity's minutes. It runs off the clock, so a locked phone doesn't slow it,
+// and the end time is kept on the phone, so a reload doesn't lose it. It makes no sound.
+let essTimers;
 function essTimer(key, minutes) {
+  essTimers ||= new Map(Object.entries(essStore.get('ess-timers') || {}).filter(([, end]) => Date.now() - end < 3600e3));
   const left = () => { const end = essTimers.get(key); return end ? Math.max(0, Math.round((end - Date.now()) / 1000)) : minutes * 60; };
   const show = () => Math.floor(left() / 60) + ':' + String(left() % 60).padStart(2, '0');
+  const label = () => essTimers.has(key) ? show() : 'Timer ' + show();
   const button = h('button', { type: 'button', class: 'secondary', 'aria-label': 'Start or reset the timer', onclick: () => {
     if (essTimers.has(key)) essTimers.delete(key); else essTimers.set(key, Date.now() + minutes * 60000);
-    button.textContent = show();
+    essStore.set('ess-timers', Object.fromEntries(essTimers));
+    button.textContent = label();
     tick();
-  } }, show());
-  const tick = () => setTimeout(() => { if (!essTimers.has(key) || !button.isConnected) return; button.textContent = show(); tick(); }, 500);
+  } }, label());
+  let ticking = false;
+  const tick = () => {
+    if (ticking) return;
+    ticking = true;
+    setTimeout(() => { ticking = false; if (!essTimers.has(key) || !button.isConnected) return; button.textContent = show(); tick(); }, 500);
+  };
   tick();
   return button;
 }
@@ -270,19 +323,19 @@ function essCheckIn(session, w) {
     await q(db.from('feedback').upsert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers },
       { onConflict: 'session_id,session_activity_id,author_id' }));
     ess.step = null;
+    essKeep();
   }, 'Saved. Nice work today.') }, 'Save');
   const question = (text, field, options) => {
     const buttons = options.map(([value, label]) => h('button', { type: 'button', class: 'secondary', 'aria-pressed': 'false', onclick: e => {
       answers[field] = value; save.disabled = false;
       for (const b of buttons) b.setAttribute('aria-pressed', String(b === e.currentTarget));
     } }, label));
-    return [h('h2', {}, text), h('div', { class: 'ess-answers' }, buttons)];
+    return [h('h3', {}, text), h('div', { class: 'ess-answers' }, buttons)];
   };
-  return [h('h1', {}, 'How did it go?'),
+  return [h('h2', { class: 'ess-how' }, 'How did it go?'),
     question(w.ask, 'objective', [['yes', 'Yes'], ['partly', 'Sometimes'], ['no', 'Not yet']]),
     question('How challenging was today’s practice?', 'difficulty', [['easy', 'Too easy'], ['moderate', 'About right'], ['hard', 'Too hard']]),
-    save,
-    h('button', { type: 'button', class: 'link', onclick: () => { ess.step = null; render(); } }, 'Skip')];
+    save];
 }
 
 // What the coach said after the latest earlier practice, played back. It only repeats their answers

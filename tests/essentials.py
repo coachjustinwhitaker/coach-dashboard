@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fieldwork Essentials: season setup, This week, the field view and the check-in, with Supabase mocked.
+"""Fieldwork Essentials: season setup, This week, the open activity and the check-in, with Supabase mocked.
 Run: python3 tests/essentials.py [--shots DIR]"""
 import datetime, json, pathlib, sys
 from playwright.sync_api import sync_playwright
@@ -51,7 +51,7 @@ def check(page, errors, label):
 def shot(page, name):
     if shots and page.viewport_size['width'] == 390:
         shots.mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(shots / (name + '.png')), full_page=name != 'field')
+        page.screenshot(path=str(shots / (name + '.png')), full_page=True)
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -90,15 +90,25 @@ with sync_playwright() as p:
             failures.append(f'{width}: expected 4 steps')
         shot(page, 'week')
         page.click('text=Start practice')
-        page.wait_for_selector('.ess-foot')
-        check(page, errors, f'{width} field')
-        shot(page, 'field')
+        page.wait_for_selector('.ess-card.is-open .ess-foot')
+        check(page, errors, f'{width} open')
+        shot(page, 'open')
+        # A swipe back keeps the activity open, and so does a reload.
+        page.go_back()
+        page.wait_for_timeout(400)
+        if page.locator('.ess-card.is-open').count() != 1:
+            failures.append(f'{width}: swipe back closed the activity')
+        page.click('.ess-card.is-open .ess-foot >> text=Timer')
+        page.evaluate('ess.restored = false; ess.week = ess.step = null; ess.day = 0; essTimers = null; render()')
+        page.wait_for_selector('.ess-card.is-open')
+        if 'Timer' in page.inner_text('.ess-card.is-open .ess-foot'):
+            failures.append(f'{width}: running timer lost')
         for _ in range(3):
-            page.click('.ess-foot >> text=Next')
-        check(page, errors, f'{width} closing')
-        page.click('.ess-foot >> text=Done')
-        check(page, errors, f'{width} check-in')
-        shot(page, 'checkin')
+            page.click('.ess-card.is-open .ess-foot >> text=Next')
+        if page.locator('.ess-card.is-open').count() != 1 or not page.locator('.ess-card').nth(3).locator('.ess-answers').first.is_visible():
+            failures.append(f'{width}: game card or check-in missing')
+        check(page, errors, f'{width} game')
+        shot(page, 'game')
         page.click('text=Sometimes')
         page.click('text=Too hard')
         page.click('button:has-text("Save")')
