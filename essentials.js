@@ -28,7 +28,6 @@ const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['pr
 // The library club's row isn't readable by coaches, so ask for its id.
 let essLibId;
 const essLib = async () => essLibId ||= await q(db.rpc('shared_library_id'));
-const essLabel = slot => ESS_SLOTS.find(s => s[0] === slot)?.[1] || 'Practice';
 const essTime = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
 
 async function essentialsScreen(stale) {
@@ -195,6 +194,11 @@ async function essWeek(content, season) {
       hadWeekOff && h('button', { type: 'button', class: 'link', onclick: () => shift(-7, 'Bring this week and everything after 7 days earlier?', 'Moved a week earlier.') }, 'Undo the week off'))];
 }
 
+// Play, practice, play: each part is headed by how to coach it.
+const ESS_PARTS = { play: ['Play', 'Let them play. Cheer on the good things you see.'],
+  practice: ['Practice', 'Stop it, show it, go again.'] };
+const essPart = step => step.reflect ? null : step.closing || step.slot === 'opening' ? 'play' : 'practice';
+
 // The practice and the game as a list. Tapping one opens it in place, and only one is open at a time.
 // Opening and closing happens on the screen as it is, so it works with a weak signal.
 function essList(content, session, w, steps, items) {
@@ -202,13 +206,13 @@ function essList(content, session, w, steps, items) {
   const cards = steps.map((step, n) => {
     const a = step.activities;
     const name = step.reflect ? 'Reflect' : step.closing ? content.closing.name : a.name;
-    const kicker = step.reflect ? 'After practice · 2 questions' : step.closing ? 'Play · ' + content.closing.minutes + ' min'
-      : essLabel(step.slot) + ' · ' + step.minutes + ' min';
+    const kicker = step.reflect ? 'After practice · 2 questions' : (step.closing ? content.closing.minutes : step.minutes) + ' min';
     const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
       h('span', { class: 'ess-num' }, step.reflect ? '✓' : n + 1),
       h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), step.note && h('span', { class: 'muted block ess-note' }, step.note)));
     const body = h('div', { class: 'ess-body', hidden: true });
-    const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : '') }, head, body, a && isHead() && essSwap(step, items));
+    const part = essPart(step);
+    const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : part === 'practice' ? ' ess-practice' : '') }, head, body, a && isHead() && essSwap(step, items));
     return { step, name, head, body, card };
   });
   function show() {
@@ -230,7 +234,13 @@ function essList(content, session, w, steps, items) {
     cards[n].card.scrollIntoView({ block: 'start' });
   }
   show();
-  return { box: h('div', { class: 'ess-steps ' + essColor(w) }, cards.map(c => c.card)), start };
+  const rows = cards.flatMap((c, n) => {
+    const part = essPart(c.step);
+    const heading = part && part !== (n && essPart(cards[n - 1].step)) &&
+      h('div', { class: 'ess-part' }, h('h2', {}, ESS_PARTS[part][0]), h('p', {}, ESS_PARTS[part][1]));
+    return heading ? [heading, c.card] : [c.card];
+  });
+  return { box: h('div', { class: 'ess-steps ' + essColor(w) }, rows), start };
 }
 
 // What's inside an open card. The game has a question to ask; Reflect, after it, is the check-in.

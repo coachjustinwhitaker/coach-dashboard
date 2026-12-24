@@ -1616,3 +1616,7 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-body .ess-say p,.ess-body .ess-ask p{margin:4px 0 0}
 .ess-body .ess-diagram{border:1px solid var(--line)}
 .ess-body .ess-foot{background:#FFFDF8}
+.ess-part{margin:18px 0 0}
+.ess-part h2{margin:0;font-size:20px}
+.ess-part p{margin:2px 0 0;color:var(--slate-dark)}
+.ess-steps .ess-practice .ess-num{background:none;border:3px solid var(--ess)}
