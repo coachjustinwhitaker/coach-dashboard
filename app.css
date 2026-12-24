@@ -1427,7 +1427,7 @@ nav button[aria-current=page]{background:var(--bg)}
   .nav-brand{display:none}
   /* The one-line logo has no clear space built in, so its icon starts where the text below starts. */
   .pagehead.branded{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:14px}
-  .pagehead .head-brand{display:block;width:200px;height:auto;flex:0 0 100%;max-width:200px;margin-bottom:2px}
+  .pagehead .head-brand{display:block;width:240px;height:auto;flex:0 0 100%;max-width:240px;margin-bottom:2px}
   .pagehead .head-team{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
   .pagehead .eyebrow{opacity:.85}
 }
