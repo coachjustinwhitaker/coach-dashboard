@@ -1204,7 +1204,11 @@ nav .help-link{font-size:14px;opacity:.85}
 .card.summary{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center}
 .card.summary .big{font:700 32px/1 var(--display)}
 .card.summary .right{text-align:right}
-.brow{display:grid;grid-template-columns:190px 1fr 110px 24px 64px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--sage)}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--sage)}
+.brow .end{display:flex;gap:10px;align-items:center}
+.brow .cmp,.brow .mode{grid-column:1/-1}
+.cmp{display:grid;grid-template-columns:minmax(0,72px) auto minmax(0,1fr);gap:8px 12px;align-items:center}
+.cmp .who{font-size:13px;color:var(--slate-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card h2+.legend+.brow,.card h2+.brow{border-top:0}
 .brow .nm{display:flex;gap:8px;align-items:center;font-weight:600}
 .brow .mode{font-size:12px;color:var(--slate-dark);display:block;margin-top:2px}
@@ -1264,12 +1268,8 @@ nav .help-link{font-size:14px;opacity:.85}
   .card.summary{grid-template-columns:auto 1fr}.card.summary .right{grid-column:1/-1;text-align:left}
   .idp-table th:nth-child(n+2):nth-child(-n+6),.idp-table td:nth-child(n+2):nth-child(-n+6){display:none}
   .skill{grid-template-columns:1fr}}
-.brow{grid-template-columns:210px 1fr 110px 24px 64px}
 .pagehead .crumb{color:inherit;opacity:.8}
 @media (max-width:900px){
-  .brow{grid-template-columns:1fr auto auto;grid-template-areas:"nm nm nm" "coach chg met" "self self self";row-gap:4px}
-  .brow>:nth-child(1){grid-area:nm}.brow>:nth-child(2){grid-area:coach}.brow>:nth-child(3){grid-area:self}.brow>:nth-child(4){grid-area:chg}.brow>:nth-child(5){grid-area:met}
-  .brow>:nth-child(3):not(:empty)::before{content:"Player";font-size:12px;color:var(--slate-dark);margin-right:8px}
   .pagehead button.primary{box-shadow:inset 0 0 0 1.5px #fff}
   .card.summary .big{font-size:32px}
   .trend>div{grid-template-columns:1fr}

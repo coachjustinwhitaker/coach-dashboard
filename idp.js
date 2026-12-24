@@ -195,26 +195,24 @@ async function playerView() {
   const met = coach.length ? metCount(plan, coach) : 0;
   const sv = selfVsCoach(coach, self);
   const author = plan && plan.author_id !== state.user.id ? d.names.get(plan.author_id) : 'you';
-  const legend = h('div', { class: 'legend' }, h('span', {}, levelBars(3), ' Coach'), h('span', {}, levelBars(3, 'me'), ' ' + p.first_name),
-    h('span', {}, h('i', { class: 'bench-key' }), 'Proficient is the U13 benchmark'));
+  const legend = h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'bench-key' }), 'Proficient is the U13 benchmark'),
+    !self.length && h('span', {}, p.first_name + ' hasn\'t rated yet'));
 
-  const blockRows = IDP_BLOCKS.map((b, i) => {
+  // Coach and player one under the other: same place, same scale, so a gap shows at a glance.
+  const compare = (c, me) => h('div', { class: 'cmp' },
+    h('span', { class: 'who' }, 'Coach'), levelBars(c), h('span', { class: 'lvname' }, c ? IDP_LEVELS[c - 1] : 'Not rated'),
+    self.length > 0 && [h('span', { class: 'who' }, p.first_name), levelBars(me, 'me'), h('span', { class: 'lvname' }, me ? IDP_LEVELS[me - 1] : 'Not rated',
+      me && c && me !== c && h('span', { class: 'gap ' + (me > c ? 'over' : 'under') }, me > c ? '+' + (me - c) : '−' + (c - me)))]);
+  const row = (name, c, me, was, under, met) => h('div', { class: 'brow' },
+    h('div', { class: 'nm' }, name), h('div', { class: 'end' }, was != null && changeMark(c, was), met),
+    compare(c, me), under && h('span', { class: 'mode' }, under));
+  const blockRows = IDP_BLOCKS.map(b => {
     const s = blockState(coach, b), me = self.find(r => r.kind === 'block' && r.area === b)?.level;
-    const was = old ? blockState(oldRs, b).level : null;
-    return h('div', { class: 'brow' }, h('div', { class: 'nm' }, shortTag(b), bname(b)),
-      h('div', {}, h('span', { class: 'lvname' }, s.level ? IDP_LEVELS[s.level - 1] : 'Not rated'), levelBars(s.level),
-        h('span', { class: 'mode' }, s.mode === 'deep' ? 'Skill by skill · ' + s.at + ' of ' + s.of + ' at Proficient' : '')),
-      h('div', {}, levelBars(me, 'me'), me && s.level && me !== s.level && h('span', { class: 'gap ' + (me > s.level ? 'over' : 'under') }, me > s.level ? '+' + (me - s.level) : '−' + (s.level - me))),
-      h('div', {}, changeMark(s.level, was)),
-      h('div', {}, coach.length ? h('span', { class: 'met' + (metOf(plan, coach, b) ? ' yes' : '') }, metOf(plan, coach, b) ? 'Met' : 'Not yet') : null));
+    return row([shortTag(b), h('span', {}, bname(b))], s.level, me, old ? blockState(oldRs, b).level : null,
+      s.mode === 'deep' && 'Skill by skill · ' + s.at + ' of ' + s.of + ' at Proficient',
+      coach.length > 0 && h('span', { class: 'met' + (metOf(plan, coach, b) ? ' yes' : '') }, metOf(plan, coach, b) ? 'Met' : 'Not yet'));
   });
-  const charRows = IDP_CHARACTER.map(t => {
-    const c = charLevel(coach, t.key), me = charLevel(self, t.key), was = old ? charLevel(oldRs, t.key) : null;
-    return h('div', { class: 'brow' }, h('div', { class: 'nm' }, t.name),
-      h('div', {}, h('span', { class: 'lvname' }, c ? IDP_LEVELS[c - 1] : 'Not rated'), levelBars(c)),
-      h('div', {}, levelBars(me, 'me'), me && c && me !== c && h('span', { class: 'gap ' + (me > c ? 'over' : 'under') }, me > c ? '+' + (me - c) : '−' + (c - me))),
-      h('div', {}, changeMark(c, was)), h('div', {}));
-  });
+  const charRows = IDP_CHARACTER.map(t => row(t.name, charLevel(coach, t.key), charLevel(self, t.key), old ? charLevel(oldRs, t.key) : null));
   const charAt = IDP_CHARACTER.filter(t => (charLevel(coach, t.key) || 0) >= IDP_BENCHMARK).length;
 
   // Waiting on the head coach: an assistant's IDP to approve or send back.
