@@ -21,7 +21,8 @@ const practiceEnded = (s, times) => s.session_on < todayIso() || (s.session_on =
 const glance = text => text.replace(/(?<!(?:^|\n)\s*\d{1,2})([.?!])\s+(?=[A-Z0-9"“])/g, '$1\n').split(/\n+/).map(l => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
 
 // Coaching points are lines of "cue. Ask: question?". Shown as the cue, with its question under it.
-function coachIt(text, label) {
+// asked: a question already showing under the diagram, not repeated here.
+function coachIt(text, label, asked) {
   // Coaching points, numbered, each with its guided question under it in gray. A "Note:" line sits apart at the end.
   const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
   const notes = lines.filter(l => /^note:/i.test(l)).map(l => l.replace(/^note:\s*/i, ''));
@@ -31,7 +32,7 @@ function coachIt(text, label) {
   });
   return h('div', { class: 'coachit points' }, label && h('div', { class: 'label' }, label),
     pairs.map(([cue, ask], n) => h('div', { class: 'cue' }, h('span', { class: 'n' }, String(n + 1)), h('span', {}, cue),
-      ask && h('span', { class: 'ask' }, ask))),
+      ask && ask !== asked && h('span', { class: 'ask' }, ask))),
     notes.map(t => h('p', { class: 'coach-note' }, t)));
 }
 
@@ -83,20 +84,23 @@ function runPanel(item, facts) {
   const hasScoring = !!a.scoring && !/^\s*none\.?\s*$/i.test(a.scoring);
   const runHint = [a.rules && 'Rules', hasScoring && 'Scoring'].filter(Boolean).join(' · ');
   const adjustHint = [a.regressions || /easier:/i.test(a.progressions || '') ? 'Easier' : null, a.progressions && !/^\s*easier:[^\n]*$/i.test(a.progressions) ? 'Harder' : null].filter(Boolean).join(' · ');
-  return [h('div', { class: 'headline' }, a.name),
+  // The diagram card has the name in its header, and the first question under the picture.
+  const lead = second ? a.coaching_points_2 : a.coaching_points;
+  const asked = a.diagram ? firstAsk(lead) : '';
+  return [h('div', { class: 'headline', hidden: !!a.diagram }, a.name),
     chips.length > 0 && h('p', { class: 'fact-line' }, chips.join(' · ')),
     item.note && h('div', { class: 'act-note run' }, h('div', { class: 'label' }, 'Today'), item.note),
+    // The diagram and its words sit above the sections, so they stay in view whichever one is open.
+    diagramCard(a, !String(item.id).startsWith('lib-'), lead),
     a.objective && h('p', { class: 'aim' }, a.objective),
-    // The diagram sits above the sections, so it stays in view whichever one is open.
-    picture(a, !String(item.id).startsWith('lib-')),
     stage('setup', 'Set it up', null, true, gearPart(a.equipment), list('Setup', a.setup)),
     (a.rules || hasScoring) && stage('run', 'How it runs', runHint, false,
       rulesPart(a, list), list('Scoring', hasScoring ? a.scoring : null, 'runpart scoring')),
     // Coaching is for while it runs: its own section. In a practice of the activity's second block, its points for that block lead; the main block's follow, folded.
     points > 0 && stage('coach', second ? 'Coaching points for ' + blockShort(a.block2) : 'Coaching points', String(points), false,
-      ...(second ? [coachIt(a.coaching_points_2, ''),
+      ...(second ? [coachIt(a.coaching_points_2, '', asked),
         a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
-        : [coachIt(a.coaching_points, '')])),
+        : [coachIt(a.coaching_points, '', asked)])),
     (a.progressions || a.regressions) && stage('adjust', 'Adjust it', adjustHint || 'Easier or harder', false, adjustPart(a))];
 }
 

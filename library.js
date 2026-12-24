@@ -94,7 +94,8 @@ function thumb(a, onclick) {
 
 // One diagram, or several separated by ";" (variations), shown as a swipe row with one caption line each.
 // keep: fetch it now so it is there with no signal. Practices do; the library waits until a card is opened.
-function picture(a, keep = true) {
+// onSlide: the card around it (diagramcard.js) says which one is showing, so the line under the picture is left out.
+function picture(a, keep = true, onSlide) {
   if (!a.diagram) return null;
   const paths = a.diagram.split(';').map(p => p.trim()).filter(Boolean);
   const caps = (a.diagram_caption || '').split('\n');
@@ -106,13 +107,14 @@ function picture(a, keep = true) {
     return img;
   };
   const imgs = [];
-  if (paths.length === 1) { imgs.push(one(paths[0], 0)); return h('div', {}, imgs[0], h('div', { class: 'muted diagram-count' }, 'Tap to enlarge')); }
+  if (paths.length === 1) { imgs.push(one(paths[0], 0)); return h('div', {}, imgs[0], !onSlide && h('div', { class: 'muted diagram-count' }, 'Tap to enlarge')); }
   const count = h('div', { class: 'muted diagram-count' }, '1 of ' + paths.length + ' · swipe for more · tap to enlarge');
   const strip = h('div', { class: 'diagrams', tabindex: '0', 'aria-label': paths.length + ' diagrams', onscroll: e => {
     const i = Math.round(e.target.scrollLeft / Math.max(1, e.target.clientWidth));
+    if (onSlide) return onSlide(Math.min(paths.length - 1, Math.max(0, i)));
     count.textContent = (i + 1) + ' of ' + paths.length + (i + 1 < paths.length ? ' · swipe for more' : '') + ' · tap to enlarge';
   } }, paths.map((p, i) => { imgs[i] = one(p, i); return h('figure', {}, imgs[i]); }));
-  return h('div', {}, strip, count);
+  return h('div', {}, strip, !onSlide && count);
 }
 
 const playerText = a => a.players_min && a.players_max && a.players_max !== a.players_min ? a.players_min + ' to ' + a.players_max + ' players'
@@ -168,7 +170,7 @@ function activityPeek(a, top) {
     h('div', { class: 'peek-tags' }, shortTag(a.block), a.block2 && shortTag(a.block2), a.kind && h('span', { class: 'muted' }, a.kind)),
     top,
     facts && h('p', { class: 'muted peek-facts' }, facts),
-    a.skills?.length > 0 && h('div', { class: 'peek-skills' }, h('span', { class: 'muted' }, 'Trains'), a.skills.map(t => h('span', { class: 'skill-tag' }, t))),
+    !a.diagram && a.skills?.length > 0 && h('div', { class: 'peek-skills' }, h('span', { class: 'muted' }, 'Trains'), a.skills.map(t => h('span', { class: 'skill-tag' }, t))),
     drafted && h('p', { class: 'muted' }, h('span', { class: 'badge' }, 'Drafted'), ' Field facts or skills not checked yet (editor only).'),
     h('div', { class: 'lib-detail' }, activityDetail(a)));
 }
@@ -237,6 +239,7 @@ function activityForm(a, onSave, label, page) {
         h('div', {}, Object.entries(THIRDS).map(([k, t]) => h('label', { class: 'check' },
           h('input', { type: 'checkbox', name: 'thirds', value: k, checked: (a.thirds || []).includes(k) }), t))),
         state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'tags_checked', checked: !!a.tags_checked }), 'Field facts checked'));
+  const words = [area('Heading under the diagram (3 to 6 words)', 'headline', false, 1), area('What players do, in one line you could say to them', 'action_line', false, 2)];
   const coaching = [area('Coaching points: what to look for and ask', 'coaching_points', !['break', 'huddle', 'talk'].includes(a.kind)),
     area('Second block (optional): what to look for and ask when it runs in that block\'s practice', 'coaching_points_2')];
   const setup = area('Setup', 'setup'), equipment = area('Equipment', 'equipment', false, 1);
@@ -263,13 +266,13 @@ function activityForm(a, onSave, label, page) {
   const points = pointsEditor(a.coaching_points || '');
   const layout = page
     ? [h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, 'The basics'),
-        h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture)),
+        h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture, ...words)),
       stage('setup', 'Set it up', marks([['Setup', 'setup'], ['Equipment', 'equipment']]), setup, equipment),
       stage('run', 'How it runs', marks([['Rules', 'rules'], ['Scoring', 'scoring']]), ...runs),
       stage('coach', 'Coaching points', d => { const n = points.count(); return n ? n + (n === 1 ? ' point' : ' points') : 'None yet'; }, points.el, coaching[1]),
       stage('adjust', 'Adjust it', marks([['Easier', 'regressions'], ['Harder', 'progressions']]), adjust[1], adjust[0]),
       stage('more', 'More detail', () => 'Skills, players, minutes, ages, field', basics[4], ...counts, ages, fieldTags)]
-    : [...basics, ...coaching, setup, picture,
+    : [...basics, ...coaching, setup, picture, ...words,
       fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' }, ...counts, ages, fieldTags, ...runs, ...adjust, equipment))];
   const form = h('form', { class: 'add', onsubmit: e => {
       e.preventDefault();
@@ -279,7 +282,7 @@ function activityForm(a, onSave, label, page) {
       const number = k => v[k] ? Number(v[k]) : null;
       if (page && !(v.coaching_points || '').trim() && !['break', 'huddle', 'talk'].includes(a.kind)) throw new Error('Add at least one coaching point.');
       const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim() || null, coaching_points_2: v.block2 && v.block2 !== v.block ? text('coaching_points_2') : null,
-        setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
+        headline: text('headline'), action_line: text('action_line'), setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
         minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
         space: v.space || null, ages: new FormData(e.target).getAll('ages'),
         width_yd: number('width_yd'), length_yd: number('length_yd'), anchor: v.anchor || null,
