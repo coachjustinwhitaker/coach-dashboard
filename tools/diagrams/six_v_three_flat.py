@@ -340,13 +340,16 @@ B=[f'<rect x="{X-m}" y="{Y-30}" width="{W+2*m}" height="{D+30}" fill="{FIELD}"/>
    f'<path d="M{X+W-k},{Y} A{k},{k} 0 0 0 {X+W},{Y+k}" fill="none" stroke="#fff" stroke-width="2.5"/>',
    netgoal(c,Y,8*k,14,True),
    netgoal(c-22*k+14,Y+18*k,4*k,7,False), netgoal(c+22*k-14,Y+18*k,4*k,7,False)]   # Puggs drawn at double size (4 yds) so they read on a phone
+def crun(a,c,q):
+    p=[((1-t)**2*a[0]+2*(1-t)*t*q[0]+t*t*c[0],(1-t)**2*a[1]+2*(1-t)*t*q[1]+t*t*c[1]) for t in [i/40 for i in range(41)]]
+    return f'<polyline points="{" ".join(f"{x:.1f},{y:.1f}" for x,y in p[:-3])}" fill="none" stroke="{LINE}" stroke-width="2.2" stroke-dasharray="6 4"/>'+head(*p[-6],*p[-1],LINE)
 bx=lambda x,y:P(18+x,y)   # positions measured from the left edge of the box
-B+=[gkr(*bx(22,1.4)),
+B+=[gkr(*bx(22,2.1)),
     rc(*bx(10.4,7.3)),rc(*bx(22,7.3)),rc(*bx(32.9,7.3)),
-    tri(*bx(9.8,13.4)),tri(*bx(22.3,13.4)),tri(*bx(33.2,13.4)),
+    tri(*bx(9.8,13.4)),tri(*bx(22.3,13.4)),tri(*bx(32.8,12.9)),
     tri(*bx(-4.3,8.4),col=YEL),tri(*bx(47.5,8.4),col=YEL),tri(*bx(21.8,21.4),col=YEL),
     coachs(*bx(5.4,26.6)), ballsm(bx(5.4,26.6)[0]-3,bx(5.4,26.6)[1]+22),
-    pas(*bx(6.6,26.0),*bx(20.6,22.0))]
+    pas(*bx(7.4,26.0),*bx(20.0,22.2)), pas(*bx(24.2,21.6),*bx(46.2,11.0)), pas(*bx(45.6,7.4),*bx(28.4,3.9)), crun(bx(23.8,11.4),bx(27.4,5.0),bx(27.6,9.4)),'<circle cx="%.1f" cy="%.1f" r="7" fill="#fff" stroke="#2B3440" stroke-width="1.2"/><text x="%.1f" y="%.1f" font-size="9" font-weight="700" fill="#2B3440" text-anchor="middle">1</text>'%(*bx(12.2,22.6),bx(12.2,22.6)[0],bx(12.2,22.6)[1]+3.2),'<circle cx="%.1f" cy="%.1f" r="7" fill="#fff" stroke="#2B3440" stroke-width="1.2"/><text x="%.1f" y="%.1f" font-size="9" font-weight="700" fill="#2B3440" text-anchor="middle">2</text>'%(*bx(31.0,21.0),bx(31.0,21.0)[0],bx(31.0,21.0)[1]+3.2),'<circle cx="%.1f" cy="%.1f" r="7" fill="#fff" stroke="#2B3440" stroke-width="1.2"/><text x="%.1f" y="%.1f" font-size="9" font-weight="700" fill="#2B3440" text-anchor="middle">3</text>'%(*bx(40.5,4.4),bx(40.5,4.4)[0],bx(40.5,4.4)[1]+3.2)]
 open(HERE+'/6v3-overload.svg','w').write(svg(520,272,''.join(B)))
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
