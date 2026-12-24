@@ -1190,12 +1190,12 @@ nav .help-link{font-size:14px;opacity:.85}
 .admin-tabs .admin-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55);padding:12px 10px 4px;font-weight:700}
 .admin-tabs .admin-label{color:currentColor;opacity:.55}
 /* IDPs */
-.lv{display:inline-flex;gap:3px;vertical-align:middle}
+.lv{display:inline-flex;gap:5px;vertical-align:middle}
 .lv i{width:20px;height:8px;border-radius:3px;background:#dfe3ea;display:block}
 .lv i.on{background:var(--navy)}
 .lv.me i.on{background:#8a93a3}
-.lv i.bench{outline:2px solid #c79a4a;outline-offset:1px}
-.bench-key{display:inline-block;width:14px;height:8px;outline:2px solid #c79a4a;border-radius:3px;margin-right:6px}
+.lv i.bench{outline:2px solid #c79a4a;outline-offset:0}
+.bench-key{display:inline-block;width:14px;height:8px;outline:2px solid #c79a4a;border-radius:3px;margin:0 8px 0 2px}
 .lvname{font-size:13px;font-weight:600;min-width:84px;display:inline-block}
 .mini{display:inline-flex;gap:2px;vertical-align:middle}.mini i{width:7px;height:14px;border-radius:2px;background:#dfe3ea;display:block}.mini i.on{background:var(--navy)}
 .up{color:#2f7d4f;font-weight:700}.same{color:#8a93a3;font-weight:700}.down{color:#b3402a;font-weight:700}
@@ -1262,7 +1262,7 @@ nav .help-link{font-size:14px;opacity:.85}
 .char-talk+.char-talk{border-top:1px solid var(--sage)}
 .player-link{padding:0;text-decoration:none;color:var(--navy)}
 .player-link:hover strong{text-decoration:underline}
-.crumb{padding:0;font-size:12px}
+button.link.crumb{padding:6px 0}
 .jersey{font-size:24px}
 @media (max-width:900px){.idp-cols{grid-template-columns:1fr}.ans,.lvdesc{grid-template-columns:1fr 1fr}
   .card.summary{grid-template-columns:auto 1fr}.card.summary .right{grid-column:1/-1;text-align:left}
@@ -1328,7 +1328,7 @@ nav .help-link{font-size:14px;opacity:.85}
 .pn-none{margin:-4px 0 10px}
 .mode-switch.small button{padding:5px 12px;font-size:13px}
 .pnote-foot2{display:flex;justify-content:space-between;align-items:center}
-.pnote-foot2 .pnote-x{margin-left:0}
+.pnote-foot2 .pnote-x{margin-left:0;padding:6px 0}
 .pnote-opts .mode-switch{margin:0}.pnote-opts .mode-switch button{white-space:nowrap}
 .pnote-opts select{flex:1;min-width:140px}
 /* Depth features, availability, game reports */
