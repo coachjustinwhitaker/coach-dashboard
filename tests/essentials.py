@@ -89,6 +89,14 @@ with sync_playwright() as p:
         if page.locator('.ess-card').count() != 5:
             failures.append(f'{width}: expected 4 steps and Reflect')
         shot(page, 'week')
+        # Swap shows what each game is, and how to run it, before it's picked.
+        page.click('.ess-card >> nth=1 >> .ess-swap > summary')
+        page.wait_for_selector('.ess-choice')
+        page.click('.ess-choice >> nth=0 >> .ess-how > summary')
+        page.wait_for_selector('.ess-choice .ess-body h2')
+        check(page, errors, f'{width} swap')
+        shot(page, 'swap')
+        page.click('.ess-card >> nth=1 >> .ess-swap > summary')
         page.click('text=Start practice')
         page.wait_for_selector('.ess-card.is-open .ess-foot')
         check(page, errors, f'{width} open')

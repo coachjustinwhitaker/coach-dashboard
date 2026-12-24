@@ -1631,3 +1631,10 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-needs{margin:10px 0}
 .ess-needs ul{margin:6px 0 0;padding-left:20px}
 @media print{.ess-tap,.ess-shut,.ess-card.is-open .ess-shut{display:none}}
+.ess-swap[open]{padding:0 14px 10px}
+.ess-choice{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;font-size:16px}
+.ess-choice p{margin:4px 0 8px}
+.ess .ess-swap .ess-how summary{font-weight:700;padding:6px 0}
+.ess-how summary::after{content:' \25BE'}
+.ess-how[open]>summary::after{content:' \25B4'}
+.ess .ess-choice button{display:block;width:100%;min-height:48px;margin:8px 0 0}
