@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fieldwork diagram builder</title>
+<meta name="claude:search" content="A soccer diagram builder for coaches. Pick a grid or a 7v7, 9v9 or 11v11 field, place players and equipment, draw passes, runs, dribbles and shots with a finger, mouse or Apple Pencil, and save the picture. Diagram editor, drill drawing tool, tactics board.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--navy:#1B2946;--chalk:#F2EFE7;--mute:#505C6C;--line:#D7D5CD;--sel:#1759AD;--pick:#DCE7F6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--chalk);color:var(--navy);font:16px/1.45 Inter,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+[hidden]{display:none!important}
+input{-webkit-user-select:text;user-select:text;font-size:16px}
+.solid{border:0;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;height:44px;padding:0 18px}
+.plain{border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;height:44px;padding:0 14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{height:100dvh;overflow:auto;padding:0 0 40px}
+#home header{background:var(--navy);color:var(--chalk);padding:18px 20px}
+#home .in{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:24px;line-height:1.15;margin:0}
+h2{font-size:17px;margin:26px 0 10px}
+#home main{max-width:1140px;margin:0 auto;padding:0 20px}
+#home header .solid{background:var(--chalk);color:var(--navy);white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;align-items:start}
+.card{border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px;text-align:left;display:block;width:100%}
+.card .pic{height:150px;display:grid;place-items:center;overflow:hidden}
+.card .pic svg{max-width:100%;max-height:150px;display:block}
+.card b{display:block;margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card small{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);margin:0}
+</style>
+<section id="home">
+  <header><div class="in"><h1>Diagram builder</h1><button class="solid" id="new">New diagram</button></div></header>
+  <main>
+    <h2>Your diagrams</h2>
+    <p class="empty" id="none">Nothing yet. Start a new one, or open a copy of an approved diagram below.</p>
+    <div class="cards" id="mine"></div>
+    <h2>Start from an approved diagram</h2>
+    <div class="cards" id="examples"></div>
+  </main>
+</section>
+
+<style>
+#edit{height:100dvh;display:grid;grid-template:56px minmax(0,1fr)/128px minmax(0,1fr) 176px;grid-template-areas:"top top top" "tools stage side";gap:0 12px;padding:0}
+#edit.right{grid-template-columns:176px minmax(0,1fr) 128px;grid-template-areas:"top top top" "side stage tools"}
+#top{grid-area:top;background:var(--navy);color:var(--chalk);display:flex;align-items:center;gap:4px;padding:0 10px}
+#top button{border:0;background:transparent;height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:600;font-size:15px;color:inherit;border-radius:10px;padding:0 8px}
+#top button:disabled{opacity:.35}
+#name{flex:1 1 90px;max-width:340px;height:40px;border:0;border-radius:8px;background:transparent;color:inherit;font-weight:700;font-size:17px;padding:0 8px;text-overflow:ellipsis}
+#name:focus{background:#fff;color:var(--navy)}
+#status{margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap;padding:0 6px}
+#tools{grid-area:tools;margin:12px 0 12px 12px;background:#fff;border-radius:16px;box-shadow:0 1px 4px rgba(27,41,70,.18);padding:8px 6px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(44px,58px);align-content:start;gap:2px;overflow:auto}
+#edit.right #tools{margin:12px 12px 12px 0}
+#tools button{border:0;background:transparent;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:600;line-height:1.2;padding:2px 0}
+#tools button svg{width:26px;height:26px;flex:none}
+#tools button[aria-pressed=true]{background:var(--pick);box-shadow:inset 0 0 0 2px var(--sel)}
+#flip{grid-column:1/-1;color:var(--mute)}
+#stage{grid-area:stage;position:relative;margin:12px 0;border-radius:14px;overflow:hidden;background:#E6E3D9;touch-action:none}
+#stage>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#zoom{position:absolute;right:10px;top:10px;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(27,41,70,.3);display:flex;align-items:center;font-weight:600;font-size:14px}
+#zoom button{width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center}
+#zoom span{width:44px;text-align:center}
+#note{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(27,41,70,.3);padding:10px 14px;font-size:15px;font-weight:600;text-align:center}
+#tools[inert]{opacity:.4}
+#field{position:absolute;left:10px;top:10px;height:44px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(27,41,70,.3);font-weight:600;font-size:14px;padding:0 14px}
+#map{position:absolute;right:10px;top:62px;width:110px;border-radius:6px;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(27,41,70,.4);pointer-events:none}
+#map svg{display:block;width:100%}
+#map i{position:absolute;border:2px solid var(--sel);border-radius:3px}
+#bar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);background:#fff;border-radius:14px;box-shadow:0 2px 12px rgba(27,41,70,.35);padding:6px;display:flex;flex-direction:column;gap:4px}
+#bar.up{bottom:auto;top:62px}
+#bar div{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+#bar button{height:44px;min-width:44px;border:0;border-radius:10px;background:var(--chalk);font-weight:600;font-size:14px;padding:0 11px}
+#bar button[aria-pressed=true]{background:var(--navy);color:#fff}
+#bar .del{background:#F6E2DD;color:#8A2E1F}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--navy);color:var(--chalk);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;max-width:calc(100% - 24px);pointer-events:none}
+#side{grid-area:side;margin:12px 12px 12px 0;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:4px}
+#edit.right #side{margin:12px 0 12px 12px}
+#stages{display:flex;flex-direction:column;gap:10px}
+.st{border:0;background:transparent;padding:0;display:block;width:100%;text-align:left;font-size:13px;font-weight:500}
+.st svg{display:block;width:100%;max-height:170px;border-radius:8px;box-shadow:0 0 0 1px var(--line);background:#fff;margin-bottom:4px}
+.st[aria-pressed=true]{font-weight:700}.st[aria-pressed=true] svg{box-shadow:0 0 0 3px var(--sel)}
+#side .plain{font-size:14px;padding:0 8px;flex:none}
+#check{font-size:13px;color:var(--mute);margin:0}
+@media (orientation:portrait),(max-width:760px){
+ #edit,#edit.right{grid-template:56px minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "side" "tools";gap:0}
+ #stage{margin:8px 8px 0}
+ #side,#edit.right #side{margin:0;padding:8px;flex-direction:row;align-items:center;overflow-x:auto}
+ #stages{flex-direction:row;flex:none}.st{width:84px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px}.st svg{height:52px}
+ #side .plain{white-space:nowrap}#check{flex:none;width:150px}
+ #tools,#edit.right #tools{margin:0;border-radius:16px 16px 0 0;grid-template-columns:repeat(9,1fr);grid-auto-rows:54px;padding:6px 6px max(10px,env(safe-area-inset-bottom));overflow:visible}
+ #tools #flip{display:none}
+}
+@media (max-width:600px){
+ #tools button{font-size:10px}#tools button svg{width:23px;height:23px}
+ #top{padding:0 2px;gap:0}#top button{padding:0 5px;font-size:14px}#back span,#status span{display:none}
+ #zoom span{display:none}#name{font-size:16px}
+}
+</style>
+<section id="edit" hidden>
+  <div id="top">
+    <button id="back" aria-label="All diagrams"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Diagrams</span></button>
+    <input id="name" aria-label="Diagram name" autocomplete="off" maxlength="80">
+    <div id="status" role="status"></div>
+    <button id="undo" aria-label="Undo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-2"/></svg></button>
+    <button id="redo" aria-label="Redo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5M20 10H10a5.500 5.500 0 0 0 0 11h2"/></svg></button>
+    <button id="more" aria-label="More options" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </div>
+  <div id="tools" role="toolbar" aria-label="Drawing tools"></div>
+  <div id="stage">
+    <svg id="canvas" role="application" aria-label="Field. Pick a tool, then tap or draw."><g id="art"></g><g id="over"></g></svg>
+    <div id="map" hidden><div id="mapart"></div><i></i></div>
+    <div id="zoom"><button id="zout" aria-label="Zoom out">−</button><span id="pct">100%</span><button id="zin" aria-label="Zoom in">+</button><button id="fit" aria-label="Fit the whole field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <button id="field" aria-haspopup="dialog"></button>
+    <div id="note" hidden></div>
+    <div id="bar" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </div>
+  <div id="side"><div id="stages"></div><button class="plain" id="addstage">+ New stage</button><p id="check"></p></div>
+</section>
+
+<style>
+dialog{border:0;border-radius:18px;padding:20px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--navy);background:#fff}
+dialog::backdrop{background:rgba(27,41,70,.45)}
+dialog h2{margin:0 0 12px;font-size:20px}
+dialog h3{font-size:15px;margin:16px 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.step{display:flex;align-items:center;gap:8px}.step label{width:70px;font-weight:600}
+.step input{width:72px;height:44px;border:1px solid var(--line);border-radius:10px;text-align:center}
+.step button{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:20px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+#menu .list{display:grid;gap:8px}#menu .list button{text-align:left}#menu .big{height:auto;padding:12px 14px;line-height:1.35}#menu .big small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:2px}
+.keyrow{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:15px}.keyrow span{display:flex;align-items:center;gap:8px}.keyrow svg{width:28px;height:28px;flex:none}
+</style>
+<dialog id="setup" aria-labelledby="setupt"><h2 id="setupt">New diagram</h2>
+  <div class="seg" id="kind"></div>
+  <div id="gridopts"><h3>Size in yards</h3><div class="step"><label for="gw">Width</label><button data-s="gw,-1" aria-label="Narrower">−</button><input id="gw" inputmode="numeric" value="15"><button data-s="gw,1" aria-label="Wider">+</button></div><div class="step" style="margin-top:8px"><label for="gl">Length</label><button data-s="gl,-1" aria-label="Shorter">−</button><input id="gl" inputmode="numeric" value="15"><button data-s="gl,1" aria-label="Longer">+</button></div></div>
+  <div id="fieldopts"><h3>Game size</h3><div class="seg" id="format"></div><h3>How much of the field</h3><div class="seg" id="part"></div><div id="flipopts"><h3>Which goal</h3><div class="seg" id="goalend"></div></div></div>
+  <div class="foot"><button class="plain" data-close>Cancel</button><button class="solid" id="go">Start</button></div>
+</dialog>
+<dialog id="menu"><h2 id="menut">Options</h2><div class="list" id="menulist"></div><div class="foot"><button class="plain" data-close>Close</button></div></dialog>
+<script type="module" src="editor.js"></script>
+</body>
+</html>
