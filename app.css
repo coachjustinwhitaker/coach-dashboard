@@ -1623,3 +1623,11 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-body ul,.ess-body ol{margin:6px 0;padding-left:22px}
 .ess-body li{margin:4px 0}
 .ess-body .ess-more{margin:8px 0}
+.ess-tap,.ess-shut{display:block;margin-top:4px;font-size:14px;font-weight:700;color:var(--navy)}
+.ess-tap::after{content:' \25BE'}
+.ess-shut::after{content:' \25B4'}
+.ess-shut,.ess-card.is-open .ess-tap{display:none}
+.ess-card.is-open .ess-shut{display:block}
+.ess-needs{margin:10px 0}
+.ess-needs ul{margin:6px 0 0;padding-left:20px}
+@media print{.ess-tap,.ess-shut,.ess-card.is-open .ess-shut{display:none}}

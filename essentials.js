@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=4').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=5').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // The library club's row isn't readable by coaches, so ask for its id.
 let essLibId;
@@ -183,6 +183,7 @@ async function essWeek(content, season) {
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; ess.step = null; essKeep(); render(); } }, shortDate(s.session_on));
     })),
     time && h('p', { class: 'muted' }, time + ' · about 75 minutes'),
+    steps.length > 0 && content.needs && h('div', { class: 'card ess-needs' }, h('div', { class: 'eyebrow' }, 'What you’ll need'), h('ul', {}, content.needs.map(x => h('li', {}, x)))),
     list.box,
     !items.length && essChoose(session),
     list.start,
@@ -197,8 +198,9 @@ async function essWeek(content, season) {
 // Play, practice, play: each part is headed by how to coach it.
 const ESS_PARTS = { play: ['Play', 'Let them play. Notice the good things they try.'],
   practice: ['Practice', 'Help them figure it out. Show it if needed, then let them try again.'],
-  game: ['Play', 'Step back and enjoy it. Cheer what they figured out.'] };
-const essPart = step => step.reflect ? null : step.closing ? 'game' : step.slot === 'opening' ? 'play' : 'practice';
+  game: ['Play', 'Step back and enjoy it. Cheer what they figured out.'],
+  after: ['After practice', 'Once the players have gone.'] };
+const essPart = step => step.reflect ? 'after' : step.closing ? 'game' : step.slot === 'opening' ? 'play' : 'practice';
 
 // The practice and the game as a list. Tapping one opens it in place, and only one is open at a time.
 // Opening and closing happens on the screen as it is, so it works with a weak signal.
@@ -210,10 +212,11 @@ function essList(content, session, w, steps, items) {
   const cards = steps.map((step, n) => {
     const a = step.activities;
     const name = step.reflect ? 'Reflect' : step.closing ? content.closing.name : a.name;
-    const kicker = step.reflect ? 'After practice · 2 questions' : (step.closing ? content.closing.minutes : step.minutes) + ' min';
+    const kicker = step.reflect ? '2 questions' : (step.closing ? content.closing.minutes : step.minutes) + ' min';
     const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
       h('span', { class: 'ess-num' }, step.reflect ? '✓' : n + 1),
-      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), !step.reflect && !step.closing && h('span', { class: 'muted block' }, noteFor(step))));
+      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), !step.reflect && !step.closing && h('span', { class: 'muted block' }, noteFor(step)),
+        h('span', { class: 'ess-tap' }, step.reflect ? 'Tap to answer' : 'Tap for how to run it'), h('span', { class: 'ess-shut' }, 'Tap to close')));
     const body = h('div', { class: 'ess-body', hidden: true });
     const part = essPart(step);
     const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : part === 'practice' ? ' ess-practice' : '') }, head, body, a && isHead() && essSwap(step, items));
