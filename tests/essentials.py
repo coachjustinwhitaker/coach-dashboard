@@ -109,8 +109,8 @@ with sync_playwright() as p:
             failures.append(f'{width}: Reflect card missing')
         check(page, errors, f'{width} reflect')
         shot(page, 'reflect')
-        page.click('text=Sometimes')
-        page.click('text=Too hard')
+        page.click('button:has-text("Sometimes")')
+        page.click('button:has-text("Too hard")')
         page.click('button:has-text("Save")')
         page.wait_for_timeout(200)
         if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "feedback" && w[2].objective === "partly" && w[2].difficulty === "hard")'):

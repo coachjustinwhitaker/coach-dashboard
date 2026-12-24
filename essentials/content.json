@@ -7,27 +7,27 @@
     "block": "ball",
     "opening": {
      "slug": "3v3-beat-your-player-bonus",
-     "note": "Beat a defender, then score"
+     "note": "Beat a defender, then score for double points"
     },
     "days": [
      {
       "a": {
        "slug": "flying-numbers",
-       "note": "Lots of touches and quick decisions"
+       "note": "Call a number, and that many run in to play"
       },
       "b": {
        "slug": "1v1-to-endlines-goals",
-       "note": "Get past a defender and choose when to shoot"
+       "note": "One against one: get past them, then score"
       }
      },
      {
       "a": {
        "slug": "flying-numbers",
-       "note": "Play it again with one team a player up"
+       "note": "Same game, now one team has a player up"
       },
       "b": {
        "slug": "shrinking-field",
-       "note": "Take the first touch forward, away from the defender"
+       "note": "A small game on a field that keeps getting skinnier"
       }
      }
     ],
@@ -253,7 +253,8 @@
    "name": "7v7 game",
    "minutes": 33,
    "text": "The biggest game of the session. Full 7v7, goalkeepers if you have them, and rotate who goes in goal. Let it run without stopping. Watch for this week’s idea showing up without being asked.",
-   "ask": "Was there a moment today where you and a teammate figured something out together?"
+   "ask": "Was there a moment today where you and a teammate figured something out together?",
+   "say": "Show me what you’ve been working on."
   },
   "watch": [
    {
@@ -284,6 +285,85 @@
   "parents": {
    "intro": "Before practice, take 30 seconds and tell parents:",
    "teammates": "Today we are working on passing and moving: making a pass and then finding space to get it back. The most helpful thing you can do is cheer when they pass to a teammate, especially if they then keep running."
+  },
+  "cards": {
+   "3v3-beat-your-player-bonus": {
+    "setup": [
+     "Mark a field about 30 by 25 yards.",
+     "Small goals or cone goals at each end. No goalkeepers.",
+     "3 against 3. Extra players wait on the side."
+    ],
+    "play": [
+     "A goal is 1 point.",
+     "Dribble past a defender and score within about 5 seconds: 2 points.",
+     "Passing is always fine. Kick in from the side.",
+     "Swap players after each goal. First team to 5."
+    ],
+    "say": "When you have room, can you take your player on?",
+    "watch": "Players speeding up after they get past.",
+    "adjust": [
+     "Too hard? The dribbler gets two touches before anyone can defend.",
+     "Too easy? Only double if they get past on the outside, toward the sideline.",
+     "Waiting players restless? Have them call out when a dribble beats a defender.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "flying-numbers": {
+    "setup": [
+     "Mark a field with a small goal on each side.",
+     "Two teams wait along the sideline, one on each side of you."
+    ],
+    "play": [
+     "Call out numbers, like “Two against two!” or “Two against one!”",
+     "Send in a ball. Those players run in and score in either goal.",
+     "After a goal, or the ball goes out, send in new players."
+    ],
+    "say": "When someone gets close, where can you go?",
+    "watch": "Players moving the ball away from the defender.",
+    "adjust": [
+     "Too hard? Give one team an extra player.",
+     "Too easy? Give each team one goal to attack.",
+     "Waiting too long? Call bigger numbers, like 3 against 3.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "1v1-to-endlines-goals": {
+    "setup": [
+     "A small box and one ball for each pair.",
+     "A small cone goal on each end line.",
+     "Run all the boxes at the same time."
+    ],
+    "play": [
+     "One against one.",
+     "Score by dribbling over the other player’s end line, or shooting into their goal below knee height.",
+     "Start again quickly. Change partners now and then."
+    ],
+    "say": "Can you get the defender moving one way, then go the other?",
+    "watch": "Changes of speed and direction.",
+    "adjust": [
+     "Too hard? Make the box wider.",
+     "Too easy? Take the goals away, so they have to reach the line.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "shrinking-field": {
+    "setup": [
+     "A rectangle with a goal at each end.",
+     "3 against 3, or 4 against 4."
+    ],
+    "play": [
+     "Play a normal small game.",
+     "Every minute, move both sidelines in 3 steps.",
+     "After 3 minutes, count the goals. Reset and play 2 or 3 rounds."
+    ],
+    "say": "Can your first touch take you away from the defender?",
+    "watch": "First touches that go into space.",
+    "adjust": [
+     "Too hard? Stop shrinking, or move the lines back out.",
+     "Too easy? Move the lines in every 30 seconds.",
+     "Players confused? Show one round at walking speed."
+    ]
+   }
   }
  }
 }

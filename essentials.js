@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=3').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=4').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // The library club's row isn't readable by coaches, so ask for its id.
 let essLibId;
@@ -175,7 +175,8 @@ async function essWeek(content, season) {
           (ess.week !== current ? '' : sessions[ess.week * 2].session_on > essDay(6) ? ' · next up' : ' · this week')),
         h('button', { type: 'button', 'aria-label': 'Week after', disabled: ess.week === weeks - 1, onclick: () => move(1) }, '›')),
       h('h1', {}, w.focus),
-      h('p', {}, w.why)),
+      h('p', {}, w.why),
+      h('p', { class: 'ess-watch' }, h('strong', {}, 'Watch for: '), 'players ' + w.idea + '.')),
     lastTime && h('p', { class: 'card ess-last' }, lastTime),
     h('div', { class: 'ess-days ' + essColor(w) }, [0, 1].map(d => {
       const s = sessions[ess.week * 2 + d];
@@ -185,7 +186,6 @@ async function essWeek(content, season) {
     list.box,
     !items.length && essChoose(session),
     list.start,
-    h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('strong', {}, 'Players ' + w.idea)),
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
       h('button', { type: 'button', class: 'secondary', onclick: () => window.print() }, 'Print')),
@@ -195,21 +195,25 @@ async function essWeek(content, season) {
 }
 
 // Play, practice, play: each part is headed by how to coach it.
-const ESS_PARTS = { play: ['Play', 'Let them play. Cheer on the good things you see.'],
-  practice: ['Practice', 'Stop it, show it, go again.'] };
-const essPart = step => step.reflect ? null : step.closing || step.slot === 'opening' ? 'play' : 'practice';
+const ESS_PARTS = { play: ['Play', 'Let them play. Notice the good things they try.'],
+  practice: ['Practice', 'Help them figure it out. Show it if needed, then let them try again.'],
+  game: ['Play', 'Step back and enjoy it. Cheer what they figured out.'] };
+const essPart = step => step.reflect ? null : step.closing ? 'game' : step.slot === 'opening' ? 'play' : 'practice';
 
 // The practice and the game as a list. Tapping one opens it in place, and only one is open at a time.
 // Opening and closing happens on the screen as it is, so it works with a weak signal.
 function essList(content, session, w, steps, items) {
   const start = steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => open(0) }, 'Start practice');
+  // The week's own line for an activity wins over the one saved when the season was made.
+  const day = w.coach_choice ? null : w.days[ess.day];
+  const noteFor = step => (day && step.activities && [w.opening, day.a, day.b].find(x => x.slug === step.activities.slug)?.note) || step.note;
   const cards = steps.map((step, n) => {
     const a = step.activities;
     const name = step.reflect ? 'Reflect' : step.closing ? content.closing.name : a.name;
     const kicker = step.reflect ? 'After practice · 2 questions' : (step.closing ? content.closing.minutes : step.minutes) + ' min';
     const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
       h('span', { class: 'ess-num' }, step.reflect ? '✓' : n + 1),
-      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), step.note && h('span', { class: 'muted block ess-note' }, step.note)));
+      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), !step.reflect && !step.closing && h('span', { class: 'muted block' }, noteFor(step))));
     const body = h('div', { class: 'ess-body', hidden: true });
     const part = essPart(step);
     const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : part === 'practice' ? ' ess-practice' : '') }, head, body, a && isHead() && essSwap(step, items));
@@ -243,27 +247,34 @@ function essList(content, session, w, steps, items) {
   return { box: h('div', { class: 'ess-steps ' + essColor(w) }, rows), start };
 }
 
-// What's inside an open card. The game has a question to ask; Reflect, after it, is the check-in.
+// What's inside an open card, always in the same order: set up, how to play, say this, watch for,
+// then what to try if it isn't working. Activities written for Essentials come from the content file;
+// the rest are shown from the library's own fields. The game has Reflect after it, which is the check-in.
 function essBody(content, session, w, { step, name }, n, next) {
   if (step.reflect) return essCheckIn(session, w);
   const minutes = step.closing ? content.closing.minutes : step.minutes;
   const foot = h('div', { class: 'ess-foot' }, essTimer(session.id + ':' + n, minutes),
     next && h('button', { type: 'button', class: 'primary', onclick: next }, 'Next'));
-  if (step.closing) return [h('p', {}, content.closing.text),
-    h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Ask this'), h('p', {}, content.closing.ask)),
-    foot];
+  const say = text => text && h('div', { class: 'ess-say' }, h('div', { class: 'eyebrow' }, 'Say this'), h('p', {}, '“' + text + '”'));
+  const watch = text => text && h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('p', {}, text));
+  const fold = (title, ...inside) => h('details', { class: 'ess-more' }, h('summary', {}, title), inside);
+  const list = (tag, lines) => h(tag, {}, lines.map(x => h('li', {}, x)));
+  if (step.closing) return [h('h2', {}, 'How to play'), h('p', {}, content.closing.text),
+    say(content.closing.say), watch('Players ' + w.idea + '.'),
+    fold('At the end', h('p', {}, content.closing.ask)), foot];
   const a = step.activities;
+  const own = content.cards?.[a.slug];
   const [first] = (a.coaching_points || '').split('\n');
   const [cue, ask] = first.split(' Ask: ');
-  const more = [['Rules', a.rules], ['Scoring', a.scoring], ['Watch for', cue], ['Too easy or too hard', a.progressions]].filter(x => x[1]);
+  const extra = (own ? [] : [['Rules', a.rules], ['Scoring', a.scoring], ['Too easy or too hard', a.progressions]]).filter(x => x[1]);
   return [
     a.diagram && h('img', { class: 'ess-diagram', src: a.diagram.split(';')[0], alt: a.diagram_caption || 'Set up for ' + name }),
-    h('h2', {}, 'Set up'), h('p', { class: 'ess-lines' }, a.setup || a.objective),
-    a.equipment && h('p', { class: 'muted' }, 'Bring: ' + a.equipment),
-    h('div', { class: 'ess-say' }, h('div', { class: 'eyebrow' }, 'Say this'), h('p', {}, step.note || a.objective)),
-    ask && h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Ask this'), h('p', {}, ask)),
-    more.length > 0 && h('details', { class: 'ess-more' }, h('summary', {}, 'Rules and more'),
-      more.map(([k, v]) => [h('h3', {}, k), h('p', { class: 'ess-lines' }, v)])),
+    h('h2', {}, 'Set it up'), own ? list('ul', own.setup) : h('p', { class: 'ess-lines' }, a.setup || a.objective),
+    own && [h('h2', {}, 'How to play'), list('ol', own.play)],
+    say(own ? own.say : ask), watch(own ? own.watch : cue),
+    own && fold('Easier or harder', list('ul', own.adjust)),
+    extra.length > 0 && fold('Rules and more', extra.map(([k, v]) => [h('h3', {}, k), h('p', { class: 'ess-lines' }, v)])),
+    a.equipment && fold('Equipment', h('p', {}, a.equipment)),
     foot];
 }
 
@@ -365,7 +376,7 @@ async function essLastTime(plan, earlier) {
   const idea = plan[Math.floor(at / 2)].idea;
   const said = { yes: 'your players were ' + idea + '.', partly: 'your players were sometimes ' + idea + '. Keep cheering it when you see it.',
     no: 'your players weren’t yet ' + idea + '. That’s normal. Show it once, then let them play.' }[last.objective];
-  const level = { easy: ' It felt too easy, so try the harder version under Rules and more.',
+  const level = { easy: ' It felt too easy, so try making it harder next time.',
     hard: ' It felt too hard, so give them more space.' }[last.difficulty] || '';
   return (said ? 'Last time, ' + said : level ? 'From last time:' : '') + level || null;
 }
