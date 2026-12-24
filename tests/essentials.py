@@ -86,8 +86,8 @@ with sync_playwright() as p:
         ctx, page, errors = open_app(browser, width, {'role': 'head'})
         run(page, width, True)
         check(page, errors, f'{width} this week')
-        if page.locator('.ess-card').count() != 4:
-            failures.append(f'{width}: expected 4 steps')
+        if page.locator('.ess-card').count() != 5:
+            failures.append(f'{width}: expected 4 steps and Reflect')
         shot(page, 'week')
         page.click('text=Start practice')
         page.wait_for_selector('.ess-card.is-open .ess-foot')
@@ -103,12 +103,12 @@ with sync_playwright() as p:
         page.wait_for_selector('.ess-card.is-open')
         if 'Timer' in page.inner_text('.ess-card.is-open .ess-foot'):
             failures.append(f'{width}: running timer lost')
-        for _ in range(3):
+        for _ in range(4):
             page.click('.ess-card.is-open .ess-foot >> text=Next')
-        if page.locator('.ess-card.is-open').count() != 1 or not page.locator('.ess-card').nth(3).locator('.ess-answers').first.is_visible():
-            failures.append(f'{width}: game card or check-in missing')
-        check(page, errors, f'{width} game')
-        shot(page, 'game')
+        if page.locator('.ess-card.is-open').count() != 1 or not page.locator('.ess-card').nth(4).locator('.ess-answers').first.is_visible():
+            failures.append(f'{width}: Reflect card missing')
+        check(page, errors, f'{width} reflect')
+        shot(page, 'reflect')
         page.click('text=Sometimes')
         page.click('text=Too hard')
         page.click('button:has-text("Save")')

@@ -143,7 +143,7 @@ async function essWeek(content, season) {
   if (!session) return [h('p', { class: 'card' }, 'No practice here.')];
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('session_id', session.id)))
     .filter(i => i.status === 'approved').sort((a, b) => a.position - b.position);
-  const steps = items.length ? [...items, { closing: true }] : [];
+  const steps = items.length ? [...items, { closing: true }, { reflect: true }] : [];
   if (ess.step >= steps.length) ess.step = null;
   const list = essList(content, session, w, steps, items);
   const move = n => { ess.week += n; ess.day = 0; ess.step = null; essKeep(); render(); };
@@ -200,13 +200,14 @@ function essList(content, session, w, steps, items) {
   const start = steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => open(0) }, 'Start practice');
   const cards = steps.map((step, n) => {
     const a = step.activities;
-    const name = step.closing ? content.closing.name : a.name;
+    const name = step.reflect ? 'Reflect' : step.closing ? content.closing.name : a.name;
+    const kicker = step.reflect ? 'After practice · 2 questions' : step.closing ? 'Play · ' + content.closing.minutes + ' min'
+      : essLabel(step.slot) + ' · ' + step.minutes + ' min';
     const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
-      h('span', { class: 'ess-num' }, n + 1),
-      h('span', {}, h('span', { class: 'muted block' }, step.closing ? 'Play · ' + content.closing.minutes + ' min' : essLabel(step.slot) + ' · ' + step.minutes + ' min'),
-        h('strong', {}, name), !step.closing && step.note && h('span', { class: 'muted block ess-note' }, step.note)));
+      h('span', { class: 'ess-num' }, step.reflect ? '✓' : n + 1),
+      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), step.note && h('span', { class: 'muted block ess-note' }, step.note)));
     const body = h('div', { class: 'ess-body', hidden: true });
-    const card = h('div', { class: 'card ess-card' }, head, body, !step.closing && isHead() && essSwap(step, items));
+    const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : '') }, head, body, a && isHead() && essSwap(step, items));
     return { step, name, head, body, card };
   });
   function show() {
@@ -231,14 +232,15 @@ function essList(content, session, w, steps, items) {
   return { box: h('div', { class: 'ess-steps ' + essColor(w) }, cards.map(c => c.card)), start };
 }
 
-// What's inside an open activity. The game has a question to ask and the check-in under it.
+// What's inside an open card. The game has a question to ask; Reflect, after it, is the check-in.
 function essBody(content, session, w, { step, name }, n, next) {
+  if (step.reflect) return essCheckIn(session, w);
   const minutes = step.closing ? content.closing.minutes : step.minutes;
   const foot = h('div', { class: 'ess-foot' }, essTimer(session.id + ':' + n, minutes),
     next && h('button', { type: 'button', class: 'primary', onclick: next }, 'Next'));
   if (step.closing) return [h('p', {}, content.closing.text),
     h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Ask this'), h('p', {}, content.closing.ask)),
-    foot, ...essCheckIn(session, w)];
+    foot];
   const a = step.activities;
   const [first] = (a.coaching_points || '').split('\n');
   const [cue, ask] = first.split(' Ask: ');
@@ -332,8 +334,7 @@ function essCheckIn(session, w) {
     } }, label));
     return [h('h3', {}, text), h('div', { class: 'ess-answers' }, buttons)];
   };
-  return [h('h2', { class: 'ess-how' }, 'How did it go?'),
-    question(w.ask, 'objective', [['yes', 'Yes'], ['partly', 'Sometimes'], ['no', 'Not yet']]),
+  return [question(w.ask, 'objective', [['yes', 'Yes'], ['partly', 'Sometimes'], ['no', 'Not yet']]),
     question('How challenging was today’s practice?', 'difficulty', [['easy', 'Too easy'], ['moderate', 'About right'], ['hard', 'Too hard']]),
     save];
 }

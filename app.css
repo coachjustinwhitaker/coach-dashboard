@@ -1587,7 +1587,7 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-days button[aria-pressed=true]{background:var(--ess);color:#17244A}
 .ess-steps .ess-num{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:99px;background:var(--ess);color:#17244A;font-size:22px}
 .ess-off{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
-@media print{.ess-off,.ess-foot,.ess-how,.ess-answers{display:none}}
+@media print{.ess-off,.ess-foot,.ess-reflect{display:none}}
 
 .ess-weeknav span{background:var(--ess);color:#17244A;border-radius:99px;padding:4px 14px;font-weight:700}
 .ess-card{border-radius:16px;margin:8px 0;background:#FFFDF8}
@@ -1611,4 +1611,3 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-body .ess-say p,.ess-body .ess-ask p{margin:4px 0 0}
 .ess-body .ess-diagram{border:1px solid var(--line)}
 .ess-body .ess-foot{background:#FFFDF8}
-.ess-how{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
