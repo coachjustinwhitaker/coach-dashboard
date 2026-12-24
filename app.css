@@ -1661,3 +1661,6 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-how summary::after{content:' \25BE'}
 .ess-how[open]>summary::after{content:' \25B4'}
 .ess .ess-choice button{display:block;width:100%;min-height:48px;margin:8px 0 0}
+.ess-note-label{display:block;font-weight:700;margin:14px 0 6px}
+.ess-body textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px}
+.ess-last p{margin:4px 0}

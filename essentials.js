@@ -177,7 +177,7 @@ async function essWeek(content, season) {
       h('h1', {}, w.focus),
       h('p', {}, w.why),
       h('p', { class: 'ess-watch' }, h('strong', {}, 'Watch for: '), 'players ' + w.idea + '.')),
-    lastTime && h('p', { class: 'card ess-last' }, lastTime),
+    lastTime,
     h('div', { class: 'ess-days ' + essColor(w) }, [0, 1].map(d => {
       const s = sessions[ess.week * 2 + d];
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; ess.step = null; essKeep(); render(); } }, shortDate(s.session_on));
@@ -371,17 +371,41 @@ function essTimer(key, minutes) {
   return button;
 }
 
-// Two questions, saved together on the practice.
+// Two questions, saved together on the practice, and an optional note only its author can read.
+// The note goes in the same private journal Coach uses.
+const essDrafts = new Map(); // what's been typed and not saved, so a redraw doesn't lose it
 function essCheckIn(session, w) {
   const answers = {};
+  let entry; // the note already saved for this practice; undefined until it has loaded
+  const mineNote = () => db.from('journal_entries').select('id,body').eq('session_id', session.id).eq('author_id', state.user.id).is('session_activity_id', null);
+  const note = h('textarea', { id: 'ess-note', rows: 2, maxlength: 500, placeholder: 'Jake needs a partner. Bring more cones.' });
+  note.value = essDrafts.get(session.id) || '';
+  const ready = () => { save.disabled = !Object.keys(answers).length && !essDrafts.has(session.id); };
+  note.addEventListener('input', () => { essDrafts.set(session.id, note.value); ready(); });
+  q(mineNote()).then(([found]) => {
+    entry = found || null;
+    if (found && !essDrafts.has(session.id)) note.value = found.body || '';
+  }).catch(() => {});
   const save = h('button', { type: 'button', class: 'primary ess-go', disabled: true, onclick: () => act(async () => {
-    // Not an upsert: coaches may only change the answers on a saved row, and an upsert rewrites every column.
-    const [mine] = await q(db.from('feedback').select('id').eq('session_id', session.id).eq('author_id', state.user.id).is('session_activity_id', null));
-    await q(mine ? db.from('feedback').update(answers).eq('id', mine.id)
-      : db.from('feedback').insert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers }));
+    if (Object.keys(answers).length) {
+      // Not an upsert: coaches may only change the answers on a saved row, and an upsert rewrites every column.
+      const [mine] = await q(db.from('feedback').select('id').eq('session_id', session.id).eq('author_id', state.user.id).is('session_activity_id', null));
+      await q(mine ? db.from('feedback').update(answers).eq('id', mine.id)
+        : db.from('feedback').insert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers }));
+    }
+    if (essDrafts.has(session.id)) {
+      const body = essDrafts.get(session.id).trim();
+      const [found] = await q(mineNote());
+      // An emptied note is removed; one that hadn't loaded yet when it was left empty stays.
+      if (body) await q(found ? db.from('journal_entries').update({ body }).eq('id', found.id)
+        : db.from('journal_entries').insert({ body, team_id: state.teamId, session_id: session.id, written_on: session.session_on }));
+      else if (found && entry) await q(db.from('journal_entries').delete().eq('id', found.id));
+      essDrafts.delete(session.id);
+    }
     ess.step = null;
     essKeep();
   }, 'Saved. Nice work today.') }, 'Save');
+  ready();
   const question = (text, field, options) => {
     const buttons = options.map(([value, label]) => h('button', { type: 'button', class: 'secondary', 'aria-pressed': 'false', onclick: e => {
       answers[field] = value; save.disabled = false;
@@ -391,6 +415,8 @@ function essCheckIn(session, w) {
   };
   return [question(w.ask, 'objective', [['yes', 'Yes'], ['partly', 'Sometimes'], ['no', 'Not yet']]),
     question('How challenging was today’s practice?', 'difficulty', [['easy', 'Too easy'], ['moderate', 'About right'], ['hard', 'Too hard']]),
+    h('label', { class: 'ess-note-label', for: 'ess-note' }, 'Note to self (optional)'), note,
+    h('p', { class: 'muted' }, 'Only you can see this note.'),
     save];
 }
 
@@ -398,18 +424,21 @@ function essCheckIn(session, w) {
 // and suggests what to do; the plan itself doesn't change.
 async function essLastTime(plan, earlier) {
   if (!earlier.length) return null;
-  const rows = await q(db.from('feedback').select('session_id,objective,difficulty').eq('team_id', state.teamId)
-    .eq('author_id', state.user.id).in('session_id', earlier.map(s => s.id)));
-  let at = -1, last;
-  for (const r of rows) {
-    const i = earlier.findIndex(s => s.id === r.session_id);
-    if (i > at) { at = i; last = r; }
-  }
-  if (!last) return null;
+  const ids = earlier.map(s => s.id);
+  const [rows, notes] = await Promise.all([
+    q(db.from('feedback').select('session_id,objective,difficulty').eq('team_id', state.teamId).eq('author_id', state.user.id).in('session_id', ids)),
+    q(db.from('journal_entries').select('session_id,body').eq('author_id', state.user.id).in('session_id', ids)).catch(() => [])]);
+  const at = Math.max(-1, ...[...rows, ...notes.filter(n => n.body)].map(r => ids.indexOf(r.session_id)));
+  if (at < 0) return null;
+  const last = rows.find(r => r.session_id === ids[at]) || {};
+  const note = notes.find(n => n.session_id === ids[at] && n.body)?.body;
   const idea = plan[Math.floor(at / 2)].idea;
   const said = { yes: 'your players were ' + idea + '.', partly: 'your players were sometimes ' + idea + '. Keep cheering it when you see it.',
     no: 'your players weren’t yet ' + idea + '. That’s normal. Show it once, then let them play.' }[last.objective];
   const level = { easy: ' It felt too easy, so try making it harder next time.',
     hard: ' It felt too hard, so give them more space.' }[last.difficulty] || '';
-  return (said ? 'Last time, ' + said : level ? 'From last time:' : '') + level || null;
+  const text = (said ? 'Last time, ' + said : level ? 'From last time:' : '') + level;
+  if (!text && !note) return null;
+  return h('div', { class: 'card ess-last' }, text && h('p', {}, text),
+    note && h('p', { class: 'ess-lines' }, h('strong', {}, 'Your note: '), note));
 }
