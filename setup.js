@@ -33,14 +33,14 @@ function markSetup(key) { try { const s = setupMarks(); s.add(key); localStorage
 // What is already done, read from the team's own data.
 async function setupStatus() {
   const of = (table, cols = 'id') => q(db.from(table).select(cols).eq('team_id', state.teamId));
-  const [seasons, rules, sessions, phases, members, invites, routine] = await Promise.all([
+  const [seasons, rules, sessions, phases, members, invites, routine, players] = await Promise.all([
     q(db.from('seasons').select('id,name,starts_on,ends_on,plan_mix').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
     of('schedule_rules', 'id,season_id,kind,title,weekday,start_time,end_time,location,effective_from,effective_to'),
     of('planned_sessions', 'id,season_id,slot'),
     of('season_phases', 'id,season_id'),
     of('team_members', 'user_id'),
-    q(db.from('team_invites').select('id').eq('team_id', state.teamId).is('claimed_at', null)), of('practice_routine')]);
-  const players = await q(db.from('players').select('id').eq('home_team_id', state.teamId));
+    q(db.from('team_invites').select('id').eq('team_id', state.teamId).is('claimed_at', null)), of('practice_routine'),
+    q(db.from('players').select('id').eq('home_team_id', state.teamId))]);
   const season = seasons.find(s => s.id === state.seasonId && seasonStatus(s) !== 'past') || defaultSeason(seasons.filter(s => seasonStatus(s) !== 'past'));
   const sid = season?.id;
   const marks = setupMarks();
@@ -319,6 +319,6 @@ function addPracticeCard(season, rules) {
         field('Start time', { name: 'start', type: 'time', required: true, value: last?.start_time?.slice(0, 5) || '17:30' }),
         field('End time', { name: 'end', type: 'time', required: true, value: last?.end_time?.slice(0, 5) || '19:00' })),
       field('Location (optional)', { name: 'location', value: last?.location || '' }),
-      pick('Type', 'type', [['', 'Let the plan choose'], ...PRACTICE_TYPES]),
+      pick('Type', 'type', [['', 'Let the plan choose'], ...practiceTypes(team().age_group)]),
       h('button', { class: 'primary' }, 'Add practice')));
 }

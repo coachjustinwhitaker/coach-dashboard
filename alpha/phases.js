@@ -121,7 +121,7 @@ function phaseCard({ season, sessions, phases, focus, standards, res, open, own 
       let sel = null;
       if (isHead() && !isSpecialty(x)) {
         sel = h('select', { 'aria-label': 'Block for ' + dayOf(x.session_on), class: 'bk-pick' },
-          PRACTICE_TYPES.map(([k, label]) => h('option', { value: k, selected: k === x.block }, label)));
+          practiceTypes(team().age_group, x.block).map(([k, label]) => h('option', { value: k, selected: k === x.block }, label)));
         sel.addEventListener('change', () => {
           const block = sel.value;
           if ((x.title || x.aim || x.ask) && !confirm('Change the block? This practice\'s title, goal and question are cleared. Its activities stay saved.')) { sel.value = x.block; return; }

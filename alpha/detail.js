@@ -5,22 +5,22 @@
 const detailRoute = () => location.hash.match(/^#(practice|game)=([\w-]+)$/);
 const hrefOf = (kind, id) => '#' + kind + '=' + id;
 
-// Leave a practice or game screen without adding to the history.
+// Leave a practice or game for another screen. The practice stays in the history, so Back returns to it.
 function closeDetail() {
-  if (detailRoute()) history.replaceState(null, '', location.pathname + location.search);
+  if (detailRoute()) history.pushState(null, '', location.pathname + location.search);
 }
 
-let cameFromApp = false;
+// A practice or game was opened. (Going back to one is in history.js.)
 window.addEventListener('hashchange', () => {
-  if (!state.user) return;
-  if (detailRoute()) { cameFromApp = true; state.flash = null; }
+  if (!state.user || history.state?.key) return;
+  state.flash = null;
   window.scrollTo(0, 0);
   render();
 });
 
 const backButton = () => h('button', { type: 'button', class: 'backlink', onclick: () => {
-  if (cameFromApp) history.back();
-  else { closeDetail(); render(); }
+  if (places.n > 0) history.back();
+  else goTo('home'); // opened from a link: there is no screen before this one
 } }, '‹ Back');
 
 // Taps anywhere on a card open it, except on the things inside that do their own job.
@@ -54,28 +54,31 @@ async function detailView([, kind, id]) {
 
 async function practiceView(s, quiet) {
   const today = todayIso();
-  const items = (await q(db.from('session_activities').select('*,activities(*)').eq('team_id', s.team_id).order('created_at')))
-    .filter(i => i.session_id === s.id && i.status === 'approved' && s.block !== 'scrimmage');
-  items.splice(0, items.length, ...inOrder(items));
-  const link = await loadLink(s);
+  state.myJournal ||= {};
+  // Everything the screen needs is asked for at once, so a tap does not wait on a dozen reads in a row.
+  const [rows, link, fb, journal, [focus], [selfNote], weeks, ownNames, avail, sessions, standards] = await Promise.all([
+    q(db.from('session_activities').select('*,activities(*)').eq('team_id', s.team_id).order('created_at')),
+    loadLink(s),
+    q(db.from('feedback').select('*').eq('team_id', s.team_id)),
+    // Your private written reflections on this practice (only ever returned to you).
+    q(db.from('journal_entries').select('*').eq('session_id', s.id)).catch(() => []),
+    // Your coaching focus and your private note on this practice.
+    q(db.from('coach_focuses').select('*').is('ended_on', null)).catch(() => []),
+    q(db.from('coach_session_notes').select('*').eq('session_id', s.id)).catch(() => []),
+    q(db.from('week_focus').select('*').eq('season_id', s.season_id)),
+    coachNames(s.team_id),
+    loadAvailability([s.id]),
+    q(db.from('planned_sessions').select('*').eq('season_id', s.season_id).order('session_on')),
+    loadStandards(),
+    loadSeen()]);
+  state.myJournal[s.id] = journal;
+  const items = inOrder(rows.filter(i => i.session_id === s.id && i.status === 'approved' && s.block !== 'scrimmage'));
   const guest = linkedItems(link);
   if (guest) items.splice(0, items.length, ...guest); // a combined practice runs the host's plan
-  const fb = await q(db.from('feedback').select('*').eq('team_id', s.team_id));
-  await loadSeen();
-  // Your private written reflections on this practice (only ever returned to you).
-  state.myJournal ||= {};
-  state.myJournal[s.id] = await q(db.from('journal_entries').select('*').eq('session_id', s.id)).catch(() => []);
-  // Your coaching focus and your private note on this practice.
-  const [focus] = await q(db.from('coach_focuses').select('*').is('ended_on', null)).catch(() => []);
-  const [selfNote] = await q(db.from('coach_session_notes').select('*').eq('session_id', s.id)).catch(() => []);
   const week = mondayOf(s.session_on);
-  const row = (await q(db.from('week_focus').select('*').eq('season_id', s.season_id))).find(f => f.week_of === week);
-  const ownNames = await coachNames(s.team_id);
+  const row = weeks.find(f => f.week_of === week);
   const names = withLinkedNames(ownNames, link);
-  const avail = await loadAvailability([s.id]);
   const goal = (guest && link.info.other?.aim) || s.aim || weekWords(row, s).developing;
-  const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', s.season_id).order('session_on'));
-  const standards = await loadStandards();
   const past = s.session_on <= today;
   const times = await practiceTimes(s, items);
   // Run it until the final whistle, then reflect. Either one is a tap away.
@@ -169,7 +172,11 @@ function selfCard(s, focus, note) {
   return h('div', { class: 'card self-card' }, h('h2', {}, 'Just for me'),
     focus ? h('div', { class: 'taps' }, h('span', { class: 'muted' }, 'My focus: ' + focus.focus + '. Did I work on it today?'),
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Did I work on my focus' }, Object.entries({ yes: 'Yes', partly: 'Partly', no: 'No' }).map(([v, t]) =>
-        h('button', { type: 'button', 'aria-pressed': String(answer === v), onclick: () => save({ focus_id: focus.id, focus_answer: answer === v ? null : v }) }, t))))
+        h('button', { type: 'button', 'aria-pressed': String(answer === v), onclick: e => {
+          const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+          markTap(e.currentTarget, on);
+          save({ focus_id: focus.id, focus_answer: on ? v : null });
+        } }, t))))
       : h('p', { class: 'muted' }, 'No coaching focus set. ', h('button', { type: 'button', class: 'link', onclick: () => { state.reflWho = 'mine'; goTo('reflections'); } }, 'Set one in your journal')),
     h('label', { class: 'wide' }, 'Next time I\'ll…', area),
     h('p', { class: 'muted' }, 'Only you see this. It goes in your coaching journal.'));

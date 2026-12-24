@@ -63,7 +63,6 @@ function readColumns(rows) {
 }
 
 // Generic position groups only. Common formation spots fold into their group.
-const POSITIONS = { gk: 'GK', def: 'Defender', mid: 'Midfielder', fwd: 'Forward' };
 const POS_SHORT = { gk: 'GK', def: 'D', mid: 'M', fwd: 'F' };
 function readPosition(v) {
   const c = (v || '').toLowerCase().replace(/[^a-z]/g, '');

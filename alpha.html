@@ -22,8 +22,7 @@
   h2{font:700 19px/1.25 var(--display);margin:0 0 10px}
   p{margin:0 0 10px} p:last-child,ul:last-child,ol:last-child{margin-bottom:0}
   ul{padding-left:20px;margin:0 0 10px} li{margin:6px 0}
-  .loop{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}
-  .loop span{background:var(--navy);color:#fff;border-radius:8px;padding:12px 2px;text-align:center;font-weight:700;font-size:14px}
+  .cycle{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 12px}
   .try{list-style:none;padding:0;margin:0;counter-reset:n}
   .try li{counter-increment:n;display:flex;gap:12px;margin:0;padding:11px 0;border-top:1px solid var(--sage)}
   .try li:first-child{border-top:0;padding-top:0}
@@ -36,27 +35,87 @@
 <body>
 <header><div class="wrap">
   <img src="brand/fieldwork-soccer-chalk.svg" alt="Fieldwork Soccer">
-  <div class="eyebrow">Early alpha</div>
+  <div class="eyebrow">Founding Coach · Early Alpha</div>
   <h1>Thanks for testing</h1>
   <p>Plan. Apply. Reflect. Adapt.</p>
 </div></header>
 <main>
 <section class="card">
-<p>This is a coaching app I've been building around how I plan, run and look back on a season. It's not a drill library. It's the whole loop: a season plan, the practices that come out of it, what happened when you ran them, and how each player is growing.</p>
+<p>I've been building Fieldwork around how I plan, coach and learn throughout a season. It brings season planning, practices, games, reflection and individual player development together in one place. The goal is to help us become better coaches.</p>
 <p>You're one of a handful of coaches seeing it first. I want to know what makes sense, what doesn't, and what gets in your way.</p>
 </section>
 <section class="card">
 <h2>The short version</h2>
 <ul>
-  <li><strong>One to two weeks.</strong> Then it moves toward a wider beta for spring.</li>
+  <li><strong>One to two weeks.</strong> What we learn will help shape a wider beta this spring.</li>
   <li><strong>Demo data only.</strong> You get a made-up team. Please don't put real players in.</li>
   <li><strong>It changes every day.</strong> I'm still building, and fixes land overnight. If something looks different tomorrow, that's why.</li>
 </ul>
 </section>
 <section class="card">
 <h2>Coach the whole loop</h2>
-<div class="loop" aria-label="Plan. Apply. Reflect. Adapt."><span>Plan</span><span>Apply</span><span>Reflect</span><span>Adapt</span></div>
-<p>Most of us are good at the middle part. The app is built to make the other two easy enough that they actually happen. After a practice, take two minutes to reflect: what landed, what didn't, what you'd change. Reflect also has a journal that's just for you. Over a season that's what makes you a better coach, not just a busier one. And it's the same idea for players: IDPs and player notes are how you see each kid grow, not just the team.</p>
+<svg xmlns="http://www.w3.org/2000/svg" class="cycle" viewBox="0 0 640 216" role="img" aria-labelledby="cy-t cy-d">
+<title id="cy-t">The Fieldwork coaching cycle</title>
+<desc id="cy-d">Plan, Apply, Reflect, Adapt. Learning from each practice informs the next plan, and the cycle repeats.</desc>
+<!-- Four stages, adapted from the Edition 04 Fieldwork editorial illustrations. -->
+<g fill="#F2EFE7">
+  <rect x="25" y="8" width="110" height="104" rx="14"/>
+  <rect x="185" y="8" width="110" height="104" rx="14"/>
+  <rect x="345" y="8" width="110" height="104" rx="14"/>
+  <rect x="505" y="8" width="110" height="104" rx="14"/>
+</g>
+<g fill="none" stroke="#1B2946" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Planning: progressive session plans -->
+  <path d="M45 87 H115"/>
+  <rect x="45" y="58" width="20" height="22" rx="3"/>
+  <rect x="70" y="44" width="20" height="36" rx="3"/>
+  <rect x="95" y="30" width="20" height="50" rx="3" fill="#C58C20"/>
+  <path d="M50 65 H60 M75 51 H85 M100 37 H110 M100 45 H107"/>
+  <!-- Application: small-sided pitch -->
+  <rect x="201" y="30" width="78" height="60" rx="5"/>
+  <path d="M240 30 V90"/>
+  <circle cx="240" cy="60" r="11"/>
+  <path d="M214 76 L263 46 M254 47 L263 46 L260 55" stroke-width="2.6"/>
+  <!-- Reflection: journal -->
+  <rect x="371" y="29" width="58" height="62" rx="5"/>
+  <path d="M381 29 V91 M365 42 H377 M365 57 H377 M365 72 H377 M390 43 H418 M390 53 H414 M390 63 H418 M400 77 H418"/>
+  <!-- Adaptation: use an observation to change a plan -->
+  <rect x="518" y="40" width="27" height="38" rx="4"/>
+  <rect x="575" y="34" width="27" height="44" rx="4"/>
+  <path d="M525 49 H538 M525 57 H535 M582 44 H595 M582 52 H592 M551 58 H569 M562 51 L569 58 L562 65"/>
+  <path d="M589 85 C589 96 531 96 531 84" stroke-width="2.6"/>
+  <path d="M527 88 L531 83 L535 88" stroke-width="2.6"/>
+</g>
+<g fill="#1B2946">
+  <circle cx="214" cy="76" r="4.5"/>
+  <circle cx="221" cy="44" r="4.5"/>
+  <circle cx="265" cy="76" r="4.5"/>
+</g>
+<g fill="#C58C20">
+  <circle cx="265" cy="44" r="5.5"/>
+  <circle cx="392" cy="77" r="4"/>
+  <circle cx="589" cy="66" r="4"/>
+</g>
+<!-- The same stages share a color. Arrows make the sequence explicit. -->
+<g fill="none" stroke="#1B2946" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M145 60 H175 M167 52 L175 60 L167 68"/>
+  <path d="M305 60 H335 M327 52 L335 60 L327 68"/>
+  <path d="M465 60 H495 M487 52 L495 60 L487 68"/>
+</g>
+<g font-family="Inter, Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#1B2946">
+  <text x="80" y="145">Plan</text>
+  <text x="240" y="145">Apply</text>
+  <text x="400" y="145">Reflect</text>
+  <text x="560" y="145">Adapt</text>
+</g>
+<!-- The return arrow shows how adaptation informs the next plan. -->
+<g fill="none" stroke="#C58C20" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M560 160 V171 Q560 194 536 194 H104 Q80 194 80 171 V160"/>
+  <path d="M71 169 L80 160 L89 169"/>
+</g>
+<text x="320" y="183" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="400" text-anchor="middle" fill="#1B2946">Inform the next plan</text>
+</svg>
+<p>Most of us are good at Apply. The app is built to make the other three easy enough that they actually happen. After a practice, take two minutes to reflect: what landed, what didn't, what you'd change. Reflect also has a journal that's just for you. Over a season that's what makes you a better coach, not just a busier one. And it's the same idea for players: IDPs and player notes are how you see each kid grow, not just the team.</p>
 </section>
 <section class="card">
 <h2>What to try</h2>
@@ -75,7 +134,7 @@
 </section>
 <section class="card">
 <h2>Tell me things</h2>
-<p>Use <strong>Send feedback</strong> in the menu under your name. It's one text box. It sends what screen you were on so you don't have to explain where you were. Small stuff counts: a confusing word, a button you couldn't find, a "why would I do this?"</p>
+<p>Use <strong>Send feedback</strong> in the menu under your name. It's one text box. It sends what screen you were on so you don't have to explain where you were. Small stuff counts: a confusing word, a button you couldn't find, a "why would I do this?" If something doesn't fit how you coach, I want to hear about that too.</p>
 </section>
 <section class="card">
 <h2>What it's not yet</h2>
@@ -87,7 +146,7 @@
 </section>
 <section class="card">
 <h2>Privacy</h2>
-<p>No birthdays, addresses or medical information, ever. Your notes stay with your team's coaches. <a href="privacy.html">The full privacy notice</a>.</p>
+<p>No birthdays, addresses or medical information, ever. Shared coaching notes, like practice reflections, are seen by your team's coaches. Player notes are seen by their author and the head coach. Your coaching journal is personal: other coaches can't open it. <a href="privacy.html">The full privacy notice</a>.</p>
 </section>
 <a class="go" href="./">Open the app</a>
 <p class="muted">Questions? Text me or use Send feedback. Justin</p>

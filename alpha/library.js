@@ -17,6 +17,17 @@ const inBlock = (a, k) => a.block === k || a.block2 === k;
 const fold = (key, props, summary, ...kids) => h('details', { ...props, open: state.open.has(key),
   ontoggle: e => { if (e.target.open) state.open.add(key); else state.open.delete(key); } }, h('summary', {}, summary), kids);
 
+// Shows a tapped choice straight away, before it has saved.
+function markTap(button, on) {
+  for (const b of button.parentElement.children) b.setAttribute('aria-pressed', String(on && b === button));
+}
+
+function queueSave(key, run) {
+  const queue = ((state.saveQueue ||= {})[key] ||= { last: Promise.resolve(), waiting: 0 });
+  queue.waiting++;
+  return (queue.last = queue.last.then(run).catch(() => {}).then(() => { queue.waiting--; }));
+}
+
 // Redraws without jumping back to the top.
 async function keepPlace(fn, done) {
   const y = window.scrollY;
@@ -29,8 +40,12 @@ async function coachNames(teamId = state.teamId) {
   return new Map(rows.map(r => [r.user_id, r.profiles?.display_name || 'Coach']));
 }
 
-const libraryRows = () => q(db.from('activities').select('*').eq('club_id', team().club_id)
-  .or('team_id.is.null,team_id.eq.' + state.teamId).order('name'));
+// Waits for the library sync that runs as the app opens, so a new activity is never missing.
+async function libraryRows() {
+  const club = team().club_id, mine = state.teamId;
+  await state.syncing;
+  return q(db.from('activities').select('*').eq('club_id', club).or('team_id.is.null,team_id.eq.' + mine).order('name'));
+}
 
 // The starter activities are copied into a club's library the first time its DOC opens the app.
 async function loadStarter() {
@@ -66,19 +81,24 @@ function thumb(a, onclick) {
   const box = h(onclick ? 'button' : 'span', { class: 'thumb' + (first ? '' : ' empty'), 'aria-hidden': 'true', ...(onclick ? { type: 'button', tabindex: '-1', onclick } : {}) });
   if (!first) { box.append(h('span', {}, 'No diagram')); return box; }
   const img = h('img', { alt: '', loading: 'lazy' });
-  if (first.startsWith('diagrams/')) img.src = first; else diagramSrc(first).then(src => { if (src) img.src = src; });
+  if (first.startsWith('diagrams/')) {
+    // A small copy (tools/diagrams/make_thumbs.py). A diagram without one yet shows the full picture.
+    img.onerror = () => { img.onerror = null; img.src = first; };
+    img.src = first.replace(/^diagrams\/(.+)\.\w+$/, 'diagrams/thumbs/$1.webp');
+  } else diagramSrc(first).then(src => { if (src) img.src = src; });
   box.append(img);
   return box;
 }
 
 // One diagram, or several separated by ";" (variations), shown as a swipe row with one caption line each.
-function picture(a) {
+// keep: fetch it now so it is there with no signal. Practices do; the library waits until a card is opened.
+function picture(a, keep = true) {
   if (!a.diagram) return null;
   const paths = a.diagram.split(';').map(p => p.trim()).filter(Boolean);
   const caps = (a.diagram_caption || '').split('\n');
   const one = (path, i) => {
     const img = h('img', { class: 'diagram', alt: (paths.length > 1 ? caps[i] : a.diagram_caption) || 'Diagram for ' + a.name, loading: 'lazy' });
-    if (path.startsWith('diagrams/')) { img.src = path; if (navigator.onLine) fetch(path).catch(() => {}); } // fetched now so it is kept for later
+    if (path.startsWith('diagrams/')) { img.src = path; if (keep && navigator.onLine) fetch(path).catch(() => {}); }
     else diagramSrc(path).then(src => { if (src) img.src = src; });
     return img;
   };
@@ -325,14 +345,10 @@ const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
   extra: { status: 'approved', created_by: state.user.id } });
 
 async function libraryView() {
-  const rows = await libraryRows();
-  if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
-  const names = await coachNames();
-  const updates = await loadUpdates();
-  const pastNotes = onTeam() ? await activityNotes() : new Map();
-  const favorites = await teamFavorites();
-  // Upcoming practices this coach can add to, for "Add to a practice" on each card.
-  const upcoming = onTeam() ? await practicesToPlan() : [];
+  // upcoming: practices this coach can add to, for "Add to a practice" on each card.
+  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs] = await Promise.all([libraryRows(), coachNames(), loadUpdates(),
+    onTeam() ? activityNotes() : new Map(), teamFavorites(), onTeam() ? practicesToPlan() : [],
+    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'))]);
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -448,8 +464,7 @@ async function libraryView() {
 
   const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
   // The club's progressions: saved sequences. Built in Session Builder; listed and removed here.
-  const progs = (await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')))
-    .filter(p => !p.hidden_at);
+  const progs = allProgs.filter(p => !p.hidden_at);
   const mayBuild = isHead() || isDoc();
   // Club progressions: whoever made it, head coaches and the DOC. Library ones only by the library editor
   // (then Send changes to every club); a club edit would drift from the library copy.
@@ -601,7 +616,11 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
       onblur: () => { const v = area.value.trim() || null; if (v !== ((entry ? entry[JCOL[name]] : mine?.[name]) || null)) saveText(false); } });
     return area;
   };
-  const save = (change, post) => keepPlace(async () => {
+  // Saves for one reflection run one at a time, each against the row as it is by then, so quick taps
+  // (or a tap while a box is saving) never overwrite each other.
+  const save = (change, post) => queueSave(key, () => keepPlace(async () => {
+    const mine = (await q(db.from('feedback').select('*').eq('session_id', session.id).eq('author_id', state.user.id)))
+      .find(f => (f.session_activity_id || null) === (item?.id || null));
     const next = { difficulty: mine?.difficulty || null, objective: mine?.objective || null, comment: mine?.comment || null,
       ...(item ? {} : { went_well: mine?.went_well || null, needs_work: mine?.needs_work || null }), ...change };
     if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
@@ -609,6 +628,14 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
       : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
     if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
     if (post) await q(db.from('posts').insert(post));
+  }));
+  // What you have tapped but the database has not confirmed yet counts as your answer.
+  const chosen = column => { const p = state.pendingTaps?.[key]; return p && column in p ? p[column] : mine?.[column] ?? null; };
+  const saveTap = (column, value) => save({ [column]: value }).then(() => {
+    const failed = state.lastFlash?.error;
+    if (failed) (state.tapFailed ||= {})[key] = true;
+    // Once nothing else is waiting, the screen goes back to showing what was saved.
+    if (!state.saveQueue[key].waiting) { delete state.pendingTaps?.[key]; if (failed) return render(); }
   });
   const other = { objective: 'difficulty', difficulty: 'objective' };
   // Answer first, then see the staff's answers, so nobody's answer leans on someone else's.
@@ -621,12 +648,16 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   // Shown only once your whole reflection is finished (or you chose to look first).
   const finished = state.reflectDone?.[session.id] ?? answered;
   const taps = (label, column, options) => h('div', { class: 'taps' + (locked ? ' locked' : '') }, h('span', { class: 'muted' }, label),
-    h('div', { class: 'seg', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(mine?.[column] === value), disabled: locked,
-      onclick: () => {
-        const next = mine?.[column] === value ? null : value;
-        if (next && mine?.[other[column]] && onBoth) onBoth(); // both answered: the caller moves on
-        save({ [column]: next });
-      } }, text))));
+    h('div', { class: 'seg', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) => h('button', { type: 'button', 'aria-pressed': String(chosen(column) === value), disabled: locked,
+      onclick: e => {
+        const next = chosen(column) === value ? null : value;
+        ((state.pendingTaps ||= {})[key] ||= {})[column] = next;
+        delete state.tapFailed?.[key];
+        markTap(e.currentTarget, !!next);
+        if (next && chosen(other[column]) && onBoth) onBoth(); // both answered: the caller moves on
+        saveTap(column, next);
+      } }, text))),
+    column === 'difficulty' && state.tapFailed?.[key] && h('div', { class: 'msg error', role: 'alert' }, 'That answer did not save. Tap it again.'));
   // A whole session gets the same boxes as game notes. An activity gets one comment box.
   const fields = item ? [['comment', 'Comment']] : [['went_well', 'What went well'], ['needs_work', 'What needs work'], ['comment', 'Anything else']];
   const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);

@@ -47,10 +47,6 @@ function availControl(p, a) {
 
 // ---- Game report ----
 const TAP3 = ['Not yet', 'Sometimes', 'Usually'];
-const REPORT_TEXT = [
-  ['formation', 'Formation used', 'input'], ['adjustments', 'Substitutions and adjustments', 'area'], ['set_pieces', 'Set pieces', 'area'],
-  ['takeaways', 'Key takeaways', 'area'], ['next_match', 'Adjustments for the next match', 'area'], ['admin_notes', 'Ref, parents, schedule', 'area']];
-
 function gameReportCard(g) {
   if (!featureOn('game_reports')) return null;
   const box = h('div', { class: 'card game-report' }, h('h2', {}, 'Game report'), h('p', { class: 'muted' }, 'Loading…'));

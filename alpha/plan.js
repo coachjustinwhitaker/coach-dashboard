@@ -8,26 +8,21 @@ async function planView() {
   if (!seasons.length) return [title, h('p', { class: 'muted' }, 'Set up a season first.')];
   const season = defaultSeason(seasons);
   const ids = { season_id: season.id, team_id: state.teamId };
-  const rules = await q(db.from('schedule_rules').select('*').eq('season_id', season.id));
-  const breaks = await q(db.from('season_breaks').select('*').eq('season_id', season.id));
-  const sessions = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
-  const focus = await q(db.from('week_focus').select('*').eq('season_id', season.id));
+  const ofSeason = table => db.from(table).select('*').eq('season_id', season.id);
+  const [rules, breaks, sessions, focus, names, standards, res, phases, posts, items, fb, library, favorites, players] = await Promise.all([
+    q(ofSeason('schedule_rules')), q(ofSeason('season_breaks')), q(ofSeason('planned_sessions').order('session_on')), q(ofSeason('week_focus')),
+    coachNames(), loadStandards(), loadResources(season.id), q(ofSeason('season_phases')),
+    onTeam() ? q(db.from('posts').select('*,profiles(display_name),post_comments(*,profiles(display_name)),post_reactions(*)')
+      .eq('team_id', state.teamId).order('created_at')) : [],
+    q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')),
+    q(db.from('feedback').select('*').eq('team_id', state.teamId)),
+    onTeam() ? libraryRows() : [], onTeam() ? teamFavorites() : new Set(),
+    isHead() ? q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : []]);
   const today = todayIso();
   const picker = seasons.length > 1 && pick('Season', 'season', seasonChoices(seasons), season.id);
   if (picker) picker.addEventListener('change', e => { state.seasonId = e.target.value; render(); });
 
-  const names = await coachNames();
   const avail = await loadAvailability(sessions.filter(x => x.session_on >= todayIso()).map(x => x.id));
-  const standards = await loadStandards();
-  const res = await loadResources(season.id);
-  const phases = await q(db.from('season_phases').select('*').eq('season_id', season.id));
-  const posts = onTeam() ? await q(db.from('posts').select('*,profiles(display_name),post_comments(*,profiles(display_name)),post_reactions(*)')
-    .eq('team_id', state.teamId).order('created_at')) : [];
-  const items = await q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at'));
-  const fb = await q(db.from('feedback').select('*').eq('team_id', state.teamId));
-  const library = onTeam() ? await libraryRows() : [];
-  const favorites = onTeam() ? await teamFavorites() : new Set();
-  const players = isHead() ? await q(db.from('players').select('first_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')) : [];
   const leaders = [LED_CAPTAINS, ...players.filter(p => p.active).map(p => p.first_name + (p.jersey === null ? '' : ' #' + p.jersey))];
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
 
@@ -105,7 +100,7 @@ async function planView() {
         h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('planned_sessions').update({ block: v.block, level: v.level, pinned: true,
           ...(v.block !== s.block && { title: null, aim: null, ask: null }) }).eq('id', s.id)), 'Saved.') },
           h('strong', {}, shortDate(s.session_on)),
-          pick('Block', 'block', PRACTICE_TYPES, s.block),
+          pick('Block', 'block', practiceTypes(team().age_group, s.block), s.block),
           pick('Level', 'level', Object.entries(LEVELS), s.level),
           h('button', { class: 'primary' }, 'Save'),
           h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')),
@@ -180,13 +175,16 @@ async function planView() {
 const PLAN_BLOCKS = ['ball', 'teammates', 'defending', 'game', 'moment'];
 const EMPHASIS = { less: 0.6, normal: 1, more: 1.4 };
 const EMPHASIS_LABEL = { less: 'Less', normal: 'Normal', more: 'More' };
-// Matched to the U13-14 standards' skill areas (Dec 15). Set these per age when other ages load.
+// Matched to each age's skill areas. U13-14 is the default.
 const BLOCK_TRAINS = { ball: 'Scanning, first touch, dribbling, shooting', teammates: 'Support, passing and moving, combining',
   defending: 'Cover, team shape, denying the finish', game: 'Reacting when the ball changes hands', moment: 'Seeing the chance and finishing it' };
+const U12_TRAINS = { ball: 'Scanning, footwork, feints, passing, shooting', defending: 'Pressure, support, defensive decisions' };
+const blockTrains = (age, k) => (['u11', 'u12'].includes((age || '').toLowerCase()) && U12_TRAINS[k]) || BLOCK_TRAINS[k];
 const emphasisOf = (mix, k) => { const r = (mix?.[k] ?? DEFAULT_MIX[k]) / DEFAULT_MIX[k]; return r < 0.8 ? 'less' : r > 1.2 ? 'more' : 'normal'; };
 
 async function buildPlan(season, rules, breaks, allSessions, { mix, weeks = 16, ballFirst = true }) {
   const ids = { season_id: season.id, team_id: state.teamId };
+  mix = ageMix(team().age_group, mix);
   const sessions = allSessions.filter(x => !isSpecialty(x)); // the block plan never touches specialty sessions
   const today = todayIso();
   if (!Object.values(mix).some(Boolean)) throw new Error('Give at least one block a number.');
@@ -244,39 +242,44 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
   const phaseRead = early(q(db.from('season_phases').select('*').eq('season_id', season.id)));
   const focusRead = early(q(db.from('week_focus').select('*').eq('season_id', season.id)));
   const milestoneRead = early(loadMilestones());
+  // What the Phase board adds, only on the Season and Phase screens.
+  const boardRead = !setup && !mixStep && early(Promise.all([loadStandards(), loadResources(season.id), teamThemes(),
+    q(db.from('games').select('id,played_on,game_type,opponent,kickoff,milestone,cancelled').eq('season_id', season.id).eq('cancelled', false).order('played_on')),
+    q(db.from('session_activities').select('id,session_id,status,activity_id').eq('team_id', state.teamId))]));
   const everything = await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'));
   const sessions = everything.filter(x => !isSpecialty(x)); // the season map and levels are the block plan only
-  const mix = season.plan_mix || DEFAULT_MIX;
+  const mix = ageMix(team().age_group, season.plan_mix || DEFAULT_MIX);
+  const planBlocks = PLAN_BLOCKS.filter(k => ageHasBlock(team().age_group, k));
   const today = todayIso();
   // Emphasis, not numbers: Less, Normal or More per block, worked out from the default mix.
   // The exact numbers sit under a fold for coaches who want them; open, they win.
   const build = v => {
     const exact = v.exact === 'on';
-    const mixOut = exact ? Object.fromEntries(Object.keys(DEFAULT_MIX).map(k => [k, Number(v[k]) || 0]))
-      : { ...Object.fromEntries(PLAN_BLOCKS.map(k => [k, Math.round(DEFAULT_MIX[k] * EMPHASIS[v['em_' + k]] * 10) / 10])), flex: v.keepFlex === 'on' ? DEFAULT_MIX.flex : 0 };
+    const mixOut = exact ? Object.fromEntries(Object.keys(ageMix(team().age_group, DEFAULT_MIX)).map(k => [k, Number(v[k]) || 0]))
+      : { ...Object.fromEntries(planBlocks.map(k => [k, Math.round(DEFAULT_MIX[k] * EMPHASIS[v['em_' + k]] * 10) / 10])), flex: v.keepFlex === 'on' ? DEFAULT_MIX.flex : 0 };
     state.justBuilt = season.id; // the season map deals its blocks in once, right after a build
     return buildPlan(season, rules, breaks, everything, { mix: mixOut, weeks: Number(v.weeks) || 16, ballFirst: v.ballFirst === 'on' });
   };
 
   const buildForm = () => {
     const end = () => season.ends_on || isoDay(dayNum(mondayOf(season.starts_on)) + (Number(form.elements.weeks?.value) || 16) * 7 - 1);
-    const counts = PLAN_BLOCKS.map(() => h('span', { class: 'muted em-count' }));
+    const counts = planBlocks.map(() => h('span', { class: 'muted em-count' }));
     const exactBox = h('input', { type: 'checkbox', name: 'exact', hidden: true });
     const exactFold = h('details', { class: 'wide exact-fold', ontoggle: e => { exactBox.checked = e.target.open; update(); } },
       h('summary', {}, 'More options: exact numbers and the opening weeks'),
       hint('Share of practices per block, scaled to however many practices you have.'),
-      h('div', { class: 'grid' }, Object.keys(DEFAULT_MIX).map(k => field(BLOCKS[k], { name: k, type: 'number', min: 0, max: 99, step: 0.1, value: mix[k] ?? 0 }))),
+      h('div', { class: 'grid' }, Object.keys(ageMix(team().age_group, DEFAULT_MIX)).map(k => field(BLOCKS[k], { name: k, type: 'number', min: 0, max: 99, step: 0.1, value: mix[k] ?? 0 }))),
       // On by default and applied either way: B1 opens each of the first two weeks, B2 and B3 fill the other slots.
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'ballFirst', checked: true }), 'Open each of the first two weeks with Me & the Ball'));
     const update = () => {
       if (exactBox.checked) return counts.forEach(c => { c.textContent = ''; });
       const v = Object.fromEntries(new FormData(form));
-      const m = { ...Object.fromEntries(PLAN_BLOCKS.map(k => [k, DEFAULT_MIX[k] * EMPHASIS[v['em_' + k]]])), flex: v.keepFlex === 'on' ? DEFAULT_MIX.flex : 0 };
+      const m = { ...Object.fromEntries(planBlocks.map(k => [k, DEFAULT_MIX[k] * EMPHASIS[v['em_' + k]]])), flex: v.keepFlex === 'on' ? DEFAULT_MIX.flex : 0 };
       const share = scaleMix(m, practiceDates(season.starts_on, end(), rules, breaks).length);
-      PLAN_BLOCKS.forEach((k, i) => { counts[i].textContent = 'About ' + (share[k] || 0) + ' practices'; });
+      planBlocks.forEach((k, i) => { counts[i].textContent = 'About ' + (share[k] || 0) + ' practices'; });
     };
-    const rows = PLAN_BLOCKS.map((k, i) => h('div', { class: 'em-row', role: 'radiogroup', 'aria-label': BLOCKS[k] },
-      h('div', { class: 'em-name' }, blockTag(k)), h('span', { class: 'muted em-what' }, BLOCK_TRAINS[k]),
+    const rows = planBlocks.map((k, i) => h('div', { class: 'em-row', role: 'radiogroup', 'aria-label': BLOCKS[k] },
+      h('div', { class: 'em-name' }, blockTag(k)), h('span', { class: 'muted em-what' }, blockTrains(team().age_group, k)),
       h('div', { class: 'em-pick segmented' }, Object.keys(EMPHASIS).map(e => h('label', { class: 'seg-opt' },
         h('input', { type: 'radio', name: 'em_' + k, value: e, checked: emphasisOf(mix, k) === e }), EMPHASIS_LABEL[e]))),
       counts[i]));
@@ -337,10 +340,9 @@ async function planTools(season, rules, breaks, setup, mixStep = false) {
     rebalanceCard, spiralMap(season, sessions, phases, open, milestones), levelCard] };
   if (setup) return { tools: [isHead() && phaseSetup(season, phases, milestones), levelCard,
     isHead() && h('details', { class: 'card' }, h('summary', {}, 'Change the mix or rebuild ' + season.name), buildForm())] };
+  const [standards, res, own, games, items] = await boardRead;
   return { built: true, rebalance: rebalanceCard, map: spiralMap(season, sessions, phases, open, milestones),
-    phases: phaseCard({ season, sessions, phases, focus, standards: await loadStandards(), res: await loadResources(season.id), open, own: await teamThemes(),
-      games: await q(db.from('games').select('id,played_on,game_type,opponent,kickoff,milestone,cancelled').eq('season_id', season.id).eq('cancelled', false).order('played_on')),
-      items: await q(db.from('session_activities').select('id,session_id,status,activity_id').eq('team_id', state.teamId)) }) };
+    phases: phaseCard({ season, sessions, phases, focus, standards, res, open, own, games, items }) };
 }
 
 // Phase names across the weeks they cover.

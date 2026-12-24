@@ -59,8 +59,10 @@ const builtLine = (s, names) => !s.assigned_to ? null : s.published_at || s.sess
   : s.submitted_at ? 'Built by ' + coachLabel(s.assigned_to, names) + ' · with the head coach' : 'Assigned to ' + coachLabel(s.assigned_to, names);
 
 // Reviewed practices publish at their deadline the next time anyone on the team opens the app.
+// Gives back how many it published.
 async function publishDueReviews() {
-  await Promise.all(state.teams.map(t => q(db.rpc('publish_due_reviews', { p_team: t.id })).catch(() => 0)));
+  const counts = await Promise.all(state.teams.map(t => q(db.rpc('publish_due_reviews', { p_team: t.id })).catch(() => 0)));
+  return counts.reduce((n, c) => n + (c || 0), 0);
 }
 const unitItems = units => units.flatMap(u => u.stations || [u.item]);
 
@@ -75,8 +77,22 @@ const saveWords = (id, change, note, assigned) => {
     .then(() => { note.textContent = 'Saved'; }, e => { note.textContent = 'Not saved: ' + e.message; });
 };
 
+// The practice you last picked in Session Builder, so a reload or the menu brings you back to it while you plan
+// ahead. Kept on this device for 12 hours, and only for a practice that hasn't passed.
+const builderKey = () => 'cd_builder:' + state.user.id + ':' + state.teamId;
+const rememberPractice = id => {
+  try { localStorage.setItem(builderKey(), JSON.stringify({ id, at: Date.now() })); } catch (e) { /* storage can be off */ }
+};
+const rememberedPractice = () => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(builderKey()));
+    return kept && Date.now() - kept.at < 12 * 36e5 ? kept.id : null;
+  } catch (e) { return null; }
+};
+
 const openBuilder = session => {
   state.builder = session.id;
+  rememberPractice(session.id);
   state.peek = null;
   goTo('builder');
 };
@@ -123,13 +139,14 @@ async function builderView() {
   }
   // Opened fresh: the next practice still being planned (draft or in review); if every upcoming one is published, the next one.
   const ahead = sessions.filter(x => x.session_on >= today && !x.cancelled);
-  const s = sessions.find(x => x.id === state.builder) || ahead.find(x => !x.published_at && !x.submitted_at && assignedToMe(x)) || ahead.find(x => !x.published_at) || ahead[0] || sessions[sessions.length - 1];
+  const kept = rememberedPractice();
+  const s = sessions.find(x => x.id === state.builder) || ahead.find(x => x.id === kept) || ahead.find(x => !x.published_at && !x.submitted_at && assignedToMe(x)) || ahead.find(x => !x.published_at) || ahead[0] || sessions[sessions.length - 1];
   state.builder = s.id;
   const week = mondayOf(s.session_on);
   const weeks = [...new Set(sessions.map(x => mondayOf(x.session_on)))];
   const at = weeks.indexOf(week);
   const mine = sessions.filter(x => mondayOf(x.session_on) === week);
-  const go = id => { state.builder = id; state.peek = null; state.flash = null; render(); };
+  const go = id => { rememberPractice(id); state.builder = id; state.peek = null; state.flash = null; render(); };
 
   // Everything the screen needs is asked for at once.
   const read = table => q(db.from(table).select('*').eq('season_id', s.season_id));

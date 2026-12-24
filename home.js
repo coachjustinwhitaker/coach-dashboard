@@ -13,6 +13,8 @@ async function homeView() {
   const postsRead = early(mineTeam ? q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
     .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : Promise.resolve([]));
   const namesRead = early(coachNames());
+  const phasesRead = early(q(of('season_phases').order('starts_on')));
+  const asksRead = isHead() ? q(db.rpc('pending_links')).catch(() => []) : []; // not worth blocking Home
   const [allSessions, games, items, focus, rules, fb] = await Promise.all([
     q(of('planned_sessions').order('session_on')), q(of('games').order('played_on')),
     q(db.from('session_activities').select('*,activities(*)').eq('team_id', state.teamId).order('created_at')),
@@ -22,6 +24,11 @@ async function homeView() {
   const nowSeason = sessions.filter(s => s.session_on <= todayIso()).pop()?.season_id;
   const seasonIds = new Set(sessions.filter(s => s.season_id === nowSeason).map(s => s.id));
   const newNotes = unseenNotes(fb.filter(f => seasonIds.has(f.session_id))).length;
+  // One read covers every practice Home asks about: this week's and all that are coming.
+  const availRead = early(loadAvailability(sessions.filter(s => s.session_on >= mondayOf(today)).map(s => s.id)));
+  const reviewIds = sessions.filter(s => s.review_until && !s.published_at && s.session_on >= today).map(s => s.id);
+  const reviewsRead = early(reviewIds.length ? q(db.from('plan_reviews').select('session_id,author_id,kind,handled_at').in('session_id', reviewIds)) : Promise.resolve([]));
+  const weekTitlesRead = early(homePostsRead.then(weekTitlesFor));
   const posts = await postsRead;
   const names = await namesRead;
   const who = id => names.get(id) || 'Coach';
@@ -70,6 +77,17 @@ async function homeView() {
   const nextGame = live.find(g => !scored(g) && !kickedOff(g));
   const nextDay = [...sessions.map(s => s.session_on), ...live.map(g => g.played_on)].filter(d => d >= today).sort()[0];
   const week = mondayOf(nextDay || today);
+  // The week: This week, or Next to look ahead.
+  const shownWeek = state.homeNext ? new Date(new Date(week + 'T12:00').getTime() + 7 * 864e5).toISOString().slice(0, 10) : week;
+  const inWeek = d => mondayOf(d) === shownWeek;
+  const weekSessions = sessions.filter(x => inWeek(x.session_on));
+  const weekGames = live.filter(g => inWeek(g.played_on));
+  // With more than one team: the other teams' week joins in, with clash flags across all of them.
+  const many = manyTeams();
+  const ownEvents = [...weekSessions.map(x => ({ kind: 'practice', row: x, team: state.teamId, on: x.session_on, at: minutesAt(startsAt(x)),
+      span: spanOf(minutesAt(startsAt(x)), minutesAt(sessionRule(x, rules)?.end_time), 90) })),
+    ...weekGames.map(g => ({ kind: 'game', row: g, team: state.teamId, on: g.played_on, at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120) }))];
+  const othersRead = early(many ? otherTeamsWeek(shownWeek, ownEvents) : Promise.resolve({ cards: [], needs: [], flag: () => null, strip: [] }));
   const first = sessions.find(s => mondayOf(s.session_on) === week && isBlock(s.block)) || sessions.find(s => mondayOf(s.session_on) === week);
   const theme = focus.find(f => f.week_of === week)?.focus || (first && BLOCKS[first.block]);
   const glance = h('div', { class: 'card glance' },
@@ -100,27 +118,26 @@ async function homeView() {
   const unscored = isHead() ? live.filter(g => !scored(g) && kickedOff(g)) : [];
   // Head coach: a coach said Out but still leads activities in an upcoming practice.
   const soon = isHead() ? sessions.filter(s => s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + AVAIL_DAYS) : [];
-  const soonAvail = soon.length ? await loadAvailability(soon.map(s => s.id)) : [];
-  const outNeeds = soon.flatMap(s => outLeaders(s, items, soonAvail, names).filter(o => o.id !== state.user.id).map(o => ({ s, o })));
+  const avail = await availRead;
+  const outNeeds = soon.flatMap(s => outLeaders(s, items, avail, names).filter(o => o.id !== state.user.id).map(o => ({ s, o })));
   // Assigned practices: the assistant's to build, or waiting for the head coach.
   const handed = sessions.filter(s => s.assigned_to && !s.published_at && s.session_on >= today);
   const toBuild = isHead() ? [] : handed.filter(s => assignedToMe(s) && !s.submitted_at);
   const toPublish = isHead() ? handed.filter(s => s.submitted_at) : [];
   const drafts = isHead() ? sessions.filter(s => !s.published_at && !s.review_until && !s.assigned_to && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
   // Practices in the next four weeks you haven't said whether you're coming to.
-  const toAnswer = mineTeam ? unanswered(sessions, await loadAvailability(sessions.filter(s => s.session_on >= today).map(s => s.id))) : [];
+  const toAnswer = mineTeam ? unanswered(sessions, avail) : [];
   const answerNeed = toAnswer.length === 1
-    ? need('Are you coming? ' + dayName(toAnswer[0].session_on), 'Tell the staff: in, maybe or out', 'Answer', open('practice', toAnswer[0].id))
-    : toAnswer.length > 1 && need(toAnswer.length + ' practices need your answer', 'In the next 4 weeks, first ' + dayName(toAnswer[0].session_on), 'Answer', open('practice', toAnswer[0].id));
+    ? need('Are you coming? ' + dayName(toAnswer[0].session_on), 'Tell the staff: in, maybe or out', 'Answer', () => goTo('rsvp'))
+    : toAnswer.length > 1 && need(toAnswer.length + ' practices need your answer', 'In the next 4 weeks, first ' + dayName(toAnswer[0].session_on), 'Answer', () => goTo('rsvp'));
   // Review window: assistants see practices waiting on their feedback; the head coach sees open concerns.
   const inReview = sessions.filter(s => s.review_until && !s.published_at && !s.cancelled && s.session_on >= today);
-  const planReviews = inReview.length ? await q(db.from('plan_reviews').select('session_id,author_id,kind,handled_at').in('session_id', inReview.map(s => s.id))) : [];
+  const planReviews = await reviewsRead;
   const toReview = !isHead() && mineTeam ? inReview.filter(s => !planReviews.some(r => r.session_id === s.id && r.author_id === state.user.id)) : [];
   const concerns = isHead() ? inReview.filter(s => planReviews.some(r => r.session_id === s.id && r.kind === 'concern' && !r.handled_at)) : [];
   const by = s => new Date(s.review_until).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   // Another team asked to combine a practice with yours.
-  let combineAsks = [];
-  if (isHead()) { try { combineAsks = (await q(db.rpc('pending_links'))).filter(w => w.guest_team_id === state.teamId); } catch (e) { /* not worth blocking Home */ } }
+  const combineAsks = (await asksRead).filter(w => w.guest_team_id === state.teamId);
   const needs = [
     toPublish.map(s => need('Review ' + who(s.assigned_to) + '\'s plan for ' + shortDate(s.session_on), 'Sent to you to publish', 'Review', () => openBuilder(s))),
     toBuild.map(s => need((s.return_note ? 'Sent back: ' : 'Build ') + dayName(s.session_on), s.return_note || BLOCKS[s.block] + ' · yours to build', 'Build', () => openBuilder(s))),
@@ -177,7 +194,7 @@ async function homeView() {
   const quiet = !fresh.length;
   // The feed on Home: post from here, and see the latest from your staff and the club, labeled.
   const homePosts = await homePostsRead;
-  const homeWeekTitles = await weekTitlesFor(homePosts);
+  const homeWeekTitles = await weekTitlesRead;
   const feed = h('aside', { class: 'home-feed' },
     h('div', { class: 'label' }, 'Feed'),
     postComposer({ key: 'home-' + state.teamId, week: mondayOf(nextDay || today), placeholder: 'Say something…' }),
@@ -218,16 +235,11 @@ async function homeView() {
       h('h3', {}, h('a', { class: 'open', href: hrefOf('game', target.id) }, milestoneName(target) + ' ›')),
       h('div', { class: 'muted' }, [when, shortDay(target.played_on), left === 1 ? '1 practice to go' : left + ' practices to go'].join(' · ')));
   })();
-  // The week: This week, or Next to look ahead.
-  const shownWeek = state.homeNext ? new Date(new Date(week + 'T12:00').getTime() + 7 * 864e5).toISOString().slice(0, 10) : week;
   const standardsAll = await standardsRead;
-  const inWeek = d => mondayOf(d) === shownWeek;
-  const weekSessions = sessions.filter(x => inWeek(x.session_on));
-  const weekGames = live.filter(g => inWeek(g.played_on));
   const weekFirst = weekSessions.find(x => isBlock(x.block)) || weekSessions[0];
   const weekRow = weekFirst && focus.find(f => f.season_id === weekFirst.season_id && f.week_of === shownWeek);
   const words = weekFirst && weekWords(weekRow, weekFirst);
-  const phases = weekFirst ? await q(db.from('season_phases').select('*').eq('season_id', weekFirst.season_id).order('starts_on')) : [];
+  const phases = weekFirst ? (await phasesRead).filter(p => p.season_id === weekFirst.season_id) : [];
   const phase = phases.find(p => p.starts_on <= shownWeek && (!p.ends_on || p.ends_on >= shownWeek));
   const seasonWeeks = weekFirst ? [...new Set(sessions.filter(x => x.season_id === weekFirst.season_id).map(x => mondayOf(x.session_on)))].sort() : [];
   const weekNo = seasonWeeks.indexOf(shownWeek) + 1;
@@ -260,7 +272,6 @@ async function homeView() {
     weekRow?.watch && h('div', {}, h('div', { class: 'label' }, 'Watch in the game'), h('p', {}, weekRow.watch)));
 
   // The week's practices and game as cards. The button follows the day: Reflect, Run it, Plan it, Game day.
-  const avail = weekSessions.length ? await loadAvailability(weekSessions.map(x => x.id)) : [];
   const nextUp = sessions.find(x => !started(x));
   const practiceCard = x => {
     const acts = doing(x);
@@ -299,12 +310,7 @@ async function homeView() {
       : h('div', { class: 'muted' }, [venue(g), g.location].filter(Boolean).join(' · ')),
     (g.keys || []).filter(Boolean).length > 0 && h('div', { class: 'muted' }, 'Keys: ' + g.keys.filter(Boolean).join(', ')),
     h('button', { type: 'button', class: 'secondary', onclick: open('game', g.id) }, scored(g) || kickedOff(g) ? 'Game notes' : 'Game day'));
-  // With more than one team: the other teams' week joins in, with clash flags across all of them.
-  const many = manyTeams();
-  const ownEvents = [...weekSessions.map(x => ({ kind: 'practice', row: x, team: state.teamId, on: x.session_on, at: minutesAt(startsAt(x)),
-      span: spanOf(minutesAt(startsAt(x)), minutesAt(sessionRule(x, rules)?.end_time), 90) })),
-    ...weekGames.map(g => ({ kind: 'game', row: g, team: state.teamId, on: g.played_on, at: minutesAt(g.kickoff), span: spanOf(minutesAt(g.kickoff), null, 120) }))];
-  const others = many ? await otherTeamsWeek(shownWeek, ownEvents) : { cards: [], needs: [], flag: () => null, strip: [] };
+  const others = await othersRead;
   const mark = (el, e) => { if (!many) return el;
     el.prepend(h('div', { class: 'team-tag' }, h('span', { class: 'dot ttbg' + teamTone(state.teamId), 'aria-hidden': 'true' }), team().name));
     const f = others.flag(e); if (f) el.querySelector('.day-tags, .muted')?.after(f);

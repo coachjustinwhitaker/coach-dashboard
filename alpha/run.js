@@ -20,10 +20,6 @@ const practiceEnded = (s, times) => s.session_on < todayIso() || (s.session_on =
 // One sentence per line, but "1. Light Jog" stays one line: a number at the start of a line is not a sentence.
 const glance = text => text.replace(/(?<!(?:^|\n)\s*\d{1,2})([.?!])\s+(?=[A-Z0-9"“])/g, '$1\n').split(/\n+/).map(l => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
 
-// Goals an activity needs, as words: "2 goals", "4 small goals", "keepers".
-const goalText = a => [a.full_goals && a.full_goals + (a.full_goals === 1 ? ' goal' : ' goals'),
-  a.small_goals && a.small_goals + (a.small_goals === 1 ? ' small goal' : ' small goals'), a.keeper && 'keepers'].filter(Boolean).join(' · ');
-
 // Coaching points are lines of "cue. Ask: question?". Shown as the cue, with its question under it.
 function coachIt(text, label) {
   // Coaching points, numbered, each with its guided question under it in gray. A "Note:" line sits apart at the end.
@@ -92,7 +88,7 @@ function runPanel(item, facts) {
     item.note && h('div', { class: 'act-note run' }, h('div', { class: 'label' }, 'Today'), item.note),
     a.objective && h('p', { class: 'aim' }, a.objective),
     // The diagram sits above the sections, so it stays in view whichever one is open.
-    picture(a),
+    picture(a, !String(item.id).startsWith('lib-')),
     stage('setup', 'Set it up', null, true, gearPart(a.equipment), list('Setup', a.setup)),
     (a.rules || hasScoring) && stage('run', 'How it runs', runHint, false,
       rulesPart(a, list), list('Scoring', hasScoring ? a.scoring : null, 'runpart scoring')),
