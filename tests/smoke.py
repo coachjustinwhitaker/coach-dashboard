@@ -34,7 +34,7 @@ for pic in (ROOT / 'diagrams').glob('*.*'):
 with sync_playwright() as p:
     browser = p.chromium.launch()
     count = 0
-    for width in (390, 1280):
+    for width in (320, 390, 1280):
         for name, mock in (('head', {'role': 'head'}), ('assistant', {'role': 'assistant'}), ('owner', {'role': 'head', 'owner': True})):
             ctx, page, errors = open_app(browser, width, mock)
             screens = page.evaluate('Object.keys(VIEWS)')
