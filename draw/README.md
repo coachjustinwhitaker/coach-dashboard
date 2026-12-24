@@ -9,7 +9,7 @@ Not connected to Fieldwork yet. Nothing in the app loads these files.
 - `examples.js`: approved diagrams to start from.
 - `inter-700.woff2`: put inside saved pictures so numbers look right.
 
-A drawing is `{ name, setup, stages: [{ name, kind, d }] }`. `kind` is `phase` for the next moment of the same rep, otherwise a progression. Setup is never stored: it is the first stage without its lines.
+A drawing is `{ name, setup, stages: [{ name, kind, d }] }`. `kind` is `phase` for the next moment of the same rep, otherwise a progression. Setup is never stored: it is the first stage without its lines. Marks made while presenting are never saved. Equipment is counted from the drawing (`needs()` in `editor.js`), the most any one stage shows.
 
 Also running on its own page: https://claude.ai/artifact/S1TZ51i12yuFeh45axDKdH . There, `window.claude` gives it account saving and picture downloads. Anywhere else it saves on the device only. Keep the two copies the same until the builder is in Fieldwork.
 

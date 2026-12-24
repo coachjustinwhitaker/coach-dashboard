@@ -76,7 +76,7 @@ let doc = null, si = 0, tool = 'select', sel = null, undo = [], redo = [], drag 
 // si -1 is Setup: the first drawing with the movement taken out. It is worked out each time, never stored, so it can't go stale.
 const D = () => si < 0 ? { ...doc.stages[0].d, lines: [] } : doc.stages[si].d, L = () => layout(D().view);
 const PEOPLE = ['us', 'them', 'neutral', 'coach', 'server'], LINES = ['pass', 'run', 'dribble', 'shot'];
-const NAMES = { select: 'Select', erase: 'Erase', us: 'Us', them: 'Them', neutral: 'Neutral', keeper: 'Keeper', coach: 'Coach', ball: 'Ball', pass: 'Pass', run: 'Run', dribble: 'Dribble', shot: 'Shot', cone: 'Cone', minigoal: 'Pugg', goal: 'Goal', zone: 'Zone', pole: 'Pole', dummy: 'Dummy' };
+const NAMES = { select: 'Select', erase: 'Erase', us: 'Us', them: 'Them', neutral: 'Neutral', keeper: 'Keeper', coach: 'Coach', ball: 'Ball', pass: 'Pass', run: 'Run', dribble: 'Dribble', shot: 'Shot', cone: 'Cone', minigoal: 'Small goal', goal: 'Goal', zone: 'Zone', pole: 'Pole', dummy: 'Mannequin' };
 const arrow = (c, dash, d = 'M4 25L23 9') => `<path d="${d}" stroke="${c}" stroke-width="2.5" fill="none"${dash ? ' stroke-dasharray="5 3.5"' : ''}/><path d="M28 5l-4 9-5-6z" fill="${c}"/>`;
 const S = STYLE, ICON = {
   select: `<path d="M9 5l14 11-7 1 4 8-3 1.500-4-8-4 5z" fill="${S.line}"/>`, erase: `<path d="M12 26L5 19 18 6l9 9-11 11z" fill="#fff" stroke="${S.line}" stroke-width="2" stroke-linejoin="round"/><path d="M11 13l9 9" stroke="${S.line}" stroke-width="2"/>`,
@@ -94,8 +94,8 @@ const S = STYLE, ICON = {
 };
 const icon = k => `<svg viewBox="0 0 32 32" aria-hidden="true">${ICON[k]}</svg>`;
 
-for (const k in NAMES) {
-  const b = el('button', { id: 'tool-' + k, onclick: () => pick(k) }); b.innerHTML = icon(k) + `<span>${NAMES[k]}</span>`; $('tools').append(b);
+for (const group of [['select', 'erase'], ['us', 'them', 'neutral', 'keeper', 'coach', 'ball'], ['pass', 'run', 'dribble', 'shot'], ['cone', 'minigoal', 'goal', 'zone', 'pole', 'dummy']]) {
+  $('tools').append(el('div', { className: 'g' }, ...group.map(k => { const b = el('button', { id: 'tool-' + k, onclick: () => pick(k) }); b.innerHTML = icon(k) + `<span>${NAMES[k]}</span>`; return b; })));
 }
 $('tools').append(el('button', { id: 'flip', textContent: '⇄ Switch side', onclick: () => { const on = $('edit').classList.toggle('right'); try { localStorage.setItem('fw-side', on ? 'right' : ''); } catch {} } }));
 try { if (localStorage.getItem('fw-side')) $('edit').classList.add('right'); } catch {}
@@ -150,14 +150,22 @@ function overlay() {
   const px = 1 / scale, dot = p => { const [x, y] = U(...p); return `<circle cx="${x}" cy="${y}" r="${8 * px}" fill="#fff" stroke="#1759AD" stroke-width="${2.5 * px}"/>`; };
   let o = '';
   if (drag?.kind === 'line' && drag.ink.length > 1) o += `<polyline points="${drag.ink.map(p => U(...p).join(',')).join(' ')}" fill="none" stroke="#1759AD" stroke-opacity=".45" stroke-width="${5 * px}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (drag?.kind === 'lasso' && drag.ink.length > 1) o += `<polygon points="${drag.ink.map(p => U(...p).join(',')).join(' ')}" fill="#1759AD" fill-opacity=".1" stroke="#1759AD" stroke-width="${2.5 * px}" stroke-dasharray="${7 * px} ${5 * px}" stroke-linejoin="round"/>`;
+  for (const [a, b] of drag?.guides || []) { const [x1, y1] = U(...a), [x2, y2] = U(...b); o += `<path class="guide" d="M${x1},${y1} L${x2},${y2}" stroke="#B0127B" stroke-width="${1.5 * px}" stroke-dasharray="${5 * px} ${4 * px}"/>`; }
   if (!sel) return o;
   const t = target(); if (!t) return o;
+  if (sel.type === 'many') {
+    for (const i of picked()) { const [x, y] = U(i.x, i.y); o += `<circle cx="${x}" cy="${y}" r="${Math.max(L().player * .72, 16 * px)}" fill="#1759AD" fill-opacity=".12" stroke="#1759AD" stroke-width="${2.5 * px}"/>`; }
+    for (const n of sel.zones) { const z = D().zones[n], [x, y] = U(z.x, z.y), k = L().k; o += `<rect x="${x}" y="${y}" width="${z.w * k}" height="${z.h * k}" fill="none" stroke="#1759AD" stroke-width="${2.5 * px}"/>`; }
+  }
   if (sel.type === 'item') { const [x, y] = U(t.x, t.y); o += `<circle cx="${x}" cy="${y}" r="${Math.max(L().player * .78, 20 * px)}" fill="none" stroke="#1759AD" stroke-width="${2.5 * px}"/>`; }
   if (sel.type === 'line') o += dot(endOf(t.from)) + dot(midOf(t)) + dot(endOf(t.to));
   if (sel.type === 'zone') { const [x, y] = U(t.x, t.y), k = L().k; o += `<rect x="${x}" y="${y}" width="${t.w * k}" height="${t.h * k}" fill="none" stroke="#1759AD" stroke-width="${2.5 * px}"/>` + dot([t.x, t.y]) + dot([t.x + t.w, t.y + t.h]); }
   return o;
 }
-const target = () => sel && (sel.type === 'item' ? D().items : sel.type === 'line' ? D().lines : D().zones)[sel.i];
+const target = () => sel && (sel.type === 'many' ? { t: 'many' } : (sel.type === 'item' ? D().items : sel.type === 'line' ? D().lines : D().zones)[sel.i]);
+const picked = () => sel.items.map(n => D().items[n]);
+const bounds = () => { const P = [...picked().map(i => [i.x, i.y]), ...sel.zones.flatMap(n => { const z = D().zones[n]; return [[z.x, z.y], [z.x + z.w, z.y + z.h]]; })], X = P.map(p => p[0]), Y = P.map(p => p[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; };
 
 // A progression starts a new number. Phases are moments of the same rep and sit under it.
 const starts = i => i === 0 || doc.stages[i].kind !== 'phase';
@@ -175,11 +183,18 @@ function stagesUI() {
     b.setAttribute('aria-pressed', i === si); b.innerHTML = render(d, STYLE, 'st' + (i + 1)); b.append(labelOf(i)); return b;
   }));
   $('tools').inert = si < 0; $('note').hidden = si >= 0; if (si < 0) $('note').textContent = counts();
+  $('needs').replaceChildren(el('b', { textContent: 'Equipment: ' }), needs() || 'none drawn yet');
   const notes = si < 0 ? [] : check(D()); $('check').textContent = notes.length ? 'Check: ' + notes.join('. ') : '';
 }
+// Equipment is the most any one stage shows, so a cone that stays down for three stages counts once.
+function needs() {
+  const most = t => Math.max(...doc.stages.map(s => s.d.items.filter(i => i.t === t).length)), say = (n, one, more = one + 's') => n ? `${n} ${n === 1 ? one : more}` : '';
+  const teams = ['us', 'them', 'neutral'].filter(most).length;
+  return [say(most('cone'), 'cone'), say(most('goal'), 'full-size goal'), say(most('minigoal'), 'small goal'), say(most('pole'), 'pole'), say(most('dummy'), 'mannequin'), most('balls') ? 'supply of balls' : say(most('ball'), 'ball'), teams > 1 ? `pinnies in ${teams} colors` : ''].filter(Boolean).join(', ');
+}
 function counts() {
-  const d = D(), c = t => d.items.filter(i => i.t === t).length, say = (n, one, more = one + 's') => n ? `${n} ${n === 1 ? one : more}` : '';
-  return [fieldName(d.view), say(c('us'), 'blue', 'blue'), say(c('them'), 'red', 'red'), say(c('neutral'), 'yellow', 'yellow'), say(c('cone'), 'cone'), say(c('goal'), 'goal'), say(c('minigoal'), 'Pugg'), say(c('pole'), 'pole'), say(c('dummy'), 'dummy', 'dummies'), c('balls') ? 'ball supply' : say(c('ball'), 'ball')].filter(Boolean).join(' · ');
+  const d = D(), c = (t, n) => { const k = d.items.filter(i => i.t === t).length; return k ? `${k} ${n}` : ''; };
+  return [fieldName(d.view), c('us', 'blue'), c('them', 'red'), c('neutral', 'yellow'), needs().replaceAll(', ', ' · ')].filter(Boolean).join(' · ');
 }
 
 // Next phase: play the drawing forward in the order it was drawn, then clear the lines.
@@ -218,12 +233,18 @@ function playOn(d) {
 // ---------- the bar under the field for whatever is selected
 let barKey = '';
 function bar() {
-  const t = target(), b = $('bar'), key = t && !drag ? JSON.stringify([sel, t.t, t.label, t.num, !!t.bend, t.fill]) : '';
+  const t = target(), b = $('bar'), key = t && !drag ? JSON.stringify([sel, t.t, t.label, t.num, !!t.bend, t.fill, sel.type === 'many' && bounds()]) : '';
   if (key === barKey) return; barKey = key; b.hidden = !key; if (!key) return;
-  const at = sel.type === 'item' ? [t.x, t.y] : sel.type === 'line' ? midOf(t) : [t.x, t.y + t.h];
+  const at = sel.type === 'many' ? bounds().slice(2) : sel.type === 'item' ? [t.x, t.y] : sel.type === 'line' ? midOf(t) : [t.x, t.y + t.h];
   b.classList.toggle('up', (U(...at)[1] - vb[1]) / vb[3] > 0.6);   // never on top of what you picked
   const btn = (text, fn, on, cls = '') => { const x = el('button', { textContent: text, className: cls, onclick: fn }); if (on !== undefined) x.setAttribute('aria-pressed', !!on); return x; };
   const rows = [], last = [];
+  if (sel.type === 'many') {
+    rows.push(el('div', { textContent: sel.items.length + sel.zones.length + ' picked. Drag any of them to move them all.', className: 'hint' }));
+    if (sel.items.length > 1) last.push(btn('Line up', () => change(() => tidyRow(false))));
+    if (sel.items.length > 2) last.push(btn('Space evenly', () => change(() => tidyRow(true))));
+    last.push(btn('Copy', () => change(copyMany)));
+  }
   if (sel.type === 'item') {
     if (['us', 'them', 'neutral'].includes(t.t)) {
       rows.push(el('div', {}, ...['None', ...Array.from({ length: 11 }, (_, i) => String(i + 1)), 'GK'].map(n => btn(n, () => change(() => { if (n === 'None') delete t.label; else t.label = n; }), (t.label || 'None') === n))));
@@ -245,9 +266,53 @@ function bar() {
 }
 function remove(h) {
   const d = D();
+  if (h.type === 'many') { const its = h.items.map(n => d.items[n]), ls = h.lines.map(n => d.lines[n]), zs = h.zones.map(n => d.zones[n]); d.lines = d.lines.filter(l => !ls.includes(l)); d.zones = d.zones.filter(z => !zs.includes(z)); its.forEach(i => { sel = null; remove({ type: 'item', i: d.items.indexOf(i) }); }); sel = null; return; }
   if (h.type === 'item') { const [it] = d.items.splice(h.i, 1); if (it.id) d.lines = d.lines.filter(l => l.from !== it.id && l.to !== it.id && l.by !== it.id); }
   else (h.type === 'line' ? d.lines : d.zones).splice(h.i, 1);
   sel = null;
+}
+
+// ---------- several at once
+const holders = list => D().items.filter(b => b.t === 'ball' && !list.includes(b)).map(b => [b, list.find(i => PEOPLE.includes(i.t) && dist([b.x, b.y], [i.x, i.y]) * L().k < L().player * .95)]).filter(([, i]) => i);
+function tidyRow(even) {                                                // a line of players or cones, straight or evenly spaced, along whichever way it already runs
+  const list = picked().filter(i => i.t !== 'ball'), [x0, y0, x1, y1] = bounds(), a = x1 - x0 >= y1 - y0 ? 'x' : 'y', o = a === 'x' ? 'y' : 'x', balls = holders(list).map(([b, i]) => [b, i, b.x - i.x, b.y - i.y]);
+  if (even) { list.sort((m, n) => m[a] - n[a]); const from = list[0][a], gap = (list.at(-1)[a] - from) / (list.length - 1); list.forEach((i, n) => { i[a] = r1(from + gap * n); }); }
+  else { const mid = r1(list.reduce((n, i) => n + i[o], 0) / list.length); list.forEach(i => { i[o] = mid; }); }
+  balls.forEach(([b, i, dx, dy]) => { b.x = r1(i.x + dx); b.y = r1(i.y + dy); });
+}
+function copyMany() {
+  const d = D(), ids = {}, by = [3, 2], n0 = d.items.length, z0 = d.zones.length, l0 = d.lines.length, mine = p => Array.isArray(p) || ids[p];
+  picked().forEach(i => { i.id ||= uid(); ids[i.id] = uid(); });
+  const its = picked().map(i => ({ ...copy(i), id: ids[i.id], x: r1(i.x + by[0]), y: r1(i.y + by[1]) })), zs = sel.zones.map(n => { const z = copy(d.zones[n]); z.x = r1(z.x + by[0]); z.y = r1(z.y + by[1]); return z; });
+  const ls = d.lines.filter((l, n) => mine(l.from) && mine(l.to) && (sel.lines.includes(n) || ids[l.by] || ids[l.from] || ids[l.to])).map(l => { const c = { ...copy(l), ...shift(l, ...by) }; for (const k of ['from', 'to', 'by']) if (ids[c[k]]) c[k] = ids[c[k]]; return c; });
+  d.items.push(...its); d.zones.push(...zs); d.lines.push(...ls);
+  sel = { type: 'many', items: its.map((_, i) => n0 + i), zones: zs.map((_, i) => z0 + i), lines: ls.map((_, i) => l0 + i).filter(i => Array.isArray(d.lines[i].from) && Array.isArray(d.lines[i].to)) };
+}
+function circle(ink) {                                                  // what a loop goes round. A quick diagonal drag counts as a box.
+  const X = ink.map(p => p[0]), Y = ink.map(p => p[1]), b = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+  if (Math.max(b[2] - b[0], b[3] - b[1]) * L().k * scale < 12) return null;
+  const area = Math.abs(ink.reduce((n, p, i) => { const q = ink[(i + 1) % ink.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, loop = area > .25 * (b[2] - b[0]) * (b[3] - b[1]);
+  const inside = ([x, y]) => { if (!loop) return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]; let on = false; ink.forEach((p, i) => { const q = ink[(i + 1) % ink.length]; if (p[1] > y !== q[1] > y && x < (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + p[0]) on = !on; }); return on; };
+  const d = D(), nums = (list, f) => list.map((v, i) => f(v) ? i : -1).filter(i => i >= 0);
+  const m = { type: 'many', items: nums(d.items, i => inside([i.x, i.y])), zones: nums(d.zones, z => z.mark && [[z.x, z.y], [z.x + z.w, z.y + z.h]].every(inside)), lines: nums(d.lines, l => Array.isArray(l.from) && Array.isArray(l.to) && inside(l.from) && inside(l.to)) };
+  if (!m.items.length && !m.zones.length) return m.lines.length ? { type: 'line', i: m.lines[0] } : null;
+  return m.items.length === 1 && !m.zones.length ? { type: 'item', i: m.items[0] } : m;
+}
+function grabMany(base, p) {
+  const d = D(), its = picked(), ids = new Set(its.map(i => i.id).filter(Boolean)), rides = holders(its).map(([b]) => b);
+  const loose = d.lines.filter((l, n) => sel.lines.includes(n) || ids.has(l.by) || [l.from, l.to].every(q => !Array.isArray(q) && ids.has(q)));
+  const lead = its.filter(i => i.t !== 'ball').sort((a, b) => dist(p, [a.x, a.y]) - dist(p, [b.x, b.y]))[0] || its[0] || d.zones[sel.zones[0]];
+  drag = { ...base, kind: 'many', lead, o: copy(lead), box: bounds(), skip: new Set([...its, ...rides]), move: [...its, ...rides, ...sel.zones.map(n => d.zones[n])].map(i => [i, copy(i)]), lines: loose.map(l => [l, copy(l)]) };
+}
+// Line up with something already on the field: same height or same distance across, with a guide to show it.
+function align(p, skip, t) {
+  const guides = [], out = [...p]; if (['ball', 'balls', 'goal'].includes(t)) return [p, guides];
+  const near = 7 / scale / L().k, others = D().items.filter(i => !skip.has(i) && !['ball', 'balls'].includes(i.t));
+  for (const j of [0, 1]) {
+    const best = others.map(i => [i.x, i.y]).map(q => [Math.abs(q[j] - p[j]), Math.abs(q[1 - j] - p[1 - j]), q]).filter(q => q[0] <= near).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+    if (best) { out[j] = best[2][j]; guides.push([j, best[2]]); }
+  }
+  return [out, guides.map(([, q]) => [out, q])];
 }
 
 // ---------- finding things under a finger or the Pencil
@@ -324,10 +389,11 @@ cv.addEventListener('pointerdown', e => {
   if (tool === 'zone') { const q = snap(p, 'cone'); D().zones.push({ x: q[0], y: q[1], w: 0, h: 0, fill: D().view.kind === 'grid' ? 'dark' : 'area', mark: true }); drag = { ...base, kind: 'zone', q, z: D().zones.at(-1) }; return; }
   if (tool === 'erase') { drag = { ...base, kind: 'erase' }; rub(p, touch); return; }
   if (tool === 'select') {
+    if (sel?.type === 'many') { const [x0, y0, x1, y1] = bounds(), m = L().player * .6 / L().k; if (p[0] > x0 - m && p[0] < x1 + m && p[1] > y0 - m && p[1] < y1 + m) { grabMany(base, p); return draw(); } }
     const t = target(), near = reach(touch) * .9;
     if (t && sel.type === 'line') for (const [part, q] of [['from', endOf(t.from)], ['to', endOf(t.to)], ['bend', midOf(t)]]) if (dist(p, q) < near) { drag = { ...base, kind: 'handle', part, l: t }; return draw(); }
     if (t && sel.type === 'zone') for (const [part, q] of [['a', [t.x, t.y]], ['b', [t.x + t.w, t.y + t.h]]]) if (dist(p, q) < near) { drag = { ...base, kind: 'zone', z: t, q: part === 'a' ? [t.x + t.w, t.y + t.h] : [t.x, t.y] }; return draw(); }
-    sel = hit(p, touch); if (!sel) return pan();
+    sel = hit(p, touch); if (!sel) { if (touch && view.s > 1.02) return pan(); drag = { ...base, kind: 'lasso', ink: [p] }; return draw(); }
     grab(base, p); return draw();
   }
   // placing: pressing on a player already there picks it up instead, except when adding a ball
@@ -336,7 +402,7 @@ cv.addEventListener('pointerdown', e => {
   const t = tool === 'keeper' ? (p[1] < (L().h - L().oy) / L().k / 2 ? 'them' : 'us') : tool, it = { t, id: uid() };
   if (tool === 'keeper') it.label = 'GK';
   if (tool === 'minigoal' || tool === 'goal') { const H = D().view.length || L().depth; it.rot = p[1] < H / 2 ? 0 : 180; }
-  let q = snap(p, t); if (tool === 'ball') { const who = person(p, .5); if (who) q = feet(who); }
+  let q = align(snap(p, t), new Set(), t)[0].map(r1); if (tool === 'ball') { const who = person(p, .5); if (who) q = feet(who); }
   it.x = q[0]; it.y = q[1]; D().items.push(it); sel = { type: 'item', i: D().items.length - 1 }; grab(base, p); drag.placing = true; draw();
 });
 const feet = i => { const l = L(), u = l.player / l.k; return [r1(i.x + u * (i.t === 'them' ? .52 : .58)), r1(i.y + u * .32)]; };
@@ -361,7 +427,7 @@ cv.addEventListener('pointermove', e => {
   if (e.pointerId !== drag.id) return;
   const p = yards(e), dx = p[0] - drag.start[0], dy = p[1] - drag.start[1], far = Math.hypot(e.clientX - drag.at[0], e.clientY - drag.at[1]);
   if (drag.kind === 'pan') { if (far > 6) drag.moved = true; if (drag.moved) { view.x = drag.x - (e.clientX - drag.at[0]) / scale; view.y = drag.y - (e.clientY - drag.at[1]) / scale; draw(); } return; }
-  if (drag.kind === 'line') { for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const y = yards(q); if (dist(y, drag.ink.at(-1)) > 1.5 / scale / L().k) drag.ink.push(y); } return draw(); }
+  if (drag.kind === 'line' || drag.kind === 'lasso') { for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const y = yards(q); if (dist(y, drag.ink.at(-1)) > 1.5 / scale / L().k) drag.ink.push(y); } return draw(); }
   if (drag.kind === 'erase') return rub(p, e.pointerType === 'touch');
   if (drag.kind === 'zone') { const c = snap(p, 'cone'), z = drag.z; z.x = Math.min(c[0], drag.q[0]); z.y = Math.min(c[1], drag.q[1]); z.w = r1(Math.abs(c[0] - drag.q[0])); z.h = r1(Math.abs(c[1] - drag.q[1])); return draw(); }
   if (drag.kind === 'handle') {
@@ -370,13 +436,23 @@ cv.addEventListener('pointermove', e => {
     else { const other = l[drag.part === 'from' ? 'to' : 'from'], w = person(p); if (w && !w.id) w.id = uid(); l[drag.part] = w && w.id !== other ? w.id : p.map(r1); delete l.by; }
     return draw();
   }
+  if (drag.kind === 'many') {
+    if (!drag.moved && far < 5) return; drag.moved = true;
+    const o = drag.o, v = D().view, l = L(), H = v.kind === 'grid' ? v.length : l.depth, m = l.ox / l.k, b = drag.box;
+    const [q, g] = o.t ? align([o.x + dx, o.y + dy], drag.skip, o.t) : [[o.x + dx, o.y + dy], []];
+    const mx = Math.max(-m - b[0], Math.min(v.width + m - b[2], q[0] - o.x)), my = Math.max(-m - b[1], Math.min(H + m - b[3], q[1] - o.y));
+    drag.guides = Math.abs(mx - q[0] + o.x) + Math.abs(my - q[1] + o.y) < .01 ? g : [];
+    for (const [i, was] of drag.move) { i.x = r1(was.x + mx); i.y = r1(was.y + my); }
+    for (const [i, was] of drag.lines) Object.assign(i, shift(was, mx, my));
+    return draw();
+  }
   if (drag.kind === 'move') {
     if (!drag.moved && far < 5) return; drag.moved = true;
     const t = drag.t, o = drag.o;
     if (sel.type === 'line') Object.assign(t, shift(o, dx, dy));
     else if (sel.type === 'zone') { t.x = r1(o.x + dx); t.y = r1(o.y + dy); }
     else {
-      let q = snap([o.x + dx, o.y + dy], t.t); if (t.t === 'ball') { const who = person(p); if (who) q = feet(who); }
+      let q = snap([o.x + dx, o.y + dy], t.t), g; [q, g] = align(q, new Set([t, ...drag.with.map(w => w[0])]), t.t); drag.guides = g; if (t.t === 'ball') { const who = person(p); if (who) q = feet(who); }
       [t.x, t.y] = q; for (const [w, was] of drag.with) { if (w.t === 'ball') { w.x = r1(was.x + q[0] - o.x); w.y = r1(was.y + q[1] - o.y); } else Object.assign(w, shift(was, q[0] - o.x, q[1] - o.y)); }
     }
     draw();
@@ -391,6 +467,8 @@ function finish(e) {
   if (g.kind === 'line') { const l = tidy(g.ink); if (l) D().lines.push(l); else say('Press and drag to draw a ' + NAMES[tool].toLowerCase() + '.'); }
   if (g.kind === 'zone' && (g.z.w < 1 || g.z.h < 1)) { doc.stages = JSON.parse(g.before); sel = null; say('Press and drag to draw a zone.'); }
   if (g.kind === 'handle' && g.part === 'bend') { const l = g.l, a = endOf(l.from), b = endOf(l.to), m = midOf(l); if (dist(m, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) < dist(a, b) * .03) delete l.bend; }
+  if (g.kind === 'lasso') sel = circle(g.ink);
+  if (g.kind === 'many' && !g.moved) sel = hit(g.start, g.pointer === 'touch');
   if (g.placing) sel = null;
   commit(g.before); draw();
 }
@@ -407,6 +485,7 @@ $('zin').onclick = () => zoomTo(view.s * 1.4); $('zout').onclick = () => zoomTo(
 stage.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoomTo(view.s * Math.exp(-e.deltaY / 150)); else { view.x += e.deltaX / scale; view.y += e.deltaY / scale; draw(); } }, { passive: false });
 new ResizeObserver(draw).observe(stage);
 document.addEventListener('keydown', e => {
+  if (!$('show').hidden) { if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowLeft') turn(-1); else if (e.key === 'Escape') leave(); return; }
   if (!doc || e.target.closest('input,dialog')) return;
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? step(redo, undo) : step(undo, redo); }
   else if ((e.key === 'Backspace' || e.key === 'Delete') && sel) { e.preventDefault(); change(() => remove(sel)); }
@@ -476,11 +555,22 @@ $('more').onclick = () => {
   f.oninput = () => { s.name = f.value; save(doc); stagesUI(); };
   const lab = el('label', { textContent: 'Name of this drawing' }); lab.htmlFor = 'stname'; lab.style.fontWeight = '600';
   menu('Options', lab, f, ...shared, item('Earlier versions', older),
+    ...[[-1, 'Move earlier'], [1, 'Move later']].filter(([dir]) => reorder(dir, true)).map(([dir, t]) => item(t, () => { $('menu').close(); change(() => reorder(dir)); say('Moved. Undo puts it back.'); })),
     ...(doc.stages.length > 1 ? [item('Delete this drawing', () => { $('menu').close(); change(() => { doc.stages.splice(si, 1); si = Math.max(0, si - 1); sel = null; }); say('Deleted. Undo brings it back.'); })] : []));
 };
+// A phase moves within its rep. Anything else moves with all its phases.
+function reorder(dir, ask) {
+  const st = doc.stages, first = i => { while (!starts(i)) i--; return i; }, end = i => { i++; while (i < st.length && !starts(i)) i++; return i; };
+  if (!starts(si)) {
+    const j = si + dir; if (dir > 0 ? j >= end(first(si)) : starts(j)) return false; if (ask) return true;
+    [st[si], st[j]] = [st[j], st[si]]; si = j; return true;
+  }
+  const a = si, b = end(a); if (dir < 0 ? a === 0 : b >= st.length) return false; if (ask) return true;
+  const group = st.splice(a, b - a), to = dir < 0 ? first(a - 1) : end(a); st.splice(to, 0, ...group); si = to; return true;
+}
 function key() {
   const d = D(), used = [...new Set([...d.items.map(i => i.t === 'balls' ? 'ball' : i.t), ...d.lines.map(l => l.t), ...d.zones.filter(z => z.mark).map(() => 'zone')])];
-  const text = { us: 'Blue: us', them: 'Red: opponent', neutral: 'Yellow: neutral', run: 'Run without the ball', minigoal: 'Small goal' }, g = el('div', { className: 'keyrow' });
+  const text = { us: 'Blue: us', them: 'Red: opponent', neutral: 'Yellow: neutral', run: 'Run without the ball' }, g = el('div', { className: 'keyrow' });
   g.innerHTML = Object.keys(NAMES).filter(k => used.includes(k)).map(k => `<span>${icon(k)}${text[k] || NAMES[k]}</span>`).join(''); menu('Key', g);
 }
 async function older() {
@@ -509,7 +599,7 @@ $('addstage').onclick = () => {
       change(() => { doc.stages.splice(here + 1, 0, { name: '', kind: 'phase', d: playOn(from) }); go(here + 1); });
       say(moved ? 'Moved everyone to where the arrows ended. Drag anyone who is off.' : 'No arrows to follow yet, so everyone is where they were.', 4000);
     }),
-    big('Progression', 'A harder version. Copies everything, and you change what is different.', () => {
+    big('Progression', 'The next step of the activity. Copies everything, and you change what is different.', () => {
       let a = here; while (!starts(a)) a--; let z = a + 1; while (z < doc.stages.length && !starts(z)) z++;       // a progression copies every phase of the rep
       change(() => { const c = copy(doc.stages.slice(a, z)); c.forEach((x, i) => { x.name = ''; x.kind = i ? 'phase' : 'step'; }); doc.stages.splice(z, 0, ...c); go(z); });
       say('Copied. Change what is different.');
@@ -531,16 +621,69 @@ function card(d, i, pre, sub, fn) {
   const b = el('button', { className: 'card', onclick: fn }), p = el('div', { className: 'pic' }); p.innerHTML = render(d.stages[0].d, STYLE, pre + i);
   b.append(p, el('b', { textContent: d.name }), el('small', { textContent: sub })); return b;
 }
+function rename(d) {
+  const f = el('input', { value: d.name, id: 'newname', maxLength: 80 }), lab = el('label', { textContent: 'New name' }); lab.htmlFor = 'newname'; lab.style.fontWeight = '600';
+  f.style.cssText = 'width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px';
+  const done = () => { d.name = f.value.trim() || d.name; save(d); $('menu').close(); home(); }; f.onkeydown = e => { if (e.key === 'Enter') done(); };
+  menu('Rename', lab, f, el('button', { className: 'solid', textContent: 'Save name', onclick: done })); f.focus(); f.select();
+}
 function home() {
   const mine = Object.values(docs).filter(d => !d.deleted).sort((a, b) => b.updated - a.updated);
   $('none').hidden = !!mine.length;
   $('mine').replaceChildren(...mine.map((d, i) => {
-    const w = el('div'), n = d.stages.length + (d.setup ? 1 : 0), del = el('button', { className: 'plain', textContent: 'Delete' }); del.style.cssText = 'margin-top:6px;font-size:14px';
-    del.onclick = () => { d.deleted = true; save(d); w.replaceChildren(el('p', { textContent: `${d.name} deleted. ` }), el('button', { className: 'plain', textContent: 'Undo', onclick: () => { d.deleted = false; save(d); home(); } })); };
-    w.append(card(d, i, 'm', `${n > 1 ? n + ' stages · ' : ''}${new Date(d.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })}`, () => open(d.id)), del); return w;
+    const w = el('div', { className: 'cardbox' }), n = d.stages.length + (d.setup ? 1 : 0), dots = el('button', { className: 'dots', innerHTML: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>' });
+    dots.setAttribute('aria-label', 'Options for ' + d.name);
+    const gone = () => { d.deleted = true; save(d); w.replaceChildren(el('p', { textContent: `${d.name} deleted. ` }), el('button', { className: 'plain', textContent: 'Undo', onclick: () => { d.deleted = false; save(d); home(); } })); };
+    const then = fn => () => { $('menu').close(); fn(); };
+    dots.onclick = () => menu(d.name, item('Present', then(() => present(d, 0))), item('Rename', () => rename(d)), item('Make a copy', then(() => { add({ name: d.name + ' copy', setup: d.setup, stages: d.stages }); home(); })), item('Delete', then(gone)));
+    w.append(card(d, i, 'm', `${n > 1 ? n + ' stages · ' : ''}${new Date(d.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })}`, () => open(d.id)), dots); return w;
   }));
   $('examples').replaceChildren(...EXAMPLES.map((d, i) => card(d, i, 'e', 'Opens a copy', () => open(add(d)))));
 }
+
+// ---------- presenting: one drawing at a time, nothing else. Marks are for the talk only and are never saved.
+let show = null;
+function present(d, i) {
+  const was = doc, at = si; doc = d;                                     // labels read the open drawing
+  const slides = [...(d.setup ? [-1] : []), ...d.stages.keys()].map(n => ({ n, label: labelOf(n), d: n < 0 ? { ...d.stages[0].d, lines: [] } : d.stages[n].d, ink: [] }));
+  doc = was; si = at;
+  show = { slides, i: Math.max(0, slides.findIndex(s => s.n === i)), name: d.name, pen: false, mark: false, drag: null };
+  $('show').hidden = false; $('mark').setAttribute('aria-pressed', 'false'); slide(); $('next').focus({ preventScroll: true });
+}
+function slide() {
+  const s = show.slides[show.i], l = layout(s.d.view), many = show.slides.length;
+  $('showart').setAttribute('viewBox', `0 0 ${l.w} ${l.h}`); $('showart').setAttribute('font-family', 'Inter,sans-serif'); $('showart').setAttribute('aria-label', `${show.name}, ${s.label}`);
+  $('showdraw').innerHTML = inner(s.d, 'show'); ink();
+  $('showname').replaceChildren(many > 1 ? s.label : show.name, el('small', { textContent: many > 1 ? `${show.name} · ${show.i + 1} of ${many}` : '' }));
+  $('prev').hidden = $('next').hidden = many < 2; $('prev').disabled = !show.i; $('next').disabled = show.i === many - 1;
+}
+function ink() {
+  const s = show.slides[show.i]; $('wipe').disabled = !s.ink.length;
+  $('showink').innerHTML = s.ink.map(p => `<polyline points="${p.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#B0127B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+}
+const turn = n => { const to = show.i + n; if (to < 0 || to >= show.slides.length) return; show.i = to; slide(); };
+const leave = () => { show = null; $('show').hidden = true; $('showdraw').innerHTML = $('showink').innerHTML = ''; if (doc) draw(); };
+$('present-btn').onclick = () => present(doc, si); $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1); $('leave').onclick = leave;
+$('mark').onclick = () => { show.mark = !show.mark; $('mark').setAttribute('aria-pressed', show.mark); };
+$('wipe').onclick = () => { show.slides[show.i].ink = []; ink(); };
+const spotOn = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform($('showart').getScreenCTM().inverse()); return [q.x, q.y]; };
+$('slide').addEventListener('pointerdown', e => {
+  e.preventDefault(); if (show.drag) return; try { $('slide').setPointerCapture(e.pointerId); } catch {}
+  if (e.pointerType === 'pen') show.pen = true;
+  const draws = e.pointerType === 'pen' || show.mark && !(show.pen && e.pointerType === 'touch');      // the Pencil always draws, a finger only after Draw
+  show.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, line: draws ? [spotOn(e)] : null };
+  if (draws) { show.slides[show.i].ink.push(show.drag.line); ink(); }
+});
+$('slide').addEventListener('pointermove', e => {
+  if (show?.drag?.id !== e.pointerId || !show.drag.line) return;
+  for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) show.drag.line.push(spotOn(q)); ink();
+});
+for (const t of ['pointerup', 'pointercancel']) $('slide').addEventListener(t, e => {
+  const g = show?.drag; if (g?.id !== e.pointerId) return; show.drag = null;
+  if (g.line) { if (g.line.length < 2) { show.slides[show.i].ink.pop(); ink(); } return; }
+  const dx = e.clientX - g.x; if (t === 'pointerup' && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(e.clientY - g.y)) turn(dx < 0 ? 1 : -1);
+});
+for (const t of ['touchstart', 'touchmove']) $('slide').addEventListener(t, e => e.preventDefault(), { passive: false });
 
 $('edit').hidden = true; let was = null; try { was = localStorage.getItem('fw-open'); } catch {}
 if (was && docs[was] && !docs[was].deleted) open(was); else home();

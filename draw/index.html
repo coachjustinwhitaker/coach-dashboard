@@ -37,6 +37,7 @@ h2{font-size:17px;margin:26px 0 10px}
 .card .pic svg{max-width:100%;max-height:150px;display:block}
 .card b{display:block;margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card small{color:var(--mute);font-size:14px}
+.cardbox{position:relative}.dots{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.92);display:grid;place-items:center}
 .empty{color:var(--mute);margin:0}
 </style>
 <section id="home">
@@ -59,12 +60,15 @@ h2{font-size:17px;margin:26px 0 10px}
 #name{flex:1 1 90px;max-width:340px;height:40px;border:0;border-radius:8px;background:transparent;color:inherit;font-weight:700;font-size:17px;padding:0 8px;text-overflow:ellipsis}
 #name:focus{background:#fff;color:var(--navy)}
 #status{margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap;padding:0 6px}
-#tools{grid-area:tools;margin:12px 0 12px 12px;background:#fff;border-radius:16px;box-shadow:0 1px 4px rgba(27,41,70,.18);padding:8px 6px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(44px,58px);align-content:start;gap:2px;overflow:auto}
+#tools{grid-area:tools;margin:12px 0 12px 12px;background:#fff;border-radius:16px;box-shadow:0 1px 4px rgba(27,41,70,.18);padding:8px 6px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+#tools .g{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:clamp(44px,6.4dvh,58px);gap:2px}
+#tools .g+.g{border-top:1px solid var(--line);padding-top:6px}
 #edit.right #tools{margin:12px 12px 12px 0}
 #tools button{border:0;background:transparent;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:600;line-height:1.2;padding:2px 0}
 #tools button svg{width:26px;height:26px;flex:none}
 #tools button[aria-pressed=true]{background:var(--pick);box-shadow:inset 0 0 0 2px var(--sel)}
-#flip{grid-column:1/-1;color:var(--mute)}
+#tool-dummy{font-size:10.5px!important;letter-spacing:-.2px}
+#flip{color:var(--mute);min-height:44px;border-radius:10px}
 #stage{grid-area:stage;position:relative;margin:12px 0;border-radius:14px;overflow:hidden;background:#E6E3D9;touch-action:none}
 #stage>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #zoom{position:absolute;right:10px;top:10px;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(27,41,70,.3);display:flex;align-items:center;font-weight:600;font-size:14px}
@@ -81,6 +85,7 @@ h2{font-size:17px;margin:26px 0 10px}
 #bar div{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
 #bar button{height:44px;min-width:44px;border:0;border-radius:10px;background:var(--chalk);font-weight:600;font-size:14px;padding:0 11px}
 #bar button[aria-pressed=true]{background:var(--navy);color:#fff}
+#bar .hint{font-size:14px;font-weight:600;padding:4px 8px}
 #bar .del{background:#F6E2DD;color:#8A2E1F}
 #toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--navy);color:var(--chalk);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;max-width:calc(100% - 24px);pointer-events:none}
 #side{grid-area:side;margin:12px 12px 12px 0;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:4px}
@@ -90,18 +95,18 @@ h2{font-size:17px;margin:26px 0 10px}
 .st svg{display:block;width:100%;max-height:170px;border-radius:8px;box-shadow:0 0 0 1px var(--line);background:#fff;margin-bottom:4px}
 .st[aria-pressed=true]{font-weight:700}.st[aria-pressed=true] svg{box-shadow:0 0 0 3px var(--sel)}
 #side .plain{font-size:14px;padding:0 8px;flex:none}
-#check{font-size:13px;color:var(--mute);margin:0}
+#check,#needs{font-size:13px;color:var(--mute);margin:0}#needs b{color:var(--navy)}
 @media (orientation:portrait),(max-width:760px){
  #edit,#edit.right{grid-template:56px minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "side" "tools";gap:0}
  #stage{margin:8px 8px 0}
  #side,#edit.right #side{margin:0;padding:8px;flex-direction:row;align-items:center;overflow-x:auto}
  #stages{flex-direction:row;flex:none}.st{width:84px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px}.st svg{height:52px}
- #side .plain{white-space:nowrap}#check{flex:none;width:150px}
- #tools,#edit.right #tools{margin:0;border-radius:16px 16px 0 0;grid-template-columns:repeat(9,1fr);grid-auto-rows:54px;padding:6px 6px max(10px,env(safe-area-inset-bottom));overflow:visible}
- #tools #flip{display:none}
+ #side .plain{white-space:nowrap}#check,#needs{flex:none;width:170px}
+ #tools,#edit.right #tools{margin:0;border-radius:16px 16px 0 0;display:grid;gap:2px;grid-template-columns:repeat(9,1fr);grid-auto-rows:54px;padding:6px 6px max(10px,env(safe-area-inset-bottom));overflow:visible}
+ #tools .g{display:contents}#tools #flip{display:none}
 }
 @media (max-width:600px){
- #tools button{font-size:10px}#tools button svg{width:23px;height:23px}
+ #tools button{font-size:10px}#tool-dummy{font-size:9px!important;letter-spacing:-.3px}#present-btn span{display:none}#tools button svg{width:23px;height:23px}
  #top{padding:0 2px;gap:0}#top button{padding:0 5px;font-size:14px}#back span,#status span{display:none}
  #zoom span{display:none}#name{font-size:16px}
 }
@@ -113,6 +118,7 @@ h2{font-size:17px;margin:26px 0 10px}
     <div id="status" role="status"></div>
     <button id="undo" aria-label="Undo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-2"/></svg></button>
     <button id="redo" aria-label="Redo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l5 5-5 5M20 10H10a5.500 5.500 0 0 0 0 11h2"/></svg></button>
+    <button id="present-btn" aria-label="Present"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Present</span></button>
     <button id="more" aria-label="More options" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
   <div id="tools" role="toolbar" aria-label="Drawing tools"></div>
@@ -125,7 +131,25 @@ h2{font-size:17px;margin:26px 0 10px}
     <div id="bar" hidden></div>
     <div id="toast" role="status" hidden></div>
   </div>
-  <div id="side"><div id="stages"></div><button class="plain" id="addstage">+ New stage</button><p id="check"></p></div>
+  <div id="side"><div id="stages"></div><button class="plain" id="addstage">+ New stage</button><p id="needs"></p><p id="check"></p></div>
+</section>
+
+<style>
+#show{position:fixed;inset:0;z-index:5;background:var(--navy);color:var(--chalk);display:grid;grid-template-rows:minmax(0,1fr) auto;touch-action:none}
+#slide{position:relative;margin:10px 10px 0;touch-action:none}
+#slide svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#showbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+#showbar button{height:48px;min-width:48px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:inherit;font-weight:600;font-size:16px;padding:0 16px}
+#showbar button:disabled{opacity:.35}
+#showbar button[aria-pressed=true]{background:var(--chalk);color:var(--navy)}
+#showname{min-width:min(230px,40vw);text-align:center;font-weight:700;font-size:17px;line-height:1.25}
+#showname small{display:block;font-weight:500;font-size:14px;opacity:.85}
+#showbar .gap{width:14px}
+@media (max-width:600px){#showbar .gap{display:none}#showname{flex:1 1 40%}}
+</style>
+<section id="show" hidden aria-label="Present">
+  <div id="slide"><svg id="showart" role="img"><g id="showdraw"></g><g id="showink"></g></svg></div>
+  <div id="showbar"><button id="prev" aria-label="Previous">‹</button><div id="showname" role="status"></div><button id="next" aria-label="Next">›</button><span class="gap"></span><button id="mark" aria-pressed="false">Draw</button><button id="wipe">Clear</button><button id="leave">Done</button></div>
 </section>
 
 <style>

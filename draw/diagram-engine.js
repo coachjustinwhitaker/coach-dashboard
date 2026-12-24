@@ -14,7 +14,7 @@
 
 export const STYLE = {
   us: '#1F4E9E', them: '#B54B35', neutral: '#F2B705', line: '#192B45', shot: '#D93A2B',
-  area: '#D1E4D4', field: '#A3C8AB', neutralZone: '#F0DDA6', zone: '#B5D3BC', cone: '#E8743B', coneHole: '#B9561F',
+  area: '#D1E4D4', field: '#A3C8AB', neutralZone: '#F0DDA6', zone: '#BAD6C0', cone: '#E8743B', coneHole: '#B9561F',
   net: '#9AA5AE', paint: '#FFFFFF', note: '#4C606A',
   playerYards: 3.5, playerMax: 0.0409,   // most of the picture's width one player may take on a field (49 of 1200)
   gridPlayer: 22.5, gridGap: 8.75, fieldGap: 5,
@@ -178,6 +178,7 @@ export function check(d, S = STYLE) {
   players.forEach((a, i) => players.slice(i + 1).forEach(b => {
     if (Math.hypot(a.x - b.x, a.y - b.y) * L.k < L.player) out.push(`${a.label || a.t} and ${b.label || b.t} are touching`);
   }));
+  if (!(d.items || []).some(i => i.t === 'ball' || i.t === 'balls')) out.push('Where does the ball start? There is no ball yet.');
   if (!(d.lines || []).length) out.push('Is the key action drawn? There are no lines yet.');
   return out;
 }

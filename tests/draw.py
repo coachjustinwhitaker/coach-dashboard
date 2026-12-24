@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The diagram builder: placing, drawing, Pencil and fingers, field changes, Setup, Next phase, Progression, and saving.
+"""The diagram builder: placing, drawing, Pencil and fingers, moving several, guides, field changes, stages, Present, and saving.
 Run: python3 tests/draw.py [folder]"""
 import functools, http.server, json, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
@@ -130,7 +130,7 @@ with sync_playwright() as p:
     page.click('#examples .card >> nth=2')
     add(page, 'Setup')
     expect('setup has no arrows', page.locator('#art polyline').count(), 0)
-    expect('setup counts', page.inner_text('#note'), '11v11 · Half field · 8 blue · 7 red · 1 goal · 1 ball')
+    expect('setup counts', page.inner_text('#note'), '11v11 · Half field · 8 blue · 7 red · 1 full-size goal · 1 ball · pinnies in 2 colors')
     kept = doc(page)['stages']
     page.mouse.click(*at(page, .5, .6))
     expect('setup cannot be drawn on', doc(page)['stages'], kept)
@@ -146,6 +146,98 @@ with sync_playwright() as p:
     page.click('#examples .card >> nth=0')
     add(page, 'Next phase')
     expect('a slide stays on the grid line', next(i['x'] for i in stage(page, 1)['items'] if i.get('id') == 'eleven'), 0)
+
+    # several at once, guides, straight rows
+    page.click('#back')
+    new(page, 'Field with lines', '11v11', 'Half field', 'We attack it')
+    for x, y in ((.2, .5), (.35, .53), (.55, .49), (.8, .52)):
+        page.mouse.click(*at(page, x, y))
+    page.click('#tool-them')
+    page.mouse.click(*at(page, .5, .8))
+    page.click('#tool-ball')
+    page.mouse.click(*at(page, .205, .5))
+    page.click('#tool-run')
+    stroke(page, (.35, .53), (.35, .4))
+    line = lambda: [i for i in stage(page)['items'] if i['t'] == 'us']
+    loose = lambda: next(i for i in stage(page)['items'] if i['t'] == 'ball')
+    page.click('#tool-select')
+    stroke(page, (.1, .42), (.9, .42), (.9, .6), (.1, .6), (.1, .43))
+    page.wait_for_timeout(80)
+    expect('loop picks the line and the ball', page.inner_text('#bar .hint').split()[0], '5')
+    was, ball0 = line(), loose()
+    red = [i for i in stage(page)['items'] if i['t'] == 'them']
+    stroke(page, (.35, .53), (.38, .63))
+    now = line()
+    steps = {(round(b['x'] - a['x'], 1), round(b['y'] - a['y'], 1)) for a, b in zip(was, now)}
+    expect('they move together', len(steps), 1)
+    expect('they moved', steps != {(0, 0)})
+    expect('the ball too', (round(loose()['x'] - ball0['x'], 1), round(loose()['y'] - ball0['y'], 1)) in steps)
+    expect('red stays', [i for i in stage(page)['items'] if i['t'] == 'them'], red)
+    page.click('#bar >> text="Line up"')
+    expect('lined up', len({i['y'] for i in line()}), 1)
+    page.wait_for_timeout(80)
+    page.click('#bar >> text="Space evenly"')
+    xs = sorted(i['x'] for i in line())
+    expect('spaced evenly', max(b - a for a, b in zip(xs, xs[1:])) - min(b - a for a, b in zip(xs, xs[1:])) < .25)
+    page.wait_for_timeout(80)
+    page.click('#bar >> text="Copy"')
+    expect('copied, with his run', (len(line()), len(stage(page)['lines'])), (8, 2))
+    page.wait_for_timeout(80)
+    page.click('#bar >> text="Delete"')
+    expect('deleted together', len(line()), 4)
+    page.keyboard.press('Escape')
+    page.click('#tool-us')
+    row = line()[0]['y']
+    k = page.evaluate("() => document.getElementById('canvas').getScreenCTM().a") * 442 / 80
+    top = page.evaluate("() => document.getElementById('canvas').getScreenCTM().f") + page.evaluate("() => document.getElementById('canvas').getScreenCTM().d") * 30
+    page.mouse.move(at(page, .5, 0)[0], top + (row + 5) * k)
+    page.mouse.down()
+    page.mouse.move(at(page, .5, 0)[0], top + row * k + 4, steps=5)
+    page.wait_for_timeout(80)
+    expect('guide shows', page.locator('.guide').count() >= 1)
+    page.mouse.up()
+    expect('snaps level with the row', line()[-1]['y'], row)
+
+    # stage order
+    page.click('#back')
+    page.click('#examples .card >> nth=2')
+    add(page, 'Progression')
+    page.click('#more')
+    page.click('#menulist >> text="Move earlier"')
+    expect('stage moves earlier', [s['name'] for s in doc(page)['stages']], ['', 'Half pressure'])
+    page.click('#undo')
+    add(page, 'Setup')
+
+    # present
+    kept = json.dumps(doc(page)['stages'])
+    page.click('#present-btn')
+    expect('present starts where you are', page.inner_text('#showname').split('\n')[0], 'Setup')
+    x, y = page.evaluate("() => { const b = document.getElementById('slide').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }")
+    tap = lambda *e: page.evaluate(POINTER.replace("'canvas'", "'slide'"), list(e))
+    tap('pointerdown', x, y, 5, 'touch')
+    tap('pointerup', x - 120, y, 5, 'touch')
+    expect('swipe turns', page.inner_text('#showname small'), 'Low Block Switch · 2 of 3')
+    tap('pointerdown', x, y, 6, 'pen')
+    for i in range(1, 8):
+        tap('pointermove', x + 15 * i, y - 9 * i, 6, 'pen')
+    tap('pointerup', x + 105, y - 63, 6, 'pen')
+    expect('pencil marks', page.locator('#showink polyline').count(), 1)
+    page.keyboard.press('ArrowRight')
+    expect('marks belong to their stage', page.locator('#showink polyline').count(), 0)
+    page.click('#leave')
+    expect('presenting changes nothing', json.dumps(doc(page)['stages']), kept)
+
+    # the list
+    page.click('#back')
+    n = page.locator('#mine .card').count()
+    page.click('.dots >> nth=0')
+    page.click('#menulist >> text="Make a copy"')
+    expect('copy a diagram', page.locator('#mine .card').count(), n + 1)
+    page.click('.dots >> nth=0')
+    page.click('#menulist >> text="Delete"')
+    page.click('#mine >> text="Undo"')
+    expect('delete can be undone', page.locator('#mine .card').count(), n + 1)
+    page.click('#examples .card >> nth=0')
 
     # Pencil draws, a palm is ignored, fingers move the field
     page.click('#back')
