@@ -593,7 +593,11 @@ async function render() {
   // A thin bar across the top while a screen loads (app.css shows it only if the wait is noticeable).
   const mine = ++renderCount;
   document.body.classList.add('loading');
-  try { await renderScreen(() => mine !== renderCount); }
+  if (state.user && team()) { reopenPlace(); recordPlace(); }
+  try {
+    await renderScreen(() => mine !== renderCount);
+    if (mine === renderCount && state.user && team()) settlePlace();
+  }
   finally { if (mine === renderCount) document.body.classList.remove('loading'); }
 }
 

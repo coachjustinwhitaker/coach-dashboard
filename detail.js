@@ -5,22 +5,22 @@
 const detailRoute = () => location.hash.match(/^#(practice|game)=([\w-]+)$/);
 const hrefOf = (kind, id) => '#' + kind + '=' + id;
 
-// Leave a practice or game screen without adding to the history.
+// Leave a practice or game for another screen. The practice stays in the history, so Back returns to it.
 function closeDetail() {
-  if (detailRoute()) history.replaceState(null, '', location.pathname + location.search);
+  if (detailRoute()) history.pushState(null, '', location.pathname + location.search);
 }
 
-let cameFromApp = false;
+// A practice or game was opened. (Going back to one is in history.js.)
 window.addEventListener('hashchange', () => {
-  if (!state.user) return;
-  if (detailRoute()) { cameFromApp = true; state.flash = null; }
+  if (!state.user || history.state?.key) return;
+  state.flash = null;
   window.scrollTo(0, 0);
   render();
 });
 
 const backButton = () => h('button', { type: 'button', class: 'backlink', onclick: () => {
-  if (cameFromApp) history.back();
-  else { closeDetail(); render(); }
+  if (places.n > 0) history.back();
+  else goTo('home'); // opened from a link: there is no screen before this one
 } }, '‹ Back');
 
 // Taps anywhere on a card open it, except on the things inside that do their own job.
