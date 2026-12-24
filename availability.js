@@ -178,9 +178,12 @@ async function rsvpView() {
           onclick: e => { markTap(e.currentTarget, true); answer(s, st); } }, label))),
       state.tapFailed?.['rsvp-' + s.id] && h('div', { class: 'msg error', role: 'alert' }, 'That answer did not save. Tap it again.'));
   };
-  return [h('h1', {}, 'Are you coming?'),
+  const done = () => { goTo('home'); window.scrollTo(0, 0); };
+  state.head = { title: 'Are you coming?', sub: h('button', { type: 'button', class: 'link crumb', onclick: done }, '‹ My week') };
+  return [
     h('p', { class: 'muted' }, !sessions.length ? 'No practices in the next 4 weeks.' : left ? left + ' of ' + sessions.length + ' still to answer.' : 'All answered. Thanks.'),
-    sessions.map(row)];
+    sessions.map(row),
+    h('button', { type: 'button', class: left ? 'secondary' : 'primary', onclick: done }, left ? 'Back to My week' : 'Done')];
 }
 
 // Practices in the next four weeks this coach hasn't answered.

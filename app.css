@@ -1532,3 +1532,5 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
   form .pair,.add .pair{flex-wrap:wrap}
   .idp-table th,.idp-table td{padding-left:3px;padding-right:3px}
 }
+.rsvp-row>a{color:var(--navy)}
+.rsvp-row .avail-me{margin-top:8px}

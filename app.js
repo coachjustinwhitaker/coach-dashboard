@@ -552,7 +552,7 @@ const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderV
   rsvp: ['Are you coming?', rsvpView], activity: ['Activity', activityPage], help: ['How it works', helpView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], feedback: ['Send feedback', feedbackView], inbox: ['Feedback', inboxView], standards: ['Standards', standardsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
-  { tab: 'Home', keys: ['home'] },
+  { tab: 'Home', keys: ['home'], also: ['rsvp'] },
   { tab: 'Session Builder', keys: ['builder', 'phase', 'season'], also: ['setup', 'plan'], labels: { builder: 'Practice' } },
   { tab: 'Library', keys: ['library', 'resources', 'method'], also: ['activity'], labels: { library: 'Activities' } },
   { tab: 'Games', keys: ['games', 'pregame'], labels: { games: 'Schedule' } },
@@ -639,7 +639,7 @@ async function renderScreen(stale) {
       key === 'home' && h('button', { class: 'phone-only', 'aria-current': running ? 'page' : null, onclick: openPractice }, 'Practice')]),
     admin.length > 0 && h('div', { class: 'admin-tabs' }, h('div', { class: 'extra admin-label' }, 'Admin'), admin.map(([key, label]) =>
       h('button', { class: 'extra', 'aria-current': state.tab === key ? 'page' : null, onclick: () => goTo(key) }, label))),
-    h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || route ? null : 'page', 'aria-expanded': 'false',
+    h('button', { class: 'more', 'aria-current': running || main.includes(state.tab) || state.tab === 'rsvp' || route ? null : 'page', 'aria-expanded': 'false',
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name),
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'help' ? 'page' : null, onclick: () => goTo('help') }, 'How it works'),

@@ -54,6 +54,12 @@ with sync_playwright() as p:
                 if shots and name != 'assistant' and key in ('home', 'feedback', 'inbox', 'coaches'):
                     shots.mkdir(parents=True, exist_ok=True)
                     page.screenshot(path=str(shots / f'{name}-{width}-{key}.png'))
+            # The RSVP list has a way back to My week.
+            page.evaluate("goTo('rsvp')")
+            page.locator('button.crumb').click()
+            page.wait_for_timeout(200)
+            if page.evaluate('state.tab') != 'home':
+                failures.append(f'{name} {width}: no way back from the RSVP list')
             ctx.close()
         for name, mock in (('no team', {'role': 'none'}), ('signed out', {'signedOut': True})):
             ctx, page, errors = open_app(browser, width, mock)
