@@ -38,14 +38,17 @@ self.addEventListener('fetch', e => {
     // The page itself: fresh when there is signal, kept copy when not.
     if (req.mode === 'navigate') {
       try {
-        const res = await fetch(req), home = new URL(self.registration.scope).pathname;
+        // Ask the site itself, not the browser's own copy, which can be 10 minutes old.
+        let res = await fetch(req.url, { cache: 'no-cache' });
+        if (res.redirected) res = await fetch(req);
+        const home = new URL(self.registration.scope).pathname;
         // Only the app's own page is the kept copy, not the tester or privacy pages (or the tester site under this one).
         if (res.ok && (url.pathname === home || url.pathname === home + 'index.html')) cache.put('./index.html', res.clone());
         return res;
       }
       catch (err) { return (await cache.match('./index.html')) || Response.error(); }
     }
-    // Everything else carries a version in its address, so a kept copy is the right one.
+    // A kept copy is used as is: a changed file needs a new name or a new ?v= where it is used, pictures too.
     const hit = await cache.match(req);
     if (hit) return hit;
     try { const res = await fetch(req); if (res.ok) { const copy = res.clone(); e.waitUntil(cache.put(req, copy).then(() => dropOld(cache, req)).catch(() => {})); } return res; }

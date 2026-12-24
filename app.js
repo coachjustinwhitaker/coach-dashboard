@@ -647,7 +647,7 @@ async function renderScreen(stale) {
       h('button', { type: 'button', class: 'help-link', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'Alpha guide'), signOut));
   root.replaceChildren(h('div', { class: 'shell' }, nav,
     h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
-      h('header', { class: 'pagehead' + (state.tab === 'home' && !route ? ' branded' : '') }, state.tab === 'home' && !route && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(), state.tab === 'home' && !route && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
+      h('header', { class: 'pagehead' + (state.tab === 'home' && !route ? ' branded' : '') }, state.tab === 'home' && !route && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(), state.tab === 'home' && !route && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
       offlineBanner(), flash(), body)));
