@@ -1,0 +1,273 @@
+{
+ "u10": {
+  "weeks": [
+   {
+    "week": 1,
+    "focus": "Under pressure, settling into 7v7",
+    "note": null,
+    "block": "ball",
+    "opening": {
+     "slug": "3v3-beat-your-player-bonus",
+     "note": "Take on a defender, then score"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "Variable pressure, high energy, lots of touches"
+      },
+      "b": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "Ball mastery, dribbling past, shooting decision"
+      }
+     },
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "Revisit with uneven numbers: 2v1 or 3v2"
+      },
+      "b": {
+       "slug": "shrinking-field",
+       "note": "Body shape under pressure, first touch forward"
+      }
+     }
+    ]
+   },
+   {
+    "week": 2,
+    "focus": "Control and scanning in space",
+    "note": null,
+    "block": "ball",
+    "opening": {
+     "slug": "3v3-four-goals",
+     "note": "Look up to find the open goal"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "Familiar from week 1 — push the challenge level"
+      },
+      "b": {
+       "slug": "rondo",
+       "note": "Diamond shape, hips open, spreading the space"
+      }
+     },
+     {
+      "a": {
+       "slug": "shrinking-field",
+       "note": "Revisit — defending focus this time"
+      },
+      "b": {
+       "slug": "rondo",
+       "note": "Add a second defender if passing is flowing well"
+      }
+     }
+    ]
+   },
+   {
+    "week": 3,
+    "focus": "Introduced: pass and move",
+    "note": null,
+    "block": "teammates",
+    "opening": {
+     "slug": "4v4-pass-and-move",
+     "note": "Pass, then move"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "Anchor — familiar, high energy, resets attention"
+      },
+      "b": {
+       "slug": "gates-passing",
+       "note": "Pass and move: the core habit for this focus area"
+      }
+     },
+     {
+      "a": {
+       "slug": "gates-passing",
+       "note": "Revisit — add verbal communication requirement"
+      },
+      "b": {
+       "slug": "gates-passing-triangle",
+       "note": "Tell your partner where you’re going before you pass"
+      }
+     }
+    ]
+   },
+   {
+    "week": 4,
+    "focus": "Combination play deepens",
+    "note": null,
+    "block": "teammates",
+    "opening": {
+     "slug": "3v3-give-and-go-bonus",
+     "note": "Pass and run to get it back"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "gates-passing-triangle",
+       "note": "Revisit — now keep count and beat last round"
+      },
+      "b": {
+       "slug": "numbers-passing",
+       "note": "Sequence, body shape, anticipation before ball arrives"
+      }
+     },
+     {
+      "a": {
+       "slug": "numbers-passing",
+       "note": "Add second ball — demands quicker decision-making"
+      },
+      "b": {
+       "slug": "2v2-to-endlines-attacking",
+       "note": "Use the 2v1 — drive at one, pass to the other"
+      }
+     }
+    ]
+   },
+   {
+    "week": 5,
+    "focus": "Numerical advantage and finishing",
+    "note": null,
+    "block": "teammates",
+    "opening": {
+     "slug": "5v4-with-a-floater",
+     "note": "Use the extra player"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "2v2-to-endlines-attacking",
+       "note": "Revisit — now explicitly ask about the 2v1 decision"
+      },
+      "b": {
+       "slug": "3v2-to-goal",
+       "note": "Spread out, force the defender, pass around"
+      }
+     },
+     {
+      "a": {
+       "slug": "3v2-to-goal",
+       "note": "Revisit — celebrate every pass around a committed defender"
+      },
+      "b": {
+       "slug": "five-goal-game",
+       "note": "Change target when path is blocked — keep moving"
+      }
+     }
+    ]
+   },
+   {
+    "week": 6,
+    "focus": "Introduced: press, delay, cover",
+    "note": null,
+    "block": "defending",
+    "opening": {
+     "slug": "3v3-pressure-and-cover",
+     "note": "One presses, the others cover"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "Anchor: familiar, high energy, resets attention"
+      },
+      "b": {
+       "slug": "approach-delay",
+       "note": "Fast approach, slow arrival, sideways stance"
+      }
+     },
+     {
+      "a": {
+       "slug": "approach-delay",
+       "note": "Revisit with a second defender who calls cover"
+      },
+      "b": {
+       "slug": "pressure-cover-3v3",
+       "note": "First, second and third defender: who does what"
+      }
+     }
+    ]
+   },
+   {
+    "week": 7,
+    "focus": "Marking and staying compact",
+    "note": null,
+    "block": "defending",
+    "opening": {
+     "slug": "4v4-two-in-the-final-third",
+     "note": "Defend with numbers up"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "pressure-cover-3v3",
+       "note": "Revisit: celebrate every step-in after a teammate is beaten"
+      },
+      "b": {
+       "slug": "shadow-marking",
+       "note": "Stay goal side, eyes on ball and player"
+      }
+     },
+     {
+      "a": {
+       "slug": "shadow-marking",
+       "note": "Revisit: swap who marks whom"
+      },
+      "b": {
+       "slug": "squeeze-the-space",
+       "note": "Narrow in the middle, shift together, make the shot hard"
+      }
+     }
+    ]
+   },
+   {
+    "week": 8,
+    "focus": "Coach’s choice both days",
+    "note": "What does your group love most? What do they still need most? Run your two best sessions of the season. Both are correct answers.",
+    "block": "ball",
+    "coach_choice": true
+   }
+  ],
+  "closing": {
+   "name": "7v7 game",
+   "minutes": 20,
+   "text": "The biggest game of the session. Full 7v7, goalkeepers if you have them, and rotate who goes in goal. Let it run without stopping. Watch for this week’s idea showing up without being asked.",
+   "ask": "Was there a moment today where you and a teammate figured something out together?"
+  },
+  "watch": [
+   {
+    "title": "Players move after passing",
+    "text": "The give-and-go instinct is forming. Any session where players pass and then stand still is a session where that habit is not developing."
+   },
+   {
+    "title": "Body shape opens to the field",
+    "text": "Players receive with hips at 45-90 degrees toward goal. Name it when you see it. This takes years to become automatic."
+   },
+   {
+    "title": "2v1 situations recognized",
+    "text": "Players start to sense when a teammate is free. They don't always use it yet. The recognition is the first step."
+   },
+   {
+    "title": "Players talk to each other",
+    "text": "Even one player calling for the ball is a win. Communication starts with the simplest signal."
+   },
+   {
+    "title": "High energy across both practices",
+    "text": "Two practices a week is twice the chance to build habits. Keep both varied and active. The second builds on the first."
+   },
+   {
+    "title": "Coach with intention",
+    "text": "Pick one thing to look for before the session starts. Watch for it. When it happens, ask one good question. That beats a dozen instructions from the sideline."
+   }
+  ],
+  "parents": {
+   "intro": "Before practice, take 30 seconds and tell parents:",
+   "teammates": "Today we are working on passing and moving: making a pass and then finding space to get it back. The most helpful thing you can do is cheer when they pass to a teammate, especially if they then keep running."
+  }
+ }
+}

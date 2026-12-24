@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Fieldwork Essentials: season setup, This week, the field view and the check-in, with Supabase mocked.
+Run: python3 tests/essentials.py [--shots DIR]"""
+import datetime, json, pathlib, sys
+from playwright.sync_api import sync_playwright
+from harness import opener
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+shots = pathlib.Path(sys.argv[sys.argv.index('--shots') + 1]) if '--shots' in sys.argv else None
+failures = []
+open_app = opener(ROOT, failures)
+content = json.loads((ROOT / 'essentials/content.json').read_text())['u10']
+week = content['weeks'][0]
+
+def seed(page):
+    """A U10 Essentials team on the first week of its season, reading from a made-up shared library."""
+    day = lambda n: (datetime.date.today() + datetime.timedelta(n)).isoformat()
+    slugs = sorted({s for w in content['weeks'] if not w.get('coach_choice') for s in
+                    [w['opening']['slug']] + [d[k]['slug'] for d in w['days'] for k in 'ab']})
+    acts = [{'id': s, 'slug': s, 'club_id': 'club-1', 'team_id': None, 'name': s.replace('-', ' ').title(), 'block': 'ball', 'kind': 'opening SSG' if 'bonus' in s or 'four' in s else 'game',
+             'objective': 'Keep the ball and look up.', 'coaching_points': 'Head up before the ball arrives. Ask: Where is the space?',
+             'setup': 'A 20 by 25 yard grid with two small goals.', 'rules': 'Play for three minutes, then switch.', 'scoring': 'One point a goal.',
+             'progressions': None, 'equipment': 'Cones, balls', 'diagram': 'diagrams/gates-passing.png', 'diagram_caption': None} for s in slugs]
+    return acts, day
+
+def run(page, width, started):
+    acts, day = seed(page)
+    page.evaluate('''([acts, dates, started, week]) => {
+      const db = mockDb;
+      Object.assign(db.teams[0], { plan: 'essentials', age_group: 'U10', name: 'Test U10' });
+      db.activities = acts;
+      db.seasons = started ? [{ id: 's', team_id: 'team-1', name: 'Season', starts_on: dates[0] }] : [];
+      db.planned_sessions = started ? [0, 1].map(i => ({ id: 'e' + i, season_id: 's', team_id: 'team-1', session_on: dates[i], block: 'ball' })) : [];
+      db.session_activities = started ? [week.opening, week.days[0].a, week.days[0].b].map((x, n) => ({ id: 'i' + n, session_id: 'e0', team_id: 'team-1',
+        activity_id: x.slug, status: 'approved', position: n + 1, slot: ['opening', 'practice_a', 'practice_b'][n], minutes: n ? 15 : 12, note: x.note })) : [];
+      db.schedule_rules = [0,1,2,3,4,5,6].map(w => ({ season_id: 's', weekday: w, start_time: '17:30:00' }));
+      return loadTeams().then(render);
+    }''', [acts, [day(0), day(2)], started, week])
+    page.wait_for_selector('.ess')
+
+def check(page, errors, label):
+    page.wait_for_timeout(150)
+    text = page.inner_text('body')
+    if 'Could not load' in text or '[object ' in text or 'undefined' in text:
+        failures.append(label + ': ' + text[:300])
+    if page.evaluate('document.documentElement.scrollWidth - window.innerWidth') > 1:
+        failures.append(label + ': sideways scroll')
+    failures.extend(label + ': ' + e for e in errors)
+    errors.clear()
+
+def shot(page, name):
+    if shots and page.viewport_size['width'] == 390:
+        shots.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(shots / (name + '.png')), full_page=name != 'field')
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for width in (320, 390, 1280):
+        ctx, page, errors = open_app(browser, width, {'role': 'head'})
+        run(page, width, False)
+        check(page, errors, f'{width} setup')
+        shot(page, 'setup')
+        page.click('text=Start my season')
+        page.wait_for_timeout(300)
+        writes = page.evaluate('window.mockWrites || []')
+        rows = {name: len(body if isinstance(body, list) else [body]) for name, kind, body, _ in writes if kind == 'insert'}
+        if rows != {'seasons': 1, 'schedule_rules': 2, 'planned_sessions': 16, 'session_activities': 42}:
+            failures.append(f'{width} setup wrote {rows}')
+        errors.clear()
+        ctx.close()
+
+        ctx, page, errors = open_app(browser, width, {'role': 'head'})
+        run(page, width, True)
+        check(page, errors, f'{width} this week')
+        if page.locator('.ess-card').count() != 4:
+            failures.append(f'{width}: expected 4 steps')
+        shot(page, 'week')
+        page.click('text=Start practice')
+        page.wait_for_selector('.ess-foot')
+        check(page, errors, f'{width} field')
+        shot(page, 'field')
+        for _ in range(3):
+            page.click('.ess-foot >> text=Next')
+        check(page, errors, f'{width} closing')
+        page.click('.ess-foot >> text=Done')
+        check(page, errors, f'{width} check-in')
+        shot(page, 'checkin')
+        page.click('text=Partly')
+        page.wait_for_timeout(200)
+        if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "feedback" && w[2].objective === "partly")'):
+            failures.append(f'{width}: check-in not saved')
+        page.click('[aria-label="Week after"]')
+        check(page, errors, f'{width} week 2')
+        ctx.close()
+    browser.close()
+
+print('\n'.join(failures) or 'Essentials screens OK')
+sys.exit(1 if failures else 0)

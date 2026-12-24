@@ -25,6 +25,6 @@ def opener(root, missing):
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
         page.goto(BASE)
-        page.wait_for_selector('.shell, .signin h2, .signin form')
+        page.wait_for_selector('.shell, .ess, .signin h2, .signin form')
         return ctx, page, errors
     return open_app

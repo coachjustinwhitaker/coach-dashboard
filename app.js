@@ -99,7 +99,7 @@ async function loadTeams() {
   const uid = state.user.id;
   const [mine, teams, clubs, editors, me] = await Promise.all([
     q(db.from('team_members').select('team_id,role').eq('user_id', uid)),
-    q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color,features').order('name')),
+    q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color,features,plan').order('name')),
     q(db.from('club_members').select('club_id').eq('user_id', uid)),
     state.editor === undefined ? q(db.from('standard_editors').select('user_id').eq('user_id', uid)).catch(() => []) : null,
     q(db.from('profiles').select('display_name,default_team_id').eq('id', uid).single())]);
@@ -606,6 +606,7 @@ async function renderScreen(stale) {
   if (!state.user) return signInScreen();
   const signOut = h('button', { onclick: () => db.auth.signOut() }, 'Sign out');
   if (!team()) return noTeamScreen(); // invited, or asking to start a team
+  if (team().plan === 'essentials') return essentialsScreen(stale).catch(e => { reportCrash(e); root.replaceChildren(h('div', { class: 'msg error' }, 'Could not load: ' + e.message)); });
   let body;
   state.head = null; // a screen can give its own title, subtitle and button
   const people = loadPeople().catch(() => { state.people = new Map(); }); // faces are never worth blocking a screen
