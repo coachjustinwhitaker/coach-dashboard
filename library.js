@@ -41,10 +41,12 @@ async function coachNames(teamId = state.teamId) {
 }
 
 // Waits for the library sync that runs as the app opens, so a new activity is never missing.
-async function libraryRows() {
+async function libraryRows(withDrafts = false) {
   const club = team().club_id, mine = state.teamId;
   await state.syncing;
-  return q(db.from('activities').select('*').eq('club_id', club).or('team_id.is.null,team_id.eq.' + mine).order('name'));
+  // Drafts (built by the library miner, not approved yet) only come back for the library editor's Needs review view.
+  const rows = await q(db.from('activities').select('*').eq('club_id', club).or('team_id.is.null,team_id.eq.' + mine).order('name'));
+  return withDrafts ? rows : rows.filter(a => !a.draft);
 }
 
 // The starter activities are copied into a club's library the first time its DOC opens the app.
@@ -346,7 +348,7 @@ const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
 
 async function libraryView() {
   // upcoming: practices this coach can add to, for "Add to a practice" on each card.
-  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs] = await Promise.all([libraryRows(), coachNames(), loadUpdates(),
+  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs] = await Promise.all([libraryRows(state.editor), coachNames(), loadUpdates(),
     onTeam() ? activityNotes() : new Map(), teamFavorites(), onTeam() ? practicesToPlan() : [],
     q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'))]);
   const f = state.filters;
@@ -375,15 +377,19 @@ async function libraryView() {
       const found = progItems.filter(x => (!text || (x.pr.name + ' ' + x.steps.map(a => a.name).join(' ')).toLowerCase().includes(text))
         && (!state.blockFilter || x.steps.some(a => inBlock(a, state.blockFilter))));
       list.replaceChildren(h('p', { class: 'muted count-line' }, found.length + (found.length === 1 ? ' progression' : ' progressions')),
-        ...found.map(x => x.el), mayBuild ? progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested')) : null);
+        ...found.map(x => x.el), mayBuild ? progressionBuilder(rows.filter(a => !a.retired_at && !a.draft && a.status !== 'requested')) : null);
       return;
     }
     list.replaceChildren(h('p', { class: 'muted count-line' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
   };
   // The same filter chips as Session Builder's library panel.
-  const VIEWS_LIB = { all: 'All', warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites' };
-  const viewFits = a => ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
-    favorites: favorites.has(a.id) })[state.libView || 'all'] ?? true;
+  const draftCount = rows.filter(a => a.draft && !a.retired_at).length;
+  if (state.libView === 'review' && !draftCount) state.libView = 'all';
+  // Only the library editor has drafts: activities the miner built that are not approved yet.
+  const VIEWS_LIB = { all: 'All', warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
+    ...(state.editor && draftCount > 0 && { review: 'Needs review (' + draftCount + ')' }) };
+  const viewFits = a => (state.libView === 'review') === !!a.draft && ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
+    favorites: favorites.has(a.id) })[state.libView || 'all'] !== false;
   const card = a => {
     const mine = a.created_by === state.user.id;
     const canEdit = a.team_id ? isHead() || mine : isDoc();
@@ -393,7 +399,7 @@ async function libraryView() {
       onclick: e => { e.preventDefault(); keepPlace(() => q(starred
         ? db.from('activity_favorites').delete().eq('team_id', state.teamId).eq('activity_id', a.id)
         : db.from('activity_favorites').insert({ team_id: state.teamId, activity_id: a.id }))); } }, starred ? '★' : '☆');
-    const canAdd = onTeam() && a.status === 'approved' && !a.retired_at && upcoming.length > 0;
+    const canAdd = onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && upcoming.length > 0;
     // Add opens the card at its practice picker (or drag the card onto a practice in the tray).
     const add = canAdd && h('button', { type: 'button', class: 'secondary small act-add', onclick: e => {
       e.preventDefault();
@@ -410,7 +416,8 @@ async function libraryView() {
         meta && h('span', { class: 'muted act-meta' }, meta),
         h('span', { class: 'act-tags' },
           step && h('span', { class: 'muted' }, 'Step ' + step.n + ' of ' + step.name),
-          a.retired_at && h('span', { class: 'tag' }, 'Retired'),
+          a.draft && h('span', { class: 'badge' }, 'Needs review'),
+          a.retired_at && h('span', { class: 'tag' }, a.draft ? 'Rejected' : 'Retired'),
           a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
           a.team_id && h('span', { class: 'badge' }, 'Our team'),
           updates.has(a.id) && h('span', { class: 'badge update' }, 'Update available'),
@@ -418,12 +425,17 @@ async function libraryView() {
       updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
       notesLine(pastNotes.get(a.id), names, 'lib-notes-' + a.id),
       h('div', { class: 'lib-detail' }, activityDetail(a)),
+      a.draft && state.editor && !a.retired_at && h('div', { class: 'lib-actions' },
+        h('button', { class: 'primary', onclick: () => { if (!confirm('Approve ' + a.name + ' and send it to every club?')) return;
+          keepPlace(async () => { await q(db.rpc('approve_draft', { p_activity: a.id })); }, 'Approved and sent to every club.'); } }, 'Approve'),
+        h('button', { class: 'link', onclick: () => { if (!confirm('Reject ' + a.name + '? It stays out of the library. You can bring it back from Retired.')) return;
+          keepPlace(() => q(db.from('activities').update({ retired_at: new Date().toISOString() }).eq('id', a.id)), 'Rejected.'); } }, 'Reject')),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
       // One row of actions: add it to a practice, share it, edit or retire it.
       h('div', { class: 'lib-actions' },
-        onTeam() && a.status === 'approved' && !a.retired_at && addToPractice(a, upcoming),
-        onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
+        onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && addToPractice(a, upcoming),
+        onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && shareToFeed(a),
         canEdit && h('button', { type: 'button', class: 'link', onclick: () => { state.editActivity = a.id; goTo('activity'); } }, 'Edit'),
         canEdit && h('button', { class: 'link', onclick: () => {
         const retire = !a.retired_at;
@@ -432,7 +444,7 @@ async function libraryView() {
           retire ? 'Retired.' : 'Back in the library.');
       } }, a.retired_at ? 'Bring it back' : 'Retire')),
       // Only the library editor: send this activity to every club.
-      state.editor && h('div', { class: 'editor-line' }, publishButton(a)));
+      state.editor && !a.draft && h('div', { class: 'editor-line' }, publishButton(a)));
   };
 
   const search = h('input', { type: 'search', class: 'lib-search', placeholder: 'Search activities and progressions', 'aria-label': 'Search activities and progressions', value: state.search || '',
