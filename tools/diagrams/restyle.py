@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Last step for every diagram: Fieldwork colors, field-size players, rounded corners, 2400 px picture.
 The drawing scripts still draw in their first colors; this turns their .svg into the finished picture, so there is one place to change the look.
-Colors and sizes: claude/diagram-style-guide.md in the project. Needs rsvg-convert (librsvg2-bin), the Inter font and shapely (pip).
+Colors and sizes: claude/diagram-style-guide.md in the project. Needs rsvg-convert (librsvg2-bin), the Inter font, shapely and Pillow (pip).
 Run: python3 tools/diagrams/restyle.py drawing.svg diagrams/new-name.png [--keep-size]"""
-import re, subprocess, sys
+import json, pathlib, re, subprocess, sys
+from PIL import Image, ImageChops
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import nearest_points
@@ -86,8 +87,11 @@ def restyle(svg, grow=True):
     move = nudges(els, near, k) if k != 1 else {}
     out, skip = [], set()
     biggest = max((num(e, 'width') * num(e, 'height') for e in els if re.match(r'<rect[^>]*fill="#(E4F4DE|BFE3B4)"', e)), default=0)
+    # Size and stage lines printed under the green: the app's header says them now.
+    floor = max((num(e, 'y') + num(e, 'height') for e in els if re.match(r'<rect[^>]*fill="#(E4F4DE|BFE3B4)"', e)), default=1e9)
     for i, e in enumerate(els):
         if i in skip: continue
+        if e.startswith('<text') and 'rotate' not in e and num(e, 'y') > floor + 4: continue
         if i in near:
             x, y, _ = near[i]
             if '#F2C230' in e:                                 # a neutral drawn as a circle: neutrals are triangles
@@ -110,15 +114,53 @@ def restyle(svg, grow=True):
                 else: dx = dy = 0
                 e = f'<g transform="translate({x+dx:.2f} {y+dy:.2f}) scale({k:.4f}) translate({-x:.2f} {-y:.2f})">{e}</g>'
         elif biggest and re.match(r'<rect[^>]*fill="#(E4F4DE|BFE3B4)"', e) and num(e, 'width') * num(e, 'height') == biggest:
-            e = re.sub(r' rx="[\d.]+"', '', e).replace('<rect', f'<rect rx="{W*.029:.1f}"', 1)
+            e = re.sub(r' rx="[\d.]+"', '', e).replace('<rect', f'<rect rx="{num(e, "width")*.028:.1f}"', 1)
         out.append(e)
     svg = ''.join(out)
     for a, b in COLORS.items(): svg = svg.replace(a, b)
     return svg
 
+def key_letters(svg):
+    """What the drawing uses, for the Key in the app. Letters are explained in diagramcard.js."""
+    els, found = parts(svg), set()
+    for a, b in zip(els, els[1:]):
+        if not re.match(r'<polygon[^>]*fill="#(2B3440|D93A2B)"/', b): continue        # an arrowhead: the line before it says which
+        if '#D93A2B' in b: found.add('s')
+        elif 'linecap="round"' in a: found.add('j')
+        elif 'dasharray' in a: found.add('r')
+        elif a.startswith('<polyline') and re.search(r'stroke-width="(2|1.8)"', a): found.add('d')
+        else: found.add('p')
+    for i, e in enumerate(els):
+        said = els[i + 1] if i + 1 < len(els) and els[i + 1].startswith('<text') else ''
+        if e.startswith('<polygon') and 'fill="#2463C4"' in e: found.add('u')
+        if 'fill="#F2B705" stroke' in e or 'fill="#F2C230" stroke' in e: found.add('n')
+        if re.match(r'<circle[^>]*fill="#D93A2B" stroke="#fff"', e): found.add('e')
+        if re.search(r'stroke="#2463C4"[^>]*dasharray', e): found.add('z')
+        if e.startswith('<rect') and said.endswith('>C</text>'): found.add('c')
+        if e.startswith('<rect') and said.endswith('>S</text>'): found.add('v')
+        if re.match(r'<circle[^>]*fill="#fff" stroke="#2B3440"', e) and not said: found.add('b')
+        if '#6B7680' in e and not e.startswith('<text'): found.add('m')
+    return ''.join(k for k in 'uencvbprjdszm' if k in found)
+
+def save_key(name, letters):
+    f = pathlib.Path(__file__).resolve().parents[2] / 'diagramkeys.js'
+    keys = json.loads(f.read_text().split('=', 1)[1].rstrip().rstrip(';')) if f.exists() else {}
+    keys[name] = letters
+    f.write_text("'use strict';\n// Symbols in each diagram, for the Key (letters explained in diagramcard.js). Written by tools/diagrams/restyle.py.\nconst DIAGRAM_KEYS = "
+                 + json.dumps(dict(sorted(keys.items())), indent=0) + ';\n')
+
 def picture(svg_text, png, width=2400):
-    subprocess.run(['rsvg-convert', '-w', str(width), '-o', str(png)], input=svg_text.encode(), check=True)
+    """Draws it with no white margin, about 2400 px wide."""
+    def draw(w):
+        subprocess.run(['rsvg-convert', '-w', str(int(w)), '-b', 'white', '-o', str(png)], input=svg_text.encode(), check=True)
+        img = Image.open(png).convert('RGB')
+        return img.crop(ImageChops.difference(img, Image.new('RGB', img.size, 'white')).point(lambda v: 255 if v > 6 else 0).getbbox())
+    first = draw(1200)
+    img = draw(min(4000, 1200 * width / first.width))
+    img.quantize(128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(png)
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if x != '--keep-size']
-    picture(restyle(open(a[0]).read(), '--keep-size' not in sys.argv), a[1])
+    drawing = open(a[0]).read()
+    picture(restyle(drawing, '--keep-size' not in sys.argv), a[1])
+    save_key(pathlib.Path(a[1]).stem, key_letters(drawing))
