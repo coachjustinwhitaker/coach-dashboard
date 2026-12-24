@@ -3,7 +3,7 @@
 // coach menu. Same tables as Coach, activities from the shared library, no player data.
 const ess = { week: null, day: 0, step: null, date: null };
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=2').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=3').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // The library club's row isn't readable by coaches, so ask for its id.
 let essLibId;
@@ -123,12 +123,11 @@ async function essWeek(content, season) {
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('session_id', session.id)))
     .filter(i => i.status === 'approved').sort((a, b) => a.position - b.position);
   const steps = items.length ? [...items, { closing: true }] : [];
-  if (ess.step !== null && steps.length) return essField(content, session, steps, essColor(w));
+  if (ess.step !== null && steps.length) return essField(content, session, w, steps, essColor(w));
   ess.step = null;
 
   const move = n => { ess.week += n; ess.day = 0; render(); };
   const time = essTime(rules.find(r => r.weekday === new Date(session.session_on + 'T12:00').getDay())?.start_time);
-  const watch = content.watch[ess.week % content.watch.length];
   const parent = content.parents[w.block];
   const share = async () => {
     const text = [team().name + ' · Week ' + (ess.week + 1) + ': ' + w.focus, shortDate(session.session_on) + (time ? ', ' + time : ''),
@@ -146,6 +145,8 @@ async function essWeek(content, season) {
     q(db.rpc('essentials_shift', { season: season.id, from_date: first, days })), done);
   const ahead = isHead() && sessions[ess.week * 2 + 1]?.session_on >= todayIso();
 
+  const lastTime = await essLastTime(plan, sessions.slice(0, ess.week * 2 + ess.day));
+
   return [
     h('div', { class: 'ess-hero ' + essColor(w) },
       h('div', { class: 'ess-weeknav' },
@@ -154,7 +155,8 @@ async function essWeek(content, season) {
           (ess.week !== current ? '' : sessions[ess.week * 2].session_on > essDay(6) ? ' · next up' : ' · this week')),
         h('button', { type: 'button', 'aria-label': 'Week after', disabled: ess.week === weeks - 1, onclick: () => move(1) }, '›')),
       h('h1', {}, w.focus),
-      w.note && h('p', {}, w.note)),
+      h('p', {}, w.why)),
+    lastTime && h('p', { class: 'card ess-last' }, lastTime),
     h('div', { class: 'ess-days ' + essColor(w) }, [0, 1].map(d => {
       const s = sessions[ess.week * 2 + d];
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; render(); } }, shortDate(s.session_on));
@@ -163,10 +165,10 @@ async function essWeek(content, season) {
     h('div', { class: 'ess-steps ' + essColor(w) },
     items.map((i, n) => essCard(n + 1, essLabel(i.slot) + ' · ' + i.minutes + ' min', i.activities.name, i.note, () => { ess.step = n; render(); },
       isHead() && essSwap(i, items))),
-    items.length > 0 && essCard(items.length + 1, 'Play · the rest', content.closing.name, null, () => { ess.step = items.length; render(); })),
+    items.length > 0 && essCard(items.length + 1, 'Play · ' + content.closing.minutes + ' min', content.closing.name, null, () => { ess.step = items.length; render(); })),
     !items.length && essChoose(session),
-    steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => { ess.step = 0; render(); } }, 'Let’s go'),
-    watch && h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('strong', {}, watch.title), h('p', {}, watch.text)),
+    steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => { ess.step = 0; render(); } }, 'Start practice'),
+    h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('strong', {}, 'Players ' + w.idea)),
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
       h('button', { type: 'button', class: 'secondary', onclick: () => window.print() }, 'Print')),
@@ -182,7 +184,7 @@ const essCard = (n, kicker, name, note, open, extra) => h('div', { class: 'card 
 
 // Swap one activity for another of the same block that isn't already in this practice.
 function essSwap(item, items) {
-  const box = h('details', { class: 'ess-swap' }, h('summary', {}, 'Swap'));
+  const box = h('details', { class: 'ess-swap' }, h('summary', {}, '⇄ Swap'));
   box.addEventListener('toggle', async () => {
     if (!box.open || box.querySelector('button')) return;
     const used = new Set(items.map(i => i.activity_id));
@@ -219,8 +221,8 @@ function essChoose(session) {
 }
 
 // ---- on the field: one activity per screen ----
-function essField(content, session, steps, color) {
-  if (ess.step >= steps.length) return essCheckIn(session);
+function essField(content, session, w, steps, color) {
+  if (ess.step >= steps.length) return essCheckIn(session, w);
   const step = steps[ess.step];
   const a = step.activities;
   const go = n => { ess.step = n; window.scrollTo(0, 0); render(); };
@@ -261,15 +263,44 @@ function essTimer(key, minutes) {
   return button;
 }
 
-function essCheckIn(session) {
-  const back = () => { ess.step = null; render(); };
-  const save = objective => act(async () => {
-    await q(db.from('feedback').upsert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, objective },
+// Two questions, saved together on the practice.
+function essCheckIn(session, w) {
+  const answers = {};
+  const save = h('button', { type: 'button', class: 'primary ess-go', disabled: true, onclick: () => act(async () => {
+    await q(db.from('feedback').upsert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers },
       { onConflict: 'session_id,session_activity_id,author_id' }));
     ess.step = null;
-  }, 'Saved. Nice work today.');
-  return [h('h1', {}, 'How did it go?'), h('p', {}, 'Did they get this week’s idea?'),
-    h('div', { class: 'ess-answers' }, [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'Not yet']].map(([v, label]) =>
-      h('button', { type: 'button', class: 'secondary', onclick: () => save(v) }, label))),
-    h('button', { type: 'button', class: 'link', onclick: back }, 'Skip')];
+  }, 'Saved. Nice work today.') }, 'Save');
+  const question = (text, field, options) => {
+    const buttons = options.map(([value, label]) => h('button', { type: 'button', class: 'secondary', 'aria-pressed': 'false', onclick: e => {
+      answers[field] = value; save.disabled = false;
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+    } }, label));
+    return [h('h2', {}, text), h('div', { class: 'ess-answers' }, buttons)];
+  };
+  return [h('h1', {}, 'How did it go?'),
+    question(w.ask, 'objective', [['yes', 'Yes'], ['partly', 'Sometimes'], ['no', 'Not yet']]),
+    question('How challenging was today’s practice?', 'difficulty', [['easy', 'Too easy'], ['moderate', 'About right'], ['hard', 'Too hard']]),
+    save,
+    h('button', { type: 'button', class: 'link', onclick: () => { ess.step = null; render(); } }, 'Skip')];
+}
+
+// What the coach said after the latest earlier practice, played back. It only repeats their answers
+// and suggests what to do; the plan itself doesn't change.
+async function essLastTime(plan, earlier) {
+  if (!earlier.length) return null;
+  const rows = await q(db.from('feedback').select('session_id,objective,difficulty').eq('team_id', state.teamId)
+    .eq('author_id', state.user.id).in('session_id', earlier.map(s => s.id)));
+  let at = -1, last;
+  for (const r of rows) {
+    const i = earlier.findIndex(s => s.id === r.session_id);
+    if (i > at) { at = i; last = r; }
+  }
+  if (!last) return null;
+  const idea = plan[Math.floor(at / 2)].idea;
+  const said = { yes: 'your players were ' + idea + '.', partly: 'your players were sometimes ' + idea + '. Keep cheering it when you see it.',
+    no: 'your players weren’t yet ' + idea + '. That’s normal. Show it once, then let them play.' }[last.objective];
+  const level = { easy: ' It felt too easy, so try the harder version under Rules and more.',
+    hard: ' It felt too hard, so give them more space.' }[last.difficulty] || '';
+  return (said ? 'Last time, ' + said : level ? 'From last time:' : '') + level || null;
 }

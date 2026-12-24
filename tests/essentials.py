@@ -89,7 +89,7 @@ with sync_playwright() as p:
         if page.locator('.ess-card').count() != 4:
             failures.append(f'{width}: expected 4 steps')
         shot(page, 'week')
-        page.click('text=Let’s go')
+        page.click('text=Start practice')
         page.wait_for_selector('.ess-foot')
         check(page, errors, f'{width} field')
         shot(page, 'field')
@@ -99,11 +99,18 @@ with sync_playwright() as p:
         page.click('.ess-foot >> text=Done')
         check(page, errors, f'{width} check-in')
         shot(page, 'checkin')
-        page.click('text=Partly')
+        page.click('text=Sometimes')
+        page.click('text=Too hard')
+        page.click('button:has-text("Save")')
         page.wait_for_timeout(200)
-        if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "feedback" && w[2].objective === "partly")'):
+        if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "feedback" && w[2].objective === "partly" && w[2].difficulty === "hard")'):
             failures.append(f'{width}: check-in not saved')
+        # The answers are played back before the next practice.
+        page.evaluate('mockDb.feedback = [{ session_id: "e0", team_id: "team-1", author_id: "user-me", objective: "partly", difficulty: "hard" }]')
         page.click('[aria-label="Week after"]')
+        page.wait_for_selector('.ess-last')
+        if 'sometimes' not in page.inner_text('.ess-last') or 'too hard' not in page.inner_text('.ess-last'):
+            failures.append(f'{width}: last time note wrong: ' + page.inner_text('.ess-last'))
         check(page, errors, f'{width} week 2')
         page.on('dialog', lambda d: d.accept())
         page.click('text=No practice this week')

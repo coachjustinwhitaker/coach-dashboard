@@ -3,40 +3,41 @@
   "weeks": [
    {
     "week": 1,
-    "focus": "Under pressure, settling into 7v7",
-    "note": null,
+    "focus": "Playing under pressure",
     "block": "ball",
     "opening": {
      "slug": "3v3-beat-your-player-bonus",
-     "note": "Take on a defender, then score"
+     "note": "Beat a defender, then score"
     },
     "days": [
      {
       "a": {
        "slug": "flying-numbers",
-       "note": "Variable pressure, high energy, lots of touches"
+       "note": "Lots of touches and quick decisions"
       },
       "b": {
        "slug": "1v1-to-endlines-goals",
-       "note": "Ball mastery, dribbling past, shooting decision"
+       "note": "Get past a defender and choose when to shoot"
       }
      },
      {
       "a": {
        "slug": "flying-numbers",
-       "note": "Revisit with uneven numbers: 2v1 or 3v2"
+       "note": "Play it again with one team a player up"
       },
       "b": {
        "slug": "shrinking-field",
-       "note": "Body shape under pressure, first touch forward"
+       "note": "Take the first touch forward, away from the defender"
       }
      }
-    ]
+    ],
+    "why": "Help players keep the ball and make decisions when a defender gets close.",
+    "ask": "Did your players keep the ball when a defender got close?",
+    "idea": "keeping the ball when a defender gets close"
    },
    {
     "week": 2,
-    "focus": "Control and scanning in space",
-    "note": null,
+    "focus": "Look before the ball arrives",
     "block": "ball",
     "opening": {
      "slug": "3v3-four-goals",
@@ -46,29 +47,31 @@
      {
       "a": {
        "slug": "1v1-to-endlines-goals",
-       "note": "Familiar from week 1: push the challenge level"
+       "note": "You know this one. Make it a bit harder"
       },
       "b": {
        "slug": "rondo",
-       "note": "Diamond shape, hips open, spreading the space"
+       "note": "Spread out and turn to see the field"
       }
      },
      {
       "a": {
        "slug": "shrinking-field",
-       "note": "Revisit: defending focus this time"
+       "note": "Same game. This time praise good defending"
       },
       "b": {
        "slug": "rondo",
-       "note": "Add a second defender if passing is flowing well"
+       "note": "If passing is going well, add a defender"
       }
      }
-    ]
+    ],
+    "why": "Help players check around them early, so their first touch goes somewhere useful.",
+    "ask": "Did your players look up before the ball got to them?",
+    "idea": "looking up before the ball arrives"
    },
    {
     "week": 3,
-    "focus": "Introduced: pass and move",
-    "note": null,
+    "focus": "Pass and move",
     "block": "teammates",
     "opening": {
      "slug": "4v4-pass-and-move",
@@ -78,29 +81,31 @@
      {
       "a": {
        "slug": "flying-numbers",
-       "note": "Anchor: familiar, high energy, resets attention"
+       "note": "A familiar game to get everyone moving"
       },
       "b": {
        "slug": "gates-passing",
-       "note": "Pass and move: the core habit for this focus area"
+       "note": "Pass, then find a new space"
       }
      },
      {
       "a": {
        "slug": "gates-passing",
-       "note": "Revisit: add verbal communication requirement"
+       "note": "Same game. Players call a name before passing"
       },
       "b": {
        "slug": "gates-passing-triangle",
        "note": "Tell your partner where you’re going before you pass"
       }
      }
-    ]
+    ],
+    "why": "Help players discover how moving after a pass creates another chance to receive.",
+    "ask": "Did your players start moving after they passed?",
+    "idea": "moving after they pass"
    },
    {
     "week": 4,
-    "focus": "Combination play deepens",
-    "note": null,
+    "focus": "Passing together",
     "block": "teammates",
     "opening": {
      "slug": "3v3-give-and-go-bonus",
@@ -110,132 +115,143 @@
      {
       "a": {
        "slug": "gates-passing-triangle",
-       "note": "Revisit: now keep count and beat last round"
+       "note": "Count the passes and try to beat your score"
       },
       "b": {
        "slug": "numbers-passing",
-       "note": "Sequence, body shape, anticipation before ball arrives"
+       "note": "Know your next pass before the ball arrives"
       }
      },
      {
       "a": {
        "slug": "numbers-passing",
-       "note": "Add second ball: demands quicker decision-making"
+       "note": "Add a second ball to speed up decisions"
       },
       "b": {
        "slug": "2v2-to-endlines-attacking",
-       "note": "Use the 2v1: drive at one, pass to the other"
+       "note": "Dribble at the defender, then pass to your teammate"
       }
      }
-    ]
+    ],
+    "why": "Help players use a teammate to get past a defender: pass, run, get it back.",
+    "ask": "Did your players pass and run to get it back?",
+    "idea": "passing and running to get it back"
    },
    {
     "week": 5,
-    "focus": "Numerical advantage and finishing",
-    "note": null,
+    "focus": "Using the extra player",
     "block": "teammates",
     "opening": {
      "slug": "5v4-with-a-floater",
-     "note": "Use the extra player"
+     "note": "Find the extra player"
     },
     "days": [
      {
       "a": {
        "slug": "2v2-to-endlines-attacking",
-       "note": "Revisit: now explicitly ask about the 2v1 decision"
+       "note": "Ask: should you pass or keep going?"
       },
       "b": {
        "slug": "3v2-to-goal",
-       "note": "Spread out, force the defender, pass around"
+       "note": "Spread out, draw the defender, pass around them"
       }
      },
      {
       "a": {
        "slug": "3v2-to-goal",
-       "note": "Revisit: celebrate every pass around a committed defender"
+       "note": "Cheer every pass that beats a defender"
       },
       "b": {
        "slug": "five-goal-game",
-       "note": "Change target when path is blocked: keep moving"
+       "note": "If one goal is blocked, try another"
       }
      }
-    ]
+    ],
+    "why": "Help players spot when they have one more than the other team, then go and score.",
+    "ask": "Did your players find the free teammate?",
+    "idea": "finding the free teammate"
    },
    {
     "week": 6,
-    "focus": "Introduced: press, delay, cover",
-    "note": null,
+    "focus": "Defending together",
     "block": "defending",
     "opening": {
      "slug": "3v3-pressure-and-cover",
-     "note": "One presses, the others cover"
+     "note": "One goes to the ball, the others back them up"
     },
     "days": [
      {
       "a": {
        "slug": "flying-numbers",
-       "note": "Anchor: familiar, high energy, resets attention"
+       "note": "A familiar game to get everyone moving"
       },
       "b": {
        "slug": "approach-delay",
-       "note": "Fast approach, slow arrival, sideways stance"
+       "note": "Run up fast, slow down, stand sideways"
       }
      },
      {
       "a": {
        "slug": "approach-delay",
-       "note": "Revisit with a second defender who calls cover"
+       "note": "Add a helper who calls out “I’ve got you”"
       },
       "b": {
        "slug": "pressure-cover-3v3",
-       "note": "First, second and third defender: who does what"
+       "note": "One goes to the ball, one backs up, one watches the far side"
       }
      }
-    ]
+    ],
+    "why": "Help players know when to pressure the ball and when to back up a teammate.",
+    "ask": "Did one player pressure while a teammate backed them up?",
+    "idea": "pressuring and backing each other up"
    },
    {
     "week": 7,
-    "focus": "Marking and staying compact",
-    "note": null,
+    "focus": "Staying close as a team",
     "block": "defending",
     "opening": {
      "slug": "4v4-two-in-the-final-third",
-     "note": "Defend with numbers up"
+     "note": "Get more players back than they bring forward"
     },
     "days": [
      {
       "a": {
        "slug": "pressure-cover-3v3",
-       "note": "Revisit: celebrate every step-in after a teammate is beaten"
+       "note": "Cheer every player who steps in to help"
       },
       "b": {
        "slug": "shadow-marking",
-       "note": "Stay goal side, eyes on ball and player"
+       "note": "Stay between your player and the goal. Watch both"
       }
      },
      {
       "a": {
        "slug": "shadow-marking",
-       "note": "Revisit: swap who marks whom"
+       "note": "Same game. Swap who marks whom"
       },
       "b": {
        "slug": "squeeze-the-space",
-       "note": "Narrow in the middle, shift together, make the shot hard"
+       "note": "Squeeze the middle, move together, block the shot"
       }
      }
-    ]
+    ],
+    "why": "Help players pick someone up and stay near each other without the ball.",
+    "ask": "Did your players stay close and pick someone up?",
+    "idea": "staying close and picking someone up"
    },
    {
     "week": 8,
-    "focus": "Coach’s choice both days",
-    "note": "What does your group love most? What do they still need most? Run your two best sessions of the season. Both are correct answers.",
+    "focus": "Coach’s choice",
     "block": "ball",
-    "coach_choice": true
+    "coach_choice": true,
+    "why": "Go back to the games your players love, or the idea they still need.",
+    "ask": "Did your players use something you’ve been working on?",
+    "idea": "using what you’ve worked on"
    }
   ],
   "closing": {
    "name": "7v7 game",
-   "minutes": 20,
+   "minutes": 33,
    "text": "The biggest game of the session. Full 7v7, goalkeepers if you have them, and rotate who goes in goal. Let it run without stopping. Watch for this week’s idea showing up without being asked.",
    "ask": "Was there a moment today where you and a teammate figured something out together?"
   },
