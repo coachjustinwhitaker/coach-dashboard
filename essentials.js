@@ -45,9 +45,10 @@ async function essentialsScreen(stale) {
       state.teamId = e.target.value; state.teamPicked = true; ess.week = ess.step = null; ess.day = 0; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
   root.replaceChildren(h('main', { class: 'ess' },
-    h('div', { class: 'ess-top' }, picker || h('strong', {}, team().name),
-      h('span', { class: 'muted' }, 'Essentials'),
-      h('button', { type: 'button', class: 'link', onclick: () => db.auth.signOut() }, 'Sign out')),
+    h('header', { class: 'ess-top' },
+      h('img', { src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }),
+      h('div', {}, picker || h('strong', {}, team().name), h('span', {}, 'Essentials'),
+        h('button', { type: 'button', class: 'link', onclick: () => db.auth.signOut() }, 'Sign out'))),
     offlineBanner(), flash(), body));
   state.flash = null;
 }

@@ -1557,8 +1557,13 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 
 /* Fieldwork Essentials */
 .ess{max-width:560px;margin:0 auto;padding:12px 16px 32px}
-.ess-top{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.ess-top .muted{margin-right:auto}
+.ess-top{background:var(--navy);color:#fff;margin:-12px -16px 14px;padding:calc(16px + env(safe-area-inset-top)) 16px 12px}
+.ess-top img{display:block;width:240px;max-width:100%;height:auto;margin-bottom:8px}
+.ess-top>div{display:flex;gap:12px;align-items:center}
+.ess-top select{background:var(--navy);color:#fff;border-color:var(--slate);font-weight:600;min-width:0}
+.ess-top span{margin-right:auto;opacity:.85}
+.ess .ess-top .link{color:#fff;white-space:nowrap}
+@media (min-width:600px){.ess-top{border-radius:0 0 var(--radius) var(--radius)}}
 .ess-hero{background:var(--navy);color:#fff;border-radius:var(--radius);padding:16px;margin-bottom:12px}
 .ess-hero h1,.ess-hero p{color:#fff;margin:8px 0 0}
 .ess-weeknav{display:flex;justify-content:space-between;align-items:center;font-size:14px}
