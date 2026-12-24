@@ -1583,3 +1583,16 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-foot{position:sticky;bottom:0;display:flex;gap:10px;padding:10px 0;background:var(--bg)}
 .ess-foot button{flex:1;min-height:56px;font-size:18px}
 @media print{.ess-top,.ess-weeknav button,.ess-days,.ess-swap,.ess-go,.ess-share{display:none}.ess-hero{background:none;color:#000}.ess-hero h1,.ess-hero p{color:#000}}
+.ess-ball{--ess:#BCA8F0}.ess-teammates{--ess:#8FE3AE}.ess-defending{--ess:#FFAF80}.ess-choice{--ess:#FFD866}
+.ess-hero{background:var(--ess,var(--navy));color:#17244A;border-radius:22px}
+.ess-hero h1,.ess-hero p{color:#17244A}
+.ess-weeknav button{color:#17244A;border-color:rgba(23,36,74,.35);border-radius:99px}
+.ess-days button{border:2px solid var(--ess);min-height:48px}
+.ess-days button[aria-pressed=true]{background:var(--ess);color:#17244A}
+.ess-card{border-radius:20px}
+.ess-steps .ess-num{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:99px;background:var(--ess);color:#17244A;font-size:22px}
+.ess-swap{padding-left:72px}
+.ess button.ess-go,.ess .add button.primary{background:#1E6FD9;border-color:#1E6FD9;color:#fff;border-radius:99px;font-size:19px;min-height:58px}
+.ess-strip{height:10px;border-radius:99px;background:var(--ess);margin-bottom:8px}
+.ess-off{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media print{.ess-off,.ess-strip{display:none}}

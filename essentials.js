@@ -32,17 +32,33 @@ async function essentialsScreen(stale) {
   state.flash = null;
 }
 
-// ---- season setup: a start date, two practice days and a time. ----
+// The content is written as 8 weeks. A shorter season drops repeat weeks; a longer one goes back over
+// weeks before (or after) the coach's choice. The order follows from the number of weeks alone.
+const ESS_ORDER = { 6: [1, 3, 4, 6, 7, 8], 7: [1, 3, 4, 5, 6, 7, 8], 8: [1, 2, 3, 4, 5, 6, 7, 8],
+  9: [1, 2, 3, 4, 5, 6, 7, 5, 8], 10: [1, 2, 3, 4, 5, 6, 7, 5, 7, 8], 11: [1, 2, 3, 4, 5, 6, 7, 5, 7, 2, 8],
+  12: [1, 2, 3, 4, 5, 6, 7, 5, 7, 2, 8, 8] };
+const essPlan = (content, n) => (ESS_ORDER[n] || ESS_ORDER[8]).map(w => content.weeks[w - 1]);
+// Each week is dressed in its block's color; coach's choice has its own.
+const essColor = w => 'ess-' + (w.coach_choice ? 'choice' : w.block);
+
+// ---- season setup: how many weeks, a start date, two practice days and a time. ----
 function essSetup(content) {
   if (!isHead()) return [h('p', { class: 'card' }, 'The head coach sets up the season first.')];
   const dayPick = (label, name, value) => pick(label, name, [1, 2, 3, 4, 5, 6, 0].map(i => [i, DAYS[i]]), value);
   return [h('h1', {}, 'Show up ready to coach'),
-    h('p', {}, content.weeks.length + ' weeks, two practices a week, ready to run.'),
+    h('p', {}, 'Two practices a week, ready to run.'),
     h('form', { class: 'card add', onsubmit: onSubmit(v => essStart(content, v), 'Your season is ready.') },
+      pick('How many weeks?', 'weeks', Object.keys(ESS_ORDER).map(n => [n, n + ' weeks']), '8'),
       field('First practice week', { name: 'from', type: 'date', required: true, value: todayIso() }),
       dayPick('First day', 'day1', 2), dayPick('Second day', 'day2', 4),
       field('Start time', { name: 'start', type: 'time', required: true, value: '17:30' }),
       h('button', { class: 'primary' }, 'Start my season'))];
+}
+
+// Today plus n days, as YYYY-MM-DD.
+function essDay(n) {
+  const d = new Date(todayIso() + 'T12:00'); d.setDate(d.getDate() + n);
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
 
 // The two chosen weekdays in each week, starting with the first one on or after the start date.
@@ -58,8 +74,9 @@ function essDates(from, days, count) {
 async function essStart(content, v) {
   const days = [Number(v.day1), Number(v.day2)];
   if (days[0] === days[1]) throw new Error('Pick two different days.');
-  const dates = essDates(v.from, days, content.weeks.length * 2);
-  const slugs = [...new Set(content.weeks.flatMap(w => w.coach_choice ? [] : [w.opening.slug, ...w.days.flatMap(d => [d.a.slug, d.b.slug])]))];
+  const plan = essPlan(content, Number(v.weeks));
+  const dates = essDates(v.from, days, plan.length * 2);
+  const slugs = [...new Set(plan.flatMap(w => w.coach_choice ? [] : [w.opening.slug, ...w.days.flatMap(d => [d.a.slug, d.b.slug])]))];
   const found = await q(db.from('activities').select('id,slug').eq('club_id', await essLib()).is('team_id', null).in('slug', slugs));
   const bySlug = new Map(found.map(a => [a.slug, a]));
   const missing = slugs.filter(s => !bySlug.has(s));
@@ -72,10 +89,10 @@ async function essStart(content, v) {
     await q(db.from('schedule_rules').insert(days.map(d => ({ ...ids, kind: 'practice', weekday: d, start_time: v.start,
       end_time: end.toTimeString().slice(0, 5), effective_from: dates[0] }))));
     const sessions = await q(db.from('planned_sessions').insert(dates.map((d, i) => ({ ...ids, session_on: d, slot: 'team',
-      block: content.weeks[Math.floor(i / 2)].block, level: 'intro', published_at: new Date().toISOString() }))).select('id,session_on'));
+      block: plan[Math.floor(i / 2)].block, level: 'intro', published_at: new Date().toISOString() }))).select('id,session_on'));
     sessions.sort((a, b) => a.session_on.localeCompare(b.session_on));
     const items = sessions.flatMap((s, i) => {
-      const w = content.weeks[Math.floor(i / 2)];
+      const w = plan[Math.floor(i / 2)];
       if (w.coach_choice) return [];
       const day = w.days[i % 2];
       return [[w.opening, 'opening'], [day.a, 'practice_a'], [day.b, 'practice_b']].map(([x, slot], n) => ({
@@ -94,17 +111,19 @@ async function essStart(content, v) {
 async function essWeek(content, season) {
   const sessions = (await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'))).filter(s => !s.cancelled);
   const rules = await q(db.from('schedule_rules').select('weekday,start_time').eq('season_id', season.id));
-  const weeks = content.weeks.length;
+  const plan = essPlan(content, sessions.length / 2);
+  const weeks = plan.length;
   const next = sessions.findIndex(s => s.session_on >= todayIso());
   const current = next < 0 ? weeks - 1 : Math.floor(next / 2);
   if (ess.week === null) { ess.week = current; ess.day = next < 0 ? 1 : next % 2; }
-  const w = content.weeks[ess.week];
+  const w = plan[ess.week];
+  const again = plan.indexOf(w) < ess.week;
   const session = sessions[ess.week * 2 + ess.day];
   if (!session) return [h('p', { class: 'card' }, 'No practice here.')];
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('session_id', session.id)))
     .filter(i => i.status === 'approved').sort((a, b) => a.position - b.position);
   const steps = items.length ? [...items, { closing: true }] : [];
-  if (ess.step !== null && steps.length) return essField(content, session, steps);
+  if (ess.step !== null && steps.length) return essField(content, session, steps, essColor(w));
   ess.step = null;
 
   const move = n => { ess.week += n; ess.day = 0; render(); };
@@ -112,35 +131,48 @@ async function essWeek(content, season) {
   const watch = content.watch[ess.week % content.watch.length];
   const parent = content.parents[w.block];
   const share = async () => {
-    const text = [team().name + ' · Week ' + w.week + ': ' + w.focus, shortDate(session.session_on) + (time ? ', ' + time : ''),
+    const text = [team().name + ' · Week ' + (ess.week + 1) + ': ' + w.focus, shortDate(session.session_on) + (time ? ', ' + time : ''),
       ...items.map((i, n) => (n + 1) + '. ' + i.activities.name), (items.length + 1) + '. ' + content.closing.name].join('\n');
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); state.flash = { text: 'Copied.' }; render(); }
     } catch (e) { if (e.name !== 'AbortError') { state.flash = { text: 'Could not share.', error: true }; render(); } }
   };
+  // A week off moves this week and every later one back 7 days; it can be undone while the gap is there.
+  const first = sessions[ess.week * 2].session_on;
+  const gap = (new Date(first + 'T12:00') - new Date((ess.week ? sessions[ess.week * 2 - 2].session_on : season.starts_on) + 'T12:00')) / 864e5;
+  const hadWeekOff = gap >= (ess.week ? 14 : 7);
+  const shift = (days, ask, done) => confirm(ask) && act(() =>
+    q(db.rpc('essentials_shift', { season: season.id, from_date: first, days })), done);
+  const ahead = isHead() && sessions[ess.week * 2 + 1]?.session_on >= todayIso();
+
   return [
-    h('div', { class: 'ess-hero' },
+    h('div', { class: 'ess-hero ' + essColor(w) },
       h('div', { class: 'ess-weeknav' },
         h('button', { type: 'button', 'aria-label': 'Week before', disabled: ess.week === 0, onclick: () => move(-1) }, '‹'),
-        h('span', {}, 'Week ' + w.week + ' of ' + weeks + (ess.week === current ? ' · this week' : '')),
+        h('span', {}, 'Week ' + (ess.week + 1) + ' of ' + weeks + (again ? ' · again' : '') +
+          (ess.week !== current ? '' : sessions[ess.week * 2].session_on > essDay(6) ? ' · next up' : ' · this week')),
         h('button', { type: 'button', 'aria-label': 'Week after', disabled: ess.week === weeks - 1, onclick: () => move(1) }, '›')),
       h('h1', {}, w.focus),
       w.note && h('p', {}, w.note)),
-    h('div', { class: 'ess-days' }, [0, 1].map(d => {
+    h('div', { class: 'ess-days ' + essColor(w) }, [0, 1].map(d => {
       const s = sessions[ess.week * 2 + d];
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; render(); } }, shortDate(s.session_on));
     })),
     time && h('p', { class: 'muted' }, time + ' · about 75 minutes'),
+    h('div', { class: 'ess-steps ' + essColor(w) },
     items.map((i, n) => essCard(n + 1, essLabel(i.slot) + ' · ' + i.minutes + ' min', i.activities.name, i.note, () => { ess.step = n; render(); },
       isHead() && essSwap(i, items))),
-    items.length > 0 && essCard(items.length + 1, 'Play · the rest', content.closing.name, null, () => { ess.step = items.length; render(); }),
+    items.length > 0 && essCard(items.length + 1, 'Play · the rest', content.closing.name, null, () => { ess.step = items.length; render(); })),
     !items.length && essChoose(session),
-    steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => { ess.step = 0; render(); } }, 'Start practice'),
+    steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => { ess.step = 0; render(); } }, 'Let’s go'),
     watch && h('div', { class: 'card' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('strong', {}, watch.title), h('p', {}, watch.text)),
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
-      h('button', { type: 'button', class: 'secondary', onclick: () => window.print() }, 'Print'))];
+      h('button', { type: 'button', class: 'secondary', onclick: () => window.print() }, 'Print')),
+    ahead && h('div', { class: 'ess-off' },
+      h('button', { type: 'button', class: 'link', onclick: () => shift(7, 'No practice this week? This week and everything after moves back 7 days.', 'Moved back a week.') }, 'No practice this week'),
+      hadWeekOff && h('button', { type: 'button', class: 'link', onclick: () => shift(-7, 'Bring this week and everything after 7 days earlier?', 'Moved a week earlier.') }, 'Undo the week off'))];
 }
 
 const essCard = (n, kicker, name, note, open, extra) => h('div', { class: 'card ess-card' },
@@ -187,7 +219,7 @@ function essChoose(session) {
 }
 
 // ---- on the field: one activity per screen ----
-function essField(content, session, steps) {
+function essField(content, session, steps, color) {
   if (ess.step >= steps.length) return essCheckIn(session);
   const step = steps[ess.step];
   const a = step.activities;
@@ -197,6 +229,7 @@ function essField(content, session, steps) {
   const [cue, ask] = first.split(' Ask: ');
   const minutes = step.closing ? content.closing.minutes : step.minutes;
   return [
+    h('div', { class: 'ess-strip ' + color }),
     h('div', { class: 'ess-bar' }, h('button', { type: 'button', class: 'link', onclick: () => go(ess.step ? ess.step - 1 : null) }, ess.step ? 'Back' : 'This week'),
       h('span', { class: 'muted' }, (ess.step + 1) + ' of ' + steps.length + ' · ' + (step.closing ? 'Play' : essLabel(step.slot)))),
     h('h1', {}, name),

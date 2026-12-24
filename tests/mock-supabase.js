@@ -96,7 +96,7 @@
   const session = opts.signedOut ? null : { user: { id: ME, email: 'coach@example.com' } };
   window.supabase = { createClient: () => ({
     from: query,
-    rpc: async (fn, args) => ({ ...(/^(assigned_words|submit_practice)$/.test(fn) && void (window.mockWrites ||= []).push(['rpc', fn, args, {}])), data: fn === 'shared_library_id' ? C : fn === 'linked_practice' ? null : fn === 'can_create_demo' ? role === 'none' : fn === 'all_clubs' ? db.clubs : fn.startsWith('publish') ? null : [], error: null }),
+    rpc: async (fn, args) => ({ ...(/^(assigned_words|submit_practice|essentials_shift)$/.test(fn) && void (window.mockWrites ||= []).push(['rpc', fn, args, {}])), data: fn === 'shared_library_id' ? C : fn === 'linked_practice' ? null : fn === 'can_create_demo' ? role === 'none' : fn === 'all_clubs' ? db.clubs : fn.startsWith('publish') ? null : [], error: null }),
     auth: { onAuthStateChange: cb => { setTimeout(() => cb('INITIAL_SESSION', session), 0); return { data: {} }; },
       signInWithOtp: async () => ({ error: null }), signOut: async () => ({ error: null }), getSession: async () => ({ data: { session } }) },
     storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }),

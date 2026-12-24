@@ -30,12 +30,12 @@ def run(page, width, started):
       Object.assign(db.teams[0], { plan: 'essentials', age_group: 'U10', name: 'Test U10' });
       db.activities = acts;
       db.seasons = started ? [{ id: 's', team_id: 'team-1', name: 'Season', starts_on: dates[0] }] : [];
-      db.planned_sessions = started ? [0, 1].map(i => ({ id: 'e' + i, season_id: 's', team_id: 'team-1', session_on: dates[i], block: 'ball' })) : [];
+      db.planned_sessions = started ? dates.map((d, i) => ({ id: 'e' + i, season_id: 's', team_id: 'team-1', session_on: d, block: 'ball' })) : [];
       db.session_activities = started ? [week.opening, week.days[0].a, week.days[0].b].map((x, n) => ({ id: 'i' + n, session_id: 'e0', team_id: 'team-1',
         activity_id: x.slug, status: 'approved', position: n + 1, slot: ['opening', 'practice_a', 'practice_b'][n], minutes: n ? 15 : 12, note: x.note })) : [];
       db.schedule_rules = [0,1,2,3,4,5,6].map(w => ({ season_id: 's', weekday: w, start_time: '17:30:00' }));
       return loadTeams().then(render);
-    }''', [acts, [day(0), day(2)], started, week])
+    }''', [acts, [day((i // 2) * 7 + (i % 2) * 2) for i in range(16)], started, week])
     page.wait_for_selector('.ess')
 
 def check(page, errors, label):
@@ -69,13 +69,27 @@ with sync_playwright() as p:
         errors.clear()
         ctx.close()
 
+        # Shorter and longer seasons write two practices for every week.
+        for n, filled in ((6, 5), (12, 9)):
+            ctx, page, errors = open_app(browser, width, {'role': 'head'})
+            run(page, width, False)
+            page.select_option('select[name=weeks]', str(n))
+            page.click('text=Start my season')
+            page.wait_for_timeout(300)
+            rows = {name: len(body) for name, kind, body, _ in page.evaluate('window.mockWrites') if kind == 'insert' and name.endswith('sessions') or name == 'session_activities'}
+            choice = 2 if n == 12 else 1
+            want = {'planned_sessions': n * 2, 'session_activities': (n - choice) * 2 * 3}
+            if rows != want:
+                failures.append(f'{width}: {n} weeks wrote {rows}, expected {want}')
+            ctx.close()
+
         ctx, page, errors = open_app(browser, width, {'role': 'head'})
         run(page, width, True)
         check(page, errors, f'{width} this week')
         if page.locator('.ess-card').count() != 4:
             failures.append(f'{width}: expected 4 steps')
         shot(page, 'week')
-        page.click('text=Start practice')
+        page.click('text=Let’s go')
         page.wait_for_selector('.ess-foot')
         check(page, errors, f'{width} field')
         shot(page, 'field')
@@ -91,6 +105,11 @@ with sync_playwright() as p:
             failures.append(f'{width}: check-in not saved')
         page.click('[aria-label="Week after"]')
         check(page, errors, f'{width} week 2')
+        page.on('dialog', lambda d: d.accept())
+        page.click('text=No practice this week')
+        page.wait_for_timeout(200)
+        if not page.evaluate('(window.mockWrites || []).some(w => w[1] === "essentials_shift" && w[2].days === 7)'):
+            failures.append(f'{width}: week off not sent')
         ctx.close()
     browser.close()
 
