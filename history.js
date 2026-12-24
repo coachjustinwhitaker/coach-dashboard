@@ -45,6 +45,7 @@ function reopenPlace() {
 history.scrollRestoration = 'manual'; // the screen has to load before it can go back to where it was
 window.addEventListener('scroll', () => places.at.set(places.n, window.scrollY), { passive: true });
 window.addEventListener('popstate', async e => {
+  if (enlargedBack()) return; // Back only closed an enlarged diagram: the screen under it hasn't changed
   if (!state.user || !e.state?.key) return; // no key: a practice or game just opened (hashchange, in detail.js)
   const y = places.at.get(e.state.n) || 0;
   places.n = e.state.n;

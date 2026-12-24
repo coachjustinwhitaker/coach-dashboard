@@ -102,14 +102,16 @@ function picture(a, keep = true) {
     const img = h('img', { class: 'diagram', alt: (paths.length > 1 ? caps[i] : a.diagram_caption) || 'Diagram for ' + a.name, loading: 'lazy' });
     if (path.startsWith('diagrams/')) { img.src = path; if (keep && navigator.onLine) fetch(path).catch(() => {}); }
     else diagramSrc(path).then(src => { if (src) img.src = src; });
+    enlargeOnTap(img, i, imgs, i => (paths.length > 1 ? caps[i] : a.diagram_caption) || '', a.name);
     return img;
   };
-  if (paths.length === 1) return one(paths[0], 0);
-  const count = h('div', { class: 'muted diagram-count' }, '1 of ' + paths.length + ' · swipe for more');
+  const imgs = [];
+  if (paths.length === 1) { imgs.push(one(paths[0], 0)); return h('div', {}, imgs[0], h('div', { class: 'muted diagram-count' }, 'Tap to enlarge')); }
+  const count = h('div', { class: 'muted diagram-count' }, '1 of ' + paths.length + ' · swipe for more · tap to enlarge');
   const strip = h('div', { class: 'diagrams', tabindex: '0', 'aria-label': paths.length + ' diagrams', onscroll: e => {
     const i = Math.round(e.target.scrollLeft / Math.max(1, e.target.clientWidth));
-    count.textContent = (i + 1) + ' of ' + paths.length + (i + 1 < paths.length ? ' · swipe for more' : '');
-  } }, paths.map((p, i) => h('figure', {}, one(p, i))));
+    count.textContent = (i + 1) + ' of ' + paths.length + (i + 1 < paths.length ? ' · swipe for more' : '') + ' · tap to enlarge';
+  } }, paths.map((p, i) => { imgs[i] = one(p, i); return h('figure', {}, imgs[i]); }));
   return h('div', {}, strip, count);
 }
 
