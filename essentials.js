@@ -375,8 +375,10 @@ function essTimer(key, minutes) {
 function essCheckIn(session, w) {
   const answers = {};
   const save = h('button', { type: 'button', class: 'primary ess-go', disabled: true, onclick: () => act(async () => {
-    await q(db.from('feedback').upsert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers },
-      { onConflict: 'session_id,session_activity_id,author_id' }));
+    // Not an upsert: coaches may only change the answers on a saved row, and an upsert rewrites every column.
+    const [mine] = await q(db.from('feedback').select('id').eq('session_id', session.id).eq('author_id', state.user.id).is('session_activity_id', null));
+    await q(mine ? db.from('feedback').update(answers).eq('id', mine.id)
+      : db.from('feedback').insert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers }));
     ess.step = null;
     essKeep();
   }, 'Saved. Nice work today.') }, 'Save');
