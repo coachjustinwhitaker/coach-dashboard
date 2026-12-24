@@ -1190,12 +1190,12 @@ nav .help-link{font-size:14px;opacity:.85}
 .admin-tabs .admin-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55);padding:12px 10px 4px;font-weight:700}
 .admin-tabs .admin-label{color:currentColor;opacity:.55}
 /* IDPs */
-.lv{display:inline-flex;gap:3px;vertical-align:middle}
+.lv{display:inline-flex;gap:5px;vertical-align:middle}
 .lv i{width:20px;height:8px;border-radius:3px;background:#dfe3ea;display:block}
 .lv i.on{background:var(--navy)}
 .lv.me i.on{background:#8a93a3}
-.lv i.bench{outline:2px solid #c79a4a;outline-offset:1px}
-.bench-key{display:inline-block;width:14px;height:8px;outline:2px solid #c79a4a;border-radius:3px;margin-right:6px}
+.lv i.bench{outline:2px solid #c79a4a;outline-offset:0}
+.bench-key{display:inline-block;width:14px;height:8px;outline:2px solid #c79a4a;border-radius:3px;margin:0 8px 0 2px}
 .lvname{font-size:13px;font-weight:600;min-width:84px;display:inline-block}
 .mini{display:inline-flex;gap:2px;vertical-align:middle}.mini i{width:7px;height:14px;border-radius:2px;background:#dfe3ea;display:block}.mini i.on{background:var(--navy)}
 .up{color:#2f7d4f;font-weight:700}.same{color:#8a93a3;font-weight:700}.down{color:#b3402a;font-weight:700}
@@ -1204,7 +1204,11 @@ nav .help-link{font-size:14px;opacity:.85}
 .card.summary{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center}
 .card.summary .big{font:700 32px/1 var(--display)}
 .card.summary .right{text-align:right}
-.brow{display:grid;grid-template-columns:190px 1fr 110px 24px 64px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--sage)}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--sage)}
+.brow .end{display:flex;gap:10px;align-items:center}
+.brow .cmp,.brow .mode{grid-column:1/-1}
+.cmp{display:grid;grid-template-columns:minmax(0,72px) auto minmax(0,1fr);gap:8px 12px;align-items:center}
+.cmp .who{font-size:13px;color:var(--slate-dark);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card h2+.legend+.brow,.card h2+.brow{border-top:0}
 .brow .nm{display:flex;gap:8px;align-items:center;font-weight:600}
 .brow .mode{font-size:12px;color:var(--slate-dark);display:block;margin-top:2px}
@@ -1258,18 +1262,14 @@ nav .help-link{font-size:14px;opacity:.85}
 .char-talk+.char-talk{border-top:1px solid var(--sage)}
 .player-link{padding:0;text-decoration:none;color:var(--navy)}
 .player-link:hover strong{text-decoration:underline}
-.crumb{padding:0;font-size:12px}
+button.link.crumb{padding:6px 0}
 .jersey{font-size:24px}
 @media (max-width:900px){.idp-cols{grid-template-columns:1fr}.ans,.lvdesc{grid-template-columns:1fr 1fr}
   .card.summary{grid-template-columns:auto 1fr}.card.summary .right{grid-column:1/-1;text-align:left}
   .idp-table th:nth-child(n+2):nth-child(-n+6),.idp-table td:nth-child(n+2):nth-child(-n+6){display:none}
   .skill{grid-template-columns:1fr}}
-.brow{grid-template-columns:210px 1fr 110px 24px 64px}
 .pagehead .crumb{color:inherit;opacity:.8}
 @media (max-width:900px){
-  .brow{grid-template-columns:1fr auto auto;grid-template-areas:"nm nm nm" "coach chg met" "self self self";row-gap:4px}
-  .brow>:nth-child(1){grid-area:nm}.brow>:nth-child(2){grid-area:coach}.brow>:nth-child(3){grid-area:self}.brow>:nth-child(4){grid-area:chg}.brow>:nth-child(5){grid-area:met}
-  .brow>:nth-child(3):not(:empty)::before{content:"Player";font-size:12px;color:var(--slate-dark);margin-right:8px}
   .pagehead button.primary{box-shadow:inset 0 0 0 1.5px #fff}
   .card.summary .big{font-size:32px}
   .trend>div{grid-template-columns:1fr}
@@ -1328,7 +1328,7 @@ nav .help-link{font-size:14px;opacity:.85}
 .pn-none{margin:-4px 0 10px}
 .mode-switch.small button{padding:5px 12px;font-size:13px}
 .pnote-foot2{display:flex;justify-content:space-between;align-items:center}
-.pnote-foot2 .pnote-x{margin-left:0}
+.pnote-foot2 .pnote-x{margin-left:0;padding:6px 0}
 .pnote-opts .mode-switch{margin:0}.pnote-opts .mode-switch button{white-space:nowrap}
 .pnote-opts select{flex:1;min-width:140px}
 /* Depth features, availability, game reports */
@@ -1425,8 +1425,10 @@ nav button[aria-current=page]{background:var(--bg)}
 }
 @media (max-width:700px){
   .nav-brand{display:none}
-  .pagehead .head-brand{display:block;width:140px;height:auto;flex:0 0 100%;max-width:140px;margin-bottom:10px}
-  .pagehead .head-team{display:block;font-weight:700;font-size:14px;margin-bottom:10px}
+  /* The one-line logo has no clear space built in, so its icon starts where the text below starts. */
+  .pagehead.branded{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:14px}
+  .pagehead .head-brand{display:block;width:240px;height:auto;flex:0 0 100%;max-width:240px;margin-bottom:2px}
+  .pagehead .head-team{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
   .pagehead .eyebrow{opacity:.85}
 }
 @media (max-width:1099px){
@@ -1453,6 +1455,7 @@ nav button[aria-current=page]{background:var(--bg)}
 nav .myself,nav .team{overflow-wrap:anywhere;min-width:0}
 nav .myself>*:first-child{flex:none}
 .week-blocks{display:flex;flex-wrap:wrap;gap:6px}
+.week-blocks span.bk{white-space:normal}
 .state-pill.st-not-published{background:var(--sage);color:var(--slate-dark)}
 /* Loading: a gold bar along the top, only after a short wait so quick screens don't flicker. */
 body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%;background:var(--gold);z-index:99;opacity:0;animation:loading 1.1s ease-in-out .15s infinite}
@@ -1524,3 +1527,10 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 }
 /* Phone: the links under your name wrap rather than squeeze. */
 @media (max-width:700px){ nav.open .me{flex-wrap:wrap;column-gap:4px} }
+/* The smallest phones: nothing scrolls sideways. */
+@media (max-width:360px){
+  form .pair,.add .pair{flex-wrap:wrap}
+  .idp-table th,.idp-table td{padding-left:3px;padding-right:3px}
+}
+.rsvp-row>a{color:var(--navy)}
+.rsvp-row .avail-me{margin-top:8px}

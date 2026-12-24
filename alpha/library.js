@@ -40,8 +40,12 @@ async function coachNames(teamId = state.teamId) {
   return new Map(rows.map(r => [r.user_id, r.profiles?.display_name || 'Coach']));
 }
 
-const libraryRows = () => q(db.from('activities').select('*').eq('club_id', team().club_id)
-  .or('team_id.is.null,team_id.eq.' + state.teamId).order('name'));
+// Waits for the library sync that runs as the app opens, so a new activity is never missing.
+async function libraryRows() {
+  const club = team().club_id, mine = state.teamId;
+  await state.syncing;
+  return q(db.from('activities').select('*').eq('club_id', club).or('team_id.is.null,team_id.eq.' + mine).order('name'));
+}
 
 // The starter activities are copied into a club's library the first time its DOC opens the app.
 async function loadStarter() {
@@ -77,19 +81,24 @@ function thumb(a, onclick) {
   const box = h(onclick ? 'button' : 'span', { class: 'thumb' + (first ? '' : ' empty'), 'aria-hidden': 'true', ...(onclick ? { type: 'button', tabindex: '-1', onclick } : {}) });
   if (!first) { box.append(h('span', {}, 'No diagram')); return box; }
   const img = h('img', { alt: '', loading: 'lazy' });
-  if (first.startsWith('diagrams/')) img.src = first; else diagramSrc(first).then(src => { if (src) img.src = src; });
+  if (first.startsWith('diagrams/')) {
+    // A small copy (tools/diagrams/make_thumbs.py). A diagram without one yet shows the full picture.
+    img.onerror = () => { img.onerror = null; img.src = first; };
+    img.src = first.replace(/^diagrams\/(.+)\.\w+$/, 'diagrams/thumbs/$1.webp');
+  } else diagramSrc(first).then(src => { if (src) img.src = src; });
   box.append(img);
   return box;
 }
 
 // One diagram, or several separated by ";" (variations), shown as a swipe row with one caption line each.
-function picture(a) {
+// keep: fetch it now so it is there with no signal. Practices do; the library waits until a card is opened.
+function picture(a, keep = true) {
   if (!a.diagram) return null;
   const paths = a.diagram.split(';').map(p => p.trim()).filter(Boolean);
   const caps = (a.diagram_caption || '').split('\n');
   const one = (path, i) => {
     const img = h('img', { class: 'diagram', alt: (paths.length > 1 ? caps[i] : a.diagram_caption) || 'Diagram for ' + a.name, loading: 'lazy' });
-    if (path.startsWith('diagrams/')) { img.src = path; if (navigator.onLine) fetch(path).catch(() => {}); } // fetched now so it is kept for later
+    if (path.startsWith('diagrams/')) { img.src = path; if (keep && navigator.onLine) fetch(path).catch(() => {}); }
     else diagramSrc(path).then(src => { if (src) img.src = src; });
     return img;
   };
@@ -336,14 +345,10 @@ const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
   extra: { status: 'approved', created_by: state.user.id } });
 
 async function libraryView() {
-  const rows = await libraryRows();
-  if (state.editor === undefined) state.editor = (await q(db.from('standard_editors').select('user_id').eq('user_id', state.user.id)).catch(() => [])).length > 0;
-  const names = await coachNames();
-  const updates = await loadUpdates();
-  const pastNotes = onTeam() ? await activityNotes() : new Map();
-  const favorites = await teamFavorites();
-  // Upcoming practices this coach can add to, for "Add to a practice" on each card.
-  const upcoming = onTeam() ? await practicesToPlan() : [];
+  // upcoming: practices this coach can add to, for "Add to a practice" on each card.
+  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs] = await Promise.all([libraryRows(), coachNames(), loadUpdates(),
+    onTeam() ? activityNotes() : new Map(), teamFavorites(), onTeam() ? practicesToPlan() : [],
+    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'))]);
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -459,8 +464,7 @@ async function libraryView() {
 
   const waiting = rows.filter(a => updates.has(a.id) && !a.retired_at).length;
   // The club's progressions: saved sequences. Built in Session Builder; listed and removed here.
-  const progs = (await q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')))
-    .filter(p => !p.hidden_at);
+  const progs = allProgs.filter(p => !p.hidden_at);
   const mayBuild = isHead() || isDoc();
   // Club progressions: whoever made it, head coaches and the DOC. Library ones only by the library editor
   // (then Send changes to every club); a club edit would drift from the library copy.

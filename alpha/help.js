@@ -17,7 +17,7 @@ function helpView() {
       go('Open Session Builder', 'builder')),
 
     sec('Blocks and levels',
-      'Every practice belongs to one of five blocks, each a part of the game: me and the ball, me and my teammates, defending, the moment the ball changes hands, and finishing. The season plan spreads them across your weeks for you.',
+      'Every practice belongs to a block, each a part of the game: me and the ball, me and my teammates, defending, the moment the ball changes hands, and finishing. Younger teams start with fewer of them. The season plan spreads them across your weeks for you.',
       'Each block has a level: Introduction, Development, Application. Every block starts at Introduction and only moves when you move it. A team can use the app well and stay at Introduction all season.',
       'Flex practices are for the team’s favorites or what the team needs that week.'),
 
