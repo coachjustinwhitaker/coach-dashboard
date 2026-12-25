@@ -22,5 +22,5 @@ Test: `python3 tests/draw.py`
 - `facts.js`: stage names, equipment, players and size read from a drawing. `picture.js`: a drawing as a PNG.
 - Drafts live in their own table (`activity_drafts`), on the device first. Only their author can read them.
 - Saving an activity makes one picture per stage (Setup first, if there is one) and keeps the drawing in `activities.drawing`.
-- Needs migration `073_drawings_drafts.sql`. **Not applied to the test database yet.** Apply it before this code goes on the test site.
+- Uses migration `073_drawings_drafts.sql` (applied to the test database Dec 24).
 - Test: `python3 tests/drawings.py`.

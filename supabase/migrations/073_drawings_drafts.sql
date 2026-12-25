@@ -1,4 +1,4 @@
--- Drawings and drafts (Justin, Dec 24). NOT APPLIED to the test database yet: ask Justin first.
+-- Drawings and drafts (Justin, Dec 24). Applied to the test database Dec 24.
 -- The drawing itself is kept on the activity, so it can be opened and changed again. The pictures made from it stay in "diagram".
 alter table public.activities add column drawing jsonb check (octet_length(drawing::text) <= 400000);
 grant select (drawing), insert (drawing), update (drawing) on public.activities to authenticated;
