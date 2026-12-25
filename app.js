@@ -654,7 +654,8 @@ async function renderScreen(stale) {
     h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' + (state.tab === 'home' && !route ? ' branded' : '') }, state.tab === 'home' && !route && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(), state.tab === 'home' && !route && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
-        h('h1', {}, head.title), head.sub && h('div', { class: 'sub' }, head.sub)), head.action),
+        state.tab === 'home' && !route && head.action ? h('div', { class: 'title-row' }, h('h1', {}, head.title), head.action) : h('h1', {}, head.title),
+        head.sub && h('div', { class: 'sub' }, head.sub)), !(state.tab === 'home' && !route) && head.action),
       offlineBanner(), flash(), body)));
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;

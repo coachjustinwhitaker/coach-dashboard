@@ -8,6 +8,7 @@ async function homeView() {
   const mineTeam = onTeam();
   const today = todayIso();
   const of = table => db.from(table).select('*').eq('team_id', state.teamId);
+  const draftsRead = early(mineTeam ? loadIdeas() : Promise.resolve([]));
   const bannerRead = early(setupBanner()), homePostsRead = early(loadPosts({ limit: 4 }));
   const seasonRead = early(q(of('seasons').order('starts_on', { ascending: false }))), standardsRead = early(loadStandards());
   const postsRead = early(mineTeam ? q(db.from('posts').select('*,profiles(display_name),activities(name),post_comments(*),post_reactions(*)')
@@ -34,10 +35,10 @@ async function homeView() {
   const who = id => names.get(id) || 'Coach';
 
   const sub = new Date(today + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-  state.head = { title: 'Home', sub };
+  state.head = { title: 'Home', sub, action: sketchButton() };
   if (!sessions.length && !games.length) {
     return [await bannerRead || h('div', { class: 'card' }, h('p', {}, isHead() ? 'Your season has no practices yet.' : 'No plan yet.'),
-      isHead() && linkTo('Set up the season', 'season'))];
+      isHead() && linkTo('Set up the season', 'season')), homeDraft(await draftsRead)];
   }
 
   const now = new Date().toTimeString().slice(0, 5);
@@ -245,7 +246,7 @@ async function homeView() {
   const weekNo = seasonWeeks.indexOf(shownWeek) + 1;
   const title = weekRow?.focus || (weekFirst ? BLOCKS[weekFirst.block] : 'This week');
   // The theme lives in the story band; the page title is just the week.
-  state.head = { title: 'My week', sub: [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, phase?.name, weekFirst && isBlock(weekFirst.block) && BLOCKS[weekFirst.block]].filter(Boolean).join(' · ') || sub };
+  state.head = { title: 'My week', sub: [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, phase?.name, weekFirst && isBlock(weekFirst.block) && BLOCKS[weekFirst.block]].filter(Boolean).join(' · ') || sub, action: sketchButton() };
   // Home jumps to the week of the team's next practice or game. Say so when that isn't this week.
   const nowWeek = mondayOf(today), jumped = week !== nowWeek;
   const weekOfLabel = w => 'Week of ' + new Date(w + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -411,7 +412,7 @@ async function homeView() {
     assignedList.map(s => h('button', { type: 'button', class: 'assigned-row', onclick: () => openBuilder(s) },
       h('span', {}, h('strong', {}, dayName(s.session_on)), h('span', { class: 'muted block' }, isHead() ? who(s.assigned_to) : BLOCKS[s.block])),
       h('span', { class: 'state-pill ' + stateClass(planState(s, items)) }, s.submitted_at ? (isHead() ? 'Ready for review' : 'With head coach') : 'Building'))));
-  side.prepend(...[strip, assignedCard, lastReflection].filter(Boolean));
+  side.prepend(...[strip, assignedCard, homeDraft(await draftsRead), lastReflection].filter(Boolean));
   return h('div', { class: 'home home-week' },
     h('div', { class: 'col' }, banner, lookBack, weekCard, story, comingUp, offWeek && h('div', { class: 'home-next' }, offWeek), latestLine),
     side);

@@ -517,6 +517,7 @@ function openSetup(mode) {
 }
 $('go').onclick = () => {
   const v = makeView(); $('setup').close();
+  try { localStorage.setItem('fw-field', JSON.stringify(v)); } catch {}
   if (setupFor === 'new') return open(add({ name: newName || 'Untitled diagram', stages: [{ name: '', d: { view: v, zones: [], items: starters(v), lines: [] } }] }));
   const H = o => o.kind === 'grid' ? o.length : layout(o).depth; let cut = 0;
   change(() => {                                                       // every stage: keep the players where they are, measured from the goal
@@ -694,7 +695,13 @@ if (inApp) {
     const m = e.data || {};
     if (m.type === 'open') {
       $('name').readOnly = !!m.lockName; newName = m.name || '';
-      if (m.doc) { docs[m.doc.id] = m.doc; if (m.name) m.doc.name = m.name; open(m.doc.id); } else openSetup('new');
+      if (m.doc) { docs[m.doc.id] = m.doc; if (m.name) m.doc.name = m.name; open(m.doc.id); }
+      else if (m.quick) {                                              // straight to a field: the last one used here, else half a field at the team's size. Nothing is kept until something is drawn.
+        let v = null; try { v = JSON.parse(localStorage.getItem('fw-field')); } catch {}
+        if (!v?.kind) { set.kind = 'field'; set.part = 'half'; set.format = FIELDS[m.quick] ? m.quick : '11v11'; v = makeView(); }
+        const n = { name: 'Untitled diagram', id: uid() + uid(), created: Date.now(), stages: [{ name: '', d: { view: v, zones: [], items: starters(v), lines: [] } }] };
+        docs[n.id] = n; open(n.id);
+      } else openSetup('new');
     } else if (m.type === 'status') { $('status').replaceChildren(m.mark + ' ', el('span', { textContent: m.text })); $('status').title = m.text; }
     else if (m.type === 'pictures') {
       try { const out = []; for (const p of facts.pictures(m.doc)) out.push({ label: p.label, blob: await toPng(p.d) }); tell({ type: 'pictures', out }); }

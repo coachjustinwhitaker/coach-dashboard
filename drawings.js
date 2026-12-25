@@ -102,10 +102,11 @@ function drawFrame(onMessage) {
   return { frame, say: m => frame.contentWindow?.postMessage(m, location.origin), stop: () => removeEventListener('message', hear) };
 }
 // doc: a drawing to open, or null for a new one. change(doc) runs after every change. done() once it's closed.
-function openDrawing({ doc, name, lockName, change, done }) {
+// quick: a game size ('9v9') to open straight on a field, with no questions first.
+function openDrawing({ doc, name, lockName, quick, change, done }) {
   if (drawTool.box || drawTool.ignoreBack) return;
   const tool = drawFrame(m => {
-    if (m.type === 'ready') { tool.say({ type: 'open', doc, name, lockName }); wait.hidden = true; }
+    if (m.type === 'ready') { tool.say({ type: 'open', doc, name, lockName, quick }); wait.hidden = true; }
     else if (m.type === 'change') change(m.doc);
     else if (m.type === 'close') box.close();
   });
@@ -126,6 +127,29 @@ function openDrawing({ doc, name, lockName, change, done }) {
   ideas.told = (mark, text) => tool.say({ type: 'status', mark, text });
   box.showModal();
   tool.frame.focus();
+}
+// A brand new drawing, kept as a draft from the first change. done(draft) gets null if nothing was drawn.
+function sketchIdea(quick, done) {
+  let d = null;
+  openDrawing({ doc: null, name: '', quick, change: doc => {
+    d ||= newIdea();
+    d.drawing = doc;
+    d.fields = { ...d.fields, name: doc.name === 'Untitled diagram' ? '' : doc.name };
+    saveIdea(d);
+  }, done: () => done(d) });
+}
+// Home: one tap to a field, and the latest draft if there is one.
+const sketchButton = () => onTeam() && h('button', { type: 'button', class: 'secondary sketch', onclick: () => {
+  const age = Number((team().age_group || '').replace(/\D/g, '')) || 13;
+  sketchIdea(age <= 10 ? '7v7' : age <= 12 ? '9v9' : '11v11', d => { if (d) { state.flash = { text: 'Saved as a draft. Only you can see it.' }; render(); } });
+} }, 'Sketch an idea');
+function homeDraft(list) {
+  const d = list[0];
+  if (!d) return null;
+  return h('div', { class: 'card home-draft' }, h('div', { class: 'label' }, 'Pick up your draft'),
+    h('button', { type: 'button', class: 'draft-open', onclick: () => openDraft(d) }, drawingThumb(d.drawing),
+      h('span', {}, h('strong', {}, ideaName(d) + ' ›'), d.note && h('span', { class: 'muted' }, d.note))),
+    list.length > 1 && h('button', { type: 'button', class: 'link', onclick: () => { state.libView = 'drafts'; goTo('library'); } }, 'All ' + list.length + ' drafts ›'));
 }
 // The pictures an activity shows, made by the same page out of sight: [{ label, blob }].
 function drawingPictures(doc) {

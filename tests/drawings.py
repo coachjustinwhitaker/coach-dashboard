@@ -34,6 +34,25 @@ with sync_playwright() as p:
             page.click('.pagehead >> text=New activity')
             page.wait_for_selector('.start-ways')
 
+        # Home: one tap to a field. Nothing drawn, nothing kept. Something drawn: back on Home with the draft waiting.
+        home = lambda: (page.evaluate('goTo("home")'), page.wait_for_selector('.home-week'))
+        home(); fits('home'); shot('home')
+        expect('no draft card yet', page.locator('.home-draft').count(), 0)
+        page.click('text=Sketch an idea')
+        frame.locator('#tool-us').wait_for()
+        expect('straight to half a field', frame.locator('#field').inner_text().startswith('11v11 · Half field'))
+        frame.locator('#back').click(); page.wait_for_selector('.draw-box', state='detached')
+        expect('nothing drawn, nothing kept', page.evaluate(DRAFTS), [])
+        page.click('text=Sketch an idea')
+        place('us', .4, .6)
+        frame.locator('#back').click()
+        page.wait_for_selector('.home-draft')
+        expect('says what happened', page.locator('text=Saved as a draft').count(), 1)
+        fits('home with a draft'); shot('home2')
+        page.click('.home-draft .draft-open'); page.wait_for_selector('.draft-about')
+        library('drafts'); page.click('.draft-card >> text=Delete'); page.wait_for_timeout(1000)
+        expect('draft deleted', page.evaluate(DRAFTS), [])
+
         # Backing out before starting leaves nothing behind.
         new(); fits('ways in'); shot('ways')
         page.click('text=Draw it first')

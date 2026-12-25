@@ -606,15 +606,7 @@ async function activityPage() {
 
 // Two ways in: some nights it starts with a picture, some nights with a name.
 function newActivityStart(back) {
-  const drawFirst = () => {
-    let d = null;
-    openDrawing({ doc: null, name: '', change: doc => {
-      d ||= newIdea();
-      d.drawing = doc;
-      d.fields = { ...d.fields, name: doc.name === 'Untitled diagram' ? '' : doc.name };
-      saveIdea(d);
-    }, done: () => { if (d) { state.draftId = d.id; render(); } } });
-  };
+  const drawFirst = () => sketchIdea(null, d => { if (d) { state.draftId = d.id; render(); } });
   const way = (title, says, onclick) => h('button', { type: 'button', class: 'card start-way', onclick }, h('strong', {}, title), h('span', { class: 'muted' }, says));
   const mine = listIdeas().slice(0, 3);
   return [h('h1', {}, 'New activity'), back,
