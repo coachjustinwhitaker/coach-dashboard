@@ -38,12 +38,12 @@ with sync_playwright() as p:
         home = lambda: (page.evaluate('goTo("home")'), page.wait_for_selector('.home-week'))
         home(); fits('home'); shot('home')
         expect('no draft card yet', page.locator('.home-draft').count(), 0)
-        page.click('text=Sketch an idea')
+        page.click('.sketch-float' if width <= 700 else '.pagehead .sketch')
         frame.locator('#tool-us').wait_for()
         expect('straight to half a field', frame.locator('#field').inner_text().startswith('11v11 · Half field'))
         frame.locator('#back').click(); page.wait_for_selector('.draw-box', state='detached')
         expect('nothing drawn, nothing kept', page.evaluate(DRAFTS), [])
-        page.click('text=Sketch an idea')
+        page.click('.sketch-float' if width <= 700 else '.pagehead .sketch')
         place('us', .4, .6)
         frame.locator('#back').click()
         page.wait_for_selector('.home-draft')
@@ -52,6 +52,21 @@ with sync_playwright() as p:
         page.click('.home-draft .draft-open'); page.wait_for_selector('.draft-about')
         library('drafts'); page.click('.draft-card >> text=Delete'); page.wait_for_timeout(1000)
         expect('draft deleted', page.evaluate(DRAFTS), [])
+
+        # The floating button: a phone only, on Home, Feed and Library, and it leaves the screen as it was.
+        if width <= 700:
+            seen = {}
+            for t in ('home', 'feed', 'library', 'builder', 'reflections', 'roster', 'idps'):
+                page.evaluate('t => goTo(t)', t); page.wait_for_timeout(500); seen[t] = page.locator('.sketch-float').count()
+            expect('where it floats', [t for t, n in seen.items() if n], ['home', 'feed', 'library'])
+            library(); page.fill('.lib-main input[type=search]', 'rondo'); expect('out of the way while typing', page.locator('.sketch-float').is_visible(), False)
+            page.evaluate('document.activeElement.blur()')
+            page.click('.sketch-float'); place('us', .4, .6); frame.locator('#back').click()
+            page.wait_for_selector('.sketch-note'); fits('note')
+            expect('the search is still there', page.input_value('.lib-main input[type=search]'), 'rondo')
+            page.click('.sketch-note >> text=Open it'); page.wait_for_selector('.draft-about')
+            page.evaluate('state.search = ""'); library('drafts'); page.click('.draft-card >> text=Delete'); page.wait_for_timeout(900)
+        else: home(); expect('no floating button', page.locator('.sketch-float').is_visible(), False)
 
         # Backing out before starting leaves nothing behind.
         new(); fits('ways in'); shot('ways')

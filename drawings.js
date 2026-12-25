@@ -141,10 +141,25 @@ function sketchIdea(quick, done) {
   }, done: () => done(d) });
 }
 // Home: one tap to a field, and the latest draft if there is one.
-const sketchButton = () => onTeam() && h('button', { type: 'button', class: 'secondary sketch', onclick: () => {
-  const age = Number((team().age_group || '').replace(/\D/g, '')) || 13;
-  sketchIdea(age <= 10 ? '7v7' : age <= 12 ? '9v9' : '11v11', d => { if (d) { state.flash = { text: 'Saved as a draft. Only you can see it.' }; render(); } });
-} }, 'Sketch an idea');
+const teamField = () => { const age = Number((team().age_group || '').replace(/\D/g, '')) || 13; return age <= 10 ? '7v7' : age <= 12 ? '9v9' : '11v11'; };
+// Home draws again to show the draft. Any other screen is left exactly as it was (a half-written post stays), with a short note.
+const sketch = () => { const from = state.tab; sketchIdea(teamField(), d => {
+  if (!d) return;
+  if (from === 'home') { state.flash = { text: 'Saved as a draft. Only you can see it.' }; render(); }
+  else sketchNote(d);
+}); };
+function sketchNote(d) {
+  document.querySelector('.sketch-note')?.remove();
+  const note = h('div', { class: 'sketch-note', role: 'status' }, h('span', {}, 'Saved as a draft.'), h('button', { type: 'button', onclick: () => { note.remove(); openDraft(d); } }, 'Open it'));
+  document.body.append(note);
+  setTimeout(() => note.remove(), 6000);
+}
+const pencil = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+  p.setAttribute('d', 'M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19l-4 1zM14.500 6.500l3 3'); s.append(p); return s; };
+// Mac and iPad: beside the title on Home. Phone: floating above the bottom bar on Home, Feed and Library, never where a coach is planning or running a practice.
+const sketchButton = () => onTeam() && h('button', { type: 'button', class: 'secondary sketch', onclick: sketch }, 'Sketch an idea');
+const sketchFloat = () => onTeam() && ['home', 'feed', 'library'].includes(state.tab) && h('button', { type: 'button', class: 'sketch-float', 'aria-label': 'Sketch an idea', onclick: sketch }, pencil(), 'Sketch');
 function homeDraft(list) {
   const d = list[0];
   if (!d) return null;

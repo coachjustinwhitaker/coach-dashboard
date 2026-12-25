@@ -266,9 +266,12 @@ async function homeView() {
       BLOCKS[b] + ' · ' + LEVELS[weekSessions.find(x => x.block === b).level]))),
     h('p', { class: 'big-line' }, words.developing || (isHead() ? h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops ›') : '–')),
     h('div', { class: 'part-why' }, h('div', { class: 'label' }, 'Why it matters'), h('p', {}, words.why || '–')),
-    h('div', {}, h('div', { class: 'label' }, 'Focus skills'), blocksThisWeek.length ? blocksThisWeek.map(b => {
+    // Picked skills fold away so the intention leads. A block still waiting for its skills keeps its link in sight.
+    blocksThisWeek.some(b => skillsOf(b).length) && h('details', { class: 'focus-fold' }, h('summary', {}, 'Focus skills'),
+      blocksThisWeek.filter(b => skillsOf(b).length).map(b => h('div', {}, blockShort(b) + ': ' + skillsOf(b).join(', ')))),
+    (!blocksThisWeek.length || isHead() && blocksThisWeek.some(b => !skillsOf(b).length)) && h('div', {}, h('div', { class: 'label' }, 'Focus skills'), blocksThisWeek.length ? blocksThisWeek.map(b => {
       const k = skillsOf(b);
-      return k.length ? h('div', {}, blockShort(b) + ': ' + k.join(', '))
+      return k.length ? null
         : isHead() ? h('div', { class: 'muted' }, blockShort(b) + ': ', h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'pick focus skills ›')) : null;
     }) : h('div', { class: 'muted' }, 'No block practices this week.')),
     weekRow?.watch && h('div', {}, h('div', { class: 'label' }, 'Watch in the game'), h('p', {}, weekRow.watch)));
@@ -387,14 +390,14 @@ async function homeView() {
 
   // Needs from every team you coach, in one card. With more than one team they're grouped, the team named once.
   const allNeeds = [...needs.map(el => ({ team: state.teamId, el })), ...others.needs];
-  const LIMIT = 5, shownNeeds = state.homeNeedsAll ? allNeeds : allNeeds.slice(0, LIMIT);
+  const LIMIT = 3, shownNeeds = state.homeNeedsAll ? allNeeds : allNeeds.slice(0, LIMIT);
   const groupsOf = many ? myTeams().map(t => [t, shownNeeds.filter(n => n.team === t.id)]).filter(([, r]) => r.length) : [[team(), shownNeeds]];
   const strip = allNeeds.length > 0 && h('div', { class: 'card needs-card' },
     h('div', { class: 'card-head' }, h('h2', {}, 'Needs you'), h('span', { class: 'count-badge' }, allNeeds.length + (allNeeds.length === 1 ? ' item' : ' items'))),
     groupsOf.map(([t, rows]) => h('div', { class: 'need-group' },
       many && h('span', { class: 'team-tag' }, h('span', { class: 'dot ttbg' + teamTone(t.id), 'aria-hidden': 'true' }), t.name),
       rows.map(n => n.el))),
-    allNeeds.length > LIMIT && !state.homeNeedsAll && h('button', { type: 'button', class: 'link', onclick: () => { state.homeNeedsAll = true; render(); } }, '+ ' + (allNeeds.length - LIMIT) + ' more'));
+    allNeeds.length > LIMIT && !state.homeNeedsAll && h('button', { type: 'button', class: 'link', onclick: () => { state.homeNeedsAll = true; render(); } }, 'See all ' + allNeeds.length + ' ›'));
   const teamTabs = null; // the team menu decides whose story and form show
   const weekCard = h('div', { class: 'card week-card' },
     h('div', { class: 'week-row' }, h('h2', {}, shownLabel), weekSwitch),
@@ -404,7 +407,9 @@ async function homeView() {
   const comingUp = cards.length > 0 && h('div', { class: 'home-next' },
     h('div', { class: 'section-head' }, h('div', { class: 'label section-label' }, 'Coming up'),
       isHead() && weekFirst && h('button', { type: 'button', class: 'secondary small', onclick: () => openWeek(shownWeek) }, jumped || state.homeNext ? 'Plan that week' : 'Plan this week')),
-    h('div', { class: 'week-cards' }, cards));
+    // Two at a time. The strip above still shows the whole week.
+    h('div', { class: 'week-cards' }, state.homeAllCards ? cards : cards.slice(0, 2)),
+    cards.length > 2 && !state.homeAllCards && h('button', { type: 'button', class: 'link see-all', onclick: () => { state.homeAllCards = true; render(); } }, 'See all ' + cards.length + ' ›'));
   // A wide screen has two columns; a phone stacks them with what needs you first (see app.css).
   // Every practice out with an assistant, this week or later, so both coaches can see where it stands.
   const assignedList = handed.filter(s => isHead() || assignedToMe(s));
