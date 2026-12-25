@@ -32,6 +32,8 @@ async function loadIdeas() {
   return listIdeas();
 }
 const listIdeas = () => [...ideas.all.values()].filter(d => !d.gone && !d.activity_id).sort((a, b) => b.edited - a.edited);
+// Changes to a drawing that aren't on their activity yet.
+const waitingIdeas = () => [...ideas.all.values()].filter(d => !d.gone && d.activity_id && d.drawing).sort((a, b) => ideaName(a).localeCompare(ideaName(b)));
 const ideaFor = activityId => [...ideas.all.values()].filter(d => !d.gone && d.activity_id === activityId).sort((a, b) => b.edited - a.edited)[0];
 const newIdea = activityId => ({ id: crypto.randomUUID(), activity_id: activityId || null, note: null, drawing: null, fields: {}, edited: Date.now() });
 

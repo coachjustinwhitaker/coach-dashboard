@@ -408,8 +408,10 @@ async function libraryView() {
       .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
     filters.hidden = blockRow.hidden = state.libView === 'drafts';
     if (state.libView === 'drafts') {
-      const mine = listIdeas().filter(d => ideaName(d).toLowerCase().includes(text) || (d.note || '').toLowerCase().includes(text));
-      list.replaceChildren(h('p', { class: 'muted count-line' }, 'Only you can see your drafts.'), ...mine.map(d => draftCard(d, () => { drawChips(); })));
+      const match = d => ideaName(d).toLowerCase().includes(text) || (d.note || '').toLowerCase().includes(text);
+      const mine = listIdeas().filter(match), waiting = waitingIdeas().filter(match);
+      list.replaceChildren(h('p', { class: 'muted count-line' }, 'Only you can see your drafts.'), ...mine.map(d => draftCard(d, () => { drawChips(); })),
+        ...(waiting.length ? [h('h3', {}, 'Waiting on an activity'), h('p', { class: 'muted' }, 'Open one, check it, then Save changes to put it on the activity.'), ...waiting.map(d => draftCard(d, () => { drawChips(); }))] : []));
       return;
     }
     if (state.libView === 'progressions') {
@@ -423,9 +425,9 @@ async function libraryView() {
   };
   // The same filter chips as Session Builder's library panel.
   const draftCount = rows.filter(a => a.draft && !a.retired_at).length;
-  if (state.libView === 'review' && !draftCount || state.libView === 'drafts' && !myDrafts.length) state.libView = 'all';
+  if (state.libView === 'review' && !draftCount || state.libView === 'drafts' && !myDrafts.length && !waitingIdeas().length) state.libView = 'all';
   // Only the library editor has drafts: activities the miner built that are not approved yet.
-  const VIEWS_LIB = { all: 'All', ...(myDrafts.length > 0 && { drafts: 'My drafts' }), warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
+  const VIEWS_LIB = { all: 'All', ...((myDrafts.length > 0 || waitingIdeas().length > 0) && { drafts: 'My drafts' }), warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
     ...(state.editor && draftCount > 0 && { review: 'Needs review (' + draftCount + ')' }) };
   const viewFits = a => (state.libView === 'review') === !!a.draft && ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
     favorites: favorites.has(a.id) })[state.libView || 'all'] !== false;
@@ -559,13 +561,13 @@ async function libraryView() {
 
 // Drafts: ideas that aren't in the library yet. Only their author sees them.
 const ideaName = d => d.fields?.name || (d.drawing?.name !== 'Untitled diagram' && d.drawing?.name) || 'Untitled draft';
-const openDraft = d => { Object.assign(state, { editActivity: null, draftId: d.id }); goTo('activity'); };
+const openDraft = d => { Object.assign(state, d.activity_id ? { editActivity: d.activity_id, draftId: null } : { editActivity: null, draftId: d.id }); goTo('activity'); };
 function draftCard(d, onDelete) {
   const el = h('div', { class: 'card draft-card' });
   const when = new Date(d.edited).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   const show = () => el.replaceChildren(
     h('button', { type: 'button', class: 'draft-open', onclick: () => openDraft(d) }, drawingThumb(d.drawing),
-      h('span', {}, h('strong', {}, ideaName(d)), d.note && h('span', {}, d.note), h('span', { class: 'muted' }, 'Draft · ' + when))),
+      h('span', {}, h('strong', {}, ideaName(d)), d.note && h('span', {}, d.note), h('span', { class: 'muted' }, (d.activity_id ? 'New drawing, not on the activity yet · ' : 'Draft · ') + when))),
     h('button', { type: 'button', class: 'link', 'aria-label': 'Delete draft: ' + ideaName(d), onclick: () => {
       dropIdea(d); onDelete?.();
       el.replaceChildren(h('span', { class: 'grow' }, ideaName(d) + ' deleted.'), h('button', { type: 'button', class: 'link', onclick: () => { dropIdea(d, false); show(); onDelete?.(); } }, 'Undo'));
