@@ -24,7 +24,8 @@
     seasons: [{ id: S, team_id: T, name: 'Demo season', starts_on: day(-56), ends_on: day(70), plan_mix: null }],
     schedule_rules: [1, 3].map(w => ({ id: 'r' + w, season_id: S, team_id: T, kind: 'practice', weekday: w, effective_from: day(-56), start_time: '17:30:00', end_time: '19:00:00', location: 'Demo Park', title: null })),
     season_phases: [{ id: 'ph1', season_id: S, team_id: T, name: 'Early season', starts_on: day(-28), ends_on: day(28), aim: 'Play through pressure', success: null }],
-    week_focus: [{ season_id: S, team_id: T, week_of: day(-((new Date().getDay() + 6) % 7)), focus: 'Find the open side', developing: null, why: 'Look up early', watch: 'Where do they look?' }],
+    // This week, and the week of the practice three days out (ses-4), so tests don't depend on the day they run.
+    week_focus: [...new Set([0, 3].map(n => day(n - (new Date(Date.now() + n * 864e5).getDay() + 6) % 7)))].map(week_of => ({ season_id: S, team_id: T, week_of, focus: 'Find the open side', developing: null, why: 'Look up early', watch: 'Where do they look?' })),
     games: [-8, 5].map((d, i) => ({ id: 'g' + i, season_id: S, team_id: T, played_on: day(d), kickoff: '10:00:00', venue: 'home', location: null, opponent: 'Demo Rovers',
       game_type: 'league', our_score: d < 0 ? 2 : null, their_score: d < 0 ? 1 : null, cancelled: false, summary: null, keys: [], milestone: false })),
     feedback: [{ id: 'f1', session_id: 'ses-0', team_id: T, session_activity_id: null, activity_id: null, author_id: ME, difficulty: 'moderate', objective: 'yes', comment: 'Good energy.', created_at: day(-9) }],
