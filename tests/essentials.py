@@ -89,6 +89,14 @@ with sync_playwright() as p:
         if page.locator('.ess-card').count() != 5:
             failures.append(f'{width}: expected 4 steps and Reflect')
         shot(page, 'week')
+        # Swap shows what each game is, and how to run it, before it's picked.
+        page.click('.ess-card >> nth=1 >> .ess-swap > summary')
+        page.wait_for_selector('.ess-choice')
+        page.click('.ess-choice >> nth=0 >> .ess-how > summary')
+        page.wait_for_selector('.ess-choice .ess-body h2')
+        check(page, errors, f'{width} swap')
+        shot(page, 'swap')
+        page.click('.ess-card >> nth=1 >> .ess-swap > summary')
         page.click('text=Start practice')
         page.wait_for_selector('.ess-card.is-open .ess-foot')
         check(page, errors, f'{width} open')
@@ -111,15 +119,19 @@ with sync_playwright() as p:
         shot(page, 'reflect')
         page.click('button:has-text("Sometimes")')
         page.click('button:has-text("Too hard")')
+        page.fill('#ess-note', 'Bring more cones')
         page.click('button:has-text("Save")')
         page.wait_for_timeout(200)
+        if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "journal_entries" && w[1] === "insert" && [].concat(w[2])[0].body === "Bring more cones")'):
+            failures.append(f'{width}: note to self not saved')
         if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "feedback" && w[2].objective === "partly" && w[2].difficulty === "hard")'):
             failures.append(f'{width}: check-in not saved')
         # The answers are played back before the next practice.
         page.evaluate('mockDb.feedback = [{ session_id: "e0", team_id: "team-1", author_id: "user-me", objective: "partly", difficulty: "hard" }]')
+        page.evaluate('mockDb.journal_entries = [{ id: "j1", session_id: "e0", team_id: "team-1", author_id: "user-me", body: "Bring more cones" }]')
         page.click('[aria-label="Week after"]')
         page.wait_for_selector('.ess-last')
-        if 'sometimes' not in page.inner_text('.ess-last') or 'too hard' not in page.inner_text('.ess-last'):
+        if 'sometimes' not in page.inner_text('.ess-last') or 'too hard' not in page.inner_text('.ess-last') or 'Bring more cones' not in page.inner_text('.ess-last'):
             failures.append(f'{width}: last time note wrong: ' + page.inner_text('.ess-last'))
         check(page, errors, f'{width} week 2')
         page.on('dialog', lambda d: d.accept())

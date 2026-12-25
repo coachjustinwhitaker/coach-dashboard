@@ -364,6 +364,13 @@
      "Players confused? Show one round at walking speed."
     ]
    }
-  }
+  },
+  "needs": [
+   "A ball for every player, or at least one between two",
+   "40 or more cones",
+   "Pinnies in 2 colors",
+   "2 small goals (cones work)",
+   "Goals for the 7v7 game"
+  ]
  }
 }

@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=4').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=5').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // The library club's row isn't readable by coaches, so ask for its id.
 let essLibId;
@@ -177,12 +177,13 @@ async function essWeek(content, season) {
       h('h1', {}, w.focus),
       h('p', {}, w.why),
       h('p', { class: 'ess-watch' }, h('strong', {}, 'Watch for: '), 'players ' + w.idea + '.')),
-    lastTime && h('p', { class: 'card ess-last' }, lastTime),
+    lastTime,
     h('div', { class: 'ess-days ' + essColor(w) }, [0, 1].map(d => {
       const s = sessions[ess.week * 2 + d];
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; ess.step = null; essKeep(); render(); } }, shortDate(s.session_on));
     })),
     time && h('p', { class: 'muted' }, time + ' · about 75 minutes'),
+    steps.length > 0 && content.needs && h('div', { class: 'card ess-needs' }, h('div', { class: 'eyebrow' }, 'What you’ll need'), h('ul', {}, content.needs.map(x => h('li', {}, x)))),
     list.box,
     !items.length && essChoose(session),
     list.start,
@@ -197,8 +198,9 @@ async function essWeek(content, season) {
 // Play, practice, play: each part is headed by how to coach it.
 const ESS_PARTS = { play: ['Play', 'Let them play. Notice the good things they try.'],
   practice: ['Practice', 'Help them figure it out. Show it if needed, then let them try again.'],
-  game: ['Play', 'Step back and enjoy it. Cheer what they figured out.'] };
-const essPart = step => step.reflect ? null : step.closing ? 'game' : step.slot === 'opening' ? 'play' : 'practice';
+  game: ['Play', 'Step back and enjoy it. Cheer what they figured out.'],
+  after: ['After practice', 'Once the players have gone.'] };
+const essPart = step => step.reflect ? 'after' : step.closing ? 'game' : step.slot === 'opening' ? 'play' : 'practice';
 
 // The practice and the game as a list. Tapping one opens it in place, and only one is open at a time.
 // Opening and closing happens on the screen as it is, so it works with a weak signal.
@@ -210,13 +212,14 @@ function essList(content, session, w, steps, items) {
   const cards = steps.map((step, n) => {
     const a = step.activities;
     const name = step.reflect ? 'Reflect' : step.closing ? content.closing.name : a.name;
-    const kicker = step.reflect ? 'After practice · 2 questions' : (step.closing ? content.closing.minutes : step.minutes) + ' min';
+    const kicker = step.reflect ? '2 questions' : (step.closing ? content.closing.minutes : step.minutes) + ' min';
     const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
       h('span', { class: 'ess-num' }, step.reflect ? '✓' : n + 1),
-      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), !step.reflect && !step.closing && h('span', { class: 'muted block' }, noteFor(step))));
+      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), !step.reflect && !step.closing && h('span', { class: 'muted block' }, noteFor(step) || essLine(content, a)),
+        h('span', { class: 'ess-tap' }, step.reflect ? 'Tap to answer' : 'Tap for how to run it'), h('span', { class: 'ess-shut' }, 'Tap to close')));
     const body = h('div', { class: 'ess-body', hidden: true });
     const part = essPart(step);
-    const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : part === 'practice' ? ' ess-practice' : '') }, head, body, a && isHead() && essSwap(step, items));
+    const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : part === 'practice' ? ' ess-practice' : '') }, head, body, a && isHead() && essSwap(content, step, items));
     return { step, name, head, body, card };
   });
   function show() {
@@ -262,7 +265,15 @@ function essBody(content, session, w, { step, name }, n, next) {
   if (step.closing) return [h('h2', {}, 'How to play'), h('p', {}, content.closing.text),
     say(content.closing.say), watch('Players ' + w.idea + '.'),
     fold('At the end', h('p', {}, content.closing.ask)), foot];
-  const a = step.activities;
+  return [essHow(content, step.activities, name), foot];
+}
+
+// How to run a library activity.
+function essHow(content, a, name) {
+  const say = text => text && h('div', { class: 'ess-say' }, h('div', { class: 'eyebrow' }, 'Say this'), h('p', {}, '“' + text + '”'));
+  const watch = text => text && h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('p', {}, text));
+  const fold = (title, ...inside) => h('details', { class: 'ess-more' }, h('summary', {}, title), inside);
+  const list = (tag, lines) => h(tag, {}, lines.map(x => h('li', {}, x)));
   const own = content.cards?.[a.slug];
   const [first] = (a.coaching_points || '').split('\n');
   const [cue, ask] = first.split(' Ask: ');
@@ -274,21 +285,41 @@ function essBody(content, session, w, { step, name }, n, next) {
     say(own ? own.say : ask), watch(own ? own.watch : cue),
     own && fold('Easier or harder', list('ul', own.adjust)),
     extra.length > 0 && fold('Rules and more', extra.map(([k, v]) => [h('h3', {}, k), h('p', { class: 'ess-lines' }, v)])),
-    a.equipment && fold('Equipment', h('p', {}, a.equipment)),
-    foot];
+    a.equipment && fold('Equipment', h('p', {}, a.equipment))].filter(Boolean);
 }
 
-// Swap one activity for another of the same block that isn't already in this practice.
-function essSwap(item, items) {
+// The one line that says what players do.
+const essLine = (content, a) => content.weeks.filter(w => !w.coach_choice)
+  .flatMap(w => [w.opening, ...w.days.flatMap(d => [d.a, d.b])]).find(x => x.slug === a.slug)?.note || a.objective;
+
+// Swap one activity for another of the same block that isn't already in this practice. Each choice
+// says what players do, and can be read all the way through before it's picked.
+function essSwap(content, item, items) {
   const box = h('details', { class: 'ess-swap' }, h('summary', {}, '⇄ Swap'));
   box.addEventListener('toggle', async () => {
-    if (!box.open || box.querySelector('button')) return;
+    if (!box.open || box.dataset.filled) return;
+    box.dataset.filled = '1';
+    let all;
+    try {
+      all = await q(db.from('activities').select('*').eq('club_id', await essLib()).is('team_id', null)
+        .eq('block', item.activities.block).order('name'));
+    } catch (e) {
+      delete box.dataset.filled;
+      box.open = false;
+      state.flash = { text: 'Could not load the other games.', error: true };
+      return render();
+    }
     const used = new Set(items.map(i => i.activity_id));
-    const all = await q(db.from('activities').select('id,name,kind').eq('club_id', await essLib()).is('team_id', null)
-      .eq('block', item.activities.block).order('name'));
     const opening = item.slot === 'opening';
-    box.append(...all.filter(a => !used.has(a.id) && (a.kind === 'opening SSG') === opening).map(a =>
-      h('button', { type: 'button', class: 'secondary', onclick: () => act(() => essReplace(item, a.id)) }, a.name)));
+    const choices = all.filter(a => !used.has(a.id) && (a.kind === 'opening SSG') === opening);
+    box.append(choices.length ? h('p', { class: 'muted' }, 'Pick a different game. Your week’s idea stays the same.')
+      : h('p', { class: 'muted' }, 'No other games for this spot yet.'),
+      ...choices.map(a => {
+        const how = h('details', { class: 'ess-how' }, h('summary', {}, 'How to run it'));
+        how.addEventListener('toggle', () => { if (how.open && how.children.length === 1) how.append(h('div', { class: 'ess-body' }, essHow(content, a, a.name))); });
+        return h('div', { class: 'ess-choice' }, h('strong', {}, a.name), h('p', {}, essLine(content, a)), how,
+          h('button', { type: 'button', class: 'secondary', onclick: () => act(() => essReplace(item, a.id)) }, 'Use this one'));
+      }));
   });
   return box;
 }
@@ -340,15 +371,41 @@ function essTimer(key, minutes) {
   return button;
 }
 
-// Two questions, saved together on the practice.
+// Two questions, saved together on the practice, and an optional note only its author can read.
+// The note goes in the same private journal Coach uses.
+const essDrafts = new Map(); // what's been typed and not saved, so a redraw doesn't lose it
 function essCheckIn(session, w) {
   const answers = {};
+  let entry; // the note already saved for this practice; undefined until it has loaded
+  const mineNote = () => db.from('journal_entries').select('id,body').eq('session_id', session.id).eq('author_id', state.user.id).is('session_activity_id', null);
+  const note = h('textarea', { id: 'ess-note', rows: 2, maxlength: 500, placeholder: 'Jake needs a partner. Bring more cones.' });
+  note.value = essDrafts.get(session.id) || '';
+  const ready = () => { save.disabled = !Object.keys(answers).length && !essDrafts.has(session.id); };
+  note.addEventListener('input', () => { essDrafts.set(session.id, note.value); ready(); });
+  q(mineNote()).then(([found]) => {
+    entry = found || null;
+    if (found && !essDrafts.has(session.id)) note.value = found.body || '';
+  }).catch(() => {});
   const save = h('button', { type: 'button', class: 'primary ess-go', disabled: true, onclick: () => act(async () => {
-    await q(db.from('feedback').upsert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers },
-      { onConflict: 'session_id,session_activity_id,author_id' }));
+    if (Object.keys(answers).length) {
+      // Not an upsert: coaches may only change the answers on a saved row, and an upsert rewrites every column.
+      const [mine] = await q(db.from('feedback').select('id').eq('session_id', session.id).eq('author_id', state.user.id).is('session_activity_id', null));
+      await q(mine ? db.from('feedback').update(answers).eq('id', mine.id)
+        : db.from('feedback').insert({ session_id: session.id, team_id: state.teamId, author_id: state.user.id, ...answers }));
+    }
+    if (essDrafts.has(session.id)) {
+      const body = essDrafts.get(session.id).trim();
+      const [found] = await q(mineNote());
+      // An emptied note is removed; one that hadn't loaded yet when it was left empty stays.
+      if (body) await q(found ? db.from('journal_entries').update({ body }).eq('id', found.id)
+        : db.from('journal_entries').insert({ body, team_id: state.teamId, session_id: session.id, written_on: session.session_on }));
+      else if (found && entry) await q(db.from('journal_entries').delete().eq('id', found.id));
+      essDrafts.delete(session.id);
+    }
     ess.step = null;
     essKeep();
   }, 'Saved. Nice work today.') }, 'Save');
+  ready();
   const question = (text, field, options) => {
     const buttons = options.map(([value, label]) => h('button', { type: 'button', class: 'secondary', 'aria-pressed': 'false', onclick: e => {
       answers[field] = value; save.disabled = false;
@@ -358,6 +415,8 @@ function essCheckIn(session, w) {
   };
   return [question(w.ask, 'objective', [['yes', 'Yes'], ['partly', 'Sometimes'], ['no', 'Not yet']]),
     question('How challenging was today’s practice?', 'difficulty', [['easy', 'Too easy'], ['moderate', 'About right'], ['hard', 'Too hard']]),
+    h('label', { class: 'ess-note-label', for: 'ess-note' }, 'Note to self (optional)'), note,
+    h('p', { class: 'muted' }, 'Only you can see this note.'),
     save];
 }
 
@@ -365,18 +424,21 @@ function essCheckIn(session, w) {
 // and suggests what to do; the plan itself doesn't change.
 async function essLastTime(plan, earlier) {
   if (!earlier.length) return null;
-  const rows = await q(db.from('feedback').select('session_id,objective,difficulty').eq('team_id', state.teamId)
-    .eq('author_id', state.user.id).in('session_id', earlier.map(s => s.id)));
-  let at = -1, last;
-  for (const r of rows) {
-    const i = earlier.findIndex(s => s.id === r.session_id);
-    if (i > at) { at = i; last = r; }
-  }
-  if (!last) return null;
+  const ids = earlier.map(s => s.id);
+  const [rows, notes] = await Promise.all([
+    q(db.from('feedback').select('session_id,objective,difficulty').eq('team_id', state.teamId).eq('author_id', state.user.id).in('session_id', ids)),
+    q(db.from('journal_entries').select('session_id,body').eq('author_id', state.user.id).in('session_id', ids)).catch(() => [])]);
+  const at = Math.max(-1, ...[...rows, ...notes.filter(n => n.body)].map(r => ids.indexOf(r.session_id)));
+  if (at < 0) return null;
+  const last = rows.find(r => r.session_id === ids[at]) || {};
+  const note = notes.find(n => n.session_id === ids[at] && n.body)?.body;
   const idea = plan[Math.floor(at / 2)].idea;
   const said = { yes: 'your players were ' + idea + '.', partly: 'your players were sometimes ' + idea + '. Keep cheering it when you see it.',
     no: 'your players weren’t yet ' + idea + '. That’s normal. Show it once, then let them play.' }[last.objective];
   const level = { easy: ' It felt too easy, so try making it harder next time.',
     hard: ' It felt too hard, so give them more space.' }[last.difficulty] || '';
-  return (said ? 'Last time, ' + said : level ? 'From last time:' : '') + level || null;
+  const text = (said ? 'Last time, ' + said : level ? 'From last time:' : '') + level;
+  if (!text && !note) return null;
+  return h('div', { class: 'card ess-last' }, text && h('p', {}, text),
+    note && h('p', { class: 'ess-lines' }, h('strong', {}, 'Your note: '), note));
 }
