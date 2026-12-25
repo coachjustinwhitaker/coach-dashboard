@@ -25,4 +25,3 @@ Test: `python3 tests/draw.py`
 - Uses migration `073_drawings_drafts.sql` (applied to the test database Dec 24).
 - Test: `python3 tests/drawings.py`.
 - Jobs by position: `doc.points = { '8': 'one point per line' }`, only for numbered players on our team. Kept inside the drawing, so no database change. Asked in the tool and the form; shown on the diagram card (`jobPicker`) and under Coaching points (`jobList`).
-- `tools/diagrams/drawings/redraws.mjs`: drafts of the 15 diagrams that didn't show what they teach.

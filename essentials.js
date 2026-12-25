@@ -189,7 +189,7 @@ async function essWeek(content, season) {
     list.start,
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
-      h('button', { type: 'button', class: 'secondary', onclick: () => window.print() }, 'Print')),
+      h('button', { type: 'button', class: 'secondary', disabled: !items.length, onclick: () => essPrint(content, w, session, items, time) }, 'Print')),
     ahead && h('div', { class: 'ess-off' },
       h('button', { type: 'button', class: 'link', onclick: () => shift(7, 'No practice this week? This week and everything after moves back 7 days.', 'Moved back a week.') }, 'No practice this week'),
       hadWeekOff && h('button', { type: 'button', class: 'link', onclick: () => shift(-7, 'Bring this week and everything after 7 days earlier?', 'Moved a week earlier.') }, 'Undo the week off'))];
@@ -268,6 +268,13 @@ function essBody(content, session, w, { step, name }, n, next) {
   return [essHow(content, step.activities, name), foot];
 }
 
+// The picture opens full screen on a tap.
+function essDiagram(a, name) {
+  const img = h('img', { class: 'ess-diagram', src: a.diagram.split(';')[0], alt: a.diagram_caption || 'Set up for ' + name });
+  enlargeOnTap(img, 0, [img], () => (a.diagram_caption || '').split('\n')[0], name);
+  return [img, h('div', { class: 'muted diagram-count' }, 'Tap to enlarge')];
+}
+
 // How to run a library activity.
 function essHow(content, a, name) {
   const say = text => text && h('div', { class: 'ess-say' }, h('div', { class: 'eyebrow' }, 'Say this'), h('p', {}, '“' + text + '”'));
@@ -279,13 +286,31 @@ function essHow(content, a, name) {
   const [cue, ask] = first.split(' Ask: ');
   const extra = (own ? [] : [['Rules', a.rules], ['Scoring', a.scoring], ['Too easy or too hard', a.progressions]]).filter(x => x[1]);
   return [
-    a.diagram && h('img', { class: 'ess-diagram', src: a.diagram.split(';')[0], alt: a.diagram_caption || 'Set up for ' + name }),
+    a.diagram && essDiagram(a, name),
     h('h2', {}, 'Set it up'), own ? list('ul', own.setup) : h('p', { class: 'ess-lines' }, a.setup || a.objective),
     own && [h('h2', {}, 'How to play'), list('ol', own.play)],
     say(own ? own.say : ask), watch(own ? own.watch : cue),
     own && fold('Easier or harder', list('ul', own.adjust)),
     extra.length > 0 && fold('Rules and more', extra.map(([k, v]) => [h('h3', {}, k), h('p', { class: 'ess-lines' }, v)])),
     a.equipment && fold('Equipment', h('p', {}, a.equipment))].filter(Boolean);
+}
+
+// The practice on paper: the same words as the cards, plus the two Reflect questions to answer later.
+function essPrint(content, w, session, items, time) {
+  const rows = items.map(i => {
+    const a = i.activities, own = content.cards?.[a.slug];
+    const [cue, ask] = (a.coaching_points || '').split('\n')[0].split(' Ask: ');
+    const say = own ? own.say : ask;
+    return { name: a.name, picture: sheetPicture(a), time: i.minutes + ' min', tags: [i.slot === 'opening' ? 'Play' : 'Practice'],
+      parts: [['', essLine(content, a)], ['Set it up', own ? own.setup : a.setup || a.objective],
+        ['How to play', own ? own.play : [a.rules, a.scoring].filter(Boolean).join(' ')],
+        ['Say:', say && '“' + say + '”'], ['Watch for:', own ? own.watch : cue]] };
+  });
+  rows.push({ name: content.closing.name, picture: null, time: content.closing.minutes + ' min', tags: ['Play'],
+    parts: [['', content.closing.text], ['Say:', '“' + content.closing.say + '”'], ['Watch for:', 'Players ' + w.idea + '.']] });
+  openSheet({ head: { title: 'Week ' + (ess.week + 1) + ': ' + w.focus, sub: [team().name, shortDate(session.session_on), time].filter(Boolean).join(' · '),
+    lines: [['', w.why]], bring: content.needs || [] }, rows,
+    after: [w.ask + '   Yes / Sometimes / Not yet', 'How challenging was it?   Too easy / About right / Too hard'] });
 }
 
 // The one line that says what players do.
