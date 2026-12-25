@@ -145,11 +145,13 @@ h2{font-size:17px;margin:26px 0 10px}
 #showname{min-width:min(230px,40vw);text-align:center;font-weight:700;font-size:17px;line-height:1.25}
 #showname small{display:block;font-weight:500;font-size:14px;opacity:.85}
 #showbar .gap{width:14px}
+#inks{display:flex}#showbar #inks button{width:48px;padding:0;background:none!important;display:grid;place-items:center}
+#inks i{width:26px;height:26px;border-radius:50%;border:2px solid var(--chalk)}#inks button[aria-pressed=true] i{width:32px;height:32px;box-shadow:0 0 0 3px var(--navy),0 0 0 6px var(--chalk)}
 @media (max-width:600px){#showbar .gap{display:none}#showname{flex:1 1 40%}}
 </style>
 <section id="show" hidden aria-label="Present">
   <div id="slide"><svg id="showart" role="img"><g id="showdraw"></g><g id="showink"></g></svg></div>
-  <div id="showbar"><button id="prev" aria-label="Previous">‹</button><div id="showname" role="status"></div><button id="next" aria-label="Next">›</button><span class="gap"></span><button id="mark" aria-pressed="false">Draw</button><button id="wipe">Clear</button><button id="leave">Done</button></div>
+  <div id="showbar"><button id="prev" aria-label="Previous">‹</button><div id="showname" role="status"></div><button id="next" aria-label="Next">›</button><span class="gap"></span><div id="inks" role="group" aria-label="Drawing color"></div><button id="mark" aria-pressed="false">Draw</button><button id="wipe">Clear</button><button id="leave">Done</button></div>
 </section>
 
 <style>

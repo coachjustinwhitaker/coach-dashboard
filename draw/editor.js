@@ -659,11 +659,18 @@ function slide() {
 }
 function ink() {
   const s = show.slides[show.i]; $('wipe').disabled = !s.ink.length;
-  $('showink').innerHTML = s.ink.map(p => `<polyline points="${p.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#B0127B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  $('showink').innerHTML = s.ink.map(({ line, color }) => `<polyline points="${line.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
 }
 const turn = n => { const to = show.i + n; if (to < 0 || to >= show.slides.length) return; show.i = to; slide(); };
 const leave = () => { show = null; $('show').hidden = true; $('showdraw').innerHTML = $('showink').innerHTML = ''; if (doc) draw(); };
 $('present-btn').onclick = () => present(doc, si); $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1); $('leave').onclick = leave;
+// Marking colors, none of them used by the drawing itself. Picking one also lets a finger draw.
+const INKS = { Pink: '#B0127B', Teal: '#007A87', Purple: '#6A2BC2' }; let inkColor = INKS.Pink;
+const pens = () => $('inks').replaceChildren(...Object.entries(INKS).map(([name, c]) => {
+  const b = el('button', { onclick: () => { inkColor = c; show.mark = true; $('mark').setAttribute('aria-pressed', true); pens(); $('inks').querySelector('[aria-pressed=true]').focus(); } }), dot = el('i');
+  b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === inkColor); dot.style.background = c; b.append(dot); return b;
+}));
+pens();
 $('mark').onclick = () => { show.mark = !show.mark; $('mark').setAttribute('aria-pressed', show.mark); };
 $('wipe').onclick = () => { show.slides[show.i].ink = []; ink(); };
 const spotOn = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform($('showart').getScreenCTM().inverse()); return [q.x, q.y]; };
@@ -672,7 +679,7 @@ $('slide').addEventListener('pointerdown', e => {
   if (e.pointerType === 'pen') show.pen = true;
   const draws = e.pointerType === 'pen' || show.mark && !(show.pen && e.pointerType === 'touch');      // the Pencil always draws, a finger only after Draw
   show.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, line: draws ? [spotOn(e)] : null };
-  if (draws) { show.slides[show.i].ink.push(show.drag.line); ink(); }
+  if (draws) { show.slides[show.i].ink.push({ line: show.drag.line, color: inkColor }); ink(); }
 });
 $('slide').addEventListener('pointermove', e => {
   if (show?.drag?.id !== e.pointerId || !show.drag.line) return;

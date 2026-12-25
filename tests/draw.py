@@ -222,6 +222,12 @@ with sync_playwright() as p:
         tap('pointermove', x + 15 * i, y - 9 * i, 6, 'pen')
     tap('pointerup', x + 105, y - 63, 6, 'pen')
     expect('pencil marks', page.locator('#showink polyline').count(), 1)
+    page.click('#inks button >> nth=1')
+    tap('pointerdown', x, y + 40, 9, 'pen')
+    for i in range(1, 8):
+        tap('pointermove', x - 15 * i, y + 40, 9, 'pen')
+    tap('pointerup', x - 105, y + 40, 9, 'pen')
+    expect('each mark keeps its color', page.evaluate("() => [...new Set([...document.querySelectorAll('#showink polyline')].map(p => p.getAttribute('stroke')))]"), ['#B0127B', '#007A87'])
     page.keyboard.press('ArrowRight')
     expect('marks belong to their stage', page.locator('#showink polyline').count(), 0)
     page.click('#leave')
