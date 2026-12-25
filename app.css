@@ -1756,3 +1756,13 @@ body.has-sheet>*:not(.sheet-wrap):not(dialog){display:none!important}
   .sheet.tight .sheet-pic{max-height:1.55in}
   .sheet.tight .sheet-line{height:22px}
 }
+
+
+/* Weekly check-in with the club's DOC */
+.checkin-card{display:grid;gap:10px}.checkin-card h2,.checkin-card p{margin:0}
+.checkin-choice{display:flex;flex-wrap:wrap;gap:8px}.checkin-choice .chip{min-height:44px;flex:1 1 auto;padding:8px 14px;font-weight:600}
+.checkin-choice.going{display:grid}
+.checkin-card textarea{width:100%;box-sizing:border-box}
+.checkin-preview{background:var(--bg);border-radius:10px;padding:12px 14px;display:grid;gap:4px;overflow-wrap:anywhere}
+.checkin-card>.row{border:0;padding:0;flex-wrap:wrap;gap:4px 18px}.checkin-card>.row .link{padding:6px 0}.checkin-card>.link{justify-self:start;padding:6px 0}
+@media (max-width:1099px){.home-week .home-side>.checkin-card{order:3}}

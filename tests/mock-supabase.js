@@ -70,6 +70,12 @@
             if (write[0] === 'delete') db[name] = table(name).filter(r => !filters.every(f => f(r)));
             if (write[0] === 'upsert') { const row = { ...write[1], user_id: ME }; db[name] = [...table(name).filter(r => r.id !== row.id), row]; }
           }
+          if (name === 'check_ins') { // applied for real, so the tests can share, change and take back
+            const hit = r => filters.every(f => f(r));
+            if (write[0] === 'insert') table(name).push({ author_id: ME, ...write[1] });
+            if (write[0] === 'delete') db[name] = table(name).filter(r => !hit(r));
+            if (write[0] === 'update') { const rows = table(name).filter(hit); rows.forEach(r => Object.assign(r, write[1])); return Promise.resolve({ data: rows, error: null }).then(ok, bad); }
+          }
           const made = write[0] === 'insert' ? [].concat(write[1]).map((r, n) => ({ id: 'new-' + n, ...r })) : [];
           return Promise.resolve({ data: single ? made[0] || null : made, error: null }).then(ok, bad);
         }
@@ -101,7 +107,7 @@
   const session = opts.signedOut ? null : { user: { id: ME, email: 'coach@example.com' } };
   window.supabase = { createClient: () => ({
     from: query,
-    rpc: async (fn, args) => ({ ...(/^(assigned_words|submit_practice|essentials_shift)$/.test(fn) && void (window.mockWrites ||= []).push(['rpc', fn, args, {}])), data: fn === 'shared_library_id' ? C : fn === 'linked_practice' ? null : fn === 'can_create_demo' ? role === 'none' : fn === 'all_clubs' ? db.clubs : fn.startsWith('publish') ? null : [], error: null }),
+    rpc: async (fn, args) => ({ ...(/^(assigned_words|submit_practice|essentials_shift)$/.test(fn) && void (window.mockWrites ||= []).push(['rpc', fn, args, {}])), data: fn === 'club_docs' ? opts.doc ? [{ id: OTHER, display_name: 'Pat Demo' }] : [] : fn === 'shared_library_id' ? C : fn === 'linked_practice' ? null : fn === 'can_create_demo' ? role === 'none' : fn === 'all_clubs' ? db.clubs : fn.startsWith('publish') ? null : [], error: null }),
     auth: { onAuthStateChange: cb => { setTimeout(() => cb('INITIAL_SESSION', session), 0); return { data: {} }; },
       signInWithOtp: async () => ({ error: null }), signOut: async () => ({ error: null }), getSession: async () => ({ data: { session } }) },
     storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }),

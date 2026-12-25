@@ -15,6 +15,7 @@ async function homeView() {
     .eq('team_id', state.teamId).eq('club', false).order('created_at', { ascending: false }).limit(5)) : Promise.resolve([]));
   const namesRead = early(coachNames());
   const phasesRead = early(q(of('season_phases').order('starts_on')));
+  const checkinRead = early(loadCheckin().catch(() => null)); // not worth blocking Home
   const asksRead = isHead() ? q(db.rpc('pending_links')).catch(() => []) : []; // not worth blocking Home
   const [allSessions, games, items, focus, rules, fb] = await Promise.all([
     q(of('planned_sessions').order('session_on')), q(of('games').order('played_on')),
@@ -412,7 +413,10 @@ async function homeView() {
     assignedList.map(s => h('button', { type: 'button', class: 'assigned-row', onclick: () => openBuilder(s) },
       h('span', {}, h('strong', {}, dayName(s.session_on)), h('span', { class: 'muted block' }, isHead() ? who(s.assigned_to) : BLOCKS[s.block])),
       h('span', { class: 'state-pill ' + stateClass(planState(s, items)) }, s.submitted_at ? (isHead() ? 'Ready for review' : 'With head coach') : 'Building'))));
-  side.prepend(...[strip, assignedCard, homeDraft(await draftsRead), lastReflection].filter(Boolean));
+  // The weekly check-in, only in a week the team is actually training or playing.
+  const active = [...sessions.map(s => s.session_on), ...live.map(g => g.played_on)].some(d => mondayOf(d) === nowWeek);
+  const checkin = checkinCard(active && await checkinRead);
+  side.prepend(...[strip, checkin, assignedCard, homeDraft(await draftsRead), lastReflection].filter(Boolean));
   return h('div', { class: 'home home-week' },
     h('div', { class: 'col' }, banner, lookBack, weekCard, story, comingUp, offWeek && h('div', { class: 'home-next' }, offWeek), latestLine),
     side);
