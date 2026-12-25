@@ -113,6 +113,8 @@ async function practiceView(s, quiet) {
     scrim ? h('div', { class: 'row' }, change) : items.length ? runList(s, items, times, names, editLink) : h('div', { class: 'row' }, emptyNote(isHead() ? 'Nothing planned yet.' : 'Nothing planned yet. Your head coach is still building it.'), isHead() && change),
     // The same switch as the top, for when the practice is done.
     past && h('div', { class: 'mode-switch-end' }, modeSwitch()),
+    !scrim && !s.cancelled && items.length > 0 && h('div', { class: 'row' }, h('button', { type: 'button', class: 'secondary',
+      onclick: () => printPractice(s, items, times, names, goal, shownTitle) }, 'Print this practice')),
     practiceControls(s, sessions));
 
   // Staff answers stay hidden until you've finished your whole reflection: the session and every activity.
