@@ -128,6 +128,55 @@ with sync_playwright() as p:
         c.locator('.dc-keybtn').click()
         expect('key', c.locator('.dc-key li').all_inner_texts(), ['Your team', 'Opponent', 'Ball'])
 
+        # What does the 8 do? Asked for each number on our team, skippable, saved without redrawing the pictures.
+        page.click('.lib-card[open] >> text=Edit')
+        page.click('text=Edit the drawing')
+        frame.locator('#stages .st').nth(1).click()
+        def tap_player(x, y):
+            frame.locator('#tool-select').click()
+            c = frame.locator('#canvas').bounding_box(); page.mouse.click(c['x'] + c['width'] * x, c['y'] + c['height'] * y)
+        d = page.evaluate('() => mockDb.activities[1].drawing')
+        us, them = [next(i for i in d['stages'][0]['d']['items'] if i['t'] == t) for t in ('us', 'them')]
+        def spot(i):
+            b = frame.locator('#canvas').evaluate('(c, [x, y]) => { const m = c.getScreenCTM(), k = 262 / 15; const p = new DOMPoint(34 + x * k, 34 + y * k).matrixTransform(m), r = c.getBoundingClientRect(); return [(p.x - r.x) / r.width, (p.y - r.y) / r.height]; }', [i['x'], i['y']])
+            return b
+        tap_player(*spot(us)); expect('no number, no question', frame.locator('#bar .job').count(), 0)
+        frame.locator('#bar').get_by_text('8', exact=True).click()
+        frame.locator('#bar .job').click()
+        frame.locator('#jobtext').fill('Check in.\nThen get out of the way.')
+        if SHOTS: shot('job')
+        frame.locator('#menu [data-close]').click()
+        frame.locator('#tool-erase').click()
+        tap_player(*spot(them)); frame.locator('#bar').get_by_text('9', exact=True).click()
+        expect('the other team is never asked', frame.locator('#bar .job').count(), 0)
+        frame.locator('#back').click(); page.wait_for_selector('.draw-box', state='detached')
+        page.evaluate('() => document.querySelectorAll(".form-stage").forEach(d => { if (d.textContent.includes("Coaching points")) d.open = true; })')
+        page.wait_for_selector('.jobs textarea')
+        expect('asked in the form too', [page.locator('.jobs textarea').count(), page.input_value('.jobs textarea')], [1, 'Check in.\nThen get out of the way.'])
+        fits('jobs in the form'); shot('jobs')
+        page.click('text=Save changes'); page.wait_for_selector('.lib-main', timeout=30000)
+        up = [w for w in page.evaluate(WRITES, 'activities') if w[1] == 'update'][-1][2]
+        expect('jobs saved', up['drawing']['points'], {'8': 'Check in.\nThen get out of the way.'})
+        page.evaluate('rec => { Object.assign(mockDb.activities[1], rec); }', up)
+        n = page.evaluate('() => mockUploads.length')
+        page.evaluate('() => { state.editActivity = "act-1"; goTo("activity"); }'); page.wait_for_selector('.activity-page')
+        page.evaluate('() => document.querySelectorAll(".form-stage").forEach(d => { if (d.textContent.includes("Coaching points")) d.open = true; })')
+        page.fill('.jobs textarea', 'Check in.')
+        page.click('text=Save changes'); page.wait_for_selector('.lib-main')
+        up2 = [w for w in page.evaluate(WRITES, 'activities') if w[1] == 'update'][-1][2]
+        expect('words only: no new pictures', [page.evaluate('() => mockUploads.length'), 'diagram' in up2, up2['drawing']['points']], [n, False, {'8': 'Check in.'}])
+        library()
+        page.evaluate('() => [...document.querySelectorAll(".lib-card")].forEach(c => { c.open = c.textContent.includes("Find the Gap"); })')
+        page.wait_for_selector('.job-layer circle', state='attached')
+        c = page.locator('.lib-card[open] .dc').first
+        c.locator('.job-layer circle').first.dispatch_event('click')
+        expect('tap the player', c.locator('.job-says').inner_text().split('\n')[0], 'The 8')
+        expect('his number lights up', c.locator('.job-chip').get_attribute('aria-pressed'), 'true')
+        expect('no enlarge', page.locator('.enlarged').count(), 0)
+        c.scroll_into_view_if_needed(); fits('job on the card'); shot('jobcard')
+        c.locator('.job-chip').click(); expect('tap again to clear', 'Tap a player' in c.locator('.job-says').inner_text())
+        expect('in the coaching points too', page.locator('.lib-card[open] .jobs-list .job-n').first.inner_text() if page.locator('.lib-card[open] .jobs-list .job-n').first.is_visible() else page.locator('.lib-card[open] .jobs-list .job-n').first.text_content(), '8')
+
         # Change the drawing on an activity: it stays a draft until the activity is saved, and can be thrown away.
         page.click('.lib-card[open] >> text=Edit')
         page.click('text=Edit the drawing')
@@ -139,10 +188,10 @@ with sync_playwright() as p:
         library()
         expect('not listed as a draft', page.locator('text=My drafts').count(), 0)
         page.evaluate('() => { state.editActivity = "act-1"; goTo("activity"); }')
-        page.wait_for_selector('text=until you save changes')
+        page.wait_for_selector('text=until you save')
         fits('edit'); shot('edit')
         page.click('text=Throw it away')
-        page.wait_for_selector('text=until you save changes', state='detached')
+        page.wait_for_selector('text=until you save', state='detached')
 
         # Details first, with no signal: kept on the device, in the account once it is back.
         new()

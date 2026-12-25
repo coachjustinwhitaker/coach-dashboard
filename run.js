@@ -100,7 +100,7 @@ function runPanel(item, facts) {
     points > 0 && stage('coach', second ? 'Coaching points for ' + blockShort(a.block2) : 'Coaching points', String(points), false,
       ...(second ? [coachIt(a.coaching_points_2, '', asked),
         a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
-        : [coachIt(a.coaching_points, '', asked)])),
+        : [coachIt(a.coaching_points, '', asked)]), jobList(a)),
     (a.progressions || a.regressions) && stage('adjust', 'Adjust it', adjustHint || 'Easier or harder', false, adjustPart(a))];
 }
 

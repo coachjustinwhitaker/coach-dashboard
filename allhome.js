@@ -16,13 +16,13 @@ function teamTone(id) {
 
 // One Home for everyone: My week. With more than one team, the other teams' week joins in (see otherTeamsWeek).
 const scopeSwitch = () => null;
-const homeEntry = async () => [alphaWelcome(), ...[await homeView()].flat()];
+const homeEntry = async () => [alphaWelcome() || newsCard(), ...[await homeView()].flat()];
 
 // Alpha (Dec 20): a one-time welcome on a coach's first Home, per person and device. Links to the tester page.
 const welcomeKey = () => 'alpha-welcome-' + state.user?.id;
 function alphaWelcome() {
   try { if (localStorage.getItem(welcomeKey())) return null; } catch (e) { if (state.welcomed) return null; }
-  const done = () => { try { localStorage.setItem(welcomeKey(), '1'); } catch (e) { state.welcomed = true; } render(); };
+  const done = () => { markNews(); try { localStorage.setItem(welcomeKey(), '1'); } catch (e) { state.welcomed = true; } render(); };
   const assistant = myTeams().length > 0 && myTeams().every(t => t.role === 'assistant');
   return h('div', { class: 'card alpha-welcome' },
     h('div', { class: 'eyebrow' }, 'Founding Coach · Early Alpha'),

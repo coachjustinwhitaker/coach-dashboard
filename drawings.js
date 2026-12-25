@@ -218,8 +218,32 @@ function drawingField(a, file, link) {
         if (!a.id) d.fields = link.fields();
         saveIdea(d);
       },
-      done: () => { if (el.isConnected) { file.value = ''; show(); if (link.draft && !a.id) settlePlace(); } else render(); } });
+      done: () => { if (el.isConnected) { file.value = ''; show(); askJobs(); if (link.draft && !a.id) settlePlace(); } else render(); } });
   }
-  show();
-  return { el, draw, doc: () => link.draft?.drawing || null };
+  // "What does the 8 do?" for each numbered player on our team. Skipping any or all of them is fine.
+  const jobs = h('div', { class: 'wide jobs' });
+  function askJobs() {
+    const doc = now();
+    if (!doc) return jobs.replaceChildren();
+    drawKit().then(([, kit]) => {
+      const who = kit.positions(doc);
+      if (!who.length) return jobs.replaceChildren();
+      const hint = h('p', { class: 'muted', role: 'status' });
+      const say = () => { const some = who.some(w => kit.jobOf(now(), w)); hint.textContent = some ? 'Skip any that are only there to show the shape.' : 'No answers? Then it’s probably not positional, and that’s fine.'; };
+      jobs.replaceChildren(h('div', { class: 'label' }, 'By position'), hint, ...who.map(w => h('label', {}, 'What does ' + kit.theOne(w) + ' do?',
+        h('textarea', { rows: 2, maxLength: 600, value: doc.points?.[w] || '', placeholder: 'One coaching point per line (optional)', oninput: e => {
+          const d = link.make();
+          d.drawing ||= JSON.parse(JSON.stringify(a.drawing));
+          const points = { ...d.drawing.points, [w]: e.target.value };
+          if (!e.target.value.trim()) delete points[w];
+          d.drawing.points = points;
+          saveIdea(d); say();
+        } }))));
+      say();
+    }).catch(() => {});
+  }
+  // Only the words changed: the pictures already on the activity still match.
+  const samePictures = () => { const d = link.draft?.drawing, was = a.drawing; return !!(a.id && a.diagram && was && d && JSON.stringify([d.stages, !!d.setup]) === JSON.stringify([was.stages, !!was.setup])); };
+  show(); askJobs();
+  return { el, jobs, draw, samePictures, doc: () => link.draft?.drawing || null };
 }

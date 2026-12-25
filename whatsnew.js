@@ -1,0 +1,49 @@
+'use strict';
+// What's new for testers. One list feeds the card on Home (once per update) and the What's new page.
+// Newest first. Add an entry with each release to alpha/ and set its date to the day it goes out.
+// Three to five plain lines, then one thing to try. Name the tester (first name) when their feedback led to a fix.
+const WHATS_NEW = [
+  { on: '2026-12-24', title: 'Draw your own activities',
+    lines: [
+      ['New', 'Draw a diagram right in the app, on your phone, iPad or computer. An Apple Pencil works too.'],
+      ['New', 'Sketch an idea from Home. It saves as a draft only you can see, so you can finish it later.'],
+      ['New', 'Number a player and say what that position does. At the field, tap the player to see it.'],
+      ['New', 'Tap any diagram to make it bigger. Pinch to zoom.'],
+      ['New', 'Every activity shows its diagram, one line on what players do, and one question to ask.']],
+    tryThis: 'Tap Sketch an idea and draw one activity you already run.' },
+  { on: '2026-12-23', title: 'Faster, and ready for U12',
+    lines: [
+      ['New', 'U11 and U12 teams plan with four blocks and their own standards.'],
+      ['New', 'Answer In, Maybe or Out for the next four weeks of practices on one screen.'],
+      ['New', 'Swiping back goes to the last screen you were on.'],
+      ['Fixed', 'The app opens faster and taps respond right away.'],
+      ['Fixed', 'Screens fit small phones without sliding sideways.']],
+    tryThis: 'Answer the practices waiting for you on Home.' },
+  { on: '2026-12-22', title: 'The first alpha',
+    lines: [
+      ['New', 'Create a demo team and try the whole loop: plan, run, reflect, adapt.'],
+      ['New', 'Head coaches can assign a practice for an assistant to build.'],
+      ['New', '“Next time I’ll” from your last reflection shows up while you plan.'],
+      ['New', 'Send feedback from the menu under your name.']],
+    tryThis: 'Plan one practice, then reflect on it.' }];
+
+const newsKey = () => 'whats-new-' + state.user?.id;
+const newsSeen = () => { try { return localStorage.getItem(newsKey()) || ''; } catch (e) { return state.newsSeen || ''; } };
+function markNews() { state.newsSeen = WHATS_NEW[0].on; try { localStorage.setItem(newsKey(), WHATS_NEW[0].on); } catch (e) { /* storage can be off */ } }
+const newsDay = on => new Date(on + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+const newsLines = n => [h('ul', { class: 'news-lines' }, n.lines.map(([kind, text]) => h('li', {}, h('span', { class: 'news-kind ' + kind.toLowerCase() }, kind), h('span', {}, text)))),
+  h('p', { class: 'news-try' }, h('strong', {}, 'Try this: '), n.tryThis)];
+
+// Once per update, then it's in the menu. A coach's first time gets the welcome card instead: everything is new to them.
+function newsCard() {
+  const n = WHATS_NEW[0];
+  if (newsSeen() >= n.on) return null;
+  const done = go => { markNews(); if (go) goTo('news'); else render(); };
+  return h('div', { class: 'card news-card' }, h('div', { class: 'eyebrow' }, 'What’s new · ' + newsDay(n.on)), h('h2', {}, n.title), newsLines(n),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'secondary', onclick: () => done() }, 'Got it'), h('button', { type: 'button', class: 'link', onclick: () => done(true) }, 'Earlier updates')));
+}
+function newsView() {
+  markNews();
+  return [h('h1', {}, 'What’s new'), h('p', { class: 'muted' }, 'Every update, newest first. It’s also in the menu under your name.'),
+    WHATS_NEW.map(n => h('div', { class: 'card news-card' }, h('div', { class: 'eyebrow' }, newsDay(n.on)), h('h2', {}, n.title), newsLines(n)))];
+}

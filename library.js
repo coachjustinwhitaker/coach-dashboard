@@ -273,23 +273,23 @@ function activityForm(a, onSave, label, page, link = {}) {
         h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture, ...words)),
       stage('setup', 'Set it up', marks([['Setup', 'setup'], ['Equipment', 'equipment']]), setup, equipment),
       stage('run', 'How it runs', marks([['Rules', 'rules'], ['Scoring', 'scoring']]), ...runs),
-      stage('coach', 'Coaching points', d => { const n = points.count(); return n ? n + (n === 1 ? ' point' : ' points') : 'None yet'; }, points.el, coaching[1]),
+      stage('coach', 'Coaching points', d => { const n = points.count(); return n ? n + (n === 1 ? ' point' : ' points') : 'None yet'; }, points.el, drawn?.jobs, coaching[1]),
       stage('adjust', 'Adjust it', marks([['Easier', 'regressions'], ['Harder', 'progressions']]), adjust[1], adjust[0]),
       stage('more', 'More detail', () => 'Skills, players, minutes, ages, field', basics[4], ...counts, ages, fieldTags)]
-    : [...basics, ...coaching, setup, picture, ...words,
+    : [...basics, ...coaching, setup, picture, drawn?.jobs, ...words,
       fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' }, ...counts, ages, fieldTags, ...runs, ...adjust, equipment))];
   const form = h('form', { class: 'add', onsubmit: e => {
       e.preventDefault();
       const rec = readForm(e.target);
       if (page && !rec.coaching_points && !['break', 'huddle', 'talk'].includes(a.kind)) throw new Error('Add at least one coaching point.');
-      if (drawn?.doc() && !file.files[0]) rec.drawing = drawn.doc();
+      if (drawn?.doc() && !file.files[0]) { rec.drawing = drawn.doc(); link.same = drawn.samePictures(); }
       if (rec.skills.length > 3) throw new Error('Pick up to 3 skills it trains.');
       if (!rec.zones.length) rec.zones = null;
       if (!rec.thirds.length) rec.thirds = null;
       if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) throw new Error('Fewest players is more than most players.');
       e.target.querySelector('button.primary').disabled = true;
       keepPlace(async () => {
-        await onSave(rec, file.files[0]);
+        await onSave(rec, file.files[0], link.same);
         if (link.draft) dropIdea(link.draft);
       }, 'Activity saved.');
     } },
@@ -351,14 +351,14 @@ function pointsEditor(text) {
 }
 
 // Saves a new or edited activity for this team (or for the club when teamId is null).
-async function saveActivity(rec, file, { id, teamId, clubId, extra }) {
+async function saveActivity(rec, file, { id, teamId, clubId, extra, same }) {
   if (file) {
     const path = (teamId || 'club/' + clubId) + '/' + crypto.randomUUID() + '.jpg';
     await q(db.storage.from('diagrams').upload(path, await shrink(file), { contentType: 'image/jpeg' }));
     rec.diagram = path;
     rec.diagram_caption = null;
     delete rec.drawing; // the database clears the old one (migration 073)
-  } else if (rec.drawing) {
+  } else if (rec.drawing && !same) {
     // One picture per stage, so every screen (and a practice with no signal) shows it like any other diagram.
     const pics = await drawingPictures(rec.drawing);
     const paths = await Promise.all(pics.map(async p => {
@@ -591,14 +591,14 @@ async function activityPage() {
   const about = h('div', { class: 'draft-about', hidden: !open }, h('p', {}, h('strong', {}, 'Draft. '), 'Only you can see it. Stop any time and finish it later. ', status),
     h('label', {}, 'Note to self (optional)', h('input', { maxLength: 300, value: open?.note || '', placeholder: 'What was the idea?', oninput: e => { const d = link.make(); d.note = e.target.value.trim() || null; saveIdea(d); } })));
   const link = { draft: id ? draft : open, made: d => { if (id) return; state.draftId = d.id; about.hidden = false; settlePlace(); } };
-  const form = activityForm(a, async (rec, file) => {
-    if (id) await saveActivity(rec, file, { id, teamId: a.team_id, clubId: a.club_id });
+  const form = activityForm(a, async (rec, file, same) => {
+    if (id) await saveActivity(rec, file, { same, id, teamId: a.team_id, clubId: a.club_id });
     else { const d = newActivityDefaults(); await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra }); }
     Object.assign(state, { editActivity: null, draftId: null, byDetails: false });
     if (state.libView === 'drafts') state.libView = 'all';
     goTo('library');
   }, id ? 'Save changes' : 'Add to the library', true, link);
-  const unsaved = id && draft?.drawing && h('p', { class: 'update-note' }, 'Your new drawing from ' + new Date(draft.edited).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + " isn't on this activity until you save changes. ",
+  const unsaved = id && draft?.drawing && h('p', { class: 'update-note' }, 'Your changes to the drawing from ' + new Date(draft.edited).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + " aren't on this activity until you save. ",
     h('button', { type: 'button', class: 'link', onclick: () => { dropIdea(draft); render(); } }, 'Throw it away'));
   return [h('h1', {}, id ? 'Edit ' + a.name : open ? 'Finish your draft' : 'New activity'), back, unsaved,
     h('div', { class: 'card activity-page' }, !id && about, form)];

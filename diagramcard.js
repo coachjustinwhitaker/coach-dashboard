@@ -68,12 +68,58 @@ function diagramCard(a, keep, points) {
     hint.textContent = (i + 1 < paths.length ? 'Swipe for more · t' : 'T') + 'ap to enlarge';
   };
   const ask = firstAsk(points), size = sizeText(a), trains = (a.skills || []).slice(0, 2);
+  const pic = picture(a, keep, i => { show(i); }), jobs = jobPicker(a, pic);
   const card = h('div', { class: 'dc' },
     h('div', { class: 'dc-head' }, block, h('div', { class: 'dc-title' }, h('span', { class: 'dc-name' }, a.name), size && h('span', { class: 'dc-size' }, size))),
-    picture(a, keep, show),
-    h('div', { class: 'dc-tools' }, key, hint), list,
+    pic,
+    h('div', { class: 'dc-tools' }, key, hint), list, jobs,
     title, action, ask && h('p', { class: 'dc-ask' }, ask),
     trains.length > 0 && h('p', { class: 'dc-trains' }, h('span', { class: 'muted' }, 'Trains'), ' ' + trains.join(', '), state.editor && !a.skills_checked && h('span', { class: 'badge' }, 'Drafted')));
   show(0);
   return card;
+}
+
+// ---------- jobs by position: "What does the 8 do?", answered on the drawing (drawings.js)
+const jobsOf = a => Object.entries(a.drawing?.points || {}).filter(([w, t]) => (t || '').trim() && a.drawing.stages.some(s => s.d.items.some(i => i.t === 'us' && i.label === w)))
+  .sort(([x], [y]) => (+x || 99) - (+y || 99)).map(([who, text]) => ({ who, name: who === 'GK' ? 'The keeper' : 'The ' + who, lines: text.split(/\n+/).map(t => t.trim()).filter(Boolean) }));
+// All of them, under the team's coaching points.
+function jobList(a) {
+  const all = jobsOf(a);
+  return all.length > 0 && h('div', { class: 'jobs-list' }, h('div', { class: 'label' }, 'By position'),
+    all.map(j => h('div', { class: 'job-row' }, h('span', { class: 'job-n', 'aria-label': j.name }, j.who), h('ul', {}, j.lines.map(l => h('li', {}, l))))));
+}
+// Tap a player on the diagram, or his number under it, to see only his points. For the assistant who has one player to watch.
+function jobPicker(a, pic) {
+  const all = jobsOf(a);
+  if (!all.length) return null;
+  let on = null;
+  const says = h('div', { class: 'job-says', role: 'status' }), rings = [];
+  const chips = all.map(j => h('button', { type: 'button', class: 'job-chip', 'aria-pressed': 'false', 'aria-label': j.name, onclick: () => pick(j.who) }, j.who));
+  function pick(who) {
+    on = on === who ? null : who;
+    const j = all.find(x => x.who === on);
+    chips.forEach((c, i) => c.setAttribute('aria-pressed', String(all[i].who === on)));
+    rings.forEach(([w, ring]) => ring.setAttribute('stroke', w === on ? '#E7B556' : 'none'));
+    says.replaceChildren(...(j ? [h('strong', {}, j.name), h('ul', {}, j.lines.map(l => h('li', {}, l)))] : [h('span', { class: 'muted' }, 'Tap a player to see that job.')]));
+  }
+  pick(null);
+  // A clear layer the same shape as each picture, with a spot over every player who has a job.
+  drawKit().then(([engine]) => {
+    const stages = [...(a.drawing.setup ? [a.drawing.stages[0].d] : []), ...a.drawing.stages.map(s => s.d)];
+    pic.querySelectorAll('img.diagram').forEach((img, n) => {
+      const d = stages[n]; if (!d) return;
+      const l = engine.layout(d.view), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', `0 0 ${l.w} ${l.h}`); svg.setAttribute('class', 'job-layer'); svg.setAttribute('aria-hidden', 'true');
+      for (const i of d.items) {
+        if (i.t !== 'us' || !all.some(j => j.who === i.label)) continue;
+        const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        for (const [k, v] of Object.entries({ cx: l.ox + i.x * l.k, cy: l.oy + i.y * l.k, r: Math.max(l.player * .85, 20), fill: 'transparent', stroke: 'none', 'stroke-width': 4 })) ring.setAttribute(k, v);
+        ring.addEventListener('click', e => { e.stopPropagation(); pick(i.label); });
+        rings.push([i.label, ring]); svg.append(ring);
+      }
+      img.parentElement.classList.add('job-pic'); img.after(svg);
+    });
+    if (on) { const w = on; on = null; pick(w); }
+  }).catch(() => {});
+  return h('div', { class: 'job-pick' }, h('div', { class: 'job-chips', role: 'group', 'aria-label': 'Jobs by position' }, chips), says);
 }

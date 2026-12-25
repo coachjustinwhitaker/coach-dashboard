@@ -31,3 +31,10 @@ export function facts(doc) {
     anchor: grid ? 'anywhere' : 'goal', space: grid ? null : v.full ? 'full' : v.depth > FIELDS[v.format || '11v11'].half ? 'half' : 'quarter',
     full_goals: Math.min(2, most(doc, 'goal')), small_goals: most(doc, 'minigoal'), keeper: all.some(i => i.label === 'GK') };
 }
+
+// Numbered players on our team, in order, the keeper last. A number on a player means a position, so each one can have a job.
+// The jobs are plain text on the drawing: doc.points = { '8': 'Check in, then get out of the way.' }, one point per line.
+export const positions = doc => [...new Set(doc.stages.flatMap(s => s.d.items.filter(i => i.t === 'us' && i.label).map(i => i.label)))]
+  .sort((a, b) => (+a || 99) - (+b || 99) || a.localeCompare(b));
+export const theOne = label => label === 'GK' ? 'the keeper' : 'the ' + label;
+export const jobOf = (doc, label) => (doc.points?.[label] || '').trim();

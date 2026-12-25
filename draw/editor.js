@@ -228,7 +228,7 @@ function playOn(d) {
 // ---------- the bar under the field for whatever is selected
 let barKey = '';
 function bar() {
-  const t = target(), b = $('bar'), key = t && !drag ? JSON.stringify([sel, t.t, t.label, t.num, !!t.bend, t.fill, sel.type === 'many' && bounds()]) : '';
+  const t = target(), b = $('bar'), key = t && !drag ? JSON.stringify([sel, t.t, t.label, t.t === 'us' && t.label && !!facts.jobOf(doc, t.label), t.num, !!t.bend, t.fill, sel.type === 'many' && bounds()]) : '';
   if (key === barKey) return; barKey = key; b.hidden = !key; if (!key) return;
   const at = sel.type === 'many' ? bounds().slice(2) : sel.type === 'item' ? [t.x, t.y] : sel.type === 'line' ? midOf(t) : [t.x, t.y + t.h];
   b.classList.toggle('up', (U(...at)[1] - vb[1]) / vb[3] > 0.6);   // never on top of what you picked
@@ -243,6 +243,7 @@ function bar() {
   if (sel.type === 'item') {
     if (['us', 'them', 'neutral'].includes(t.t)) {
       rows.push(el('div', {}, ...['None', ...Array.from({ length: 11 }, (_, i) => String(i + 1)), 'GK'].map(n => btn(n, () => change(() => { if (n === 'None') delete t.label; else t.label = n; }), (t.label || 'None') === n))));
+      if (t.t === 'us' && t.label) rows.push(el('div', {}, btn((facts.jobOf(doc, t.label) ? '✓ ' : '') + `What does ${facts.theOne(t.label)} do?`, () => job(t.label), undefined, 'job')));
       last.push(...['us', 'them', 'neutral'].filter(x => x !== t.t).map(x => btn('Make ' + NAMES[x].toLowerCase(), () => change(() => { t.t = x; }))));
     }
     if (t.t === 'coach' || t.t === 'server') last.push(btn(t.t === 'coach' ? 'Make server' : 'Make coach', () => change(() => { t.t = t.t === 'coach' ? 'server' : 'coach'; })));
@@ -540,6 +541,13 @@ $('field').onclick = () => openSetup('edit');
 const fieldName = facts.fieldName;
 $('new').onclick = () => openSetup('new');
 
+// A numbered player on our team has a job. Always optional: no answer probably means the activity isn't positional.
+function job(label) {
+  const f = el('textarea', { id: 'jobtext', rows: 4, maxLength: 600, value: doc.points?.[label] || '', placeholder: 'One coaching point per line' }), l = el('label', { textContent: 'Coaching points for ' + facts.theOne(label) + ' (optional)' }); l.htmlFor = 'jobtext';
+  f.oninput = () => { doc.points = { ...doc.points, [label]: f.value }; if (!f.value.trim()) delete doc.points[label]; save(doc); barKey = 'x'; draw(); };
+  menu(`What does ${facts.theOne(label)} do?`, l, f); f.focus();
+}
+
 // ---------- more menu: field, stage, picture, key, versions
 const menu = (title, ...kids) => { $('menut').textContent = title; $('menulist').replaceChildren(...kids); if (!$('menu').open) $('menu').showModal(); };
 const item = (t, fn) => el('button', { className: 'plain', textContent: t, onclick: fn });
@@ -628,7 +636,7 @@ function home() {
     dots.setAttribute('aria-label', 'Options for ' + d.name);
     const gone = () => { d.deleted = true; save(d); w.replaceChildren(el('p', { textContent: `${d.name} deleted. ` }), el('button', { className: 'plain', textContent: 'Undo', onclick: () => { d.deleted = false; save(d); home(); } })); };
     const then = fn => () => { $('menu').close(); fn(); };
-    dots.onclick = () => menu(d.name, item('Present', then(() => present(d, 0))), item('Rename', () => rename(d)), item('Make a copy', then(() => { add({ name: d.name + ' copy', setup: d.setup, stages: d.stages }); home(); })), item('Delete', then(gone)));
+    dots.onclick = () => menu(d.name, item('Present', then(() => present(d, 0))), item('Rename', () => rename(d)), item('Make a copy', then(() => { add({ name: d.name + ' copy', setup: d.setup, points: d.points, stages: d.stages }); home(); })), item('Delete', then(gone)));
     w.append(card(d, i, 'm', `${n > 1 ? n + ' stages · ' : ''}${new Date(d.updated).toLocaleDateString([], { month: 'short', day: 'numeric' })}`, () => open(d.id)), dots); return w;
   }));
   $('examples').replaceChildren(...EXAMPLES.map((d, i) => card(d, i, 'e', 'Opens a copy', () => open(add(d)))));
