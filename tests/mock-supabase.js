@@ -65,6 +65,11 @@
       if (k === 'then') return (ok, bad) => {
         if (write) { // Writes are recorded, not applied: the tests check what the app asked the database to do.
           (window.mockWrites ||= []).push([name, write[0], write[1], filtered]);
+          if (name === 'activity_drafts') { // applied for real, so the tests can come back to a draft
+            if (window.mockOffline) return Promise.resolve({ data: null, error: { message: 'offline' } }).then(ok, bad);
+            if (write[0] === 'delete') db[name] = table(name).filter(r => !filters.every(f => f(r)));
+            if (write[0] === 'upsert') { const row = { ...write[1], user_id: ME }; db[name] = [...table(name).filter(r => r.id !== row.id), row]; }
+          }
           const made = write[0] === 'insert' ? [].concat(write[1]).map((r, n) => ({ id: 'new-' + n, ...r })) : [];
           return Promise.resolve({ data: single ? made[0] || null : made, error: null }).then(ok, bad);
         }
@@ -100,6 +105,6 @@
     auth: { onAuthStateChange: cb => { setTimeout(() => cb('INITIAL_SESSION', session), 0); return { data: {} }; },
       signInWithOtp: async () => ({ error: null }), signOut: async () => ({ error: null }), getSession: async () => ({ data: { session } }) },
     storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }),
-      upload: async () => ({ error: null }), remove: async () => ({ error: null }), list: async () => ({ data: [] }) }) },
+      upload: async (path, blob) => { (window.mockUploads ||= []).push([path, blob.type, blob.size]); return { error: null }; }, remove: async () => ({ error: null }), list: async () => ({ data: [] }) }) },
   }) };
 })();

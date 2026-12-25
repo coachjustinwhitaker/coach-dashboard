@@ -7,11 +7,11 @@ const places = { n: -1, at: new Map(), started: false }; // n: which entry we're
 
 function placeNow() {
   const hash = detailRoute() ? location.hash : '';
-  const { tab, teamId, playerId, builder, editActivity, idpRate, idpCp, setupStep, seasonId } = state;
+  const { tab, teamId, playerId, builder, editActivity, draftId, byDetails, idpRate, idpCp, setupStep, seasonId } = state;
   // What makes it a different screen. Changing team, or paging through practices to plan, stays on the same one.
   const about = tab === 'player' || tab === 'handout' ? playerId : tab === 'activity' ? editActivity
     : tab === 'idprate' ? [idpRate?.player, idpRate?.step] : tab === 'guide' ? setupStep : null;
-  return { key: hash || [tab, about ?? ''].join('|'), keep: { tab, teamId, playerId, builder, editActivity, idpRate, idpCp, setupStep, seasonId } };
+  return { key: hash || [tab, about ?? ''].join('|'), keep: { tab, teamId, playerId, builder, editActivity, draftId, byDetails, idpRate, idpCp, setupStep, seasonId } };
 }
 
 function writePlace(how, place) {
@@ -45,7 +45,7 @@ function reopenPlace() {
 history.scrollRestoration = 'manual'; // the screen has to load before it can go back to where it was
 window.addEventListener('scroll', () => places.at.set(places.n, window.scrollY), { passive: true });
 window.addEventListener('popstate', async e => {
-  if (enlargedBack()) return; // Back only closed an enlarged diagram: the screen under it hasn't changed
+  if (drawingBack() || enlargedBack()) return; // Back only closed an enlarged diagram: the screen under it hasn't changed
   if (!state.user || !e.state?.key) return; // no key: a practice or game just opened (hashchange, in detail.js)
   const y = places.at.get(e.state.n) || 0;
   places.n = e.state.n;

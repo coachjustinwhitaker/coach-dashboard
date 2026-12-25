@@ -206,7 +206,8 @@ function skillPicker(a) {
 }
 
 // New or edit. onSave gets the finished record.
-function activityForm(a, onSave, label, page) {
+// link: { draft } when the form is finishing one. Left out: a draft is made if they draw (or, on the page, start typing a new activity).
+function activityForm(a, onSave, label, page, link = {}) {
   const band = AGE_BAND[(team()?.age_group || '').toLowerCase()];
   const area = (text, name, required, rows = 3) => h('label', { class: 'wide' }, text,
     h('textarea', { name, rows, required, maxLength: 4000, value: a[name] || '' }));
@@ -221,7 +222,10 @@ function activityForm(a, onSave, label, page) {
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
     skillPicker(a),
     area('Objective: what should players be able to do?', 'objective', true, 2)];
-  const picture = h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file);
+  link.make = () => { if (!link.draft) { link.draft = newIdea(a.id); link.made?.(link.draft); } return link.draft; };
+  link.fields = () => readForm(form);
+  const drawn = link.off ? null : drawingField(a, file, link);
+  const picture = drawn ? drawn.el : h('label', { class: 'wide' }, 'Replace the picture', file);
   const counts = [num('Minutes', 'minutes'), num('Fewest players', 'players_min'), num('Most players', 'players_max'),
     pick('Space', 'space', [['', 'Not set'], ['quarter', 'Quarter field'], ['half', 'Half field'], ['full', 'Full field']], a.space || '')];
   const ages = h('fieldset', { class: 'wide' }, h('legend', {}, 'Age groups'), AGES.map(k => h('label', { class: 'check' },
@@ -276,30 +280,42 @@ function activityForm(a, onSave, label, page) {
       fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' }, ...counts, ages, fieldTags, ...runs, ...adjust, equipment))];
   const form = h('form', { class: 'add', onsubmit: e => {
       e.preventDefault();
-      const v = Object.fromEntries(new FormData(e.target));
-      const levels = new FormData(e.target).getAll('levels');
-      const text = k => v[k]?.trim() || null;
-      const number = k => v[k] ? Number(v[k]) : null;
-      if (page && !(v.coaching_points || '').trim() && !['break', 'huddle', 'talk'].includes(a.kind)) throw new Error('Add at least one coaching point.');
-      const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim() || null, coaching_points_2: v.block2 && v.block2 !== v.block ? text('coaching_points_2') : null,
-        headline: text('headline'), action_line: text('action_line'), setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
-        minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
-        space: v.space || null, ages: new FormData(e.target).getAll('ages'),
-        width_yd: number('width_yd'), length_yd: number('length_yd'), anchor: v.anchor || null,
-        full_goals: v.full_goals === '' || v.full_goals === undefined ? null : Number(v.full_goals), small_goals: v.small_goals === '' || v.small_goals === undefined ? null : Number(v.small_goals),
-        keeper: v.keeper === 'yes', zones: new FormData(e.target).getAll('zones'), thirds: new FormData(e.target).getAll('thirds'),
-        skills: new FormData(e.target).getAll('skills'),
-        ...(state.editor && { tags_checked: v.tags_checked === 'on', skills_checked: v.skills_checked === 'on' }) };
+      const rec = readForm(e.target);
+      if (page && !rec.coaching_points && !['break', 'huddle', 'talk'].includes(a.kind)) throw new Error('Add at least one coaching point.');
+      if (drawn?.doc() && !file.files[0]) rec.drawing = drawn.doc();
       if (rec.skills.length > 3) throw new Error('Pick up to 3 skills it trains.');
       if (!rec.zones.length) rec.zones = null;
       if (!rec.thirds.length) rec.thirds = null;
       if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) throw new Error('Fewest players is more than most players.');
       e.target.querySelector('button.primary').disabled = true;
-      keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
+      keepPlace(async () => {
+        await onSave(rec, file.files[0]);
+        if (link.draft) dropIdea(link.draft);
+      }, 'Activity saved.');
     } },
     ...layout,
     h('button', { class: 'primary' }, label || 'Save activity'));
+  // A new activity is a draft from the first word, so leaving the page never loses it.
+  const keep = () => { const d = link.make(); d.fields = readForm(form); saveIdea(d); };
+  if (page && !a.id) { form.addEventListener('input', keep); form.addEventListener('change', keep); }
   return form;
+}
+
+// What the form holds, in the activity's own field names.
+function readForm(form) {
+  const data = new FormData(form), v = Object.fromEntries(data);
+  const text = k => v[k]?.trim() || null;
+  const number = k => v[k] ? Number(v[k]) : null;
+  const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels: data.getAll('levels'), objective: v.objective.trim(), coaching_points: text('coaching_points'), coaching_points_2: v.block2 && v.block2 !== v.block ? text('coaching_points_2') : null,
+    headline: text('headline'), action_line: text('action_line'), setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
+    minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
+    space: v.space || null, ages: data.getAll('ages'),
+    width_yd: number('width_yd'), length_yd: number('length_yd'), anchor: v.anchor || null,
+    full_goals: v.full_goals === '' || v.full_goals === undefined ? null : Number(v.full_goals), small_goals: v.small_goals === '' || v.small_goals === undefined ? null : Number(v.small_goals),
+    keeper: v.keeper === 'yes', zones: data.getAll('zones'), thirds: data.getAll('thirds'),
+    skills: data.getAll('skills'),
+    ...(state.editor && { tags_checked: v.tags_checked === 'on', skills_checked: v.skills_checked === 'on' }) };
+  return rec;
 }
 
 // Coaching points as pairs: what to look for, and the question to ask. Saved as "cue Ask: question" lines,
@@ -341,6 +357,17 @@ async function saveActivity(rec, file, { id, teamId, clubId, extra }) {
     await q(db.storage.from('diagrams').upload(path, await shrink(file), { contentType: 'image/jpeg' }));
     rec.diagram = path;
     rec.diagram_caption = null;
+    delete rec.drawing; // the database clears the old one (migration 073)
+  } else if (rec.drawing) {
+    // One picture per stage, so every screen (and a practice with no signal) shows it like any other diagram.
+    const pics = await drawingPictures(rec.drawing);
+    const paths = await Promise.all(pics.map(async p => {
+      const path = (teamId || 'club/' + clubId) + '/' + crypto.randomUUID() + '.png';
+      await q(db.storage.from('diagrams').upload(path, p.blob, { contentType: 'image/png' }));
+      return path;
+    }));
+    rec.diagram = paths.join(';');
+    rec.diagram_caption = pics.length > 1 ? pics.map(p => p.label).join('\n') : null;
   }
   if (id) { await q(db.from('activities').update(rec).eq('id', id)); return id; }
   const row = await q(db.from('activities').insert({ ...rec, ...extra, club_id: clubId, team_id: teamId }).select('id').single());
@@ -353,9 +380,10 @@ const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
 
 async function libraryView() {
   // upcoming: practices this coach can add to, for "Add to a practice" on each card.
-  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs] = await Promise.all([libraryRows(state.editor), coachNames(), loadUpdates(),
+  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs, myDrafts] = await Promise.all([libraryRows(state.editor), coachNames(), loadUpdates(),
     onTeam() ? activityNotes() : new Map(), teamFavorites(), onTeam() ? practicesToPlan() : [],
-    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'))]);
+    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')),
+    onTeam() ? loadIdeas() : []]);
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -378,6 +406,12 @@ async function libraryView() {
       && viewFits(a)
       && activityMatches(a, text))
       .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
+    filters.hidden = blockRow.hidden = state.libView === 'drafts';
+    if (state.libView === 'drafts') {
+      const mine = listIdeas().filter(d => ideaName(d).toLowerCase().includes(text) || (d.note || '').toLowerCase().includes(text));
+      list.replaceChildren(h('p', { class: 'muted count-line' }, 'Only you can see your drafts.'), ...mine.map(d => draftCard(d, () => { drawChips(); })));
+      return;
+    }
     if (state.libView === 'progressions') {
       const found = progItems.filter(x => (!text || (x.pr.name + ' ' + x.steps.map(a => a.name).join(' ')).toLowerCase().includes(text))
         && (!state.blockFilter || x.steps.some(a => inBlock(a, state.blockFilter))));
@@ -389,9 +423,9 @@ async function libraryView() {
   };
   // The same filter chips as Session Builder's library panel.
   const draftCount = rows.filter(a => a.draft && !a.retired_at).length;
-  if (state.libView === 'review' && !draftCount) state.libView = 'all';
+  if (state.libView === 'review' && !draftCount || state.libView === 'drafts' && !myDrafts.length) state.libView = 'all';
   // Only the library editor has drafts: activities the miner built that are not approved yet.
-  const VIEWS_LIB = { all: 'All', warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
+  const VIEWS_LIB = { all: 'All', ...(myDrafts.length > 0 && { drafts: 'My drafts' }), warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
     ...(state.editor && draftCount > 0 && { review: 'Needs review (' + draftCount + ')' }) };
   const viewFits = a => (state.libView === 'review') === !!a.draft && ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
     favorites: favorites.has(a.id) })[state.libView || 'all'] !== false;
@@ -441,7 +475,7 @@ async function libraryView() {
       h('div', { class: 'lib-actions' },
         onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && addToPractice(a, upcoming),
         onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && shareToFeed(a),
-        canEdit && h('button', { type: 'button', class: 'link', onclick: () => { state.editActivity = a.id; goTo('activity'); } }, 'Edit'),
+        canEdit && h('button', { type: 'button', class: 'link', onclick: () => { Object.assign(state, { editActivity: a.id, draftId: null }); goTo('activity'); } }, 'Edit'),
         canEdit && h('button', { class: 'link', onclick: () => {
         const retire = !a.retired_at;
         if (retire && !confirm('Retire ' + a.name + '? It leaves the library and new picks. Past sessions keep it.')) return;
@@ -514,7 +548,7 @@ async function libraryView() {
   draw();
   const tray = onTeam() ? await practiceTray(upcoming, rows) : null;
   // New activity sits in the page header, on the right.
-  state.head = { title: 'Library', action: onTeam() && h('button', { type: 'button', class: 'primary', onclick: () => { state.editActivity = null; goTo('activity'); } },
+  state.head = { title: 'Library', action: onTeam() && h('button', { type: 'button', class: 'primary', onclick: () => { Object.assign(state, { editActivity: null, draftId: null, byDetails: false }); goTo('activity'); } },
     '+ New activity') };
   return [h('div', { class: 'lib-layout' + (tray ? ' with-tray' : '') }, h('div', { class: 'lib-main' },
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
@@ -523,20 +557,70 @@ async function libraryView() {
     list), tray)];
 }
 
-// New activity and Edit: a page of its own, in the same order as the Run it card.
+// Drafts: ideas that aren't in the library yet. Only their author sees them.
+const ideaName = d => d.fields?.name || (d.drawing?.name !== 'Untitled diagram' && d.drawing?.name) || 'Untitled draft';
+const openDraft = d => { Object.assign(state, { editActivity: null, draftId: d.id }); goTo('activity'); };
+function draftCard(d, onDelete) {
+  const el = h('div', { class: 'card draft-card' });
+  const when = new Date(d.edited).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const show = () => el.replaceChildren(
+    h('button', { type: 'button', class: 'draft-open', onclick: () => openDraft(d) }, drawingThumb(d.drawing),
+      h('span', {}, h('strong', {}, ideaName(d)), d.note && h('span', {}, d.note), h('span', { class: 'muted' }, 'Draft · ' + when))),
+    h('button', { type: 'button', class: 'link', 'aria-label': 'Delete draft: ' + ideaName(d), onclick: () => {
+      dropIdea(d); onDelete?.();
+      el.replaceChildren(h('span', { class: 'grow' }, ideaName(d) + ' deleted.'), h('button', { type: 'button', class: 'link', onclick: () => { dropIdea(d, false); show(); onDelete?.(); } }, 'Undo'));
+      el.querySelector('button').focus();
+    } }, 'Delete'));
+  show();
+  return el;
+}
+
+// New activity, Edit, and finishing a draft: a page of its own, in the same order as the Run it card.
 async function activityPage() {
   const id = state.editActivity;
-  const a = id ? (await q(db.from('activities').select('*').eq('id', id)))[0] : {};
-  if (id && !a) { goTo('library'); return []; }
-  const back = h('button', { type: 'button', class: 'link back-link', onclick: () => goTo('library') }, '‹ Library');
+  const [found] = await Promise.all([id ? q(db.from('activities').select('*').eq('id', id)) : [{}], loadIdeas()]);
+  if (id && !found[0]) { goTo('library'); return []; }
+  const draft = id ? ideaFor(id) : ideas.all.get(state.draftId);
+  if (!id && state.draftId && (!draft || draft.gone)) state.draftId = null;
+  const open = !id && state.draftId ? draft : null;
+  const a = id ? found[0] : { ...open?.fields };
+  const back = h('button', { type: 'button', class: 'link back-link', onclick: () => { if (state.draftId) state.libView = 'drafts'; goTo('library'); } }, '\u2039 Library');
+  if (!id && !open && !state.byDetails) return newActivityStart(back);
+
+  const status = h('span', { class: 'draft-status', role: 'status' }, open ? ideaStatus().join(' ') : '');
+  const about = h('div', { class: 'draft-about', hidden: !open }, h('p', {}, h('strong', {}, 'Draft. '), 'Only you can see it. Stop any time and finish it later. ', status),
+    h('label', {}, 'Note to self (optional)', h('input', { maxLength: 300, value: open?.note || '', placeholder: 'What was the idea?', oninput: e => { const d = link.make(); d.note = e.target.value.trim() || null; saveIdea(d); } })));
+  const link = { draft: id ? draft : open, made: d => { if (id) return; state.draftId = d.id; about.hidden = false; settlePlace(); } };
   const form = activityForm(a, async (rec, file) => {
     if (id) await saveActivity(rec, file, { id, teamId: a.team_id, clubId: a.club_id });
     else { const d = newActivityDefaults(); await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra }); }
-    state.editActivity = null;
+    Object.assign(state, { editActivity: null, draftId: null, byDetails: false });
+    if (state.libView === 'drafts') state.libView = 'all';
     goTo('library');
-  }, id ? 'Save changes' : 'Save activity', true);
-  return [h('h1', {}, id ? 'Edit ' + a.name : 'New activity'), back,
-    h('div', { class: 'card activity-page' }, form)];
+  }, id ? 'Save changes' : 'Add to the library', true, link);
+  const unsaved = id && draft?.drawing && h('p', { class: 'update-note' }, 'Your new drawing from ' + new Date(draft.edited).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + " isn't on this activity until you save changes. ",
+    h('button', { type: 'button', class: 'link', onclick: () => { dropIdea(draft); render(); } }, 'Throw it away'));
+  return [h('h1', {}, id ? 'Edit ' + a.name : open ? 'Finish your draft' : 'New activity'), back, unsaved,
+    h('div', { class: 'card activity-page' }, !id && about, form)];
+}
+
+// Two ways in: some nights it starts with a picture, some nights with a name.
+function newActivityStart(back) {
+  const drawFirst = () => {
+    let d = null;
+    openDrawing({ doc: null, name: '', change: doc => {
+      d ||= newIdea();
+      d.drawing = doc;
+      d.fields = { ...d.fields, name: doc.name === 'Untitled diagram' ? '' : doc.name };
+      saveIdea(d);
+    }, done: () => { if (d) { state.draftId = d.id; render(); } } });
+  };
+  const way = (title, says, onclick) => h('button', { type: 'button', class: 'card start-way', onclick }, h('strong', {}, title), h('span', { class: 'muted' }, says));
+  const mine = listIdeas().slice(0, 3);
+  return [h('h1', {}, 'New activity'), back,
+    h('div', { class: 'start-ways' }, way('Draw it first', 'Get the idea down. Name it and fill in the rest whenever you like.', drawFirst),
+      way('Start with the details', 'Name, question and coaching points first. Draw it when you get there.', () => { state.byDetails = true; render(); })),
+    mine.length > 0 && h('h3', {}, 'Or pick up a draft'), mine.map(d => draftCard(d))];
 }
 
 // New team activities that were run and commented on, waiting for the DOC.
@@ -559,10 +643,10 @@ async function reviewView() {
       h('div', { class: 'muted' }, [c.difficulty && DIFFICULTY[c.difficulty], c.objective && 'Coaching points: ' + REACHED[c.objective]].filter(Boolean).join(' · ')),
       h('div', {}, c.comment))),
     fold('review-' + a.id, {}, 'Tidy it up and add to the club library', activityForm(a, async (rec, file) => {
-      const copy = { diagram: a.diagram, diagram_caption: a.diagram_caption, space: a.space, kind: a.kind, ages: a.ages, ...rec };
+      const copy = { diagram: a.diagram, diagram_caption: a.diagram_caption, space: a.space, kind: a.kind, ages: a.ages, drawing: a.drawing, ...rec };
       await saveActivity(copy, file, { teamId: null, clubId: a.club_id, extra: { origin_id: a.id, status: 'approved', created_by: state.user.id } });
       await decide(a, 'added');
-    }, 'Add to club library')),
+    }, 'Add to club library', false, { off: true })),
     h('button', { class: 'link', onclick: () => keepPlace(() => decide(a, 'kept'), 'Kept with the team.') }, 'Keep with the team only'));
 
   return [h('h1', {}, 'Review'),

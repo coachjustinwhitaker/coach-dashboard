@@ -19,6 +19,8 @@ self.addEventListener('install', e => {
       const req = new Request(u, { cache: 'reload' });
       try { await cache.add(req); await dropOld(cache, req); } catch (err) { /* kept the first time it is used */ }
     }));
+    // Kept from the start, so an idea can be drawn with no signal.
+    await Promise.all(['index.html', 'editor.js', 'diagram-engine.js', 'facts.js', 'picture.js', 'examples.js', 'inter-700.woff2'].map(f => cache.add(new Request('./draw/' + f, { cache: 'reload' })).catch(() => {})));
     self.skipWaiting();
   })());
 });
@@ -35,6 +37,12 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(SHELL);
+    // The drawing tool: the newest when there is signal, the kept copy when not.
+    if (/\/draw\/[^/]*$/.test(url.pathname)) {
+      const key = url.origin + url.pathname;
+      try { const res = await fetch(key, { cache: 'no-cache' }); if (res.ok) cache.put(key, res.clone()); return res; }
+      catch (err) { return (await cache.match(key)) || Response.error(); }
+    }
     // The page itself: fresh when there is signal, kept copy when not.
     if (req.mode === 'navigate') {
       try {

@@ -20,6 +20,8 @@ const KEY_SYMBOLS = {
   m: ['Mannequin', '<circle cx="14" cy="3" r="2" fill="#6B7680"/><path d="M10 6h8l-1.5 6h-5z" fill="#6B7680"/>'],
 };
 const keyLetters = path => DIAGRAM_KEYS[(path || '').replace(/^diagrams\/|\.\w+$/g, '')] || '';
+const DRAWN_LETTERS = { us: 'u', them: 'e', neutral: 'n', coach: 'c', server: 'v', ball: 'b', balls: 'b', pass: 'p', run: 'r', dribble: 'd', shot: 's', dummy: 'm' };
+const drawnLetters = d => [...d.items, ...d.lines].map(i => DRAWN_LETTERS[i.t] || '').join('');
 function keyList(letters) {
   return Object.keys(KEY_SYMBOLS).filter(k => letters.includes(k)).map(k => {
     const [name, drawing] = KEY_SYMBOLS[k];
@@ -47,7 +49,9 @@ function diagramCard(a, keep, points) {
   if (!a.diagram) return null;
   const paths = a.diagram.split(';').map(p => p.trim()).filter(Boolean);
   const caps = paths.length > 1 ? (a.diagram_caption || '').split('\n').map(stageWords) : [];
-  const line = (text, i) => { const all = (text || '').split('\n').map(t => t.trim()); return all.length > 1 ? all[i] || '' : all[0]; };
+  const drawnFrom = a.drawing ? [...(a.drawing.setup ? [{ ...a.drawing.stages[0].d, lines: [] }] : []), ...a.drawing.stages.map(s => s.d)] : null; // drawn in the app: its Key comes from the drawing
+  const wordsAt = i => a.drawing?.setup ? i - 1 : i; // the Setup picture has no words of its own
+  const line = (text, i) => { const all = (text || '').split('\n').map(t => t.trim()); return i < 0 ? '' : all.length > 1 ? all[i] || '' : all[0]; };
   const block = h('div', { class: 'dc-block' }), title = h('strong', { class: 'dc-heading' }), action = h('p', { class: 'dc-action' });
   const list = h('ul', { class: 'dc-key', hidden: true });
   const key = h('button', { type: 'button', class: 'dc-keybtn', 'aria-expanded': 'false', onclick: () => {
@@ -57,9 +61,9 @@ function diagramCard(a, keep, points) {
   const show = i => {
     const cap = caps[i] || {};
     block.textContent = [isBlock(a.block) ? BLOCKS[a.block] : actBlockName(a.block), paths.length > 1 && (i + 1) + ' of ' + paths.length, cap.name].filter(Boolean).join(' · ');
-    title.textContent = line(a.headline, i); title.hidden = !title.textContent;
-    action.textContent = line(a.action_line, i) || (paths.length > 1 ? cap.says : '') || ''; action.hidden = !action.textContent;
-    const items = keyList(keyLetters(paths[i]));
+    title.textContent = line(a.headline, wordsAt(i)); title.hidden = !title.textContent;
+    action.textContent = line(a.action_line, wordsAt(i)) || (paths.length > 1 ? cap.says : '') || ''; action.hidden = !action.textContent;
+    const items = keyList(drawnFrom?.[i] ? drawnLetters(drawnFrom[i]) : keyLetters(paths[i]));
     list.replaceChildren(...items); key.hidden = !items.length;
     hint.textContent = (i + 1 < paths.length ? 'Swipe for more · t' : 'T') + 'ap to enlarge';
   };

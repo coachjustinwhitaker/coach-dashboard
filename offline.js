@@ -50,6 +50,7 @@ async function diagramSrc(path) {
 
 // What one coach left on this device never carries to the next coach who signs in.
 function forgetDevice() {
+  forgetIdeas();
   if ('caches' in self) { caches.delete(DATA_CACHE); caches.delete(DIAGRAM_CACHE); }
 }
 function checkOwner(id) {

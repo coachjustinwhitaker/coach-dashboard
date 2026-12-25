@@ -1,25 +1,33 @@
 // Fieldwork diagram builder. The page only edits plain data; diagram-engine.js draws it.
 import { render, layout, check, FIELDS, STYLE } from './diagram-engine.js';
 import { EXAMPLES } from './examples.js';
+import * as facts from './facts.js';
+import { toPng } from './picture.js';
 
 const $ = id => document.getElementById(id), copy = v => JSON.parse(JSON.stringify(v));
 const uid = () => Math.random().toString(36).slice(2, 8), r1 = v => Math.round(v * 10) / 10;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+// Inside Fieldwork (drawings.js opens this page in a frame) the app keeps the drawing: this page only hands it over after every change.
+const inApp = parent !== window && new URLSearchParams(location.search).has('app');
+const tell = m => parent.postMessage({ fw: 'draw', ...m }, location.origin);
 
 // ---------- saving: this device first, on every change, then the account
 const KEY = 'fw-diagrams', store = {
   read() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
   write(all) { try { localStorage.setItem(KEY, JSON.stringify(all)); return true; } catch { return false; } },
 };
-let docs = store.read(), db = null, dbState = 'waiting', pending = new Set(), busy = false, timer = 0, localOK = true;
+let docs = inApp ? {} : store.read(), db = null, dbState = 'waiting', pending = new Set(), busy = false, timer = 0, localOK = true;
 const wait = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
 
 function status() {
+  if (inApp) return;
   const s = $('status');
   const [mark, text] = !localOK && dbState !== 'on' ? ['!', 'Not saved'] : dbState === 'on' ? (pending.size ? ['…', 'Saving'] : ['✓', 'Saved']) : ['✓', dbState === 'waiting' ? 'Saved here' : 'Saved on this device'];
   s.replaceChildren(mark + ' ', el('span', { textContent: text })); s.title = text;
 }
 function save(doc) {
+  if (inApp) { doc.updated = Date.now(); docs[doc.id] = doc; return tell({ type: 'change', doc: copy(doc) }); }
   doc.updated = Date.now(); docs[doc.id] = doc; localOK = store.write(docs);
   pending.add(doc.id); status(); clearTimeout(timer); timer = setTimeout(sync, 700);
 }
@@ -167,14 +175,7 @@ const target = () => sel && (sel.type === 'many' ? { t: 'many' } : (sel.type ===
 const picked = () => sel.items.map(n => D().items[n]);
 const bounds = () => { const P = [...picked().map(i => [i.x, i.y]), ...sel.zones.flatMap(n => { const z = D().zones[n]; return [[z.x, z.y], [z.x + z.w, z.y + z.h]]; })], X = P.map(p => p[0]), Y = P.map(p => p[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; };
 
-// A progression starts a new number. Phases are moments of the same rep and sit under it.
-const starts = i => i === 0 || doc.stages[i].kind !== 'phase';
-function labelOf(i) {
-  if (i < 0) return 'Setup';
-  const st = doc.stages, from = st.findLastIndex((_, j) => j <= i && starts(j)), next = st.findIndex((_, j) => j > from && starts(j)), size = (next < 0 ? st.length : next) - from;
-  const n = st.filter((_, j) => j <= i && starts(j)).length, many = st.some((_, j) => j && starts(j));
-  return [many ? String(n) : '', size > 1 ? 'Phase ' + (i - from + 1) : '', st[i].name].filter(Boolean).join(' · ') || 'Drawing';
-}
+const starts = i => facts.starts(doc, i), labelOf = i => facts.labelOf(doc, i), needs = () => facts.needs(doc);
 function stagesUI() {
   if (si < 0 && !doc.setup) si = 0;
   const all = [...(doc.setup ? [-1] : []), ...doc.stages.keys()];
@@ -185,12 +186,6 @@ function stagesUI() {
   $('tools').inert = si < 0; $('note').hidden = si >= 0; if (si < 0) $('note').textContent = counts();
   $('needs').replaceChildren(el('b', { textContent: 'Equipment: ' }), needs() || 'none drawn yet');
   const notes = si < 0 ? [] : check(D()); $('check').textContent = notes.length ? 'Check: ' + notes.join('. ') : '';
-}
-// Equipment is the most any one stage shows, so a cone that stays down for three stages counts once.
-function needs() {
-  const most = t => Math.max(...doc.stages.map(s => s.d.items.filter(i => i.t === t).length)), say = (n, one, more = one + 's') => n ? `${n} ${n === 1 ? one : more}` : '';
-  const teams = ['us', 'them', 'neutral'].filter(most).length;
-  return [say(most('cone'), 'cone'), say(most('goal'), 'full-size goal'), say(most('minigoal'), 'small goal'), say(most('pole'), 'pole'), say(most('dummy'), 'mannequin'), most('balls') ? 'supply of balls' : say(most('ball'), 'ball'), teams > 1 ? `pinnies in ${teams} colors` : ''].filter(Boolean).join(', ');
 }
 function counts() {
   const d = D(), c = (t, n) => { const k = d.items.filter(i => i.t === t).length; return k ? `${k} ${n}` : ''; };
@@ -494,7 +489,7 @@ document.addEventListener('keydown', e => {
 
 // ---------- new diagram and field setup
 const set = { kind: 'grid', format: '9v9', part: 'half', end: 'top' };
-let setupFor = 'new';
+let setupFor = 'new', newName = '';
 const seg = (id, key, opts) => $(id).replaceChildren(...opts.map(([v, t]) => { const b = el('button', { textContent: t, onclick: () => { set[key] = v; setupUI(); } }); b.setAttribute('aria-pressed', set[key] === v); return b; }));
 function setupUI() {
   seg('kind', 'kind', [['grid', 'Grid or square'], ['field', 'Field with lines']]); seg('format', 'format', [['7v7', '7v7'], ['9v9', '9v9'], ['11v11', '11v11']]);
@@ -522,7 +517,7 @@ function openSetup(mode) {
 }
 $('go').onclick = () => {
   const v = makeView(); $('setup').close();
-  if (setupFor === 'new') return open(add({ name: 'Untitled diagram', stages: [{ name: '', d: { view: v, zones: [], items: starters(v), lines: [] } }] }));
+  if (setupFor === 'new') return open(add({ name: newName || 'Untitled diagram', stages: [{ name: '', d: { view: v, zones: [], items: starters(v), lines: [] } }] }));
   const H = o => o.kind === 'grid' ? o.length : layout(o).depth; let cut = 0;
   change(() => {                                                       // every stage: keep the players where they are, measured from the goal
     for (const { d } of doc.stages) {
@@ -541,7 +536,7 @@ $('go').onclick = () => {
   say(cut ? `${cut} didn't fit, so I moved ${cut > 1 ? 'them' : 'it'} to the edge. Undo goes back.` : 'Field changed. Undo goes back.');
 };
 $('field').onclick = () => openSetup('edit');
-const fieldName = v => v.kind === 'grid' ? `${v.width} × ${v.length} yds` : `${v.format || '11v11'} · ${v.full ? 'Full field' : v.depth > FIELDS[v.format || '11v11'].half ? 'Half field' : 'Goal end'}`;
+const fieldName = facts.fieldName;
 $('new').onclick = () => openSetup('new');
 
 // ---------- more menu: field, stage, picture, key, versions
@@ -580,12 +575,7 @@ async function older() {
 }
 async function picture() {
   try {
-    const l = L(), W = 2400, H = Math.round(W * l.h / l.w);
-    let font = ''; try { const b = new Uint8Array(await (await fetch('inter-700.woff2')).arrayBuffer()); let s = ''; b.forEach(c => { s += String.fromCharCode(c); }); font = `<style>@font-face{font-family:Inter;font-weight:400 900;src:url(data:font/woff2;base64,${btoa(s)})}</style>`; } catch {}
-    const svg = render(D(), STYLE, 'pic').replace('<svg ', `<svg width="${W}" height="${H}" `).replace(/(<svg[^>]*>)/, '$1' + font), img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
-    const c = el('canvas', { width: W, height: H }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, 0, 0, W, H);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png')), slug = (doc.name || 'diagram').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'diagram';
+    const blob = await toPng(D()), slug = (doc.name || 'diagram').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'diagram';
     await downloads.save({ filename: slug + (si < 0 ? '-setup' : doc.stages.length > 1 ? '-' + (si + 1) : '') + '.png', data: blob }); $('menu').close();
   } catch { $('menu').close(); say("The picture wasn't saved. The diagram itself is fine."); }
 }
@@ -613,10 +603,12 @@ function open(id) {
   doc = docs[id]; si = 0; sel = null; undo = []; redo = []; view = { s: 1, x: 0, y: 0 }; barKey = 'x';
   doc.stages.forEach(s => { s.d.items ||= []; s.d.lines ||= []; s.d.zones ||= []; });
   $('home').hidden = true; $('mine').replaceChildren(); $('examples').replaceChildren(); $('edit').hidden = false; $('name').value = doc.name;
-  try { localStorage.setItem('fw-open', id); } catch {}
+  if (!inApp) try { localStorage.setItem('fw-open', id); } catch {}
   keepVersion(); pick('us'); stagesUI(); status(); draw();
 }
-$('back').onclick = () => { sync(); $('toast').hidden = true; doc = null; $('edit').hidden = true; $('home').hidden = false; try { localStorage.removeItem('fw-open'); } catch {} home(); };
+$('back').onclick = () => {
+  if (inApp) return tell({ type: 'close' });
+  sync(); $('toast').hidden = true; doc = null; $('edit').hidden = true; $('home').hidden = false; try { localStorage.removeItem('fw-open'); } catch {} home(); };
 function card(d, i, pre, sub, fn) {
   const b = el('button', { className: 'card', onclick: fn }), p = el('div', { className: 'pic' }); p.innerHTML = render(d.stages[0].d, STYLE, pre + i);
   b.append(p, el('b', { textContent: d.name }), el('small', { textContent: sub })); return b;
@@ -692,7 +684,27 @@ for (const t of ['pointerup', 'pointercancel']) $('slide').addEventListener(t, e
 });
 for (const t of ['touchstart', 'touchmove']) $('slide').addEventListener(t, e => e.preventDefault(), { passive: false });
 
-$('edit').hidden = true; let was = null; try { was = localStorage.getItem('fw-open'); } catch {}
-if (was && docs[was] && !docs[was].deleted) open(was); else home();
-connect();
-(async () => { try { downloads = window.claude?.use ? await window.claude.use('downloads') : null; } catch {} })();
+$('edit').hidden = true;
+if (inApp) {
+  document.body.classList.add('inapp'); $('home').hidden = true;
+  $('back').setAttribute('aria-label', 'Done'); $('back').lastElementChild.textContent = 'Done';
+  $('setup').addEventListener('close', () => { if (!doc) tell({ type: 'close' }); });      // backed out before starting
+  addEventListener('message', async e => {
+    if (e.source !== parent || e.origin !== location.origin) return;
+    const m = e.data || {};
+    if (m.type === 'open') {
+      $('name').readOnly = !!m.lockName; newName = m.name || '';
+      if (m.doc) { docs[m.doc.id] = m.doc; if (m.name) m.doc.name = m.name; open(m.doc.id); } else openSetup('new');
+    } else if (m.type === 'status') { $('status').replaceChildren(m.mark + ' ', el('span', { textContent: m.text })); $('status').title = m.text; }
+    else if (m.type === 'pictures') {
+      try { const out = []; for (const p of facts.pictures(m.doc)) out.push({ label: p.label, blob: await toPng(p.d) }); tell({ type: 'pictures', out }); }
+      catch { tell({ type: 'pictures', out: null }); }
+    }
+  });
+  tell({ type: 'ready' });
+} else {
+  let was = null; try { was = localStorage.getItem('fw-open'); } catch {}
+  if (was && docs[was] && !docs[was].deleted) open(was); else home();
+  connect();
+  (async () => { try { downloads = window.claude?.use ? await window.claude.use('downloads') : null; } catch {} })();
+}

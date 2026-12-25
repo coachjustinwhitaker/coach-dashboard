@@ -33,7 +33,7 @@ const showValue = (k, v) => {
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return h('span', { class: 'muted' }, 'Not set');
   if (Array.isArray(v)) return v.join(', ');
   if (k === 'keeper') return v ? 'Yes' : 'No';
-  if (k === 'diagram') return h('span', {}, v.split(';').map(src => h('img', { src: src.trim(), alt: '', class: 'cmp-img' })));
+  if (k === 'diagram') return h('span', {}, v.split(';').map(src => { const img = h('img', { alt: '', class: 'cmp-img' }); if (src.trim().startsWith('diagrams/')) img.src = src.trim(); else diagramSrc(src.trim()).then(u => { if (u) img.src = u; }); return img; }));
   return String(v);
 };
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -48,7 +48,8 @@ function updatePanel(a, u) {
     return h('tr', {}, h('th', {}, h('label', { class: 'check' }, box, label)),
       h('td', {}, showValue(k, a[k])), h('td', { class: 'cmp-new' }, showValue(k, u.content[k])));
   });
-  const resolve = (fields, done) => keepPlace(() => q(db.rpc('resolve_update', { p_activity: a.id, fields })), done);
+  // A diagram brings its drawing along, so the two always match.
+  const resolve = (fields, done) => { if (fields?.includes('diagram')) fields.push('drawing', 'diagram_caption'); return keepPlace(() => q(db.rpc('resolve_update', { p_activity: a.id, fields })), done); };
   return h('div', { class: 'card update-panel' },
     h('h3', {}, 'Update available for ' + a.name),
     u.retired && h('p', { class: 'warn' }, 'This activity was retired from the library. Taking the update retires it here too.'),

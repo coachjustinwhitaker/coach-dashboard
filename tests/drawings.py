@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Draw it and drafts: draw first, details first, coming back, finishing, changing a drawing, no signal.
+Run: python3 tests/drawings.py [folder] [--shots]"""
+import pathlib, sys
+from playwright.sync_api import sync_playwright
+import harness
+
+args = [a for a in sys.argv[1:] if a != '--shots']
+SHOTS = '--shots' in sys.argv
+ROOT = pathlib.Path(args[0] if args else pathlib.Path(__file__).resolve().parent.parent).resolve()
+failures = []
+open_app = harness.opener(ROOT, failures)
+DRAFTS = '() => (mockDb.activity_drafts || [])'
+WRITES = "name => (window.mockWrites || []).filter(w => w[0] === name && w[1] !== 'upsert')"
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for width in (320, 390, 834, 1280):
+        def expect(label, got, want=True):
+            if got != want: failures.append(f'{width} {label}: {got!r}, expected {want!r}')
+        ctx, page, errors = open_app(browser, width, {'role': 'head'})
+        fits = lambda label: expect(label + ' fits', page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        shot = lambda name: SHOTS and page.screenshot(path=f'/tmp/dr-{name}-{width}.png')
+        frame = page.frame_locator('.draw-box iframe')
+        def place(tool, x, y):
+            frame.locator('#tool-' + tool).click()
+            b = page.locator('.draw-box iframe').bounding_box(); c = frame.locator('#canvas').bounding_box()
+            page.mouse.click(c['x'] + c['width'] * x, c['y'] + c['height'] * y)
+        def library(view=None):
+            page.evaluate('state.libView = %r; goTo("library")' % (view or 'all'))
+            page.wait_for_selector('.lib-main')
+        def new():
+            library()
+            page.click('.pagehead >> text=New activity')
+            page.wait_for_selector('.start-ways')
+
+        # Backing out before starting leaves nothing behind.
+        new(); fits('ways in'); shot('ways')
+        page.click('text=Draw it first')
+        frame.locator('#setup').get_by_text('Cancel').click()
+        page.wait_for_selector('.draw-box', state='detached')
+        expect('nothing kept', page.evaluate(DRAFTS), [])
+
+        # Draw first: it is a draft from the first tap, and Done is the only button.
+        page.click('text=Draw it first')
+        frame.locator('#go').click()
+        place('us', .4, .4); place('us', .6, .6); place('them', .5, .5); place('ball', .42, .42)
+        page.wait_for_timeout(1100)
+        expect('saved while drawing', len(page.evaluate(DRAFTS)), 1)
+        expect('says saved', 'Saved' in frame.locator('#status').get_attribute('title'))
+        shot('draw')
+        frame.locator('#name').fill('Find the Gap')
+        frame.locator('#back').click()
+        page.wait_for_selector('.draft-about')
+        page.wait_for_timeout(300)
+        expect('name carried over', page.input_value('.activity-page [name=name]'), 'Find the Gap')
+        page.fill('.draft-about input', 'From Tuesday, the 6 kept hiding')
+        page.click('text=Fill in blanks from the drawing')
+        page.wait_for_selector('text=Filled in:')
+        F = lambda n: page.evaluate('n => document.querySelector(".activity-page form").elements[n].value', n)
+        expect('from the drawing', [F(n) for n in ('equipment', 'players_min', 'width_yd', 'length_yd', 'anchor')], ['4 cones, 1 ball, pinnies in 2 colors', '3', '15', '15', 'anywhere'])
+        fits('draft page'); shot('draft')
+
+        # A reload comes back to it. The library lists it, and nobody else's screens can hold it.
+        page.wait_for_timeout(900)
+        saved = page.evaluate(DRAFTS)
+        expect('note and fields in the account', [saved[0]['note'], saved[0]['fields']['name'], saved[0]['fields']['equipment'][:7]], ['From Tuesday, the 6 kept hiding', 'Find the Gap', '4 cones'])
+        page.click('.back-link')
+        page.wait_for_selector('.draft-card')
+        expect('listed', page.locator('.draft-card').inner_text().split('\n')[:2], ['Find the Gap', 'From Tuesday, the 6 kept hiding'])
+        expect('never an activity', page.evaluate('() => mockDb.activities.some(a => a.name === "Find the Gap")'), False)
+        fits('drafts'); shot('list')
+        page.click('.draft-card >> text=Delete'); page.click('.draft-card >> text=Undo')
+        page.wait_for_timeout(1000)
+        expect('delete undone', len(page.evaluate(DRAFTS)), 1)
+
+        # Pick it up, add a stage and Setup, close with the browser's Back.
+        page.click('.draft-open')
+        page.click('text=Edit the drawing')
+        frame.locator('#addstage').click(); frame.locator('#menulist').get_by_text('Setup', exact=False).first.click()
+        frame.locator('#addstage').click(); frame.locator('#menulist').get_by_text('Progression').click()
+        page.go_back()
+        page.wait_for_selector('.draw-box', state='detached')
+        page.wait_for_selector('text=3 pictures')
+        expect('still on the draft', page.input_value('.activity-page [name=name]'), 'Find the Gap')
+
+        # Finish it: the pictures and the drawing go on the activity, and the draft is gone.
+        page.fill('[name=objective]', 'Get between two defenders.')
+        page.evaluate('() => document.querySelectorAll(".form-stage").forEach(d => { if (d.textContent.includes("Coaching point")) d.open = true; })')
+        page.fill('.pt-cue', 'Check your shoulder.')
+        page.click('text=Add to the library')
+        page.wait_for_selector('.lib-main', timeout=30000)
+        rec = [w for w in page.evaluate(WRITES, 'activities') if w[1] == 'insert'][-1][2]
+        ups = page.evaluate('() => window.mockUploads')
+        expect('three pictures', [len(ups), {u[1] for u in ups} == {'image/png'}, max(u[2] for u in ups) < 2097152, rec['diagram'].split(';') == [u[0] for u in ups]], [3, True, True, True])
+        expect('picture names', rec['diagram_caption'].split('\n'), ['Setup', '1 · Step 1', '2 · Step 2'])
+        expect('drawing kept', len(rec['drawing']['stages']), 2)
+        page.wait_for_timeout(900)
+        expect('draft gone', page.evaluate(DRAFTS), [])
+
+        # Its card: the Key comes from the drawing, and Setup has no words of its own.
+        page.evaluate('rec => { Object.assign(mockDb.activities[1], rec, { id: "act-1", headline: "Split them", ages: [] }); }', rec)
+        library()
+        page.evaluate('() => [...document.querySelectorAll(".lib-card")].forEach(c => { c.open = c.textContent.includes("Find the Gap"); })')
+        page.wait_for_timeout(300)
+        c = page.locator('.lib-card[open] .dc')
+        expect('card says setup', c.locator('.dc-block').inner_text().endswith('1 of 3 · Setup'))
+        expect('setup has no heading', c.locator('.dc-heading').is_visible(), False)
+        c.locator('.dc-keybtn').click()
+        expect('key', c.locator('.dc-key li').all_inner_texts(), ['Your team', 'Opponent', 'Ball'])
+
+        # Change the drawing on an activity: it stays a draft until the activity is saved, and can be thrown away.
+        page.click('.lib-card[open] >> text=Edit')
+        page.click('text=Edit the drawing')
+        frame.locator('#stages .st').nth(1).click()
+        expect('name is the activity\'s', frame.locator('#name').evaluate('e => e.readOnly'))
+        place('cone', .3, .3)
+        frame.locator('#back').click()
+        page.wait_for_selector('.draw-box', state='detached')
+        library()
+        expect('not listed as a draft', page.locator('text=My drafts').count(), 0)
+        page.evaluate('() => { state.editActivity = "act-1"; goTo("activity"); }')
+        page.wait_for_selector('text=until you save changes')
+        fits('edit'); shot('edit')
+        page.click('text=Throw it away')
+        page.wait_for_selector('text=until you save changes', state='detached')
+
+        # Details first, with no signal: kept on the device, in the account once it is back.
+        new()
+        page.evaluate('window.mockOffline = true')
+        page.click('text=Start with the details')
+        page.fill('[name=name]', 'Rainy Night Idea')
+        page.wait_for_timeout(1000)
+        expect('says where it is', page.inner_text('.draft-status'), '✓ Saved on this device')
+        expect('on the device', 'Rainy Night Idea' in page.evaluate('() => localStorage.getItem("fw-drafts-user-me")'))
+        page.reload(); page.wait_for_selector('.activity-page')
+        expect('a refresh comes back to it', page.input_value('.activity-page [name=name]'), 'Rainy Night Idea')
+        page.wait_for_timeout(900)
+        expect('then in the account', [d['fields']['name'] for d in page.evaluate(DRAFTS)], ['Rainy Night Idea'])
+        # A picture that can't be made: the activity isn't saved, and nothing is lost.
+        page.click('text=Draw it'); frame.locator('#go').click(); frame.locator('#back').click()
+        page.wait_for_selector('text=Edit the drawing')
+        page.evaluate('() => { drawingPictures = async () => { throw new Error("The picture could not be made."); }; }')
+        page.fill('[name=objective]', 'Look early.')
+        page.evaluate('() => document.querySelectorAll(".form-stage").forEach(d => { if (d.textContent.includes("Coaching point")) d.open = true; })')
+        page.fill('.pt-cue', 'Look early.')
+        page.click('text=Add to the library')
+        page.wait_for_selector('.msg.error')
+        expect('a failed save keeps it all', [page.input_value('[name=objective]'), page.locator('text=Edit the drawing').count(), len(page.evaluate(DRAFTS))], ['Look early.', 1, 1])
+        page.wait_for_timeout(900)
+        page.evaluate('forgetDevice()')
+        expect('signing out clears the device', page.evaluate('() => localStorage.getItem("fw-drafts-user-me")'), None)
+        failures += [f'{width} {e}' for e in errors]
+        ctx.close()
+    browser.close()
+
+print(f'Drawing and drafts checked in {ROOT.name}')
+for f in failures: print('FAIL', f)
+sys.exit(1 if failures else 0)
