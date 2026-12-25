@@ -8,8 +8,8 @@ const WHATS_NEW = [
       ['New', 'Draw a diagram right in the app, on your phone, iPad or computer. An Apple Pencil works too.'],
       ['New', 'Sketch an idea from Home. It saves as a draft only you can see, so you can finish it later.'],
       ['New', 'Number a player and say what that position does. At the field, tap the player to see it.'],
-      ['New', 'Tap any diagram to make it bigger. Pinch to zoom.'],
-      ['New', 'Every activity shows its diagram, one line on what players do, and one question to ask.']],
+      ['New', 'Every activity shows its diagram, one line on what players do, and one question to ask. Tap the diagram to make it bigger.'],
+      ['New', 'Print a practice from the bottom of Run it, for sun, rain, dead batteries or a helper without the app.']],
     tryThis: 'Tap Sketch an idea and draw one activity you already run.' },
   { on: '2026-12-23', title: 'Faster, and ready for U12',
     lines: [
