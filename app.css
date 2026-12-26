@@ -1667,7 +1667,7 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 
 /* Drawing an activity, and drafts (drawings.js) */
 .draw-box{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;overflow:hidden;background:var(--navy);
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .draw-box iframe{position:relative;display:block;width:100%;height:100%;border:0}
 .draw-wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;color:#fff}
 .draw-wait[hidden]{display:none}

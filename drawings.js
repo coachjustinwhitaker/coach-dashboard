@@ -105,25 +105,27 @@ function drawFrame(onMessage) {
 }
 // The tool in its dialog, not shown yet. on() hears from it; ready is true once it can take a drawing.
 function drawBox() {
-  const it = { ready: false, at: Date.now(), on: null };
+  const it = { ready: false, on: null };
   it.tool = drawFrame(m => { if (m.type === 'ready') { it.ready = true; it.wait.hidden = true; } it.on?.(m); });
   it.wait = h('div', { class: 'draw-wait' }, h('p', {}, 'Opening the drawing tool…'), h('button', { type: 'button', class: 'secondary', onclick: () => it.box.close() }, 'Go back'));
   it.box = h('dialog', { class: 'draw-box', 'aria-label': 'Drawing tool' }, it.wait, it.tool.frame);
-  document.body.append(it.box);
-  return it;
+  return it; // the frame starts loading once it's shown
 }
-// Loaded out of sight a moment after a screen with a Sketch button settles, so one tap lands on a field right away.
+// The tool's files are fetched a moment after a screen with a Sketch button settles, so it opens fast on slow signal (sw.js serves them).
+// Only the files: Safari can ignore taps in a frame that was loaded while hidden, so the frame itself is always made in view.
+const DRAW_FILES = ['index.html', 'editor.js', 'diagram-engine.js', 'facts.js', 'picture.js', 'examples.js'];
 function warmDrawing() {
+  if (Date.now() - (drawTool.warmed || 0) < 5 * 60000) return;
   clearTimeout(drawTool.timer);
-  drawTool.timer = setTimeout(() => { if (state.user && !drawTool.box && !drawTool.warm) drawTool.warm = drawBox(); }, 1200);
+  drawTool.timer = setTimeout(() => { if (!state.user || !navigator.serviceWorker?.controller) return; drawTool.warmed = Date.now(); DRAW_FILES.forEach(f => fetch('draw/' + f).catch(() => {})); }, 1200);
 }
+// Called by the tool's Done button.
+function closeDrawing() { drawTool.box?.close(); }
 // doc: a drawing to open, or null for a new one. change(doc) runs after every change. done() once it's closed.
 // quick: a game size ('9v9') to open straight on a field, with no questions first.
 function openDrawing({ doc, name, lockName, quick, change, done }) {
   if (drawTool.box || drawTool.ignoreBack || drawTool.closing) return;
-  let it = drawTool.warm; drawTool.warm = null;
-  if (it && !it.ready && Date.now() - it.at > 8000) { it.tool.stop(); it.box.remove(); it = null; } // it never loaded: start over
-  it ||= drawBox();
+  const it = drawBox();
   const { box, tool } = it, begin = () => tool.say({ type: 'open', doc, name, lockName, quick });
   it.on = m => {
     if (m.type === 'ready') begin();
@@ -140,7 +142,6 @@ function openDrawing({ doc, name, lockName, quick, change, done }) {
     drawTool.closing = false;
     ideas.told = null; tool.stop(); box.remove();
     syncIdeas();
-    warmDrawing();
     if (byBack || !entry) return done();
     drawTool.ignoreBack = true; drawTool.after = done; // the screen underneath is only touched once Back has landed on it
     history.back();
@@ -148,8 +149,8 @@ function openDrawing({ doc, name, lockName, quick, change, done }) {
   try { history.pushState(history.state, ''); } catch (e) { entry = false; } // Safari refuses when there are too many at once
   drawTool.box = box;
   ideas.told = (mark, text) => tool.say({ type: 'status', mark, text });
+  document.body.append(box);
   box.showModal();
-  if (it.ready) begin();
   tool.frame.focus();
 }
 // A brand new drawing, kept as a draft from the first change. done(draft) gets null if nothing was drawn.

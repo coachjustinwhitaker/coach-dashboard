@@ -616,7 +616,7 @@ function open(id) {
   keepVersion(); pick('us'); stagesUI(); status(); draw();
 }
 $('back').onclick = () => {
-  if (inApp) return tell({ type: 'close' });
+  if (inApp) { try { return parent.closeDrawing(); } catch { return tell({ type: 'close' }); } } // straight to the app, or by message if that's refused
   sync(); $('toast').hidden = true; doc = null; $('edit').hidden = true; $('home').hidden = false; try { localStorage.removeItem('fw-open'); } catch {} home(); };
 function card(d, i, pre, sub, fn) {
   const b = el('button', { className: 'card', onclick: fn }), p = el('div', { className: 'pic' }); p.innerHTML = render(d.stages[0].d, STYLE, pre + i);

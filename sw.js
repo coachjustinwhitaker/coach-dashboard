@@ -8,6 +8,7 @@ async function dropOld(cache, req) {
   for (const k of await cache.keys(req, { ignoreSearch: true })) if (k.url !== req.url) await cache.delete(k);
 }
 
+const drawnAt = new Map(); // when each of the drawing tool's files was last checked
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(SHELL);
@@ -39,8 +40,9 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(SHELL);
     // The drawing tool: the newest when there is signal, the kept copy when not.
     if (/\/draw\/[^/]*$/.test(url.pathname)) {
-      const key = url.origin + url.pathname;
-      try { const res = await fetch(key, { cache: 'no-cache' }); if (res.ok) cache.put(key, res.clone()); return res; }
+      const key = url.origin + url.pathname, kept = Date.now() - (drawnAt.get(key) || 0) < 10 * 60000 && await cache.match(key);
+      if (kept) return kept; // checked in the last ten minutes: opens without waiting for signal
+      try { const res = await fetch(key, { cache: 'no-cache' }); if (res.ok) { await cache.put(key, res.clone()); drawnAt.set(key, Date.now()); } return res; }
       catch (err) { return (await cache.match(key)) || Response.error(); }
     }
     // The page itself: fresh when there is signal, kept copy when not.

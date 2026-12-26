@@ -53,16 +53,20 @@ with sync_playwright() as p:
         library('drafts'); page.click('.draft-card >> text=Delete'); page.wait_for_timeout(1000)
         expect('draft deleted', page.evaluate(DRAFTS), [])
 
-        # Ready before the tap, and only ever one waiting.
-        home(); [page.wait_for_timeout(250) for _ in range(40) if not page.evaluate('() => !!drawTool.warm?.ready')]
-        library(); home(); page.wait_for_timeout(1500)
-        expect('one waiting', page.locator('.draw-box').count(), 1)
+        # Never a frame loaded while hidden: Safari can ignore taps in one.
+        home(); page.wait_for_timeout(1500); expect('no hidden frame waiting', page.locator('.draw-box').count(), 0)
         page.evaluate("document.querySelector('.sketch-float').offsetParent !== undefined && [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click()")
-        page.wait_for_timeout(350); expect('on a field right away', frame.locator('#canvas').is_visible()); expect('drawn at full size', frame.locator('#canvas').bounding_box()['height'] > 250)
+        frame.locator('#tool-us').wait_for(); page.wait_for_timeout(150); expect('on a field right away', frame.locator('#canvas').is_visible()); expect('drawn at full size', frame.locator('#canvas').bounding_box()['height'] > 250)
         c = frame.locator('#canvas').bounding_box(); page.mouse.click(c['x'] + c['width'] * .5, c['y'] + c['height'] * .5); page.wait_for_timeout(200)
         expect('the first tap places a player', page.evaluate('() => [...ideas.all.values()].filter(d => !d.gone && d.drawing?.stages[0].d.items.some(i => i.t === "us")).length'), 1)
         frame.locator('#back').click(); page.wait_for_selector('.draw-box[open]', state='detached'); page.wait_for_timeout(300)
         page.evaluate('() => { [...ideas.all.values()].forEach(d => dropIdea(d)); state.libView = "all"; }'); page.wait_for_timeout(1000)
+
+        # Done closes it by itself, even if no message gets through.
+        page.evaluate("() => { [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click(); }"); frame.locator('#tool-us').wait_for()
+        page.evaluate("() => { window.realPost = window.postMessage; window.postMessage = () => {}; }")
+        frame.locator('#back').click(); page.wait_for_selector('.draw-box[open]', state='detached', timeout=3000)
+        page.wait_for_timeout(900); page.evaluate('() => { window.postMessage = window.realPost; }')
 
         # Swiping back in the same instant as a change keeps the change.
         page.evaluate("() => { [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click(); }"); frame.locator('#tool-us').wait_for(); page.wait_for_timeout(200)
