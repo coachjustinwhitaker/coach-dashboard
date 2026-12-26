@@ -1777,7 +1777,7 @@ body.has-sheet>*:not(.sheet-wrap):not(dialog){display:none!important}
 @media (max-width:1099px){.home-week .home-side>.home-draft,.home-week .home-side>.insight{order:5}}
 @media (max-width:700px){
   .pagehead .sketch{display:none}
-  .sketch-float{position:fixed;z-index:4;right:14px;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:7px;min-height:46px;padding:0 15px 0 12px;border:0;border-radius:24px;background:var(--navy);color:#fff;font:inherit;font-weight:700;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(27,41,70,.18);cursor:pointer}
+  .sketch-float{position:fixed;z-index:4;right:14px;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;align-items:center;min-width:46px;min-height:46px;padding:0 14px;border:0;border-radius:24px;background:var(--navy);color:#fff;font:inherit;font-weight:700;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(27,41,70,.18);cursor:pointer}
   main:has(+.sketch-float){padding-bottom:calc(144px + env(safe-area-inset-bottom))}
   body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .sketch-float{display:none}
   .sketch-note{bottom:calc(124px + env(safe-area-inset-bottom))}
@@ -1785,3 +1785,9 @@ body.has-sheet>*:not(.sheet-wrap):not(dialog){display:none!important}
 /* The team picker sits on navy: its arrow is white too. */
 nav select,.pagehead select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6l4-4 4 4M2 10l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center}
 nav select option,.pagehead select option{background:#fff;color:#1B2946}
+@media (max-width:700px){
+  .sketch-float svg{flex:0 0 18px}
+  .sketch-float span{max-width:70px;margin-left:7px;overflow:hidden;white-space:nowrap;transition:max-width .18s ease,margin .18s ease,opacity .12s ease}
+  .sketch-small .sketch-float span{max-width:0;margin-left:0;opacity:0}
+}
+@media (prefers-reduced-motion:reduce){.sketch-float span{transition:none}}

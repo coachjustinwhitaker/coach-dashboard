@@ -181,7 +181,16 @@ const pencil = () => { const s = document.createElementNS('http://www.w3.org/200
   p.setAttribute('d', 'M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19l-4 1zM14.500 6.500l3 3'); s.append(p); return s; };
 // Mac and iPad: beside the title on Home. Phone: floating above the bottom bar on Home, Feed and Library, never where a coach is planning or running a practice.
 const sketchButton = () => onTeam() && (warmDrawing(), true) && h('button', { type: 'button', class: 'secondary sketch', onclick: sketch }, 'Sketch an idea');
-const sketchFloat = () => onTeam() && ['home', 'feed', 'library'].includes(state.tab) && (warmDrawing(), true) && h('button', { type: 'button', class: 'sketch-float', 'aria-label': 'Sketch an idea', onclick: sketch }, pencil(), 'Sketch');
+const sketchFloat = () => onTeam() && ['home', 'feed', 'library'].includes(state.tab) && (warmDrawing(), true) && h('button', { type: 'button', class: 'sketch-float', 'aria-label': 'Sketch an idea', onclick: sketch }, pencil(), h('span', {}, 'Sketch'));
+// Scrolling down, it shrinks to the pencil and gets out of the way. Scrolling up, or back at the top, the word returns.
+let floatAt = 0;
+window.addEventListener('scroll', () => {
+  const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)); // a phone's bounce at either end doesn't count
+  if (y < 24) document.body.classList.remove('sketch-small');
+  else if (Math.abs(y - floatAt) < 10) return;
+  else document.body.classList.toggle('sketch-small', y > floatAt);
+  floatAt = y;
+}, { passive: true });
 function homeDraft(list) {
   const d = list[0];
   if (!d) return null;
