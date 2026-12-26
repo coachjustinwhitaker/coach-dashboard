@@ -630,7 +630,7 @@ async function renderScreen(stale) {
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
-    h('img', { class: 'nav-brand', src: 'brand/fieldwork-soccer-chalk.svg', alt: 'Fieldwork Soccer' }),
+    h('img', { class: 'nav-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }),
     state.teams.length > 1 ? null : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
@@ -651,12 +651,13 @@ async function renderScreen(stale) {
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'feedback' ? 'page' : null, onclick: openFeedback }, 'Send feedback'),
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'news' ? 'page' : null, onclick: () => goTo('news') }, 'What’s new'),
       h('button', { type: 'button', class: 'help-link', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'Alpha guide'), signOut));
-  root.replaceChildren(h('div', { class: 'shell' }, nav,
+  const atHome = state.tab === 'home' && !route;
+  root.replaceChildren(h('div', { class: 'shell' + (atHome && head.menu ? ' on-home' : '') }, nav,
     h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
-      h('header', { class: 'pagehead' + (state.tab === 'home' && !route ? ' branded' : '') }, state.tab === 'home' && !route && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), h('div', { class: 'grow' }, teamSelect(), state.tab === 'home' && !route && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
+      h('header', { class: 'pagehead' + (atHome ? ' branded' : '') }, atHome && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), atHome && head.menu, h('div', { class: 'grow' }, !(atHome && head.menu) && teamSelect(), atHome && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
-        state.tab === 'home' && !route && head.action ? h('div', { class: 'title-row' }, h('h1', {}, head.title), head.action) : h('h1', {}, head.title),
-        head.sub && h('div', { class: 'sub' }, head.sub)), !(state.tab === 'home' && !route) && head.action),
+        h('h1', {}, head.title),
+        head.sub && h('div', { class: 'sub' }, head.sub)), !atHome && head.action),
       offlineBanner(), flash(), body), !route && sketchFloat()));
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;

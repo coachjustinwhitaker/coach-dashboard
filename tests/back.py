@@ -56,6 +56,7 @@ with sync_playwright() as p:
         settle()
         expect(f'{width} the practice\'s own Back', where(), 'library')
         # A new screen starts at the top; going back returns to where you were on the last one.
+        page.set_viewport_size({'width': width, 'height': 500}) # Home fits a big screen, so make it short enough to scroll
         go('goTo("home")')
         page.evaluate('window.scrollTo(0, 250)')
         page.wait_for_timeout(100)

@@ -180,8 +180,7 @@ function sketchNote(d) {
 const pencil = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
   p.setAttribute('d', 'M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19l-4 1zM14.500 6.500l3 3'); s.append(p); return s; };
-// Mac and iPad: beside the title on Home. Phone: floating above the bottom bar on Home, Feed and Library, never where a coach is planning or running a practice.
-const sketchButton = () => onTeam() && (warmDrawing(), true) && h('button', { type: 'button', class: 'secondary sketch', onclick: sketch }, 'Sketch an idea');
+// Floating at every size (Dec 26) on Home, Feed and Library, never where a coach is planning or running a practice.
 const sketchFloat = () => onTeam() && ['home', 'feed', 'library'].includes(state.tab) && (warmDrawing(), true) && h('button', { type: 'button', class: 'sketch-float', 'aria-label': 'Sketch an idea', onclick: sketch }, pencil(), h('span', {}, 'Sketch'));
 // Scrolling down, it shrinks to the pencil and gets out of the way. Scrolling up, or back at the top, the word returns.
 let floatAt = 0;
@@ -195,9 +194,9 @@ window.addEventListener('scroll', () => {
 function homeDraft(list) {
   const d = list[0];
   if (!d) return null;
-  return h('div', { class: 'card home-draft' }, h('div', { class: 'label' }, 'Pick up your draft'),
+  return h('div', { class: 'card home-draft' }, h('div', { class: 'label' }, 'Pick up your sketch'),
     h('button', { type: 'button', class: 'draft-open', onclick: () => openDraft(d) }, drawingThumb(d.drawing),
-      h('span', {}, h('strong', {}, ideaName(d) + ' ›'), d.note && h('span', { class: 'muted' }, d.note))),
+      h('span', {}, h('strong', {}, ideaName(d)), d.note && h('span', { class: 'muted' }, d.note))),
     list.length > 1 && h('button', { type: 'button', class: 'link', onclick: () => { state.libView = 'drafts'; goTo('library'); } }, 'All ' + list.length + ' drafts ›'));
 }
 // The pictures an activity shows, made by the same page out of sight: [{ label, blob }].

@@ -38,12 +38,12 @@ with sync_playwright() as p:
         home = lambda: (page.evaluate('goTo("home")'), page.wait_for_selector('.home-week'))
         home(); fits('home'); shot('home')
         expect('no draft card yet', page.locator('.home-draft').count(), 0)
-        page.click('.sketch-float' if width <= 700 else '.pagehead .sketch')
+        page.click('.sketch-float')
         frame.locator('#tool-us').wait_for()
         expect('straight to half a field', frame.locator('#field').inner_text().startswith('11v11 · Half field'))
         frame.locator('#back').click(); page.wait_for_selector('.draw-box[open]', state='detached')
         expect('nothing drawn, nothing kept', page.evaluate(DRAFTS), [])
-        page.click('.sketch-float' if width <= 700 else '.pagehead .sketch')
+        page.click('.sketch-float')
         place('us', .4, .6)
         frame.locator('#back').click()
         page.wait_for_selector('.home-draft')
@@ -55,7 +55,7 @@ with sync_playwright() as p:
 
         # Never a frame loaded while hidden: Safari can ignore taps in one.
         home(); page.wait_for_timeout(1500); expect('no hidden frame waiting', page.locator('.draw-box').count(), 0)
-        page.evaluate("document.querySelector('.sketch-float').offsetParent !== undefined && [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click()")
+        page.evaluate("document.querySelector('.sketch-float').offsetParent !== undefined && [...document.querySelectorAll('.sketch-float')].find(b => b.offsetWidth).click()")
         frame.locator('#tool-us').wait_for(); page.wait_for_timeout(150); expect('on a field right away', frame.locator('#canvas').is_visible()); expect('drawn at full size', frame.locator('#canvas').bounding_box()['height'] > 250)
         c = frame.locator('#canvas').bounding_box(); page.mouse.click(c['x'] + c['width'] * .5, c['y'] + c['height'] * .5); page.wait_for_timeout(200)
         expect('the first tap places a player', page.evaluate('() => [...ideas.all.values()].filter(d => !d.gone && d.drawing?.stages[0].d.items.some(i => i.t === "us")).length'), 1)
@@ -63,20 +63,20 @@ with sync_playwright() as p:
         page.evaluate('() => { [...ideas.all.values()].forEach(d => dropIdea(d)); state.libView = "all"; }'); page.wait_for_timeout(1000)
 
         # Done closes it by itself, even if no message gets through.
-        page.evaluate("() => { [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click(); }"); frame.locator('#tool-us').wait_for()
+        page.evaluate("() => { [...document.querySelectorAll('.sketch-float')].find(b => b.offsetWidth).click(); }"); frame.locator('#tool-us').wait_for()
         page.evaluate("() => { window.realPost = window.postMessage; window.postMessage = () => {}; }")
         frame.locator('#back').click(); page.wait_for_selector('.draw-box[open]', state='detached', timeout=3000)
         page.wait_for_timeout(900); page.evaluate('() => { window.postMessage = window.realPost; }')
 
         # Swiping back in the same instant as a change keeps the change.
-        page.evaluate("() => { [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click(); }"); frame.locator('#tool-us').wait_for(); page.wait_for_timeout(200)
+        page.evaluate("() => { [...document.querySelectorAll('.sketch-float')].find(b => b.offsetWidth).click(); }"); frame.locator('#tool-us').wait_for(); page.wait_for_timeout(200)
         page.evaluate('''() => { const w = document.querySelector('.draw-box[open] iframe').contentWindow, n = w.document.getElementById('name');
           n.value = 'Last touch'; n.dispatchEvent(new w.Event('input')); drawTool.box.close(); }''')
         page.wait_for_timeout(700)
         expect('the last touch is kept', page.evaluate('() => [...ideas.all.values()].filter(d => !d.gone).map(d => d.drawing.name)'), ['Last touch'])
         page.evaluate('() => { [...ideas.all.values()].forEach(d => dropIdea(d)); }'); page.wait_for_timeout(1000)
 
-        # The floating button: a phone only, on Home, Feed and Library, and it leaves the screen as it was.
+        # The floating button: every size, on Home, Feed and Library, and it leaves the screen as it was.
         if width <= 700:
             seen = {}
             for t in ('home', 'feed', 'library', 'builder', 'reflections', 'roster', 'idps'):
@@ -89,7 +89,7 @@ with sync_playwright() as p:
             expect('the search is still there', page.input_value('.lib-main input[type=search]'), 'rondo')
             page.click('.sketch-note >> text=Open it'); page.wait_for_selector('.draft-about')
             page.evaluate('state.search = ""'); library('drafts'); page.click('.draft-card >> text=Delete'); page.wait_for_timeout(900)
-        else: home(); expect('no floating button', page.locator('.sketch-float').is_visible(), False)
+        else: home(); expect('floats on a big screen too', page.locator('.sketch-float').is_visible(), True)
 
         # Backing out before starting leaves nothing behind.
         new(); fits('ways in'); shot('ways')

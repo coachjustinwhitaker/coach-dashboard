@@ -4,7 +4,8 @@ import json, mimetypes, pathlib
 MOCK = (pathlib.Path(__file__).resolve().parent / 'mock-supabase.js').read_bytes()
 BASE = 'https://app.test/'
 
-def opener(root, missing):
+def opener(root, missing, at=None):
+    """at: freeze the clock at this local time ('2027-01-04T16:00:00'), so a test sees the same day every time."""
     def serve(route):
         path = route.request.url.split('//', 1)[1].split('/', 1)[1].split('?')[0].split('#')[0] or 'index.html'
         if path.startswith('vendor/supabase'):
@@ -21,6 +22,7 @@ def opener(root, missing):
         ctx.add_init_script('localStorage.setItem("mock", %s)' % json.dumps(json.dumps(mock)))
         ctx.route(BASE + '**', serve)
         page = ctx.new_page()
+        if at: page.clock.set_fixed_time(at)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: m.type == 'error' and errors.append(m.text))
