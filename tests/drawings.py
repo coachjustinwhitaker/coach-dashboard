@@ -21,10 +21,10 @@ with sync_playwright() as p:
         ctx, page, errors = open_app(browser, width, {'role': 'head'})
         fits = lambda label: expect(label + ' fits', page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         shot = lambda name: SHOTS and page.screenshot(path=f'/tmp/dr-{name}-{width}.png')
-        frame = page.frame_locator('.draw-box iframe')
+        frame = page.frame_locator('.draw-box[open] iframe')
         def place(tool, x, y):
             frame.locator('#tool-' + tool).click()
-            b = page.locator('.draw-box iframe').bounding_box(); c = frame.locator('#canvas').bounding_box()
+            b = page.locator('.draw-box[open] iframe').bounding_box(); c = frame.locator('#canvas').bounding_box()
             page.mouse.click(c['x'] + c['width'] * x, c['y'] + c['height'] * y)
         def library(view=None):
             page.evaluate('state.libView = %r; goTo("library")' % (view or 'all'))
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         page.click('.sketch-float' if width <= 700 else '.pagehead .sketch')
         frame.locator('#tool-us').wait_for()
         expect('straight to half a field', frame.locator('#field').inner_text().startswith('11v11 · Half field'))
-        frame.locator('#back').click(); page.wait_for_selector('.draw-box', state='detached')
+        frame.locator('#back').click(); page.wait_for_selector('.draw-box[open]', state='detached')
         expect('nothing drawn, nothing kept', page.evaluate(DRAFTS), [])
         page.click('.sketch-float' if width <= 700 else '.pagehead .sketch')
         place('us', .4, .6)
@@ -52,6 +52,25 @@ with sync_playwright() as p:
         page.click('.home-draft .draft-open'); page.wait_for_selector('.draft-about')
         library('drafts'); page.click('.draft-card >> text=Delete'); page.wait_for_timeout(1000)
         expect('draft deleted', page.evaluate(DRAFTS), [])
+
+        # Ready before the tap, and only ever one waiting.
+        home(); [page.wait_for_timeout(250) for _ in range(40) if not page.evaluate('() => !!drawTool.warm?.ready')]
+        library(); home(); page.wait_for_timeout(1500)
+        expect('one waiting', page.locator('.draw-box').count(), 1)
+        page.evaluate("document.querySelector('.sketch-float').offsetParent !== undefined && [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click()")
+        page.wait_for_timeout(350); expect('on a field right away', frame.locator('#canvas').is_visible()); expect('drawn at full size', frame.locator('#canvas').bounding_box()['height'] > 250)
+        c = frame.locator('#canvas').bounding_box(); page.mouse.click(c['x'] + c['width'] * .5, c['y'] + c['height'] * .5); page.wait_for_timeout(200)
+        expect('the first tap places a player', page.evaluate('() => [...ideas.all.values()].filter(d => !d.gone && d.drawing?.stages[0].d.items.some(i => i.t === "us")).length'), 1)
+        frame.locator('#back').click(); page.wait_for_selector('.draw-box[open]', state='detached'); page.wait_for_timeout(300)
+        page.evaluate('() => { [...ideas.all.values()].forEach(d => dropIdea(d)); state.libView = "all"; }'); page.wait_for_timeout(1000)
+
+        # Swiping back in the same instant as a change keeps the change.
+        page.evaluate("() => { [...document.querySelectorAll('.sketch-float, .pagehead .sketch')].find(b => b.offsetWidth).click(); }"); frame.locator('#tool-us').wait_for(); page.wait_for_timeout(200)
+        page.evaluate('''() => { const w = document.querySelector('.draw-box[open] iframe').contentWindow, n = w.document.getElementById('name');
+          n.value = 'Last touch'; n.dispatchEvent(new w.Event('input')); drawTool.box.close(); }''')
+        page.wait_for_timeout(700)
+        expect('the last touch is kept', page.evaluate('() => [...ideas.all.values()].filter(d => !d.gone).map(d => d.drawing.name)'), ['Last touch'])
+        page.evaluate('() => { [...ideas.all.values()].forEach(d => dropIdea(d)); }'); page.wait_for_timeout(1000)
 
         # The floating button: a phone only, on Home, Feed and Library, and it leaves the screen as it was.
         if width <= 700:
@@ -72,7 +91,7 @@ with sync_playwright() as p:
         new(); fits('ways in'); shot('ways')
         page.click('text=Draw it first')
         frame.locator('#setup').get_by_text('Cancel').click()
-        page.wait_for_selector('.draw-box', state='detached')
+        page.wait_for_selector('.draw-box[open]', state='detached')
         expect('nothing kept', page.evaluate(DRAFTS), [])
 
         # Draw first: it is a draft from the first tap, and Done is the only button.
@@ -114,7 +133,7 @@ with sync_playwright() as p:
         frame.locator('#addstage').click(); frame.locator('#menulist').get_by_text('Setup', exact=False).first.click()
         frame.locator('#addstage').click(); frame.locator('#menulist').get_by_text('Progression').click()
         page.go_back()
-        page.wait_for_selector('.draw-box', state='detached')
+        page.wait_for_selector('.draw-box[open]', state='detached')
         page.wait_for_selector('text=3 pictures')
         expect('still on the draft', page.input_value('.activity-page [name=name]'), 'Find the Gap')
 
@@ -164,7 +183,7 @@ with sync_playwright() as p:
         frame.locator('#tool-erase').click()
         tap_player(*spot(them)); frame.locator('#bar').get_by_text('9', exact=True).click()
         expect('the other team is never asked', frame.locator('#bar .job').count(), 0)
-        frame.locator('#back').click(); page.wait_for_selector('.draw-box', state='detached')
+        frame.locator('#back').click(); page.wait_for_selector('.draw-box[open]', state='detached')
         page.evaluate('() => document.querySelectorAll(".form-stage").forEach(d => { if (d.textContent.includes("Coaching points")) d.open = true; })')
         page.wait_for_selector('.jobs textarea')
         expect('asked in the form too', [page.locator('.jobs textarea').count(), page.input_value('.jobs textarea')], [1, 'Check in.\nThen get out of the way.'])
@@ -199,7 +218,7 @@ with sync_playwright() as p:
         expect('name is the activity\'s', frame.locator('#name').evaluate('e => e.readOnly'))
         place('cone', .3, .3)
         frame.locator('#back').click()
-        page.wait_for_selector('.draw-box', state='detached')
+        page.wait_for_selector('.draw-box[open]', state='detached')
         library()
         library('drafts'); expect('listed apart from ideas', page.locator('.draft-card').inner_text().split('\n')[1].startswith('New drawing, not on the activity yet'))
         home(); expect('not on Home', page.locator('.home-draft').count(), 0)

@@ -711,6 +711,7 @@ if (inApp) {
         docs[n.id] = n; open(n.id);
       } else openSetup('new');
     } else if (m.type === 'status') { $('status').replaceChildren(m.mark + ' ', el('span', { textContent: m.text })); $('status').title = m.text; }
+    else if (m.type === 'sync') tell({ type: 'synced' });
     else if (m.type === 'pictures') {
       try { const out = []; for (const p of facts.pictures(m.doc)) out.push({ label: p.label, blob: await toPng(p.d) }); tell({ type: 'pictures', out }); }
       catch { tell({ type: 'pictures', out: null }); }

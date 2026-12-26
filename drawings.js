@@ -103,31 +103,53 @@ function drawFrame(onMessage) {
   addEventListener('message', hear);
   return { frame, say: m => frame.contentWindow?.postMessage(m, location.origin), stop: () => removeEventListener('message', hear) };
 }
+// The tool in its dialog, not shown yet. on() hears from it; ready is true once it can take a drawing.
+function drawBox() {
+  const it = { ready: false, at: Date.now(), on: null };
+  it.tool = drawFrame(m => { if (m.type === 'ready') { it.ready = true; it.wait.hidden = true; } it.on?.(m); });
+  it.wait = h('div', { class: 'draw-wait' }, h('p', {}, 'Opening the drawing tool…'), h('button', { type: 'button', class: 'secondary', onclick: () => it.box.close() }, 'Go back'));
+  it.box = h('dialog', { class: 'draw-box', 'aria-label': 'Drawing tool' }, it.wait, it.tool.frame);
+  document.body.append(it.box);
+  return it;
+}
+// Loaded out of sight a moment after a screen with a Sketch button settles, so one tap lands on a field right away.
+function warmDrawing() {
+  clearTimeout(drawTool.timer);
+  drawTool.timer = setTimeout(() => { if (state.user && !drawTool.box && !drawTool.warm) drawTool.warm = drawBox(); }, 1200);
+}
 // doc: a drawing to open, or null for a new one. change(doc) runs after every change. done() once it's closed.
 // quick: a game size ('9v9') to open straight on a field, with no questions first.
 function openDrawing({ doc, name, lockName, quick, change, done }) {
-  if (drawTool.box || drawTool.ignoreBack) return;
-  const tool = drawFrame(m => {
-    if (m.type === 'ready') { tool.say({ type: 'open', doc, name, lockName, quick }); wait.hidden = true; }
+  if (drawTool.box || drawTool.ignoreBack || drawTool.closing) return;
+  let it = drawTool.warm; drawTool.warm = null;
+  if (it && !it.ready && Date.now() - it.at > 8000) { it.tool.stop(); it.box.remove(); it = null; } // it never loaded: start over
+  it ||= drawBox();
+  const { box, tool } = it, begin = () => tool.say({ type: 'open', doc, name, lockName, quick });
+  it.on = m => {
+    if (m.type === 'ready') begin();
     else if (m.type === 'change') change(m.doc);
     else if (m.type === 'close') box.close();
-  });
-  const wait = h('div', { class: 'draw-wait' }, h('p', {}, 'Opening the drawing tool…'), h('button', { type: 'button', class: 'secondary', onclick: () => box.close() }, 'Go back'));
+    else if (m.type === 'synced') it.synced?.();
+  };
   let entry = true;
-  const box = h('dialog', { class: 'draw-box', 'aria-label': 'Drawing tool', onclose: () => {
-    ideas.told = null; tool.stop(); box.remove();
+  box.addEventListener('close', async () => {
     const byBack = drawTool.box !== box;
-    drawTool.box = null;
+    drawTool.box = null; drawTool.closing = true;
+    // The last change may still be on its way. The tool answers this after everything it sent, so nothing is dropped.
+    if (it.ready) await new Promise(ok => { it.synced = ok; tool.say({ type: 'sync' }); setTimeout(ok, 500); });
+    drawTool.closing = false;
+    ideas.told = null; tool.stop(); box.remove();
     syncIdeas();
+    warmDrawing();
     if (byBack || !entry) return done();
     drawTool.ignoreBack = true; drawTool.after = done; // the screen underneath is only touched once Back has landed on it
     history.back();
-  } }, wait, tool.frame);
-  document.body.append(box);
+  });
   try { history.pushState(history.state, ''); } catch (e) { entry = false; } // Safari refuses when there are too many at once
   drawTool.box = box;
   ideas.told = (mark, text) => tool.say({ type: 'status', mark, text });
   box.showModal();
+  if (it.ready) begin();
   tool.frame.focus();
 }
 // A brand new drawing, kept as a draft from the first change. done(draft) gets null if nothing was drawn.
@@ -158,8 +180,8 @@ const pencil = () => { const s = document.createElementNS('http://www.w3.org/200
   for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
   p.setAttribute('d', 'M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19l-4 1zM14.500 6.500l3 3'); s.append(p); return s; };
 // Mac and iPad: beside the title on Home. Phone: floating above the bottom bar on Home, Feed and Library, never where a coach is planning or running a practice.
-const sketchButton = () => onTeam() && h('button', { type: 'button', class: 'secondary sketch', onclick: sketch }, 'Sketch an idea');
-const sketchFloat = () => onTeam() && ['home', 'feed', 'library'].includes(state.tab) && h('button', { type: 'button', class: 'sketch-float', 'aria-label': 'Sketch an idea', onclick: sketch }, pencil(), 'Sketch');
+const sketchButton = () => onTeam() && (warmDrawing(), true) && h('button', { type: 'button', class: 'secondary sketch', onclick: sketch }, 'Sketch an idea');
+const sketchFloat = () => onTeam() && ['home', 'feed', 'library'].includes(state.tab) && (warmDrawing(), true) && h('button', { type: 'button', class: 'sketch-float', 'aria-label': 'Sketch an idea', onclick: sketch }, pencil(), 'Sketch');
 function homeDraft(list) {
   const d = list[0];
   if (!d) return null;
