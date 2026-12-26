@@ -1785,3 +1785,19 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
   .home .now-lead .thumb{width:100%;height:190px}
   .now-past .row{flex-wrap:wrap}
 }
+
+/* Where an activity came from: three choices, then who, a link and what changed. */
+.src-pick{display:block;border:0;padding:0;margin:0;min-width:0;width:100%}
+.src-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;max-width:460px}
+.src-ways label{position:relative;display:block;margin:0}
+.src-ways input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.src-ways span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:4px 6px;border:1px solid var(--slate);border-radius:8px;background:#fff;color:#1B2946;font-size:15px;font-weight:600;line-height:1.2}
+.src-ways input:checked+span{background:#1B2946;border-color:#1B2946;color:#fff}
+.src-ways input:focus-visible+span{outline:3px solid #1759AD;outline-offset:2px}
+.activity-page .src-more,.src-more{display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 14px;margin-top:12px}
+.activity-page .src-more[hidden],.src-more[hidden],.src-more label[hidden]{display:none}
+.src-more .wide{grid-column:1/-1}
+.src-more input,.src-more textarea{width:100%}
+.credit{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:#505C6C;font-size:14px}
+.credit p{margin:0 0 2px}.credit a{color:#1B2946}
+.form-problem:empty{display:none}

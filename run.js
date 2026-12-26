@@ -54,7 +54,7 @@ function runPanel(item, facts) {
       a.objective && h('p', { class: 'aim' }, a.objective),
       qs.length ? h('div', { class: 'coachit huddle' }, h('div', { class: 'label' }, talk ? 'Points to cover' : 'Ask them'),
         h('ol', {}, qs.map(x => h('li', {}, x))))
-        : h('p', { class: 'muted' }, talk ? 'No points yet. Add them in Session Builder.' : 'No questions yet. Add them in Session Builder.')];
+        : h('p', { class: 'muted' }, talk ? 'No points yet. Add them in Session Builder.' : 'No questions yet. Add them in Session Builder.'), creditLine(a)];
   }
   // The card follows the field: set it up first (gear, picture, setup), then how it runs (rules, scoring, coaching),
   // then easier and harder once it's been going a few minutes. Set it up starts open; the others open on a tap.
@@ -101,7 +101,7 @@ function runPanel(item, facts) {
       ...(second ? [coachIt(a.coaching_points_2, '', asked),
         a.coaching_points && fold('cp1-' + item.id, { class: 'coachit-more' }, 'Its ' + blockShort(a.block) + ' points', coachIt(a.coaching_points))]
         : [coachIt(a.coaching_points, '', asked)]), jobList(a)),
-    (a.progressions || a.regressions) && stage('adjust', 'Adjust it', adjustHint || 'Easier or harder', false, adjustPart(a))];
+    (a.progressions || a.regressions) && stage('adjust', 'Adjust it', adjustHint || 'Easier or harder', false, adjustPart(a)), creditLine(a)];
 }
 
 // Easier and harder, side by side. Some activities keep both in one field as "Easier: ..." and "Harder: ..." lines.

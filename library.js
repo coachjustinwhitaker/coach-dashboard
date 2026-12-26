@@ -185,7 +185,7 @@ function activityBody(a, onCard) {
     a.skills?.length > 0 && h('p', { class: 'muted skill-tags' }, 'Trains: ' + a.skills.join(', '), state.editor && !a.skills_checked && h('span', { class: 'badge' }, 'Drafted')), picture(a),
     part('Objective', a.objective), part(a.coaching_points_2 ? 'Coaching points · ' + blockShort(a.block) : 'Coaching points', a.coaching_points),
     a.block2 && part('Coaching points · ' + blockShort(a.block2), a.coaching_points_2), part('Setup', a.setup), part('Rules', a.rules),
-    part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment));
+    part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment), creditLine(a));
 }
 
 // The skill areas an activity trains: those of its block and second block, up to 3. Follows the block pickers.
@@ -203,6 +203,29 @@ function skillPicker(a) {
   draw();
   queueMicrotask(() => box.closest('form')?.addEventListener('change', e => { if (e.target.name === 'block' || e.target.name === 'block2') draw(e.target.form); }));
   return box;
+}
+
+// Where an activity came from. Blank means nobody has said yet, which isn't the same as "my own".
+const SOURCES = { own: 'My own', adapted: 'Adapted', found: 'As I found it' };
+const credited = a => ['adapted', 'found'].includes(a.source_kind) && !!a.source_from;
+const creditText = a => credited(a) ? (a.source_kind === 'adapted' ? 'Adapted from ' : 'From ') + a.source_from : '';
+const creditLine = a => credited(a) && h('div', { class: 'credit' },
+  h('p', {}, a.source_kind === 'adapted' ? 'Adapted from ' : 'From ', /^https?:\/\//i.test(a.source_url || '') ? h('a', { href: a.source_url, target: '_blank', rel: 'noopener noreferrer' }, a.source_from + ' ↗') : a.source_from),
+  a.source_kind === 'adapted' && a.source_change && h('p', {}, 'What changed: ' + a.source_change));
+function sourcePicker(a) {
+  const from = h('input', { name: 'source_from', maxLength: 200, value: a.source_from || '', placeholder: 'A coach, club, course, book or video' });
+  const label = h('span', {}), change = h('label', { class: 'wide' }, 'What did you change? (optional)', h('textarea', { name: 'source_change', rows: 2, maxLength: 500, value: a.source_change || '' }));
+  const more = h('div', { class: 'add src-more' }, h('label', {}, label, from),
+    h('label', {}, 'Link (optional)', h('input', { name: 'source_url', inputMode: 'url', autocapitalize: 'off', maxLength: 490, value: a.source_url || '', placeholder: 'https://' })), change);
+  const show = kind => {
+    more.hidden = !['adapted', 'found'].includes(kind); change.hidden = kind !== 'adapted';
+    label.textContent = kind === 'found' ? 'Where did you find it?' : 'Adapted from';
+  };
+  show(a.source_kind);
+  return h('fieldset', { class: 'wide src-pick' }, h('legend', {}, 'Where did it come from?'),
+    h('div', { class: 'src-ways' }, Object.entries(SOURCES).map(([k, t]) => h('label', {},
+      h('input', { type: 'radio', name: 'source_kind', value: k, checked: a.source_kind === k, onchange: () => show(k) }), h('span', {}, t)))),
+    more);
 }
 
 // New or edit. onSave gets the finished record.
@@ -249,6 +272,7 @@ function activityForm(a, onSave, label, page, link = {}) {
   const setup = area('Setup', 'setup'), equipment = area('Equipment', 'equipment', false, 1);
   const runs = [area('Rules', 'rules'), area('Scoring', 'scoring', false, 2)];
   const adjust = [area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions')];
+  const source = sourcePicker(a);
   const sec = (title, ...kids) => h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, title), h('div', { class: 'add' }, ...kids));
   // On the page: the basics open, then the Run it sections, one open at a time, each saying what's filled.
   const stageList = [];
@@ -270,30 +294,35 @@ function activityForm(a, onSave, label, page, link = {}) {
   const points = pointsEditor(a.coaching_points || '');
   const layout = page
     ? [h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, 'The basics'),
-        h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture, ...words)),
+        h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture, ...words, source)),
       stage('setup', 'Set it up', marks([['Setup', 'setup'], ['Equipment', 'equipment']]), setup, equipment),
       stage('run', 'How it runs', marks([['Rules', 'rules'], ['Scoring', 'scoring']]), ...runs),
       stage('coach', 'Coaching points', d => { const n = points.count(); return n ? n + (n === 1 ? ' point' : ' points') : 'None yet'; }, points.el, drawn?.jobs, coaching[1]),
       stage('adjust', 'Adjust it', marks([['Easier', 'regressions'], ['Harder', 'progressions']]), adjust[1], adjust[0]),
       stage('more', 'More detail', () => 'Skills, players, minutes, ages, field', basics[4], ...counts, ages, fieldTags)]
-    : [...basics, ...coaching, setup, picture, drawn?.jobs, ...words,
+    : [...basics, ...coaching, setup, picture, drawn?.jobs, ...words, source,
       fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' }, ...counts, ages, fieldTags, ...runs, ...adjust, equipment))];
+  // What's missing, said right above the save button. (Reloading the screen to say it would lose an edit.)
+  const problem = h('p', { class: 'warn wide form-problem', role: 'alert' });
   const form = h('form', { class: 'add', onsubmit: e => {
       e.preventDefault();
+      problem.textContent = '';
+      const stop = (text, el) => { problem.textContent = text; (el || problem).scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); };
       const rec = readForm(e.target);
-      if (page && !rec.coaching_points && !['break', 'huddle', 'talk'].includes(a.kind)) throw new Error('Add at least one coaching point.');
+      if (page && !rec.coaching_points && !['break', 'huddle', 'talk'].includes(a.kind)) return stop('Add at least one coaching point.');
       if (drawn?.doc() && !file.files[0]) { rec.drawing = drawn.doc(); link.same = drawn.samePictures(); }
-      if (rec.skills.length > 3) throw new Error('Pick up to 3 skills it trains.');
+      if (['adapted', 'found'].includes(rec.source_kind) && !rec.source_from) return stop('Say who or what it came from, or pick My own.')
+      if (rec.skills.length > 3) return stop('Pick up to 3 skills it trains.');
       if (!rec.zones.length) rec.zones = null;
       if (!rec.thirds.length) rec.thirds = null;
-      if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) throw new Error('Fewest players is more than most players.');
+      if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) return stop('Fewest players is more than most players.');
       e.target.querySelector('button.primary').disabled = true;
       keepPlace(async () => {
         await onSave(rec, file.files[0], link.same);
         if (link.draft) dropIdea(link.draft);
       }, 'Activity saved.');
     } },
-    ...layout,
+    ...layout, problem,
     h('button', { class: 'primary' }, label || 'Save activity'));
   // A new activity is a draft from the first word, so leaving the page never loses it.
   const keep = () => { const d = link.make(); d.fields = readForm(form); saveIdea(d); };
@@ -306,6 +335,7 @@ function readForm(form) {
   const data = new FormData(form), v = Object.fromEntries(data);
   const text = k => v[k]?.trim() || null;
   const number = k => v[k] ? Number(v[k]) : null;
+  const borrowed = ['adapted', 'found'].includes(v.source_kind);
   const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels: data.getAll('levels'), objective: v.objective.trim(), coaching_points: text('coaching_points'), coaching_points_2: v.block2 && v.block2 !== v.block ? text('coaching_points_2') : null,
     headline: text('headline'), action_line: text('action_line'), setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
     minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
@@ -314,6 +344,9 @@ function readForm(form) {
     full_goals: v.full_goals === '' || v.full_goals === undefined ? null : Number(v.full_goals), small_goals: v.small_goals === '' || v.small_goals === undefined ? null : Number(v.small_goals),
     keeper: v.keeper === 'yes', zones: data.getAll('zones'), thirds: data.getAll('thirds'),
     skills: data.getAll('skills'),
+    // A credit only goes with adapted or found, and what changed only with adapted, so a changed mind leaves nothing behind.
+    source_kind: v.source_kind || null, source_from: borrowed ? text('source_from') : null, source_change: v.source_kind === 'adapted' ? text('source_change') : null,
+    source_url: borrowed && text('source_url') ? (/^https?:\/\//i.test(text('source_url')) ? text('source_url') : 'https://' + text('source_url')) : null,
     ...(state.editor && { tags_checked: v.tags_checked === 'on', skills_checked: v.skills_checked === 'on' }) };
   return rec;
 }
@@ -402,6 +435,7 @@ async function libraryView() {
         : !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || '')))
       && (!f.anchor || (f.anchor === 'goal' ? ['goal', 'box'].includes(a.anchor) : a.anchor === f.anchor))
       && (!f.favorites || favorites.has(a.id))
+      && (!f.source || (f.source === 'none' ? !a.source_kind : f.source === 'own' ? a.source_kind === 'own' : ['adapted', 'found'].includes(a.source_kind)))
       && (!f.kind || KIND_SHAPE[(a.kind || '').toLowerCase()] === f.kind)
       && viewFits(a)
       && activityMatches(a, text))
@@ -510,7 +544,8 @@ async function libraryView() {
     filter('Players I have', 'players', [['', 'Any number'], ...Array.from({ length: 21 }, (_, i) => [i + 2, i + 2])]),
     filter('Length', 'minutes', [['', 'Any length'], [10, '10 min or less'], [15, '15 min or less'], [20, '20 min or less']]),
     filter('Goals', 'gear', [['', 'Any setup'], ['full', 'No full-size goal'], ['none', 'No goals at all']]),
-    filter('Set up at', 'anchor', [['', 'Anywhere or not'], ['anywhere', 'Anywhere on the field'], ['goal', 'A goal end or the box'], ['corner', 'A corner'], ['wide', 'The touchline']])));
+    filter('Set up at', 'anchor', [['', 'Anywhere or not'], ['anywhere', 'Anywhere on the field'], ['goal', 'A goal end or the box'], ['corner', 'A corner'], ['wide', 'The touchline']]),
+    filter('Where it came from', 'source', [['', 'Any'], ['none', 'Not filled in yet'], ['other', 'Someone else'], ['own', 'Our own']])));
   const retired = (isHead() || isDoc() || state.editor) && rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
     onchange: e => { state.showRetired = e.target.checked; draw(); } }), 'Show retired');
   if (retired) filters.lastChild.append(retired);

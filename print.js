@@ -73,7 +73,7 @@ function printPractice(s, items, times, names, goal, shownTitle) {
         time: [from !== null && timeAt(from), minutesFor(i) && minutesFor(i) + ' min'].filter(Boolean).join(' · '),
         tags: [u.stations && 'Station', BLOCKS[a.block], (i.led_by || names.get(i.owner_id)) && 'Led by ' + (i.led_by || names.get(i.owner_id))],
         parts: [['Today:', i.note], ['Set up:', a.setup || a.objective], ['Rules:', !a.setup && a.rules],
-          huddle ? ['Ask them', i.questions || []] : ['Coach', points], ['By position', jobsOf(a).map(j => j.name + ': ' + j.lines.join(' '))]] };
+          huddle ? ['Ask them', i.questions || []] : ['Coach', points], ['By position', jobsOf(a).map(j => j.name + ': ' + j.lines.join(' '))], ['', creditText(a)]] };
     });
   });
   const pack = packList(items);

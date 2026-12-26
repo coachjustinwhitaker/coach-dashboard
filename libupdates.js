@@ -9,7 +9,8 @@ const UPDATE_FIELDS = [
   ['diagram', 'Diagram'], ['diagram_caption', 'Diagram caption'], ['headline', 'Heading'], ['action_line', 'What players do'], ['block', 'Block'], ['block2', 'Also works for'], ['kind', 'Type'],
   ['levels', 'Levels'], ['ages', 'Age groups'], ['space', 'Space'], ['minutes', 'Minutes'], ['players_min', 'Fewest players'], ['players_max', 'Most players'],
   ['width_yd', 'Width'], ['length_yd', 'Length'], ['anchor', 'Set up at'], ['full_goals', 'Full-size goals'], ['small_goals', 'Small goals'],
-  ['keeper', 'Keeper'], ['zones', 'Zones'], ['thirds', 'Thirds'], ['skills', 'Skills it trains']];
+  ['keeper', 'Keeper'], ['zones', 'Zones'], ['thirds', 'Thirds'], ['skills', 'Skills it trains'],
+  ['source_kind', 'Where it came from'], ['source_from', 'Who or what it came from'], ['source_url', 'Its link'], ['source_change', 'What was changed']];
 
 // Once a session, bring every club this coach belongs to up to date.
 async function syncLibraries() {
@@ -33,6 +34,7 @@ const showValue = (k, v) => {
   if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) return h('span', { class: 'muted' }, 'Not set');
   if (Array.isArray(v)) return v.join(', ');
   if (k === 'keeper') return v ? 'Yes' : 'No';
+  if (k === 'source_kind') return SOURCES[v] || v;
   if (k === 'diagram') return h('span', {}, v.split(';').map(src => { const img = h('img', { alt: '', class: 'cmp-img' }); if (src.trim().startsWith('diagrams/')) img.src = src.trim(); else diagramSrc(src.trim()).then(u => { if (u) img.src = u; }); return img; }));
   return String(v);
 };
@@ -49,7 +51,9 @@ function updatePanel(a, u) {
       h('td', {}, showValue(k, a[k])), h('td', { class: 'cmp-new' }, showValue(k, u.content[k])));
   });
   // A diagram brings its drawing along, so the two always match.
-  const resolve = (fields, done) => { if (fields?.includes('diagram')) fields.push('drawing', 'diagram_caption'); return keepPlace(() => q(db.rpc('resolve_update', { p_activity: a.id, fields })), done); };
+  const resolve = (fields, done) => { if (fields?.includes('diagram')) fields.push('drawing', 'diagram_caption');
+    // A credit moves as one piece.
+    if (fields?.some(f => f.startsWith('source_'))) fields.push('source_kind', 'source_from', 'source_url', 'source_change'); return keepPlace(() => q(db.rpc('resolve_update', { p_activity: a.id, fields })), done); };
   return h('div', { class: 'card update-panel' },
     h('h3', {}, 'Update available for ' + a.name),
     u.retired && h('p', { class: 'warn' }, 'This activity was retired from the library. Taking the update retires it here too.'),
