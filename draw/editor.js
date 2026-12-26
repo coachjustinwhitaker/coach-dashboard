@@ -126,7 +126,7 @@ $('undo').onclick = () => step(undo, redo); $('redo').onclick = () => step(redo,
 let box = { w: 1, h: 1, left: 0, top: 0 }, scale = 1, vb = [0, 0, 1, 1];
 const inner = (d, id) => render(d, STYLE, id).replace(/^<svg[^>]*>|<\/svg>$/g, '');
 function camera() {
-  const l = L(), r = $('stage').getBoundingClientRect(); box = r;
+  const l = L(), r = $('stage').getBoundingClientRect(); if (!r.width || !r.height) return; box = r; // out of sight (closing): it draws again as soon as it has a size
   scale = Math.min(r.width / l.w, r.height / l.h) * 0.98 * view.s;
   const w = r.width / scale, h = r.height / scale;
   const cx = w >= l.w ? l.w / 2 : Math.max(w / 2, Math.min(l.w - w / 2, l.w / 2 + view.x)), cy = h >= l.h ? l.h / 2 : Math.max(h / 2, Math.min(l.h - h / 2, l.h / 2 + view.y));
