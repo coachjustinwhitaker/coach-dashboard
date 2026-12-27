@@ -446,5 +446,5 @@ async function homeView() {
       return nextText(e) + (e.kind === 'game' ? 'Game.' : e.row.published_at ? 'Ready.' : has ? 'Draft.' : 'Not planned.'); }) };
   return h('div', { class: 'home home-week' }, band, banner, lookBack,
     h('div', { class: 'home-cols' }, nowCard,
-      h('aside', { class: 'home-side' }, waiting, checkin, assigned, staff, lines.length > 0 && h('section', { class: 'side-part side-lines' }, lines), homeDraft(await draftsRead))));
+      h('aside', { class: 'home-side' }, waiting, await triesCard(), checkin, assigned, staff, lines.length > 0 && h('section', { class: 'side-part side-lines' }, lines), homeDraft(await draftsRead))));
 }

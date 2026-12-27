@@ -767,6 +767,7 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
     if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
     await q(mine ? db.from('feedback').update(next).eq('id', mine.id)
       : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
+    tried('reflect');
     if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
     if (post) await q(db.from('posts').insert(post));
   }));
@@ -981,7 +982,7 @@ async function addToSession(sessionId, a) {
     q(db.from('practice_routine').select('activity_id,place').eq('team_id', state.teamId))]);
   if (!['break', 'talk'].includes(a.kind) && have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
   if (!isHead()) return q(db.from('session_activities').insert({ session_id: sessionId, team_id: state.teamId, activity_id: a.id,
-    status: 'requested', requested_by: state.user.id, owner_id: state.user.id }));
+    status: 'requested', requested_by: state.user.id, owner_id: state.user.id })).then(r => { tried('suggest'); return r; });
   const list = inOrder(have.filter(x => x.status === 'approved'));
   const closers = new Set(routine.filter(r => r.place === 'end').map(r => r.activity_id));
   let n = list.length;

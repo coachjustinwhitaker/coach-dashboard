@@ -7,6 +7,10 @@ const feedbackContext = () => ({ version: APP_VERSION,
   role: team()?.role || null,
   device: (window.innerWidth + 'x' + window.innerHeight + ' · ' + navigator.userAgent).slice(0, 200) });
 
+// A save the database refused never reaches the crash catcher, since the coach sees the message instead. Report it too.
+// Not the app's own messages (no code, or P0001), which are meant for the coach.
+const reportRefused = e => { if (e?.code && e.code !== 'P0001') reportCrash('Save refused ' + e.code + ': ' + e.message); };
+
 // Crashes are reported once each, a few at most, and never interrupt the coach.
 const crashesSent = new Set();
 function reportCrash(what) {
@@ -33,6 +37,47 @@ function recordVisit() {
 // A home-screen app can stay open for days, so coming back to it counts too.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') recordVisit(); });
 
+// Alpha checklist: "Try these" on Home for listed testers. Steps check themselves off when the thing is saved.
+// The app owner sees which steps and which day, never what was written. The database ignores anyone who isn't a listed tester.
+const TRIES = {
+  plan: ['Plan a practice and publish it', () => goTo('builder')],
+  suggest: ['Suggest an activity for a practice', () => goTo('builder')],
+  run: ['Open Run it on your phone', () => openPractice()],
+  reflect: ['Reflect on a practice', () => goTo('reflections')],
+  note: ['Leave a note about a player', () => goTo('roster')],
+  idp: ['Finish one IDP with a demo player', () => goTo('idps')],
+  game: ['Fill out a game report', () => goTo(featureOn('game_reports') || !isHead() ? 'games' : 'coaches')] };
+const triesFor = assistant => assistant ? ['suggest', 'run', 'reflect', 'note'] : ['plan', 'run', 'reflect', 'note', 'idp', 'game'];
+let triesRead, triesUser;
+const loadTries = () => {
+  if (triesUser !== state.user?.id) { triesRead = null; triesUser = state.user?.id; }
+  return triesRead ||= Promise.resolve(db.rpc('my_tries')).then(({ data, error }) => {
+    if (error) { triesRead = null; return null; }
+    return data && !Array.isArray(data) ? data : null; }, () => { triesRead = null; return null; });
+};
+async function tried(step) {
+  try {
+    const mine = await loadTries();
+    if (!mine || mine[step] || !state.user) return;
+    const { error } = await db.rpc('record_try', { p_step: step });
+    if (!error) mine[step] = todayIso();
+  } catch (e) { /* the checklist must never get in the way of a save */ }
+}
+const triesKey = () => 'alpha-tries-hidden-' + state.user?.id;
+async function triesCard() {
+  try { if (localStorage.getItem(triesKey())) return null; } catch (e) { if (state.triesHidden) return null; }
+  const mine = await loadTries();
+  if (!mine) return null;
+  const steps = triesFor(myTeams().length > 0 && myTeams().every(t => t.role === 'assistant')), left = steps.filter(k => !mine[k]);
+  const hide = () => { try { localStorage.setItem(triesKey(), '1'); } catch (e) { state.triesHidden = true; } render(); };
+  return h('section', { class: 'side-part tries' }, h('h2', {}, left.length ? 'Try these' : 'You tried them all'),
+    left.length ? h('ul', {}, steps.map(k => h('li', { class: mine[k] ? 'did' : null }, mine[k] ? [h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓'), h('span', {}, TRIES[k][0], h('span', { class: 'visually-hidden' }, ', done'))]
+      : h('button', { type: 'button', onclick: TRIES[k][1] }, h('span', { class: 'tick', 'aria-hidden': 'true' }), h('span', {}, TRIES[k][0],
+        k === 'game' && !featureOn('game_reports') && isHead() && h('span', { class: 'muted block' }, 'Turn on Game reports under Team, Staff first')))))) : h('p', {}, 'Thank you. Anything that got in your way, tell me in Send feedback.'),
+    left.length > 0 && h('p', { class: 'muted' }, 'Any order, skip what you like. Justin can see which of these you’ve tried and the day, not what you wrote.'),
+    h('button', { type: 'button', class: 'link', onclick: hide }, 'Hide this list'));
+}
+
 // The screen you were on when you tapped Send feedback is the one that gets recorded.
 function openFeedback() {
   if (state.tab !== 'feedback') state.feedbackFrom = feedbackContext().screen;
@@ -51,13 +96,21 @@ function feedbackView() {
 
 async function inboxView() {
   if (!state.editor) return [h('h1', {}, 'Feedback'), h('p', { class: 'muted' }, 'Only the app owner reads feedback.')];
-  const [rows, testers, canDemo, visits] = await Promise.all([
+  const [rows, testers, canDemo, report] = await Promise.all([
     q(db.from('app_feedback').select('*').order('created_at', { ascending: false }).limit(100)),
     q(db.from('alpha_testers').select('email,added_at').order('added_at')),
     q(db.rpc('can_create_demo')),
-    q(db.from('app_visits').select('who,day').order('day', { ascending: false }).limit(1000))]);
-  const byCoach = new Map();
-  for (const v of visits) byCoach.set(v.who, [...byCoach.get(v.who) || [], v.day]);
+    q(db.rpc('alpha_report'))]);
+  const dayOf = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const name = k => TRIES[k][0].replace(/ and publish it$/, '');
+  const testerRow = t => {
+    const did = Object.entries(t.tries || {}).filter(([k]) => TRIES[k]).sort((a, b) => a[1].localeCompare(b[1])), not = triesFor(t.assistant).filter(k => !t.tries?.[k]), days = t.days || [];
+    return h('div', { class: 'tester-row' }, h('strong', {}, t.email),
+      h('div', { class: 'muted' }, !t.signed_in ? 'Hasn’t signed in yet.' : [t.assistant && 'Assistant', days.length ? 'Opened on ' + days.length + (days.length === 1 ? ' day' : ' days') + ', last ' + dayOf(days[0]) : 'No visits recorded',
+        t.errors > 0 ? t.errors + (t.errors === 1 ? ' error' : ' errors') + ', see Messages' : 'No errors'].filter(Boolean).join(' · ')),
+      t.signed_in && [did.length > 0 && h('div', {}, h('span', { class: 'muted' }, 'Tried: '), did.map(([k, d]) => name(k) + ' (' + dayOf(d) + ')').join(', ')),
+        not.length > 0 && h('div', {}, h('span', { class: 'muted' }, 'Not yet: '), not.map(name).join(', '))]);
+  };
   const card = f => h('div', { class: 'card' },
     h('p', {}, f.kind === 'error' && h('span', { class: 'badge' }, 'Crash'), ' ', f.body),
     h('p', { class: 'muted' }, [f.who, f.screen, f.role, 'v' + f.version, new Date(f.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })].filter(Boolean).join(' · ')),
@@ -72,12 +125,10 @@ async function inboxView() {
         field('Tester email', { name: 'email', type: 'email', required: true, autocomplete: 'off' }),
         h('button', { class: 'primary' }, 'Add tester')),
       canDemo && h('button', { type: 'button', class: 'secondary', onclick: () => act(makeDemoTeam, 'Demo team ready. Pick Demo U13 in the team menu.') }, 'Make my own demo team')),
-    h('div', { class: 'card' }, h('h2', {}, 'Days opened'),
-      h('p', { class: 'muted' }, 'Which days each person opened the app. Nothing about what they did. Delete it when the alpha ends.'),
-      byCoach.size ? [...byCoach].map(([who, days]) => h('div', { class: 'row' }, h('div', { class: 'grow' }, who,
-        h('div', { class: 'muted' }, days.slice(0, 10).map(d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })).join(', '))),
-        h('span', { class: 'badge' }, days.length + (days.length === 1 ? ' day' : ' days')))) : h('p', { class: 'muted' }, 'Nothing yet.'),
-      byCoach.size > 0 && removeBtn('all visit records', () => q(db.from('app_visits').delete().gte('day', '2000-01-01')))),
+    h('div', { class: 'card' }, h('h2', {}, 'How it’s going'),
+      h('p', { class: 'muted' }, 'Listed testers only: what they’ve tried, the days they opened the app, and errors. Never what they wrote. This is for the alpha and comes out before the beta.'),
+      report.length ? report.map(testerRow) : h('p', { class: 'muted' }, 'No testers listed yet.'),
+      removeBtn('all visit records', () => q(db.from('app_visits').delete().gte('day', '2000-01-01')))),
     h('h2', {}, 'Messages'),
     rows.length ? rows.map(card) : h('p', { class: 'muted' }, 'Nothing yet.')];
 }

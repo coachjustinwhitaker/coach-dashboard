@@ -261,6 +261,8 @@ function runList(s, items, times, names, edit) {
   const current = live ? slots.findIndex(x => x && minutesNow() >= x.from && minutesNow() < x.to) : -1;
   if (state.runOpen[s.id] === undefined) state.runOpen[s.id] = units[Math.max(current, 0)] ? key(units[Math.max(current, 0)]) : '';
 
+  if (window.matchMedia('(max-width:700px)').matches) tried('run'); // the checklist asks for the phone
+
   const rows = [], panels = [];
   const show = () => units.forEach((u, n) => {
     const on = state.runOpen[s.id] === key(u);

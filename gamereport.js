@@ -58,7 +58,7 @@ function gameReportCard(g) {
     const others = reports.filter(r => r.author_id !== state.user.id).sort((a, b) => (headIds.has(b.author_id) ? 1 : 0) - (headIds.has(a.author_id) ? 1 : 0));
     const seeOthers = isHead() || mine.done;
     const played = g.played_on <= todayIso();
-    const save = change => keepPlace(() => q(db.from('game_reports').upsert({ game_id: g.id, team_id: state.teamId, ...change, updated_at: new Date().toISOString() }, { onConflict: 'game_id,author_id' })));
+    const save = change => keepPlace(() => q(db.from('game_reports').upsert({ game_id: g.id, team_id: state.teamId, ...change, updated_at: new Date().toISOString() }, { onConflict: 'game_id,author_id' })).then(() => tried('game')));
     const who = r => (names.get(r.author_id) || 'Coach') + (headIds.has(r.author_id) ? ' (head coach)' : '');
     const theirs = (key, show = v => v) => seeOthers && others.filter(r => r[key] != null && r[key] !== '' && !(Array.isArray(r[key]) && !r[key].length))
       .map(r => [r, show(r[key], r)]).filter(([, v]) => v != null && v !== '')

@@ -39,6 +39,7 @@ function noteForm(p, { key, sessionId = null, gameId = null, block = null, date 
         if (!body.value.trim()) throw new Error('Write a line first.');
         await q(db.from('player_notes').insert({ player_id: p.id, team_id: state.teamId, session_id: sessionId, game_id: gameId, kind: st.kind,
           block: st.block || null, body: body.value.trim(), link: webLink(link.value), shareable: st.shareable, noted_on: date && date <= todayIso() ? date : todayIso() }));
+        tried('note');
         state.drafts.delete('pn-' + key + p.id); state.drafts.delete('pnl-' + key + p.id);
         delete state.noteForm[key + p.id];
         onSaved?.();

@@ -1851,3 +1851,15 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
   .lib-block-pick{display:block;width:100%;min-height:44px;font-size:16px}
   .lib-block-pick.on{background-color:var(--bk-soft);color:var(--bk-ink);border-color:var(--bk-solid);font-weight:600}
 }
+
+/* Alpha: Try these. */
+.tries ul{list-style:none;margin:0;padding:0}
+.tries li{border-bottom:1px solid var(--line)}
+.tries li.did,.tries li button{display:flex;gap:12px;align-items:flex-start;width:100%;min-height:44px;padding:11px 0;margin:0;border:0;background:none;color:var(--navy);font:inherit;font-size:15px;text-align:left}
+.tries li button{cursor:pointer}
+.tries li.did{color:var(--slate-dark);border-bottom:1px solid var(--line)}
+.tries .tick{flex:0 0 22px;height:22px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--slate);border-radius:50%;font-size:13px;font-weight:700}
+.tries li.did .tick{border-color:#246043;background:#246043;color:#fff}
+.tries p{margin:10px 0 4px;font-size:14px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tester-row{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}

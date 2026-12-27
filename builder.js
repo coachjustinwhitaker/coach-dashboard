@@ -287,7 +287,7 @@ async function builderView() {
   const attach = async activityId => {
     const at = adds ? await makeRoom(1) : 0;
     return q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: activityId,
-      ...(adds ? { status: 'approved', position: at } : { status: 'requested', requested_by: state.user.id, owner_id: isHead() ? null : state.user.id }) }));
+      ...(adds ? { status: 'approved', position: at } : { status: 'requested', requested_by: state.user.id, owner_id: isHead() ? null : state.user.id }) })).then(r => { if (!adds) tried('suggest'); return r; });
   };
   const addButton = a => mayAdd && !used.has(a.id) && h('button', { type: 'button', class: 'secondary', 'aria-label': (adds ? 'Add ' : suggesting ? 'Suggest ' : 'Request ') + a.name,
     onclick: () => keepPlace(async () => { await attach(a.id); state.peek = null; }) }, adds ? 'Add' : suggesting ? 'Suggest' : 'Request');
@@ -682,7 +682,7 @@ async function builderView() {
       stationMap(u, names));
   };
 
-  const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update(when ? { published_at: when } : { published_at: null, review_until: null }).in('id', rows.map(r => r.id))),
+  const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update(when ? { published_at: when } : { published_at: null, review_until: null }).in('id', rows.map(r => r.id))).then(() => { if (when) tried('plan'); }),
     when ? 'Published. Coaches can see their activities.' : 'Back to draft.');
   // Before publishing: any practice more than TIME_SLACK minutes short or over gets asked about first.
   const timing = x => {
@@ -708,7 +708,7 @@ async function builderView() {
       await Promise.all(plan.map(([i, m]) => q(db.from('session_activities').update({ minutes: m }).eq('id', i.id))));
     }
     await q(db.from('planned_sessions').update({ published_at: new Date().toISOString() }).in('id', rows.map(r => r.id)));
-    state.publishCheck = null;
+    state.publishCheck = null; tried('plan');
   }, 'Times fixed and published. Coaches can see their activities.');
   function publishCheckCard() {
     const rows = mine.filter(x => checking.ids.includes(x.id));

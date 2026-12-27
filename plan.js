@@ -108,7 +108,7 @@ async function planView() {
     activitiesFold(s),
     s.session_on <= today && fold('after-' + s.id, {}, 'Session reflection', feedbackBlock(s, null, fb, names, false)));
 
-  const publish = (list, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', list.map(s => s.id))),
+  const publish = (list, when) => keepPlace(() => q(db.from('planned_sessions').update({ published_at: when }).in('id', list.map(s => s.id))).then(() => { if (when) tried('plan'); }),
     when ? 'Published. Coaches can see their activities.' : 'Back to draft.');
 
   const weeks = [...new Set(sessions.map(s => mondayOf(s.session_on)))];

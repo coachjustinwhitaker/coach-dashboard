@@ -64,7 +64,7 @@ async function q(promise) {
 // Runs a change, shows any problem, then redraws.
 async function act(fn, done) {
   try { await fn(); state.flash = done ? { text: done } : state.keepFlash || null; state.keepFlash = null; }
-  catch (e) { state.flash = { text: String(e.message).replace(/^TypeError: /, ''), error: true }; }
+  catch (e) { state.flash = { text: String(e.message).replace(/^TypeError: /, ''), error: true }; reportRefused(e); }
   state.lastFlash = state.flash; // what the last action said, for a caller that moves on right after
   await render();
 }
