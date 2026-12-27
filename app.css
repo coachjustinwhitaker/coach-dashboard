@@ -1644,6 +1644,7 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
 .home .block{display:block}
 .home .link{padding:0;min-height:44px;color:var(--navy);font-weight:600}
 .home>.card,.home-cols>.card{margin:0}
+@media (min-width:701px){.on-phone,.day-list{display:none!important}}
 .home-band{background:var(--navy);color:var(--bg);border-radius:14px;padding:24px 28px;display:flex;align-items:center;gap:32px}
 .band-story{flex:1;min-width:0;overflow-wrap:anywhere}
 .band-eyebrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;color:#D3D6DC}
@@ -1756,19 +1757,57 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
   .home-cols{grid-template-columns:minmax(0,1fr);gap:24px}
 }
 @media (max-width:700px){
-  .home{gap:16px}
+  .home{gap:12px}
   .pagehead.branded{margin-bottom:0;padding-bottom:4px;gap:0;flex-direction:column;align-items:stretch}
   .pagehead.branded>.head-logo{display:none}
   .pagehead.branded h1{font-size:14px;font-weight:600;letter-spacing:0;margin:0;font-family:var(--font)}
   .pagehead.branded .grow{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin-top:6px}
   .pagehead.branded .grow .eyebrow{display:none}
+  main:has(.band-week) .pagehead.branded .team-menu+.grow{margin:0}
   .pagehead.branded .sub{font-size:14px;margin:0}
   .team-btn{border:0;padding:0;font-size:16px}
   .team-panel{left:0;right:auto}
   .pagehead .team-panel .muted{color:var(--slate-dark)}
-  .home .home-band{margin:0 -14px;border-radius:0;padding:4px 18px 20px}
-  .home .band-story h2{font-size:25px}
-  .home .now-card{padding:20px}
+  /* Navy for the why, white for the when. The day's date and season stage leave the header: the week card has the dates. */
+  .off-phone{display:none!important}
+  .band-eyebrow.on-phone,.band-row .on-phone{display:block}
+  main:has(.band-week) .pagehead.branded h1,main:has(.band-week) .pagehead.branded .sub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .home .home-band{margin:0;border-radius:0;padding:0;background:none;color:var(--navy);gap:16px}
+  .home .band-story{margin:0 -14px;padding:2px 18px 18px;background:var(--navy);color:var(--bg)}
+  .home .band-story h2{font-size:26px;margin:2px 0 6px}
+  .home .band-story .band-watch{margin-top:8px}
+  .home .band-story .link{color:var(--bg)}
+  .home .band-week{padding:4px 16px 8px;border-radius:14px;background:#fff}
+  .home .band-week .link{color:var(--navy)}
+  .band-row{min-height:48px;line-height:1.3}
+  .band-row strong{font-size:16px}
+  .band-row strong+span{font-weight:400;color:var(--slate-dark)}
+  .band-row strong:empty+span{font-weight:600;color:var(--navy);font-size:16px}
+  .week-steps{margin-right:-14px}
+  .week-strip{gap:5px;margin-top:2px}
+  .day-col{gap:5px}
+  .day-tile{height:46px}
+  .day-name{color:var(--slate-dark)}
+  .day-name.now{color:var(--navy)}
+  .day-tile.empty{border-color:#E8E5DC;background:#FAF8F2}
+  .day-tile.is-game{background:var(--navy);color:#fff}
+  .day-tile.other,.day-tile.off{border-color:var(--slate);color:var(--navy)}
+  .day-tile.off{color:var(--slate-dark)}
+  .day-tile.today{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--navy)}
+  .day-tile.clash{border-color:#C8501F}
+  .day-tile .wait-dot{box-shadow:0 0 0 1.5px #fff}
+  .band-count{color:var(--navy);margin-top:6px}
+  .band-count span{color:#8A5A0B}
+  .day-list{margin-top:14px;border-top:1px solid var(--line)}
+  .day-list[hidden]{display:none}
+  .day-list-head{padding-top:10px;font-size:14px;font-weight:600}
+  .day-list button{display:flex;gap:12px;align-items:baseline;width:100%;min-height:52px;padding:10px 0;border:0;background:none;color:var(--navy);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+  .day-list button+button{border-top:1px solid var(--line)}
+  .day-list .at{flex:0 0 46px;font-weight:600}
+  .day-list strong,.day-list .muted{display:block}
+  .day-list .clash{margin:2px 0 0;font-size:14px}
+  @media (max-width:350px){.week-strip{gap:4px}.home .band-week{padding-inline:12px}.day-tile{font-size:12px}.day-tile strong{font-size:11px}.day-tile.is-game span,.day-tile.other span{font-size:11px}}
+  .home .now-card{padding:16px 20px 20px;gap:12px}
   .home .now-card h2{font-size:22px}
   .now-card:not(.planning)>.now-go{order:1}
   .now-card:not(.planning)>*{order:2}

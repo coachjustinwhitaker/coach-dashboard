@@ -183,10 +183,16 @@ const pencil = () => { const s = document.createElementNS('http://www.w3.org/200
 // Floating at every size (Dec 26) on Home, Feed and Library, never where a coach is planning or running a practice.
 const sketchFloat = () => onTeam() && ['home', 'feed', 'library'].includes(state.tab) && (warmDrawing(), true) && h('button', { type: 'button', class: 'sketch-float', 'aria-label': 'Sketch an idea', onclick: sketch }, pencil(), h('span', {}, 'Sketch'));
 // Scrolling down, it shrinks to the pencil and gets out of the way. Scrolling up, or back at the top, the word returns.
+// On a short phone screen the word would sit on Home's main button, so it starts as the pencil.
+const sketchCrowds = () => {
+  const go = document.querySelector('.now-card .now-go .primary')?.getBoundingClientRect(), it = document.querySelector('.sketch-float')?.getBoundingClientRect();
+  return !!(go && it && go.top < it.bottom && go.bottom > it.top && go.right > it.right - 104);
+};
+const settleSketch = () => document.body.classList.toggle('sketch-small', scrollY >= 24 ? document.body.classList.contains('sketch-small') : sketchCrowds());
 let floatAt = 0;
 window.addEventListener('scroll', () => {
   const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)); // a phone's bounce at either end doesn't count
-  if (y < 24) document.body.classList.remove('sketch-small');
+  if (y < 24) settleSketch();
   else if (Math.abs(y - floatAt) < 10) return;
   else document.body.classList.toggle('sketch-small', y > floatAt);
   floatAt = y;

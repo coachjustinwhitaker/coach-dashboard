@@ -224,8 +224,12 @@ async function homeView() {
   const weekNo = seasonWeeks.indexOf(shownWeek) + 1;
   const blocks = [...new Set(weekSessions.filter(x => isBlock(x.block)).map(x => x.block))];
   const weekName = shownWeek === nowWeek ? 'This week' : dayNum(shownWeek) - dayNum(nowWeek) === 7 ? 'Next week' : dayNum(nowWeek) - dayNum(shownWeek) === 7 ? 'Last week' : 'Week of ' + shortDay(shownWeek);
+  // On a phone the navy says why (week and block, the idea, what to watch) and the white card under it says when.
+  const BLOCK_WORDS = { ball: 'Ball', teammates: 'Teammates', defending: 'Defending', game: 'Game', moment: 'Moment' };
+  const blockLine = blocks.length === 1 ? BLOCKS[blocks[0]].split(' · ').at(-1) : blocks.map(b => BLOCK_WORDS[b]).join(', ').replace(/, ([^,]*)$/, ' and $1');
   const story = h('div', { class: 'band-story' },
-    h('div', { class: 'band-eyebrow' }, h('span', {}, weekName), blocks.length === 1 ? h('span', {}, '· ' + BLOCKS[blocks[0]]) : blocks.map(b => blockTag(b, BLOCKS[b].split(' · ').at(-1)))),
+    h('div', { class: 'band-eyebrow on-phone' }, [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, blockLine].filter(Boolean).join(' · ')),
+    h('div', { class: 'band-eyebrow off-phone' }, h('span', {}, weekName), blocks.length === 1 ? h('span', {}, '· ' + BLOCKS[blocks[0]]) : blocks.map(b => blockTag(b, BLOCKS[b].split(' · ').at(-1)))),
     h('h2', {}, weekRow?.focus || (weekFirst ? BLOCKS[weekFirst.block] : 'Nothing scheduled')),
     words?.developing ? h('p', {}, words.developing) : weekFirst && isHead() && h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops')),
     weekRow?.watch ? h('p', { class: 'band-watch' }, h('strong', {}, 'Watch in the game'), ' ' + weekRow.watch)
@@ -244,6 +248,18 @@ async function homeView() {
   };
   const rank = e => (e.team === state.teamId ? 0 : 2) + (e.off ? 1 : 0);
   const teamName = id => myTeams().find(t => t.id === id)?.name || 'Team';
+  // On a phone, a day with more than one thing opens this list under the week, clashes included.
+  const dayList = h('div', { class: 'day-list', id: 'day-list', hidden: true });
+  const showDay = (d, evs) => e => {
+    const again = dayList.dataset.day === d && !dayList.hidden;
+    weekStrip.querySelectorAll('[aria-expanded]').forEach(t => t.setAttribute('aria-expanded', 'false'));
+    dayList.hidden = again; dayList.dataset.day = d;
+    if (again) return;
+    e.currentTarget.setAttribute('aria-expanded', 'true');
+    dayList.replaceChildren(h('div', { class: 'day-list-head' }, near(d)), ...[...evs].sort((a, b) => (a.at ?? 1440) - (b.at ?? 1440)).map(ev => h('button', { type: 'button', onclick: openEvent(ev) },
+      h('span', { class: 'at' }, ev.off ? 'Off' : ev.at == null ? 'TBD' : timeAt(ev.at)),
+      h('span', { class: 'grow' }, h('strong', {}, ev.kind === 'game' ? 'Game ' + (ev.row.opponent ? vs(ev.row) : '') : 'Practice'), h('span', { class: 'muted' }, teamName(ev.team)), !ev.off && others.flag(ev)))));
+  };
   const weekStrip = h('div', { class: 'week-strip', role: 'list', 'aria-label': weekName }, [...Array(7)].map((_, k) => isoDay(dayNum(shownWeek) + k)).map(d => {
     const evs = [...ownStrip, ...off, ...others.strip].filter(e => e.on === d).sort((a, b) => rank(a) - rank(b) || (a.at ?? 1440) - (b.at ?? 1440));
     const main = evs[0], theirs = main && main.team !== state.teamId, time = main?.at == null ? '' : timeAt(main.at);
@@ -254,10 +270,11 @@ async function homeView() {
     const line = !main ? '' : main.off ? 'Off' : main.done && main.ok ? '✓' : time || (top ? '' : 'TBD');
     return h('div', { class: 'day-col', role: 'listitem' }, h('div', { class: 'day-name' + (d === today ? ' now' : '') }, d === today ? 'Today' : short),
       h(main ? 'button' : 'div', { type: main ? 'button' : null, class: 'day-tile' + (!main ? ' empty' : main.off ? ' off' : theirs ? ' other' : main.kind === 'game' ? ' is-game' : ' bk-' + main.row.block) + (d === today ? ' today' : '') + (evs.some(e => e.clash) ? ' clash' : ''),
-        onclick: main ? openEvent(main) : null, title: evs.map(e => (many ? teamName(e.team) + ': ' : '') + (e.kind === 'game' ? vs(e.row) : BLOCKS[e.row.block])).join('\n') || null,
-        'aria-label': main ? [short, theirs && teamName(main.team), what, main.off ? 'cancelled' : time, main.done && (main.ok ? 'done' : 'waiting on you')].filter(Boolean).join(', ') : null },
+        onclick: !main ? null : evs.length > 1 && !bigScreen.matches ? showDay(d, evs) : openEvent(main), 'aria-expanded': evs.length > 1 && !bigScreen.matches ? 'false' : null, 'aria-controls': evs.length > 1 && !bigScreen.matches ? 'day-list' : null, title: evs.map(e => (many ? teamName(e.team) + ': ' : '') + (e.kind === 'game' ? vs(e.row) : BLOCKS[e.row.block])).join('\n') || null,
+        'aria-label': main ? [short, theirs && teamName(main.team), what, main.off ? 'cancelled' : time, main.done && (main.ok ? 'done' : 'waiting on you'), evs.length > 1 && !bigScreen.matches && evs.length - 1 + ' more'].filter(Boolean).join(', ') : null },
         top && h('strong', {}, top), line && h('span', {}, main.off ? h('s', {}, time || 'Practice') : line), main?.off && h('span', {}, 'Off'),
-        also?.length > 0 && h('small', {}, '+' + also.map(t => teamShort(teamName(t))).join(' ')),
+        evs.length > 1 && h('small', { class: 'on-phone' }, '+' + (evs.length - 1)),
+        also?.length > 0 && h('small', { class: 'off-phone' }, '+' + also.map(t => teamShort(teamName(t))).join(' ')),
         main && main.done && !main.ok && !main.off && h('span', { class: 'wait-dot', 'aria-hidden': 'true' })));
   }));
   const allWeeks = [...sessions.map(s => mondayOf(s.session_on)), ...live.map(g => mondayOf(g.played_on)), week].sort();
@@ -272,8 +289,8 @@ async function homeView() {
     return h('a', { class: 'band-count', href: hrefOf('game', target.id) }, h('span', { 'aria-hidden': 'true' }, '★ '), milestoneName(target) + ' ' + when + ', ' + left + (left === 1 ? ' practice' : ' practices') + ' to go');
   })();
   const band = h('section', { class: 'home-band', 'aria-label': weekName }, story,
-    h('div', { class: 'band-week' }, h('div', { class: 'band-row' }, h('span', {}, range),
-      state.homeWeek && h('button', { type: 'button', class: 'link', onclick: () => { state.homeWeek = null; keepPlace(async () => {}); } }, 'Back'), h('span', { class: 'week-steps' }, step(-1), step(1))), weekStrip, countdown));
+    h('div', { class: 'band-week' }, h('div', { class: 'band-row' }, h('span', {}, h('strong', { class: 'on-phone' }, /^Week of/.test(weekName) ? '' : weekName), h('span', {}, range)),
+      state.homeWeek && h('button', { type: 'button', class: 'link', onclick: () => { state.homeWeek = null; keepPlace(async () => {}); } }, 'Back'), h('span', { class: 'week-steps' }, step(-1), step(1))), weekStrip, dayList, countdown));
 
   // ---------- right now
   const coachesFor = s => {

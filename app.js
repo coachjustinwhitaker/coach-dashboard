@@ -659,6 +659,7 @@ async function renderScreen(stale) {
         h('h1', {}, head.title),
         head.sub && h('div', { class: 'sub' }, head.sub)), !atHome && head.action),
       offlineBanner(), flash(), body), !route && sketchFloat()));
+  settleSketch();
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;
   state.flash = null;
