@@ -42,6 +42,7 @@ SET = """async opts => {
     mockDb.planned_sessions.push(ses('o', opts.two, false, { team_id: 'team-2', season_id: 'season-2', block: 'game' }));
     mockDb.schedule_rules.push(...[1, 4].map(w => ({ ...mockDb.schedule_rules[0], id: 'q' + w, season_id: 'season-2', team_id: 'team-2', weekday: w, start_time: '17:00:00', end_time: '18:30:00' })));
   }
+  if (opts.draft) mockDb.planned_sessions.find(s => s.id === 'm').published_at = null;
   if (opts.mixed) mockDb.planned_sessions.find(s => s.id === 'x').block = 'game';
   if (opts.game) mockDb.planned_sessions.filter(s => s.session_on < '2027-01-09').forEach(s => mockDb.feedback.push(did(s.id)));
   if (opts.done) mockDb.feedback.push(did('m'));
@@ -59,6 +60,7 @@ STATES = {
     'cancel': ('2027-01-05T08:00:00', 'head', {'cancel': True, 'done': True}),
     'two': ('2027-01-03T19:00:00', 'head', {'two': '2027-01-07'}),
     'clash': ('2027-01-04T10:00:00', 'head', {'two': '2027-01-04'}),
+    'draft': ('2027-01-03T19:00:00', 'head', {'draft': True}),
     'mixed': ('2027-01-04T10:00:00', 'head', {'mixed': True}),
     'new': ('2027-01-03T19:00:00', 'head', {'fresh': True}),
     'newassist': ('2027-01-03T19:00:00', 'assistant', {'fresh': True}),
@@ -80,7 +82,7 @@ with sync_playwright() as p:
                 expect('the words match the theme', 'Look before the ball arrives.' in band)
                 expect('big game', 'to go' in band)
             want = {'plan': 'Plan Monday', 'run': 'Run it', 'during': 'Run it', 'reflect': 'Reflect on Monday', 'assist': 'Run it', 'waits': 'Suggest an activity', 'game': 'Open game day', 'score': 'Add the score',
-                    'cancel': 'Open the game', 'two': 'Open the plan', 'clash': 'Run it', 'mixed': 'Run it', 'new': 'Set up your season', 'newassist': ''}[name]
+                    'cancel': 'Open the game', 'two': 'Open the plan', 'clash': 'Run it', 'mixed': 'Run it', 'draft': 'Finish Monday’s plan', 'new': 'Set up your season', 'newassist': ''}[name]
             expect('button', main, want)
             if name in ('plan', 'run'): expect('last time', 'Start with more looking, less talking.' in words)
             if name == 'plan':
@@ -115,9 +117,9 @@ with sync_playwright() as p:
                 if SHOTS: page.screenshot(path=f'/tmp/hm-clashday-{width}.png')
                 day.click(); expect('and closes', page.locator('.day-list').is_visible(), False)
             if name in ('run', 'two') and width == 390: # an iPhone in Safari, bars showing
-                page.set_viewport_size({'width': 390, 'height': 664}); page.evaluate('render()'); page.wait_for_timeout(700)
+                page.evaluate('scrollTo(0, 0)'); page.set_viewport_size({'width': 390, 'height': 664}); page.evaluate('render()'); page.wait_for_timeout(700)
                 go = card.locator('.now-go .primary').bounding_box(); f = page.locator('.sketch-float').bounding_box(); nav = page.locator('nav').bounding_box()
-                expect('main button clear of the bar', go['y'] + go['height'] <= nav['y']); expect('Sketch gives it room', f['width'] < 60)
+                expect('main button clear of the bar', go['y'] + go['height'] <= nav['y']); expect('Sketch gives it room', f['width'] < 60 or f['y'] >= go['y'] + go['height'])
                 if SHOTS: page.screenshot(path=f'/tmp/hm-{name}-short.png')
                 page.set_viewport_size({'width': 390, 'height': 844}); page.evaluate('render()'); page.wait_for_timeout(500); expect('the word is back with room', page.locator('.sketch-float').bounding_box()['width'] > 90)
             if name in ('two', 'clash'):
@@ -129,7 +131,9 @@ with sync_playwright() as p:
                 page.keyboard.press('Escape'); expect('closes', page.locator('.team-panel').is_visible(), False)
                 page.click('.team-btn'); page.click('.team-panel >> text=Demo Second Team'); page.wait_for_timeout(600)
                 expect('switches', page.evaluate('state.teamId'), 'team-2')
-            if name == 'mixed' and width <= 700: expect('blocks in words', 'Week 1 of 2 · Ball and Game' in band or 'Ball and Game' in band)
+            if width <= 700 and name not in ('new', 'newassist', 'two', 'clash'): expect('no blocks in the navy', ['Me & the' in page.locator('.band-story').inner_text(), 'Week 2 of 3 · ' in band], [False, True])
+            if name == 'mixed': expect('the practice says its block', 'Me & the Ball' in words)
+            if name == 'draft': expect('progress and why the picture is there', ['Draft · 4 activities · 90 of 90 min' in words, 'In your plan, first 3 of 4' in words, words.count('Jan 4')], [True, True, 0])
             if width <= 700 and name not in ('new', 'newassist'):
                 expect('no date in the header', page.locator('.pagehead h1').bounding_box()['width'] <= 1)
                 expect('week card is white', page.locator('.band-week').evaluate('e => getComputedStyle(e).backgroundColor'), 'rgb(255, 255, 255)')

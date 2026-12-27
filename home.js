@@ -224,11 +224,9 @@ async function homeView() {
   const weekNo = seasonWeeks.indexOf(shownWeek) + 1;
   const blocks = [...new Set(weekSessions.filter(x => isBlock(x.block)).map(x => x.block))];
   const weekName = shownWeek === nowWeek ? 'This week' : dayNum(shownWeek) - dayNum(nowWeek) === 7 ? 'Next week' : dayNum(nowWeek) - dayNum(shownWeek) === 7 ? 'Last week' : 'Week of ' + shortDay(shownWeek);
-  // On a phone the navy says why (week and block, the idea, what to watch) and the white card under it says when.
-  const BLOCK_WORDS = { ball: 'Ball', teammates: 'Teammates', defending: 'Defending', game: 'Game', moment: 'Moment' };
-  const blockLine = blocks.length === 1 ? BLOCKS[blocks[0]].split(' · ').at(-1) : blocks.map(b => BLOCK_WORDS[b]).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  // On a phone the navy says why (the idea, what to watch) and the white card under it says when. Blocks are on the practices.
   const story = h('div', { class: 'band-story' },
-    h('div', { class: 'band-eyebrow on-phone' }, [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, blockLine].filter(Boolean).join(' · ')),
+    h('div', { class: 'band-eyebrow on-phone' }, [weekNo > 0 && 'Week ' + weekNo + ' of ' + seasonWeeks.length, phase?.name].filter(Boolean).join(' · ')),
     h('div', { class: 'band-eyebrow off-phone' }, h('span', {}, weekName), blocks.length === 1 ? h('span', {}, '· ' + BLOCKS[blocks[0]]) : blocks.map(b => blockTag(b, BLOCKS[b].split(' · ').at(-1)))),
     h('h2', {}, weekRow?.focus || (weekFirst ? BLOCKS[weekFirst.block] : 'Nothing scheduled')),
     words?.developing ? h('p', {}, words.developing) : weekFirst && isHead() && h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => openWeek(shownWeek) }, 'Write what this week develops')),
@@ -338,15 +336,18 @@ async function homeView() {
         act(async () => { await copyPlanTo(from, s, doing(from)); openBuilder(s); }, 'Copied. Change anything you like.'); } }, 'Use this plan')));
   };
 
+  // The date is said once, here, so the title can say what the practice is about.
+  const whenLine = (on, at, place) => [[near(on) === dayName(on) || Math.abs(away(on)) > 1 ? weekday(on) + ', ' + shortDay(on) : near(on), at && clock(at)].filter(Boolean).join(', '), place].filter(Boolean).join(' · ');
   const practiceNow = s => {
-    const acts = doing(s), mins = acts.reduce((n, i) => n + minutesFor(i), 0), when = near(s.session_on), isToday = s.session_on === today;
+    const acts = doing(s), mins = acts.reduce((n, i) => n + minutesFor(i), 0), isToday = s.session_on === today;
     const rule = ruleOf(s), slot = rule?.start_time && rule?.end_time ? minutesAt(rule.end_time) - minutesAt(rule.start_time) : 0;
-    const head = title => [h('div', { class: 'now-when' }, [isToday ? 'Today' : 'Next up: ' + when, startsAt(s) && clock(startsAt(s))].filter(Boolean).join(', ') + (rule?.location ? ' · ' + rule.location : '')),
-      h('h2', {}, title || s.title || (Math.abs(away(s.session_on)) < 7 ? weekday(s.session_on) + '’s practice' : 'Practice, ' + shortDay(s.session_on)))];
+    const head = title => [h('div', { class: 'now-when' }, whenLine(s.session_on, startsAt(s), rule?.location)),
+      h('h2', {}, title || s.title || (BLOCKS[s.block] || 'Practice').split(' · ').at(-1))];
     const state_ = text => h('p', { class: 'now-state' }, text);
     const rsvp = !avail.some(r => r.session_id === s.id && r.user_id === state.user.id) && rsvpPill(s, avail, names);
     const flag = many && others.flag(ownEvents.find(e => e.row === s) || {});
     const planned = acts.length + (acts.length === 1 ? ' activity' : ' activities') + (mins ? ', ' + mins + ' min' : '');
+    const count = acts.length + (acts.length === 1 ? ' activity' : ' activities');
     if (s.published_at) {
       // Clock time each activity starts. Stations share theirs.
       const at = new Map(); let t = minutesAt(startsAt(s));
@@ -363,15 +364,15 @@ async function homeView() {
       }
       const shown = [...acts.filter(i => flexible(i)), ...acts].filter((i, n, all) => all.indexOf(i) === n).slice(0, 3).sort((a, b) => acts.indexOf(a) - acts.indexOf(b));
       const more = acts.filter(i => !shown.includes(i)).map(i => i.activities.name);
-      return { el: [head(), state_(acts.length ? 'Ready. ' + planned : 'Published, no activities'), flag,
+      return { el: [head(), state_(acts.length ? ['Ready', count, mins && mins + ' min'].filter(Boolean).join(' · ') : 'Published, no activities'), flag,
         shown.length > 0 && h('div', { class: 'now-tiles' }, shown.map(i => tile(i.activities, [minutesFor(i) && minutesFor(i) + ' min', i.owner_id ? (i.owner_id === state.user.id ? 'you lead' : who(i.owner_id) + ' leads') : ''].filter(Boolean).join(', '), runIt(s)))),
         facts(fact('Also', more.join(', ')), fact('Bring', bringList(acts.map(i => i.activities))), fact('Coaches', coachesFor(s))), lastNote(s.session_on), rsvp],
         btn: go([isToday ? 'Run it' : 'Open the plan', runIt(s)], isHead() ? ['Change the plan', () => openBuilder(s)] : mineTeam && ['Suggest an activity', () => openBuilder(s)]) };
     }
     if (canBuild(s)) {
       const empty = !acts.length, day = Math.abs(away(s.session_on)) < 7 ? weekday(s.session_on) : shortDay(s.session_on);
-      return { el: [head(), state_(empty ? ['Not planned yet', slot && slot + ' min to fill'].filter(Boolean).join('. ') : 'Draft. ' + planned), flag, lastNote(s.session_on),
-        empty ? ideasFor(s) : h('div', { class: 'now-tiles' }, acts.slice(0, 3).map(i => tile(i.activities, minutesFor(i) && minutesFor(i) + ' min', () => openBuilder(s)))), rsvp, empty && pastPlans(s)],
+      return { el: [head(), state_(empty ? ['Not planned yet', slot && slot + ' min to fill'].filter(Boolean).join(' · ') : ['Draft', count, mins && (slot ? mins + ' of ' + slot : mins) + ' min'].filter(Boolean).join(' · ')), flag, lastNote(s.session_on),
+        empty ? ideasFor(s) : h('div', { class: 'now-ideas' }, h('div', { class: 'muted' }, 'In your plan' + (acts.length > 3 ? ', first 3 of ' + acts.length : '')), h('div', { class: 'now-tiles' }, acts.slice(0, 3).map(i => tile(i.activities, minutesFor(i) && minutesFor(i) + ' min', () => openBuilder(s))))), rsvp, empty && pastPlans(s)],
         btn: go([empty ? 'Plan ' + day : 'Finish ' + day + '’s plan', () => openBuilder(s)], isToday && !empty && ['Run it as it is', runIt(s)]) };
     }
     const waiting = assignedToMe(s) ? 'You sent this to your head coach.' : s.assigned_to ? who(s.assigned_to) + (s.submitted_at ? ' built this one.' : ' is building this one.') : s.review_until ? 'In review. Your head coach wants your feedback.' : 'Your head coach is still building it.';
@@ -390,7 +391,7 @@ async function homeView() {
   };
   const gameNow = g => {
     const keys = (g.keys || []).filter(Boolean), isToday = g.played_on === today, row = rowFor(g.played_on);
-    return { el: [h('div', { class: 'now-when' }, [isToday ? 'Today' : 'Next up: ' + near(g.played_on), g.kickoff && clock(g.kickoff)].filter(Boolean).join(', ') + (g.location ? ' · ' + g.location : '')),
+    return { el: [h('div', { class: 'now-when' }, whenLine(g.played_on, g.kickoff, g.location)),
       h('h2', {}, (g.milestone ? '★ ' : '') + (g.opponent || 'Game') + ({ home: ' at home', away: ' away' }[g.venue] || '')),
       keys.length > 0 ? [h('div', { class: 'muted' }, 'Keys to the game'), h('ol', { class: 'now-keys' }, keys.map(k => h('li', {}, k)))] : h('p', { class: 'now-state' }, isHead() ? 'No keys yet. Pick up to three for the players.' : 'No keys set yet.'),
       row?.watch && facts(fact('Watch for', row.watch))], btn: go([isToday ? 'Open game day' : keys.length || !isHead() ? 'Open the game' : 'Set the keys', open('game', g.id)]) };
