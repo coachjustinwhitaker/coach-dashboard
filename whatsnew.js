@@ -3,6 +3,14 @@
 // Newest first. Add an entry with each release to alpha/ and set its date to the day it goes out.
 // Three to five plain lines, then one thing to try. Name the tester (first name) when their feedback led to a fix.
 const WHATS_NEW = [
+  { on: '2026-12-27', title: 'A Home that shows what’s next',
+    lines: [
+      ['New', 'Home opens with this week’s focus, what to watch for, and one card for what’s next: plan it, run it or reflect on it.'],
+      ['New', '“Try these” on Home is a short list that checks itself off. I can see which ones you’ve tried, not what you wrote.'],
+      ['New', 'In the Library, see just the activities you’ve added, and say where each one came from.'],
+      ['New', 'Session Builder in the menu is now called Plan. Practice, Phase and Season are all inside.'],
+      ['Fixed', 'The activity form tells you what’s missing when it can’t save.']],
+    tryThis: 'Open Home the day after a practice and reflect from there.' },
   { on: '2026-12-24', title: 'Draw your own activities',
     lines: [
       ['New', 'Draw a diagram right in the app, on your phone, iPad or computer. An Apple Pencil works too.'],
