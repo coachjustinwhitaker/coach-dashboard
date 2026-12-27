@@ -1843,3 +1843,11 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
 .credit{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:#505C6C;font-size:14px}
 .credit p{margin:0 0 2px}.credit a{color:#1B2946}
 .form-problem:empty{display:none}
+
+/* Library blocks by full name: a menu on a phone, buttons on iPad and Mac. */
+.lib-block-pick{display:none}
+@media (max-width:700px){
+  .lib-block-chips{display:none}
+  .lib-block-pick{display:block;width:100%;min-height:44px;font-size:16px}
+  .lib-block-pick.on{background-color:var(--bk-soft);color:var(--bk-ink);border-color:var(--bk-solid);font-weight:600}
+}

@@ -528,12 +528,20 @@ async function libraryView() {
   const search = h('input', { type: 'search', class: 'lib-search', placeholder: 'Search activities and progressions', 'aria-label': 'Search activities and progressions', value: state.search || '',
     oninput: e => { state.search = e.target.value; draw(); } });
   const viewRow = h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Show' });
-  const blockRow = h('div', { class: 'chips lib-blocks', role: 'group', 'aria-label': 'Block' });
+  // Blocks by their full names: one menu on a phone, where they don't fit in a row, and buttons everywhere else.
+  const setBlock = k => { state.blockFilter = k; drawChips(); draw(); };
+  const libBlocks = Object.keys(BLOCKS).filter(isBlock);
+  const blockPick = h('select', { class: 'lib-block-pick', name: 'block', 'aria-label': 'Block', onchange: e => setBlock(e.target.value) },
+    h('option', { value: '' }, 'All blocks'), libBlocks.map(k => h('option', { value: k }, BLOCKS[k])));
+  const blockChips = h('div', { class: 'chips lib-block-chips', role: 'group', 'aria-label': 'Block' });
+  const blockRow = h('div', { class: 'lib-blocks' }, blockPick, blockChips);
   const drawChips = () => {
     viewRow.replaceChildren(...Object.entries(VIEWS_LIB).map(([k, label]) => h('button', { type: 'button', class: 'chip',
       'aria-pressed': String((state.libView || 'all') === k), onclick: () => { state.libView = k; drawChips(); draw(); } }, label)));
-    blockRow.replaceChildren(...Object.keys(BLOCKS).filter(isBlock).map(k => h('button', { type: 'button', class: 'chip bk-chip bk-' + k, title: BLOCKS[k],
-      'aria-pressed': String(state.blockFilter === k), onclick: () => { state.blockFilter = state.blockFilter === k ? '' : k; drawChips(); draw(); } }, blockShort(k))));
+    blockPick.value = state.blockFilter || '';
+    blockPick.className = 'lib-block-pick' + (state.blockFilter ? ' on bk-' + state.blockFilter : '');
+    blockChips.replaceChildren(...libBlocks.map(k => h('button', { type: 'button', class: 'chip bk-chip bk-' + k,
+      'aria-pressed': String(state.blockFilter === k), onclick: () => setBlock(state.blockFilter === k ? '' : k) }, BLOCKS[k])));
   };
   const filter = (label, key, options) => {
     const el = pick(label, key, options, key === 'age' ? age() : f[key] || '');

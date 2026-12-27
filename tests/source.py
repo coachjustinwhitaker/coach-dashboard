@@ -10,7 +10,7 @@ open_app = harness.opener(ROOT, failures)
 shots = '--shots' in sys.argv
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    for width in (320, 390, 1180):
+    for width in (320, 390, 834, 1180):
         def expect(label, got, want=True):
             if got != want: failures.append(f'{width} {label}: {got!r}, expected {want!r}')
         ctx, page, errors = open_app(browser, width, {'role': 'head'})
@@ -53,6 +53,17 @@ with sync_playwright() as p:
         expect('my activities', [page.locator('.lib-card').count(), 'Corner Escape' in page.locator('.lib-card').first.inner_text()], [1, True])
         if shots: page.evaluate('scrollTo(0, 0)'); page.screenshot(path=f'/tmp/src-mine-{width}.png')
         page.locator('button', has_text='All').first.click()
+        # Blocks go by their full names: a menu on a phone, buttons on bigger screens. One filter behind both.
+        menu, chip = page.locator('.lib-block-pick'), page.locator('.lib-block-chips button')
+        expect('menu or buttons', [menu.is_visible(), chip.first.is_visible()], [width <= 700, width > 700])
+        expect('full names', all('Me &' in x and len(x) > 6 for x in (menu.locator('option').all_text_contents()[1:] if width <= 700 else chip.all_text_contents())))
+        everything = page.locator('.lib-card').count()
+        menu.select_option('defending') if width <= 700 else chip.nth(2).click()
+        expect('block filter', [page.evaluate('state.blockFilter'), page.locator('.lib-card').count() < everything], ['defending', True])
+        expect('block row fits', page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        if shots: page.evaluate('scrollTo(0, 0)'); page.screenshot(path=f'/tmp/src-block-{width}.png')
+        menu.select_option('') if width <= 700 else chip.nth(2).click()
+        expect('block filter off', page.locator('.lib-card').count(), everything)
         # The card shows it; an activity with no source shows nothing.
         page.evaluate("[...document.querySelectorAll('.lib-card')].forEach(c => { c.open = c.textContent.includes('Corner Escape'); })"); page.wait_for_timeout(300)
         expect('credit', page.locator('.lib-card[open] .credit').inner_text().replace('\n\n', '\n'), 'Adapted from A clinic, spring 2026 ↗\nWhat changed: Smaller grid.')
