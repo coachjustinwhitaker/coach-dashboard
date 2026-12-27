@@ -630,7 +630,7 @@ async function renderScreen(stale) {
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it
   const nav = h('nav', {},
-    h('img', { class: 'nav-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }),
+    h('img', { class: 'nav-brand', src: 'brand/fieldwork-soccer-menu-chalk.svg', alt: 'Fieldwork Soccer' }),
     state.teams.length > 1 ? null : h('div', { class: 'team' }, teamLogo(team(), 'nav-logo'), team().name, team().motto && h('div', { class: 'motto' }, team().motto)),
     teamSelect(),
     h('hr'),
