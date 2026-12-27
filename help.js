@@ -11,7 +11,7 @@ function helpView() {
 
     sec('The week',
       list([
-        ['Plan.', 'In Session Builder, pick activities for each practice. Suggested walks you through it: start, main activity, build on it, finish.'],
+        ['Plan.', 'Under Plan, open Practice. That’s Session Builder. Pick activities for each practice. Suggested walks you through it: start, main activity, build on it, finish.'],
         ['Run.', 'At the field, open the practice and tap Run it. Each activity shows setup first, then how it runs, coaching points and how to adjust it.'],
         ['Reflect.', 'After, tap Reflect. Two quick answers for the session and each activity, plus words if you want. You see the staff’s answers once yours are done.']]),
       go('Open Session Builder', 'builder')),
@@ -30,7 +30,7 @@ function helpView() {
     sec('Where things are',
       list([
         ['Home:', 'your week. What needs you, the week at a glance, what’s coming up.'],
-        ['Session Builder:', 'Practice, Phase and Season. Plan one practice, a block of weeks, or the whole season.'],
+        ['Plan:', 'Practice, Phase and Season. Plan one practice in Session Builder, a block of weeks, or the whole season.'],
         ['Library:', 'activities, progressions and resources. Add one to a practice from here or drag it onto the tray. Methodology has the blocks, how the levels and the season plan work, and About this age (the players, game rules, standards). Resources is the team\'s shelf of books, videos and links.'],
         ['Reflect:', 'what the staff said, by block and by activity. Mine is your private coaching journal and focus.'],
         ['Team:', 'players, games and staff.'],

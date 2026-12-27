@@ -340,8 +340,8 @@ async function seasonView(setup, only, mode) {
     const plan = await planFor(chosen);
     if (plan?.built) {
       // Phase: the weeks of one phase, themes and focus. Season: the block map, setup and adding a practice.
-      if (mode === 'phase') return [h('h1', {}, 'Session Builder'), picker && h('div', { class: 'toolbar' }, picker), pastSeasonNote(chosen, seasons), plan.phases];
-      return [h('h1', {}, 'Session Builder'),
+      if (mode === 'phase') return [h('h1', {}, 'Phase'), picker && h('div', { class: 'toolbar' }, picker), pastSeasonNote(chosen, seasons), plan.phases];
+      return [h('h1', {}, 'Season'),
         h('div', { class: 'toolbar' }, picker || h('strong', {}, chosen.name),
           h('button', { type: 'button', class: 'secondary', onclick: () => goTo('setup') }, isHead() ? 'Season setup' : 'Schedule and breaks')),
         pastSeasonNote(chosen, seasons), plan.rebalance, plan.map, isHead() && addPracticeCard(chosen, rules.filter(r => r.season_id === chosen.id)), await routineRead];
@@ -553,7 +553,7 @@ const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderV
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'], also: ['rsvp', 'docsees'] },
-  { tab: 'Session Builder', keys: ['builder', 'phase', 'season'], also: ['setup', 'plan'], labels: { builder: 'Practice' } },
+  { tab: 'Plan', keys: ['builder', 'phase', 'season'], also: ['setup', 'plan'], labels: { builder: 'Practice' } },
   { tab: 'Library', keys: ['library', 'resources', 'method'], also: ['activity'], labels: { library: 'Activities' } },
   { tab: 'Games', keys: ['games', 'pregame'], labels: { games: 'Schedule' } },
   { tab: 'Reflect', keys: ['reflections'] },
@@ -625,7 +625,7 @@ async function renderScreen(stale) {
   const group = groupOf(state.tab);
   if (group) state.lastIn[group.tab] = group.keys.includes(state.tab) ? state.tab : state.lastIn[group.tab];
   const tabs = GROUPS.filter(g => g.tab !== 'Feed' || onTeam() || state.docClubs.length)
-    .map(g => [g.tab === 'Session Builder' ? 'builder' : state.lastIn[g.tab] || g.keys[0], [g.tab], g]);
+    .map(g => [g.tab === 'Plan' ? 'builder' : state.lastIn[g.tab] || g.keys[0], [g.tab], g]);
   const admin = [state.editor && ['requests', 'Team requests'], state.editor && ['inbox', 'Feedback'], state.editor && ['standards', 'Standards'], state.docClubs.length && ['review', 'Review']].filter(Boolean);
   const main = ['home', 'feed']; // on a phone these sit in the bottom bar with Practice, the rest under More
   const running = !bigScreen.matches && route?.[1] === 'practice'; // the phone bar lights Practice, not the tab behind it

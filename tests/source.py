@@ -45,7 +45,14 @@ with sync_playwright() as p:
         expect('saved', [len(sent), sent[-1][1]] + [sent[-1][2][k] for k in ('source_kind', 'source_from', 'source_url', 'source_change')],
                [1, 'insert', 'adapted', 'A clinic, spring 2026', 'https://example.com/clinic', 'Smaller grid.'])
         # The stand-in database doesn't keep new rows, so put it there and reload the screen.
-        page.evaluate("r => { mockDb.activities.push({ ...mockDb.activities[0], ...r, id: 'esc', slug: null, status: 'approved' }); goTo('library'); render(); }", sent[-1][2]); page.wait_for_timeout(700)
+        chips = lambda: page.locator('button', has_text='My activities').count()
+        page.evaluate("mockDb.activities.forEach(a => { a.created_by = state.user.id; a.slug ||= a.id; }); goTo('library'); render()"); page.wait_for_timeout(500)
+        expect('library ones are not mine', chips(), 0)
+        page.evaluate("r => { mockDb.activities.push({ ...mockDb.activities[0], ...r, id: 'esc', slug: null, status: 'approved', created_by: state.user.id }); goTo('library'); render(); }", sent[-1][2]); page.wait_for_timeout(700)
+        page.locator('button', has_text='My activities').click()
+        expect('my activities', [page.locator('.lib-card').count(), 'Corner Escape' in page.locator('.lib-card').first.inner_text()], [1, True])
+        if shots: page.evaluate('scrollTo(0, 0)'); page.screenshot(path=f'/tmp/src-mine-{width}.png')
+        page.locator('button', has_text='All').first.click()
         # The card shows it; an activity with no source shows nothing.
         page.evaluate("[...document.querySelectorAll('.lib-card')].forEach(c => { c.open = c.textContent.includes('Corner Escape'); })"); page.wait_for_timeout(300)
         expect('credit', page.locator('.lib-card[open] .credit').inner_text().replace('\n\n', '\n'), 'Adapted from A clinic, spring 2026 ↗\nWhat changed: Smaller grid.')

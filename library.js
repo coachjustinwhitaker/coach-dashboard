@@ -459,12 +459,15 @@ async function libraryView() {
   };
   // The same filter chips as Session Builder's library panel.
   const draftCount = rows.filter(a => a.draft && !a.retired_at).length;
-  if (state.libView === 'review' && !draftCount || state.libView === 'drafts' && !myDrafts.length && !waitingIdeas().length) state.libView = 'all';
+  // Added in the app by you. Library activities carry the name of whoever's sign-in brought them in, so those don't count.
+  const madeByMe = a => a.created_by === state.user.id && !a.slug && !a.retired_at && a.status !== 'requested';
+  const anyMine = rows.some(madeByMe);
+  if (state.libView === 'mine' && !anyMine || state.libView === 'review' && !draftCount || state.libView === 'drafts' && !myDrafts.length && !waitingIdeas().length) state.libView = 'all';
   // Only the library editor has drafts: activities the miner built that are not approved yet.
-  const VIEWS_LIB = { all: 'All', ...((myDrafts.length > 0 || waitingIdeas().length > 0) && { drafts: 'My drafts' }), warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
+  const VIEWS_LIB = { all: 'All', ...((myDrafts.length > 0 || waitingIdeas().length > 0) && { drafts: 'My drafts' }), ...(anyMine && { mine: 'My activities' }), warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
     ...(state.editor && draftCount > 0 && { review: 'Needs review (' + draftCount + ')' }) };
   const viewFits = a => (state.libView === 'review') === !!a.draft && ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
-    favorites: favorites.has(a.id) })[state.libView || 'all'] !== false;
+    favorites: favorites.has(a.id), mine: madeByMe(a) })[state.libView || 'all'] !== false;
   const card = a => {
     const mine = a.created_by === state.user.id;
     const canEdit = a.team_id ? isHead() || mine : isDoc();
