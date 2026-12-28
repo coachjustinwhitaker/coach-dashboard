@@ -156,16 +156,19 @@ async function gamePage(g) {
     coachNames(g.team_id)]);
   const mine = notes.find(n => n.author_id === state.user.id), secret = journal.find(e => e.game_id === g.id);
   const focus = weeks.find(w => w.week_of === mondayOf(g.played_on))?.focus;
-  const nextUp = coming.find(s => !s.cancelled && s.session_on > g.played_on);
+  // The practice your private line will show up for: still ahead, and within a week of the game (the planner's rule).
+  const nextUp = coming.find(s => !s.cancelled && s.session_on > g.played_on && s.session_on >= todayIso() && dayNum(s.session_on) - dayNum(g.played_on) <= 7);
   const parts = { g, mine, secret, focus, nextUp, names, others: notes.filter(n => n.author_id !== state.user.id) };
   const more = mineTeam && after && h('section', { class: 'side-part g-list g-more' }, h('h2', {}, state.gameMode[g.id] === 'reflect' ? 'If you have more' : 'Players and video'),
+    // Teams with Game reports on open it right here, on the way through Reflect. On the game's own page it's already open.
+    state.gameMode[g.id] === 'reflect' && featureOn('game_reports') && fold('report-' + g.id, {}, ['Full game report', h('span', { class: 'muted block' }, 'Formation, key moments, set pieces, counts')], gameReportCard(g)),
     fold('gp-' + g.id, {}, ['Notes on a player', h('span', { class: 'muted block' }, 'Goes on their player page')], playerNotesCard({ key: 'g' + g.id, gameId: g.id, date: g.played_on })),
     fold('film-' + g.id, {}, ['Game video', h('span', { class: 'muted block' }, videos.length ? 'Added' : 'Veo, Hudl or YouTube link')], gameVideo(g, videos)));
 
   if (state.gameMode[g.id] === 'reflect' && mineTeam && after) {
     state.head = { title: 'Reflect on the game', sub: gameName(g) + ' · ' + gameNear(g.played_on), action: h('button', { type: 'button', class: 'backlink', onclick: () => openGame(g.id) }, 'Later') };
     const r = reflectForm(parts);
-    return h('div', { class: 'home games' }, h('div', { class: 'home-cols' }, h('div', { class: 'g-main' }, r.shared), h('aside', { class: 'home-side' }, r.own, more)));
+    return h('div', { class: 'home games' }, h('div', { class: 'g-main g-one' }, r.shared, r.own, more, r.save)); // one column, Save last
   }
 
   state.head = { title: gameName(g), sub: gameDay(g.played_on, { weekday: 'long', month: 'long', day: 'numeric' }), action: backButton() };
@@ -279,7 +282,10 @@ function reflectForm({ g, mine, secret, focus, nextUp }) {
         set(get() === k ? null : k); markTap(e.currentTarget, !!get()); saveShared();
       } }, text)))); };
   const area = (label, name, max, save) => { let last = v[name];
-    const box = h('textarea', { rows: 2, maxLength: max, value: v[name], oninput: () => { v[name] = box.value; drafts[g.id] = v; }, onblur: () => { if (v[name] !== last) { last = v[name]; save(); } } });
+    const box = h('textarea', { rows: 2, maxLength: max, value: v[name], oninput: () => { v[name] = box.value; drafts[g.id] = v; grow(); }, onblur: () => { if (v[name] !== last) { last = v[name]; save(); } } });
+    // The box grows with what you write, so nothing scrolls out of sight.
+    const grow = () => { box.style.height = 'auto'; if (box.scrollHeight) box.style.height = box.scrollHeight + 2 + 'px'; };
+    requestAnimationFrame(() => requestAnimationFrame(grow));
     return h('label', { class: 'g-area' }, label, box); };
   const keys = gameKeys(g);
   const shared = h('section', { class: 'card now-card g-reflect', 'aria-label': 'Reflection' },
@@ -291,11 +297,9 @@ function reflectForm({ g, mine, secret, focus, nextUp }) {
     h('div', { class: 'g-write' }, area('What went well', 'went', 2000, saveShared), area('What needs work', 'needs', 2000, saveShared)),
     mine?.note && area('Anything else', 'also', 2000, saveShared), // an older note keeps its box
     h('p', { class: 'muted' }, 'Your staff can read this once they finish their own. No medical info.'));
-  const when = nextUp && dayNum(nextUp.session_on) - dayNum(g.played_on) < 7 ? gameDay(nextUp.session_on, { weekday: 'long' }) + '’s' : 'your next';
   const own = [h('section', { class: 'card now-card g-own', 'aria-label': 'Just for me' }, h('h2', { class: 'first' }, 'Just for me'),
-      h('p', { class: 'muted' }, 'Only you see this. It shows up when you plan ' + when + ' practice.'), area('Next time I’ll…', 'next', 1000, saveOwn)),
-    problem,
-    h('button', { type: 'button', class: 'primary g-save', onclick: async e => {
+      h('p', { class: 'muted' }, 'Only you see this. ' + (nextUp ? 'It shows up when you plan ' + gameDay(nextUp.session_on, { weekday: 'long' }) + '’s practice.' : 'It goes in your coaching journal.')), area('Next time I’ll…', 'next', 1000, saveOwn))];
+  const save = [problem, h('button', { type: 'button', class: 'primary g-save', onclick: async e => {
       const btn = e.currentTarget;
       if (!v.focus && !v.ratings.some(Boolean) && ![v.went, v.needs, v.also, v.next].some(t => t.trim()) && !mine && !secret) { problem.textContent = 'Tap an answer or write a line first.'; problem.hidden = false; return; }
       btn.disabled = true;
@@ -307,7 +311,7 @@ function reflectForm({ g, mine, secret, focus, nextUp }) {
       window.scrollTo(0, 0);
       render();
     } }, 'Save reflection')];
-  return { shared, own };
+  return { shared, own, save };
 }
 
 const reflectionLines = (g, n) => [...keyRatingLines(g, n).map(x => [...x, true]), n.focus_showed && ['Focus showed up', FOCUS_SHOWED[n.focus_showed], true], n.went_well && ['Went well', n.went_well], n.needs_work && ['Needs work', n.needs_work], n.note && ['Also', n.note]]

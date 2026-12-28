@@ -77,9 +77,10 @@
             if (write[0] === 'delete') db[name] = table(name).filter(r => !hit(r));
             if (write[0] === 'update') { const rows = table(name).filter(hit); rows.forEach(r => Object.assign(r, write[1])); return Promise.resolve({ data: rows, error: null }).then(ok, bad); }
           }
-          if (/^(games|game_notes|journal_entries)$/.test(name) && window.mockApplyGames) { // a game's score and reflection, applied for real
+          if (/^(games|game_notes|journal_entries|game_reports)$/.test(name) && window.mockApplyGames) { // a game's score and reflection, applied for real
             if (window.mockOffline) return Promise.resolve({ data: null, error: { message: 'offline' } }).then(ok, bad);
             const hit = r => filters.every(f => f(r));
+            if (write[0] === 'upsert') { const row = table(name).find(r => r.game_id === write[1].game_id && r.author_id === ME); if (row) Object.assign(row, write[1]); else table(name).push({ author_id: ME, moments: [], themes: [], counts: {}, ...write[1] }); }
             if (write[0] === 'insert') table(name).push({ id: name + '-' + table(name).length, author_id: ME, created_at: '2027-01-09', ...write[1] });
             if (write[0] === 'delete') db[name] = table(name).filter(r => !hit(r));
             if (write[0] === 'update') table(name).filter(hit).forEach(r => Object.assign(r, write[1]));

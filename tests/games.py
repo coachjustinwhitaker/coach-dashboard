@@ -64,6 +64,10 @@ with sync_playwright() as p:
         expect('score above the keys', y('W 2 to 1') < y('Did the keys'))
         expect('score kept', page.evaluate("mockDb.games.find(g => g.id === 'g1').our_score"), 2)
         expect('staff not shown yet', 'Heads were up' in text(page), False)
+        expect('save comes last', page.evaluate("(() => { const b = document.querySelector('.g-save').getBoundingClientRect(); return [...document.querySelectorAll('.g-one > *')].every(e => e.contains(document.querySelector('.g-save')) || e.hidden || e.getBoundingClientRect().bottom <= b.top); })()"))
+        expect('names the practice', 'plan Monday' in text(page))
+        long = page.locator('.g-write textarea').first; long.fill('There were a couple of attempts at building out of the back but the sideline runs were not there. ' * 4)
+        expect('long text all shows', long.evaluate('e => e.scrollHeight - e.clientHeight <= 1')); look(page, errors, 'long'); long.fill('')
         page.click('.g-save'); expect('empty is refused', page.locator('.msg.error:visible').count(), 1)
         seg = lambda i, t: page.locator('.g-seg').nth(i).locator('button', has_text=t).click()
         seg(0, 'Sometimes'); page.wait_for_timeout(200)
@@ -102,6 +106,32 @@ with sync_playwright() as p:
         page.click('text=Show anyway'); page.wait_for_selector('.g-staff'); expect('no removing others', page.locator('.g-staff .danger').count(), 0)
         page.click('text=Reflect on the game'); page.wait_for_selector('.g-reflect'); expect('taps off', page.locator('.g-seg button:disabled').count(), 12)
         ctx.close()
+
+        # Game reports on: the full report is one tap from Reflect, and what you've written stays.
+        ctx, page, errors = start('2027-01-09T14:00:00', 'head', {'game': True, 'pubWed': True})
+        page.evaluate("state.teams[0].features = { game_reports: true }; mockDb.game_reports = []; mockDb.player_availability = []; mockDb.games.find(g => g.id === 'g1').our_score = 2; mockDb.games.find(g => g.id === 'g1').their_score = 1; openGame('g1', 'reflect')"); page.wait_for_selector('.g-reflect')
+        page.locator('.g-write textarea').first.fill('Half a thought'); page.click('.g-more summary >> nth=0'); page.wait_for_selector('.game-report .gr-sec'); look(page, errors, 'report')
+        def stays(label, do):
+            y = page.evaluate('scrollY'); do(); page.wait_for_timeout(700); now = page.evaluate('scrollY')
+            if abs(now - y) > 2: failures.append(f'{width} {label}: jumped from {y} to {now}')
+        reports = lambda: page.evaluate("Object.assign({}, ...mockWrites.filter(w => w[0] === 'game_reports').map(w => w[2]))")
+        box = page.locator('.game-report textarea[aria-label="Set pieces"]'); box.scroll_into_view_if_needed(); box.fill('Corners short.')
+        page.evaluate('scrollBy(0, 150)'); page.wait_for_timeout(100); expect('scrolled down', page.evaluate('scrollY') > 300)
+        stays('report note', lambda: page.evaluate('document.activeElement.blur()')); expect('report note saved', reports().get('set_pieces'), 'Corners short.')
+        expect('says saved', page.locator('.gr-saved', has_text='Saved').count(), 1)
+        tap = page.locator('.game-report .mode-switch button', has_text='Usually').first; tap.scroll_into_view_if_needed(); stays('report tap', lambda: tap.evaluate('e => e.click()'))
+        expect('tap saved', [reports().get('work_rate'), page.locator('.game-report .mode-switch [aria-pressed=true]').count()], [3, 1]); expect('note still there', box.input_value(), 'Corners short.')
+        page.locator('.gr-moment, .gr-add input[aria-label="What happened"]').first.fill('Won it high'); stays('key moment', lambda: page.locator('.gr-add button').first.evaluate('e => e.click()')); expect('moment listed', page.locator('.gr-moment').count(), 1)
+        page.evaluate('scrollTo(0, document.body.scrollHeight)'); page.wait_for_timeout(150); stays('whole page redraw', lambda: page.evaluate('keepPlace(async () => {})'))
+        page.evaluate('mockOffline = true'); box.fill('Corners long.'); page.evaluate('document.activeElement.blur()'); page.wait_for_timeout(300)
+        expect('says it did not save', page.locator('.game-report .msg.error:visible').count(), 1); page.evaluate('mockOffline = false')
+        page.click('text=Try again'); page.wait_for_timeout(300); expect('saved on retry', reports().get('set_pieces'), 'Corners long.'); expect('error gone', page.locator('.game-report .msg.error:visible').count(), 0)
+        expect('report stays open', page.locator('.game-report .gr-sec').first.is_visible()); expect('reflection kept', page.locator('.g-write textarea').first.input_value(), 'Half a thought')
+        expect('one report', page.locator('.game-report').count(), 1); ctx.close()
+
+        # An old game: no promise about a practice that has already gone.
+        ctx, page, errors = start('2027-01-04T16:00:00', 'head')
+        page.evaluate("openGame('p0', 'reflect')"); page.wait_for_selector('.g-reflect'); look(page, errors, 'old'); expect('old game', 'It goes in your coaching journal' in text(page)); ctx.close()
 
         # No season, no games.
         ctx, page, errors = start('2027-01-03T19:00:00', 'head', {'fresh': True})

@@ -1782,7 +1782,9 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
 .g-seg button:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
 .g-seg button:disabled{opacity:.45;cursor:default}
 .g-write{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-top:14px;border-top:1px solid var(--line)}
-.card .g-area textarea{min-height:76px;resize:vertical}
+.card .g-area textarea{min-height:76px;resize:none;overflow:hidden}
+.g-one{max-width:760px}
+.gr-saved{text-transform:none;letter-spacing:0;font-weight:400}
 .home button.primary.g-save{width:100%;height:50px;font-size:17px}
 .g-more details{border-top:1px solid #C9C6BC}
 .g-more details:last-of-type{border-bottom:1px solid #C9C6BC}

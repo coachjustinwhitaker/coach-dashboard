@@ -28,6 +28,14 @@ function queueSave(key, run) {
   return (queue.last = queue.last.then(run).catch(() => {}).then(() => { queue.waiting--; }));
 }
 
+// A card that loads after the page does keeps the height it had before a redraw, so the page never shrinks and jumps.
+function holdHeight(box, key) {
+  box.dataset.hold = key;
+  const before = [...document.querySelectorAll('[data-hold]')].find(e => e.dataset.hold === key)?.offsetHeight;
+  if (before) box.style.minHeight = before + 'px';
+  return () => { box.style.minHeight = ''; };
+}
+
 // Redraws without jumping back to the top.
 async function keepPlace(fn, done) {
   const y = window.scrollY;
