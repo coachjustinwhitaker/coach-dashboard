@@ -529,7 +529,7 @@ if (problem) state.flash = { text: problem, error: true };
 
 // Safari does not always move on Tab (seen on iPad), so move between fields ourselves: in a form, and on Reflect on the game.
 // An iPad can also pass on only the key coming up, or move once more by itself after we have, so both are covered.
-let tabbed = -9999, tabFrom = null, touched = false; // touched: a tap or click since the last Tab
+let tabs = 0, tabbed = -9999, tabFrom = null, touched = false; // touched: a tap or click since the last Tab
 document.addEventListener('pointerdown', () => { touched = true; }, true);
 const shows = el => el.checkVisibility ? el.checkVisibility() : !!el.offsetParent;
 function tabStep(from, back) {
@@ -543,7 +543,8 @@ function tabStep(from, back) {
   land();
   // Put it back only if the iPad dropped it or went one box too far. Anywhere else, you moved there yourself.
   const past = stops[stops.indexOf(next) + (back ? -1 : 1)];
-  setTimeout(() => { const now = document.activeElement; if (next.isConnected && (now === document.body || (past && past !== from && now === past && !touched))) land(); }, 0);
+  const mine = ++tabs; // another Tab since then: leave it alone
+  setTimeout(() => { const now = document.activeElement; if (mine === tabs && next.isConnected && (now === document.body || (past && past !== from && now === past && !touched))) land(); }, 0);
   return true;
 }
 const isTab = e => (e.key === 'Tab' || e.keyCode === 9) && !e.altKey && !e.ctrlKey && !e.metaKey;
