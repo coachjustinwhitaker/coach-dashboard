@@ -50,6 +50,8 @@ function pastSeasonNote(season, seasons) {
       : isHead() && h('button', { type: 'button', class: 'primary', onclick: () => { state.seasonId = null; state.setupStep = null; goTo('guide'); } }, 'Set up the next season'));
 }
 const team = () => state.teams.find(t => t.id === state.teamId);
+// A tester's made-up team. Its practices can be run and reflected on any day, so nobody waits for Monday. Real teams go by the date.
+const onDemoTeam = (id = state.teamId) => !!state.teams.find(t => t.id === id)?.demo_for;
 const isHead = () => team()?.role === 'head';
 
 // Start a read now and use it further down: screens ask for everything at once instead of one thing after another.
@@ -99,7 +101,7 @@ async function loadTeams() {
   const uid = state.user.id;
   const [mine, teams, clubs, editors, me] = await Promise.all([
     q(db.from('team_members').select('team_id,role').eq('user_id', uid)),
-    q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color,features,plan').order('name')),
+    q(db.from('teams').select('id,name,age_group,club_id,logo_path,motto,color,features,plan,demo_for').order('name')),
     q(db.from('club_members').select('club_id').eq('user_id', uid)),
     state.editor === undefined ? q(db.from('standard_editors').select('user_id').eq('user_id', uid)).catch(() => []) : null,
     q(db.from('profiles').select('display_name,default_team_id').eq('id', uid).single())]);

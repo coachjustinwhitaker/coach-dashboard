@@ -26,7 +26,8 @@ async function reflectionsView() {
     q(db.from('coach_session_notes').select('*,planned_sessions(session_on,block)')).catch(() => [])]));
   const [[sessions, fb, items], [entries, gameNotes, games], [focuses, selfNotes], names] = await Promise.all([main, journalReads, selfReads, coachNames(), loadSeen()]);
   const who = id => id === state.user.id ? 'You' : names.get(id) || 'Coach';
-  const ran = sessions.filter(s => !s.cancelled && s.session_on <= today && isBlock(s.block)).sort((a, b) => a.session_on.localeCompare(b.session_on));
+  // A demo practice run ahead of its date counts once someone reflects on it.
+  const ran = sessions.filter(s => !s.cancelled && (s.session_on <= today || (onDemoTeam() && fb.some(f => f.session_id === s.id))) && isBlock(s.block)).sort((a, b) => a.session_on.localeCompare(b.session_on));
   const ranIds = new Set(ran.map(s => s.id));
   const mineOnly = state.reflWho === 'mine';
   const said = fb.filter(f => ranIds.has(f.session_id) && (!mineOnly || f.author_id === state.user.id));

@@ -72,7 +72,7 @@ async function practiceView(s, quiet) {
   const row = weeks.find(f => f.week_of === week);
   const names = withLinkedNames(ownNames, link);
   const goal = (guest && link.info.other?.aim) || s.aim || weekWords(row, s).developing;
-  const past = s.session_on <= today;
+  const past = s.session_on <= today || (onDemoTeam(s.team_id) && !s.cancelled);
   const times = await practiceTimes(s, items);
   // Run it until the final whistle, then reflect. Either one is a tap away.
   const mode = !past ? 'run' : state.practiceMode[s.id] || (practiceEnded(s, times) ? 'reflect' : 'run');

@@ -910,6 +910,7 @@ async function builderView() {
       h('div', { class: 'foot' },
         submitButton,
         s.session_on <= today && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'reflect'; } }, 'Reflect on this practice ›'),
+        s.session_on > today && s.published_at && !s.cancelled && onDemoTeam() && h('a', { class: 'open', href: hrefOf('practice', s.id), onclick: () => { state.practiceMode[s.id] = 'run'; } }, 'Run it ›'),
         isHead() && s.published_at && h('button', { type: 'button', class: 'link', onclick: () => publish([s], null) }, 'Back to draft'),
         isHead() && drafts.length > 1 && h('button', { type: 'button', class: 'secondary', onclick: () => tryPublish(drafts) }, 'Publish week'),
         isHead() && !s.published_at && !s.assigned_to && !scrim && !guest && (assistants.length > 0 || (link.info?.role === 'host' && link.info.coaches?.length > 0)) && !s.review_until && list.length > 0 && h('button', { type: 'button', class: 'secondary',

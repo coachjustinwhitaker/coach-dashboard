@@ -360,14 +360,14 @@ async function homeView() {
           firstLine(a.headline) && h('p', { class: 'big' }, firstLine(a.headline)), h('p', {}, firstLine(a.action_line) || a.objective),
           ask && h('p', {}, h('span', { class: 'muted' }, 'Ask: '), ask), h('p', {}, h('span', { class: 'muted' }, 'Set up: '), [sizeText(a), a.equipment && a.equipment.replace(/\s*·\s*/g, ', ')].filter(Boolean).join('. ') || 'See the activity'))),
           yours.length > 1 && h('p', {}, h('span', { class: 'muted' }, 'You also lead: '), yours.slice(1).map(named).join(', ')),
-          rest.length > yours.length - 1 && h('p', { class: 'now-rest' }, h('span', { class: 'muted' }, 'The rest: '), rest.filter(x => !yours.includes(x)).map(named).join(', ')), rsvp], btn: go([isToday ? 'Run it' : 'Open the plan', runIt(s)]) };
+          rest.length > yours.length - 1 && h('p', { class: 'now-rest' }, h('span', { class: 'muted' }, 'The rest: '), rest.filter(x => !yours.includes(x)).map(named).join(', ')), rsvp], btn: go([isToday || onDemoTeam(s.team_id) ? 'Run it' : 'Open the plan', runIt(s)]) };
       }
       const shown = [...acts.filter(i => flexible(i)), ...acts].filter((i, n, all) => all.indexOf(i) === n).slice(0, 3).sort((a, b) => acts.indexOf(a) - acts.indexOf(b));
       const more = acts.filter(i => !shown.includes(i)).map(i => i.activities.name);
       return { el: [head(), state_(acts.length ? ['Ready', count, mins && mins + ' min'].filter(Boolean).join(' · ') : 'Published, no activities'), flag,
         shown.length > 0 && h('div', { class: 'now-tiles' }, shown.map(i => tile(i.activities, [minutesFor(i) && minutesFor(i) + ' min', i.owner_id ? (i.owner_id === state.user.id ? 'you lead' : who(i.owner_id) + ' leads') : ''].filter(Boolean).join(', '), runIt(s)))),
         facts(fact('Also', more.join(', ')), fact('Bring', bringList(acts.map(i => i.activities))), fact('Coaches', coachesFor(s))), lastNote(s.session_on), rsvp],
-        btn: go([isToday ? 'Run it' : 'Open the plan', runIt(s)], isHead() ? ['Change the plan', () => openBuilder(s)] : mineTeam && ['Suggest an activity', () => openBuilder(s)]) };
+        btn: go([isToday || onDemoTeam(s.team_id) ? 'Run it' : 'Open the plan', runIt(s)], isHead() ? ['Change the plan', () => openBuilder(s)] : mineTeam && ['Suggest an activity', () => openBuilder(s)]) };
     }
     if (canBuild(s)) {
       const empty = !acts.length, day = Math.abs(away(s.session_on)) < 7 ? weekday(s.session_on) : shortDay(s.session_on);
