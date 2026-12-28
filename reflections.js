@@ -184,7 +184,7 @@ async function reflectionsView() {
       h('span', { class: 'muted' }, 'Want to share it? Post it to the Feed instead.')));
     const entry = e => h('div', { class: 'journal-entry ' + (e.game ? 'j-game' : e.own ? 'j-own' : 'bk-' + e.block) },
         h('div', { class: 'journal-head' }, h('strong', {}, shortDate(e.on)), h('span', { class: 'muted' }, ' · ' + e.where),
-          h('span', { class: 'j-who' }, e.shared ? ((state.seen?.get(e.fid) || []).length ? '✓ Seen' : 'Staff can read') : e.game ? 'Game notes' : 'Just for me')),
+          h('span', { class: 'j-who' }, e.shared ? ((state.seen?.get(e.fid) || []).length ? '✓ Seen' : 'Staff can read') : e.game ? 'Game notes' : 'Only you see this')),
         e.went && h('p', {}, h('span', { class: 'muted' }, 'Went well: '), e.went),
         e.needs && h('p', {}, h('span', { class: 'muted' }, 'Needs work: '), e.needs),
         e.text && h('p', {}, e.text),

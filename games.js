@@ -147,7 +147,7 @@ async function gamesView(only, mode) {
 // ---- One game ----
 async function gamePage(g) {
   const mineTeam = onTeam(), after = !g.cancelled && (isScored(g) || isKickedOff(g));
-  const [notes, videos, pregame, library, journal, weeks, coming, names, ahead] = await Promise.all([
+  const [notes, videos, pregame, library, journal, weeks, coming, allGames, names, ahead] = await Promise.all([
     q(db.from('game_notes').select('*').eq('game_id', g.id).order('created_at')),
     q(db.from('game_videos').select('*,profiles(display_name)').eq('game_id', g.id).order('created_at')),
     loadPregame(g.team_id), isHead() ? libraryRows() : [],
@@ -155,11 +155,12 @@ async function gamePage(g) {
     q(db.from('journal_entries').select('*').eq('game_id', g.id)).catch(() => []),
     q(db.from('week_focus').select('*').eq('season_id', g.season_id)).catch(() => []),
     q(db.from('planned_sessions').select('id,session_on,cancelled').eq('team_id', g.team_id).gt('session_on', g.played_on).order('session_on')).catch(() => []),
+    q(db.from('games').select('id,played_on,cancelled').eq('team_id', g.team_id)).catch(() => []),
     coachNames(g.team_id), loadNextWeek(g).catch(() => null)]); // what's next is extra: never worth blocking the game
   const mine = notes.find(n => n.author_id === state.user.id), secret = journal.find(e => e.game_id === g.id);
   const focus = weeks.find(w => w.week_of === mondayOf(g.played_on))?.focus;
-  // The practice your private line will show up for: still ahead, and within a week of the game (the planner's rule).
-  const nextUp = coming.find(s => !s.cancelled && s.session_on > g.played_on && s.session_on >= todayIso() && dayNum(s.session_on) - dayNum(g.played_on) <= 7);
+  // The practice this game's keys at Not yet and what needs work will show up for: the next one ahead, if no newer game comes first.
+  const nextUp = coming.find(s => !s.cancelled && s.session_on > g.played_on && s.session_on >= todayIso() && gameBefore(allGames, s.session_on)?.id === g.id);
   const parts = { g, mine, secret, focus, nextUp, names, others: notes.filter(n => n.author_id !== state.user.id) };
   const more = mineTeam && after && h('section', { class: 'side-part g-list g-more' }, h('h2', {}, state.gameMode[g.id] === 'reflect' ? 'If you have more' : 'Players and video'),
     // Teams with Game reports on open it right here, on the way through Reflect. On the game's own page it's already open.
@@ -304,9 +305,9 @@ function reflectForm({ g, mine, secret, focus, nextUp, onRate }) {
     locked && !reflectionDone(g, mine) && h('p', { class: 'muted' }, 'You read the staff’s answers first, so the taps you hadn’t answered are off for this game.'),
     h('div', { class: 'g-write' }, area('What went well', 'went', 2000, saveShared), area('What needs work', 'needs', 2000, saveShared)),
     mine?.note && area('Anything else', 'also', 2000, saveShared), // an older note keeps its box
-    h('p', { class: 'muted' }, 'Your staff can read this once they finish their own. No medical info.'));
+    h('p', { class: 'muted' }, 'Your staff can read this once they finish their own. No medical info.' + (nextUp ? ' What needs work, and any key at Not yet, shows up when you plan ' + gameDay(nextUp.session_on, { weekday: 'long' }) + '’s practice.' : '')));
   const own = [h('section', { class: 'card now-card g-own', 'aria-label': 'Just for me' }, h('h2', { class: 'first' }, 'Just for me'),
-      h('p', { class: 'muted' }, 'Only you see this. ' + (nextUp ? 'It shows up when you plan ' + gameDay(nextUp.session_on, { weekday: 'long' }) + '’s practice.' : 'It goes in your coaching journal.')), area('Next time I’ll…', 'next', 1000, saveOwn))];
+      h('p', { class: 'muted' }, 'Only you see this. It stays in your coaching journal.'), area('Next time I’ll…', 'next', 1000, saveOwn))];
   const save = [problem, h('button', { type: 'button', class: 'primary g-save', onclick: async e => {
       const btn = e.currentTarget;
       if (!v.focus && !v.ratings.some(Boolean) && ![v.went, v.needs, v.also, v.next].some(t => t.trim()) && !mine && !secret) { problem.textContent = 'Tap an answer or write a line first.'; problem.hidden = false; return; }

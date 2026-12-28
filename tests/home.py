@@ -84,7 +84,7 @@ with sync_playwright() as p:
             want = {'plan': 'Plan Monday', 'run': 'Run it', 'during': 'Run it', 'reflect': 'Reflect on Monday', 'assist': 'Run it', 'waits': 'Suggest an activity', 'game': 'Open game day', 'score': 'Add the score',
                     'cancel': 'Open the game', 'two': 'Open the plan', 'clash': 'Run it', 'mixed': 'Run it', 'draft': 'Finish Monday’s plan', 'new': 'Set up your season', 'newassist': ''}[name]
             expect('button', main, want)
-            if name in ('plan', 'run'): expect('last time', 'Start with more looking, less talking.' in words)
+            if name in ('plan', 'run'): expect('last time', 'Too much talking from me.' in words); expect('private line stays off Home', 'Start with more looking' in page.content(), False)
             if name == 'plan':
                 expect('ideas', card.locator('.now-ideas .now-tile').count(), 3)
                 expect('waiting', ['Add the score: vs Rovers' in side, 'Are you coming? Wed, Jan 6' in side], [True, True])

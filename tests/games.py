@@ -93,7 +93,7 @@ with sync_playwright() as p:
         expect('one row each', page.evaluate("mockDb.game_notes.filter(n => n.author_id === 'user-me').length"), 1)
         expect('staff still wait', [page.locator('.hidden-answers').count(), 'Heads were up' in text(page)], [1, False])
         page.click('text=Finish it'); page.wait_for_selector('.g-reflect'); seg(2, 'Not yet'); seg(3, 'Yes')
-        page.locator('.g-write textarea').first.fill('We looked up.'); page.click('.g-save'); page.wait_for_selector('.g-staff'); look(page, errors, 'done')
+        page.locator('.g-write textarea').first.fill('We looked up.'); page.locator('.g-write textarea').nth(1).fill('Slow to switch.'); page.click('.g-save'); page.wait_for_selector('.g-staff'); look(page, errors, 'done')
         expect('staff shown', 'Heads were up' in text(page)); expect('mine kept', 'We looked up.' in text(page))
         expect('empty note hidden', 'Also' in text(page, '.g-main'), False)
         page.click('text=Change score'); expect('Change score starts in Us', at(), 'us'); page.keyboard.press('Tab'); expect('tab after change', at(), 'them'); page.click('text=Cancel'); page.wait_for_timeout(400)
@@ -101,10 +101,17 @@ with sync_playwright() as p:
         expect('player notes open', page.locator('.pn-chips .chip').count() > 0)
         # It carries: the next plan and the journal.
         page.evaluate("openBuilder(mockDb.planned_sessions.find(s => s.id === 'n'))"); page.wait_for_timeout(900); look(page, errors, 'plan')
-        expect('shows in the plan', 'Talk less from the sideline.' in text(page, '.last-time') if page.locator('.last-time').count() else False)
+        plan = text(page, '.last-time') if page.locator('.last-time').count() else ''
+        expect('key at Not yet and needs work in the plan', ['Give the ball two options' in plan, 'Slow to switch.' in plan, 'First touch away' in plan], [True, True, False])
+        expect('private line not in the plan', 'Talk less' in text(page), False)
         page.evaluate("state.reflWho = 'mine'; goTo('reflections')"); page.wait_for_timeout(700); look(page, errors, 'journal')
         expect('shows in the journal', "Next time I'll: Talk less" in text(page))
         page.evaluate("goTo('home')"); page.wait_for_timeout(700); expect('nothing left to ask', 'Reflect on the Rovers' in text(page), False)
+        look(page, errors, 'home'); expect('on Home', ['From the Rovers game' in text(page), 'Not yet: Give the ball two options' in text(page), 'Needs work: Slow to switch.' in text(page)], [True] * 3)
+        expect('private line not on Home', 'Talk less' in page.content(), False)
+        # Only a private line: Home and the plan say nothing about the game, and it doesn't ask you to reflect again.
+        page.evaluate("mockDb.game_notes = []; render()"); page.wait_for_timeout(700)
+        expect('private only: quiet', ['From the Rovers game' in text(page), 'Talk less' in page.content(), 'Reflect on the Rovers' in text(page)], [False] * 3)
         ctx.close()
 
         # Show anyway: you see them, and what you hadn't answered is off.
@@ -171,7 +178,7 @@ with sync_playwright() as p:
 
         # An old game: no promise about a practice that has already gone.
         ctx, page, errors = start('2027-01-04T16:00:00', 'head')
-        page.evaluate("openGame('p0', 'reflect')"); page.wait_for_selector('.g-reflect'); look(page, errors, 'old'); expect('old game', 'It goes in your coaching journal' in text(page)); ctx.close()
+        page.evaluate("openGame('p0', 'reflect')"); page.wait_for_selector('.g-reflect'); look(page, errors, 'old'); expect('old game', ['It stays in your coaching journal' in text(page), 'shows up when you plan' in text(page)], [True, False]); ctx.close()
 
         # No season, no games.
         ctx, page, errors = start('2027-01-03T19:00:00', 'head', {'fresh': True})

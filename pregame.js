@@ -80,3 +80,12 @@ function pregameCard(items, game, library) {
 // In a coach's reflection: how each key went.
 const keyRatingLines = (g, n) => (g.keys || []).filter(Boolean)
   .map((k, i) => n.key_ratings?.[i] && [k, KEY_RATINGS[n.key_ratings[i]]]).filter(Boolean);
+// What a game hands to the next practice, from your own shared answers: keys still at Not yet, then what needs work.
+// Never the private "Next time I'll" line. That stays on the game's page and in the journal.
+const gameCarry = (g, n) => {
+  const notYet = n ? (g.keys || []).filter(Boolean).filter((_, i) => n.key_ratings?.[i] === 'not_yet') : [];
+  return [notYet.length > 0 && ['Not yet', notYet.join(', ')], n?.needs_work && ['Needs work', n.needs_work]].filter(Boolean);
+};
+const gameCarryLines = rows => rows.map(([k, t]) => h('span', { class: 'block' }, h('span', { class: 'muted' }, k + ': '), t));
+// The last game played before a day.
+const gameBefore = (games, day) => games.filter(g => !g.cancelled && g.played_on < day && g.played_on <= todayIso()).sort((a, b) => b.played_on.localeCompare(a.played_on))[0];
