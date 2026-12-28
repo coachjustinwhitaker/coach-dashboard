@@ -525,14 +525,36 @@ db.auth.onAuthStateChange((event, session) => {
 const problem = new URLSearchParams(location.hash.slice(1)).get('error_description');
 if (problem) state.flash = { text: problem, error: true };
 
-// Safari does not always move on Tab (seen on iPad), so move between form fields ourselves.
+// Safari does not always move on Tab (seen on iPad), so move between fields ourselves: in a form, and on Reflect on the game.
+// An iPad can also pass on only the key coming up, or move once more by itself after we have, so both are covered.
+let tabbed = -9999, tabFrom = null, touched = false; // touched: a tap or click since the last Tab
+document.addEventListener('pointerdown', () => { touched = true; }, true);
+const shows = el => el.checkVisibility ? el.checkVisibility() : !!el.offsetParent;
+function tabStep(from, back) {
+  const form = from.closest?.('form'), area = form || from.closest?.('.g-one');
+  if (!area) return false;
+  const stops = [...area.querySelectorAll(form ? 'input,select,textarea,button.primary' : 'input,select,textarea,button,summary')].filter(el => !el.disabled && shows(el));
+  const next = stops.indexOf(from) < 0 ? null : stops[stops.indexOf(from) + (back ? -1 : 1)];
+  if (!next) return false;
+  touched = false;
+  const land = () => { next.focus(); if (next.type === 'number') next.select?.(); };
+  land();
+  // Put it back only if the iPad dropped it or went one box too far. Anywhere else, you moved there yourself.
+  const past = stops[stops.indexOf(next) + (back ? -1 : 1)];
+  setTimeout(() => { const now = document.activeElement; if (next.isConnected && (now === document.body || (past && past !== from && now === past && !touched))) land(); }, 0);
+  return true;
+}
+const isTab = e => (e.key === 'Tab' || e.keyCode === 9) && !e.altKey && !e.ctrlKey && !e.metaKey;
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-  const form = e.target.closest?.('form');
-  if (!form) return;
-  const stops = [...form.querySelectorAll('input,select,textarea,button.primary')].filter(el => !el.disabled && el.offsetParent);
-  const next = stops[stops.indexOf(e.target) + (e.shiftKey ? -1 : 1)];
-  if (next) { e.preventDefault(); next.focus(); }
+  if (!isTab(e) || e.defaultPrevented) return;
+  tabbed = performance.now();
+  if (tabStep(e.target, e.shiftKey)) e.preventDefault();
+});
+document.addEventListener('focusin', e => { tabFrom = { el: e.target, at: performance.now() }; });
+// The key came up with no key down before it, and nothing moved: move now.
+document.addEventListener('keyup', e => {
+  if (!isTab(e) || performance.now() - tabbed < 1500 || !tabFrom || tabFrom.el !== document.activeElement || performance.now() - tabFrom.at < 150) return;
+  tabStep(tabFrom.el, e.shiftKey);
 });
 
 // The tapped menu button lights up at once, before its screen has loaded.

@@ -59,6 +59,12 @@ with sync_playwright() as p:
         # Game day, after: score, reflect, save. The staff's answers wait for yours.
         ctx, page, errors = start('2027-01-09T14:00:00', 'head', {'game': True, 'pubWed': True}, staff=True)
         page.evaluate("goTo('games')"); page.wait_for_selector('.g-score'); look(page, errors, 'score')
+        at = lambda: page.evaluate('document.activeElement.name || document.activeElement.textContent')
+        page.click('[name=us]'); page.keyboard.type('4'); page.keyboard.press('Tab'); expect('tab to Them', at(), 'them')
+        page.keyboard.press('Shift+Tab'); expect('and back', at(), 'us'); page.wait_for_timeout(200)
+        page.evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))"); expect('no second move', at(), 'us')
+        page.wait_for_timeout(200); page.evaluate("tabbed = -9999; document.activeElement.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab', bubbles: true }))"); expect('key up alone moves', at(), 'them')
+        page.keyboard.type('3'); page.keyboard.press('Tab'); expect('then the summary', at(), 'summary'); page.keyboard.press('Tab'); expect('then Save', at(), 'Save score')
         page.fill('[name=us]', '2'); page.fill('[name=them]', '1'); page.click('text=Save score'); page.wait_for_selector('.g-reflect'); look(page, errors, 'reflect')
         y = lambda t: page.locator('.g-reflect h2', has_text=t).bounding_box()['y']
         expect('score above the keys', y('W 2 to 1') < y('Did the keys'))
@@ -88,6 +94,7 @@ with sync_playwright() as p:
         page.locator('.g-write textarea').first.fill('We looked up.'); page.click('.g-save'); page.wait_for_selector('.g-staff'); look(page, errors, 'done')
         expect('staff shown', 'Heads were up' in text(page)); expect('mine kept', 'We looked up.' in text(page))
         expect('empty note hidden', 'Also' in text(page, '.g-main'), False)
+        page.click('text=Change score'); expect('Change score starts in Us', at(), 'us'); page.keyboard.press('Tab'); expect('tab after change', at(), 'them'); page.click('text=Cancel'); page.wait_for_timeout(400)
         page.click('.g-more summary >> nth=0'); page.click('.g-more summary >> nth=1'); look(page, errors, 'more')
         expect('player notes open', page.locator('.pn-chips .chip').count() > 0)
         # It carries: the next plan and the journal.
@@ -102,6 +109,7 @@ with sync_playwright() as p:
         ctx, page, errors = start('2027-01-10T09:00:00', 'assistant', {'game': True, 'pubWed': True}, staff=True)
         page.evaluate("mockDb.games.find(g => g.id === 'g1').our_score = 2; mockDb.games.find(g => g.id === 'g1').their_score = 1; state.homeNeedsAll = true; goTo('home')"); page.wait_for_timeout(700)
         page.click('text=Reflect on the Rovers game'); page.wait_for_selector('.g-reflect'); look(page, errors, 'assistant')
+        page.locator('.g-write textarea').first.click(); page.keyboard.press('Tab'); expect('tab on Reflect', page.evaluate("document.activeElement === document.querySelectorAll('.g-write textarea')[1]"))
         page.click('text=Later'); page.wait_for_selector('.hidden-answers'); expect('assistant cannot edit the score', page.locator('text=Change score').count(), 0)
         page.click('text=Show anyway'); page.wait_for_selector('.g-staff'); expect('no removing others', page.locator('.g-staff .danger').count(), 0)
         page.click('text=Reflect on the game'); page.wait_for_selector('.g-reflect'); expect('taps off', page.locator('.g-seg button:disabled').count(), 12)

@@ -196,7 +196,7 @@ async function gamePage(g) {
 
   // It has kicked off: the score, then what you thought, then the staff.
   const score = isScored(g) ? (() => {
-    const line = h('div', { class: 'g-head' }, h('h2', { class: 'first' }, scoreText(g)), isHead() && h('button', { type: 'button', class: 'link', onclick: () => line.replaceWith(scoreForm(g, () => render())) }, 'Change score'));
+    const line = h('div', { class: 'g-head' }, h('h2', { class: 'first' }, scoreText(g)), isHead() && h('button', { type: 'button', class: 'link', onclick: () => { const form = scoreForm(g, () => render()); line.replaceWith(form); form.elements.us.focus(); form.elements.us.select(); } }, 'Change score'));
     return [line, pensText(g) && h('p', {}, pensText(g)), g.summary && h('p', {}, g.summary)];
   })() : isHead() ? [h('h2', { class: 'first' }, 'How did it go' + (g.opponent ? ' against ' + g.opponent : '') + '?'), scoreForm(g)] : h('h2', { class: 'first' }, 'No score yet');
   const said = !!mine || !!secret;
