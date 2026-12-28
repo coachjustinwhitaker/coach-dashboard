@@ -128,13 +128,14 @@ function gameReportCard(g) {
       h('p', { class: 'muted' }, out.length || lim.length ? [out.length && 'Out: ' + out.map(playerName).join(', '), lim.length && 'Limited: ' + lim.map(playerName).join(', ')].filter(Boolean).join(' · ')
         : 'Everyone fine.', ' Set it on a player\'s page.'));
 
-    const plan = area('plan', 'Game plan and focus', 'area', 'Before kickoff: what we\'re trying to do today.');
+    const plan = area('plan', played ? 'Game plan' : 'What we’re trying to do', 'area', 'Press high early, then settle and play through the middle.');
     const finish = h('div', { class: 'gr-finish' },
       mine.done ? h('p', { class: 'ok' }, isHead() ? 'Report finished. You can still change it.' : 'Your view is in. You can still change it.')
         : h('button', { type: 'button', class: 'primary', onclick: () => save({ done: true }) }, isHead() ? 'Finish report' : 'Finish my view'),
       !isHead() && !mine.done && h('p', { class: 'muted' }, 'You\'ll see the head coach\'s and other coaches\' reports once you finish yours.'));
     box.replaceChildren(...[h('h2', {}, played ? 'Game report' : 'Game plan'),
-      h('p', { class: 'muted' }, isHead() ? 'Your report is the report. Assistants\' views show under each part, in addition to yours.' : 'Add your own view. It shows with the head coach\'s report, never instead of it.'),
+      h('p', { class: 'muted' }, !played ? (isHead() ? 'Your assistants can’t see this before the game. It opens to them once they finish their own report.' : 'Your head coach can see what you write here.')
+        : isHead() ? 'This is the team’s report. Assistants can write their own, and it shows under yours.' : 'Write what you saw. Your head coach reads it alongside their own report.'),
       plan,
       played && [area('formation', 'Formation used', 'input', '2-3-1'), area('adjustments', 'Substitutions and adjustments'), moments, area('set_pieces', 'Set pieces'),
         taps('work_rate', 'Fitness and work rate'), taps('communication', 'Communication and teamwork'), counts,

@@ -124,6 +124,11 @@ with sync_playwright() as p:
         page.click('text=Reflect on the game'); page.wait_for_selector('.g-reflect'); expect('taps off', page.locator('.g-seg button:disabled').count(), 12)
         ctx.close()
 
+        # The game plan says plainly who can see it.
+        for role, words in (('head', 'can’t see this before the game'), ('assistant', 'Your head coach can see what you write here')):
+            ctx, page, errors = start('2027-01-04T16:00:00', role)
+            page.evaluate("state.teams[0].features = { game_reports: true }; mockDb.game_reports = []; mockDb.player_availability = []; openGame('g1')"); page.wait_for_selector('.game-report .gr-sec'); look(page, errors, 'plan-' + role)
+            expect('game plan words ' + role, words in text(page, '.game-report')); ctx.close()
         # Game reports on: the full report is one tap from Reflect, and what you've written stays.
         ctx, page, errors = start('2027-01-09T14:00:00', 'head', {'game': True, 'pubWed': True})
         page.evaluate("state.teams[0].features = { game_reports: true }; mockDb.game_reports = []; mockDb.player_availability = []; mockDb.games.find(g => g.id === 'g1').our_score = 2; mockDb.games.find(g => g.id === 'g1').their_score = 1; openGame('g1', 'reflect')"); page.wait_for_selector('.g-reflect')
