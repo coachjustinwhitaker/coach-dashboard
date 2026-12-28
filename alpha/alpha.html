@@ -32,6 +32,9 @@
   .try li:first-child{border-top:0;padding-top:0}
   .try li::before{content:counter(n);flex:0 0 28px;height:28px;border-radius:50%;background:var(--sage);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
   .go{display:block;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;text-align:center;padding:14px 20px;border-radius:10px;margin:18px 0 10px}
+  .skip{margin-top:12px} .skip a{display:inline-block;padding:10px 0;font-weight:600}
+  .plain{list-style:none;padding:0} .plain li{margin:0;padding:9px 0;border-top:1px solid var(--sage)} .plain li:first-child{border-top:0}
+  h3{font:700 16px/1.3 var(--display);margin:18px 0 6px} section[id]{scroll-margin-top:12px}
   .muted{color:var(--slate-dark);font-size:14px;text-align:center}
   a{color:inherit} a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 </style>
@@ -40,38 +43,23 @@
 <header><div class="wrap">
   <img src="brand/fieldwork-soccer-menu-chalk.svg" alt="Fieldwork Soccer">
   <div class="eyebrow">Founding Coach · Early Alpha</div>
-  <h1>Thanks for testing</h1>
-  <p>Plan. Apply. Reflect. Adapt.</p>
+  <h1>Help me test Fieldwork</h1>
+  <p>It's a coaching app that helps you plan practice, run it, reflect on it, and make the next one better.</p>
+  <p class="skip"><a href="#setup">Ready to start? Skip to setup</a></p>
 </div></header>
 <main>
 <section class="card">
+<h2>How this started</h2>
 <p>I didn't plan on building an app.</p>
-<p>After the season, I sat down with one of my assistant coaches. He told me he wanted to be able to offer more. I listened, and realized he hadn't had that chance. My coaches always helped run the session I created, but what they got from me was a web page, usually sent out earlier that day, maybe the day before if I was doing good. They had ideas and knowledge to offer, and no real way to get them in. I also hadn't done a good job explaining the development blocks, why we were using them, or how they built across a season.</p>
-<p>I did my D and C licenses to understand and coach my players better. I started building this to hear and work with my coaches better. I wanted us to share ideas, and I wanted every coach to feel some ownership over training.</p>
-<p>As I developed the app, there was a moment when activity recommendations and then the feed were added, and I realized it could do more than help me grow. It could help other coaches with their own development, and their players' too. When it's easy to plan, coach, reflect and adapt, the coaching gets better. When the coaching gets better, the players grow. That's what we're all working toward.</p>
-<p>That's Fieldwork. It's built around how I coach, so you'll see a lot of how I think. I hope it's flexible enough for you to find your own style in it. Tell me where it isn't.</p>
-<p>I built it over winter break, while we were off the pitch. I used that time to reflect, adapt and plan. Now I cannot wait to get it in front of you all and get to work.</p>
+<p>After the season, I sat down with one of my assistant coaches. He told me he wanted to be able to offer more. I listened, and realized he hadn't had that chance.</p>
+<p>My coaches always helped run the session I created. But what they got from me was a web page, usually sent out earlier that day, maybe the day before if I was doing good. They had ideas and knowledge to offer, and no real way to get them in. I hadn't done a good job explaining why we trained what we did, or how it built across a season, either.</p>
+<p>So over winter break, while we were off the pitch, I started building a better way to hear and work with my coaches. I wanted us to share ideas, and I wanted every coach to feel some ownership over training.</p>
+<p>As it grew, I added a way for coaches to recommend activities, and then a feed where we could talk. That's when I realized it could do more than help me grow. It could help other coaches with their own development, and their players' too. When it's easy to plan, coach, reflect and adapt, the coaching gets better. When the coaching gets better, the players grow. That's what we're all working toward.</p>
+<p>It's built around how I coach, so you'll see a lot of how I think. I hope it's flexible enough for you to find your own style in it. Tell me where it isn't. I cannot wait to get it in front of you all and get to work.</p>
 </section>
 <section class="card">
-<h2>Getting in</h2>
-<ol class="try">
-  <li><div>Open the app and enter your email. Use the same one you gave me.</div></li>
-  <li><div>Tap the sign-in link it sends you. Not there? Check your spam folder.</div></li>
-  <li><div>Tap <strong>Create demo team</strong>. You get a made-up U13 team with a season underway.</div></li>
-</ol>
-<a class="go" href="./">Open the app</a>
-</section>
-<section class="card">
-<h2>How the alpha works</h2>
-<ul>
-  <li><strong>One to two weeks.</strong> What we learn will help shape a wider beta this spring.</li>
-  <li><strong>Try it on your phone and on a bigger screen.</strong> They're different on purpose. Your phone is for the field: run practice, reflect, leave a quick note. A tablet or computer is for planning your season and building practices. Use the same email on both.</li>
-  <li><strong>Demo data only.</strong> You get a made-up team. Please don't put real players in.</li>
-  <li><strong>It changes often.</strong> I'm still building, and updates land in the evening, once a day at most. If something looks different tomorrow, that's why. What's new, in the menu under your name, lists the changes.</li>
-</ul>
-</section>
-<section class="card">
-<h2>Coach the whole loop</h2>
+<h2>The coaching cycle</h2>
+<p>Everything in Fieldwork follows one loop.</p>
 <svg xmlns="http://www.w3.org/2000/svg" class="cycle" viewBox="0 0 640 232" role="img" aria-labelledby="cy-t cy-d">
 <title id="cy-t">The Fieldwork coaching cycle</title>
 <desc id="cy-d">Plan, Apply, Reflect, Adapt. Learning from each practice informs the next plan, and the cycle repeats.</desc>
@@ -133,49 +121,97 @@
 </g>
 <text x="320" y="223" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="400" text-anchor="middle" fill="#1B2946">Inform the next plan</text>
 </svg>
-<p>Most of us are good at Apply. The app is built to make the other three easy enough that they actually happen. After a practice, take two minutes to reflect: what landed, what didn't, what you'd change. Reflect also has a journal that's just for you. Over a season that's what makes you a better coach, not just a busier one. And it's the same idea for players: IDPs and player notes are how you see each kid grow, not just the team.</p>
+<ul class="plain">
+  <li><strong>Plan</strong> your season, then build each practice.</li>
+  <li><strong>Apply</strong> it. Run practice from your phone.</li>
+  <li><strong>Reflect</strong> for two minutes. What landed, what didn't, what would you change?</li>
+  <li><strong>Adapt.</strong> Your "Next time I'll" note is waiting when you plan the next practice.</li>
+</ul>
+<p>Most of us are good at Apply. Fieldwork is built to make the other three easy enough that they actually happen.</p>
+<p>It works the same way for players. Quick notes and individual development plans (IDPs) help you see each kid grow, not just the team.</p>
+</section>
+<section class="card">
+<h2>The five blocks</h2>
+<p>Every practice has a focus. I call them blocks, and each one solves a different problem in the game.</p>
+<ul class="plain">
+  <li><strong>Me &amp; the Ball</strong><br>First touch, scanning and decisions under pressure.</li>
+  <li><strong>Me &amp; my Teammates</strong><br>Making time, space and extra numbers together.</li>
+  <li><strong>Me &amp; my Teammates Defending</strong><br>Pressing, covering and winning it back as a group.</li>
+  <li><strong>Me &amp; the Game</strong><br>Reacting the moment the ball changes hands.</li>
+  <li><strong>Me &amp; the Moment</strong><br>Turning an advantage into a goal.</li>
+</ul>
+<p>You come back to each block through the season and move up a level when your team is ready. Tap a colored block tag anywhere in the app to read more.</p>
 </section>
 <section class="card">
 <h2>My favorite parts</h2>
-<p><strong>Session Builder.</strong> Planning practice is simpler for me now. There's a tool and a format, so I'm just working on finding the right activities. And I cannot wait to see what gets suggested.</p>
+<p><strong>Session Builder.</strong> This is where you build a practice. Planning is simpler for me now. There's a tool and a format, so I'm just working on finding the right activities.</p>
 <p><strong>The diagram builder.</strong> Sketch an idea the second you have it. Runs and passes stay connected to your players, so when you move a player, the lines go too. After I tried it on my iPad, all I could say was "this one just freaking works."</p>
 <p><strong>Reflecting right where you ran practice.</strong> Tap in your first thoughts, then go back and add the details. There's almost no friction, and it makes everything you do after that deeper and more connected to the players and the game.</p>
 </section>
-<section class="card">
-<h2>What to try</h2>
-<p>There's a short Try these list on your Home. It checks itself off as you go, and I can see which ones you've tried and the day, not what you wrote. That stops when the beta starts and real players come in.</p>
+<section class="card" id="setup">
+<h2>Get set up</h2>
 <ol class="try">
-  <li><div>Plan two practices, then run them from your phone (Run it), and reflect on each.</div></li>
-  <li><div>Draw an activity. Tap <strong>Sketch</strong> on Home and see how far you get.</div></li>
-  <li><div>Leave a few player notes after a practice or game.</div></li>
-  <li><div>Do one IDP sit-down with a demo player. Let the "player" tap their own answers.</div></li>
-  <li><div>Fill out one game report. Turn it on first under Team, Staff.</div></li>
-  <li><div>Have an assistant coach on your team? Assign them a practice in Session Builder. They build it, you publish it.</div></li>
-  <li><div>Poke around anything else. Getting lost is useful feedback too.</div></li>
+  <li><div>Open the app and enter your email. Use the one you gave me.</div></li>
+  <li><div>Tap the sign-in link it sends you. Not there? Check your spam folder.</div></li>
+  <li><div>Tap <strong>Create demo team</strong>.</div></li>
+  <li><div>Sign in on a second device with the same email. Your <strong>phone</strong> is for the field: run practice, reflect, leave a quick note. A <strong>tablet or computer</strong> is for planning. They look different on purpose.</div></li>
 </ol>
+<a class="go" href="./">Open the app</a>
 </section>
 <section class="card">
-<h2>The blocks</h2>
-<p>Every practice belongs to a block, and each block solves one problem in the game. Tap any colored block tag to read about it, or open Library, then Methodology.</p>
+<h2>Your demo team</h2>
+<p>You're the head coach of a made-up U13 team, about eight weeks into its season. It comes with:</p>
+<ul>
+  <li>14 players, with notes and a finished IDP for one of them, Avery</li>
+  <li>Past practices with reflections. The latest one is waiting for yours.</li>
+  <li>Upcoming practices left empty for you to plan</li>
+  <li>Four games played and more on the schedule</li>
+</ul>
+<p>It's only yours, so change anything you want. Please don't add real players.</p>
+</section>
+<section class="card">
+<h2>What to try</h2>
+<p>Start with one trip around the cycle.</p>
+<ol class="try">
+  <li><div><strong>Plan.</strong> Build an empty practice in Session Builder and publish it.</div></li>
+  <li><div><strong>Apply.</strong> Open that practice on your phone, tap <strong>Run it</strong>, and go through it the way you would at the field.</div></li>
+  <li><div><strong>Reflect.</strong> Reflect on the latest practice, and fill in "Next time I'll."</div></li>
+  <li><div><strong>Adapt.</strong> Plan another practice. Your note shows up in Session Builder.</div></li>
+</ol>
+<h3>Then go deeper</h3>
+<ul>
+  <li>Draw an activity. Tap <strong>Sketch</strong> on Home.</li>
+  <li>Leave a note about a player.</li>
+  <li>Do an IDP sit-down. Hand someone the phone and let them answer as the player.</li>
+  <li>Fill out a game report. Turn it on first under Team, then Staff.</li>
+  <li>Poke around. Getting lost is useful feedback too.</li>
+</ul>
+<p>Home has a short <strong>Try these</strong> list that checks off the main ones as you go.</p>
 </section>
 <section class="card">
 <h2>Tell me things</h2>
-<p>Use <strong>Send feedback</strong> in the menu under your name. It's one text box. It sends what screen you were on so you don't have to explain where you were. Small stuff counts: a confusing word, a button you couldn't find, a "why would I do this?" If something doesn't fit how you coach, I want to hear about that too.</p>
+<p>Tap <strong>Send feedback</strong> in the menu under your name. It's one text box, and it tells me what screen you were on.</p>
+<p>Small stuff counts: a confusing word, a button you couldn't find, a "why would I do this?" If something doesn't fit how you coach, I want to hear about that too.</p>
 </section>
 <section class="card">
-<h2>What it's not yet</h2>
+<h2>Good to know</h2>
 <ul>
-  <li>No native app. It's a web page you add to your home screen.</li>
-  <li>Only a few ages are filled in. U13 is the most complete.</li>
-  <li>Things will break. When they do, tell me what you were doing.</li>
+  <li><strong>It runs one to two weeks.</strong> What we learn will help shape a wider beta this spring.</li>
+  <li><strong>It will change while you use it.</strong> Updates land in the evening, once a day at most. What's new, in the menu under your name, lists them.</li>
+  <li><strong>It's not finished.</strong> Things will break. U13 is the most complete age. It's a website, not an app store app, so add it to your home screen.</li>
+  <li><strong>What I can see:</strong> the days you open the app, which Try these steps you've done, and error reports. I don't get a list of what you wrote. That tracking ends before real players come in.</li>
 </ul>
-</section>
-<section class="card">
-<h2>Privacy</h2>
-<p>No birthdays, addresses or medical information, ever. Shared coaching notes, like practice reflections, are seen by your team's coaches. Player notes are seen by their author and the head coach. Your coaching journal is personal: other coaches can't open it. <a href="privacy.html">The full privacy notice</a>.</p>
+<h3>Who sees what</h3>
+<ul>
+  <li>Practice reflections: your team's coaches.</li>
+  <li>Player notes: whoever wrote them and the head coach.</li>
+  <li>Your coaching journal: other coaches can't open it.</li>
+  <li>No birthdays, addresses or medical information, ever.</li>
+</ul>
+<p>More in the <a href="privacy.html">full privacy notice</a>.</p>
 </section>
 <a class="go" href="./">Open the app</a>
-<p class="muted">Questions? Text me or use Send feedback. Justin</p>
+<p class="muted">Questions? Text me. Justin</p>
 </main>
 <script>
 // Testers always get the testers' copy, even from the test site's version of this page.
