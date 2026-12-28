@@ -169,6 +169,8 @@ async function reflectionsView() {
       }).filter(Boolean),
       ...selfNotes.filter(n => n.next_time && ranIds.has(n.session_id)).map(n => ({ on: n.planned_sessions.session_on, block: n.planned_sessions.block,
         where: BLOCKS[n.planned_sessions.block] + ' · next time', text: 'Next time I\'ll: ' + n.next_time, src: 'me' })),
+      ...entries.filter(e => e.game_id).map(e => { const g = games.find(g => g.id === e.game_id);
+        return g && g.season_id === season.id && { on: g.played_on, block: 'game-note', where: 'Game' + (g.opponent ? ' vs ' + g.opponent : '') + ' · next time', text: 'Next time I\'ll: ' + e.body, src: 'me' }; }).filter(Boolean),
       ...entries.filter(e => !e.session_id && !e.game_id && inSeason(e.written_on)).map(e => ({ on: e.written_on, block: 'note', where: 'Journal entry', text: e.body, id: e.id, own: true, src: 'me' }))]
       .sort((a, b) => b.on.localeCompare(a.on));
     const area = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'What\'s on your mind about your coaching, the team or a player? Only you will see this.', 'aria-label': 'New journal entry',

@@ -49,12 +49,14 @@ async function otherTeamsWeek(week, own) {
   const ids = others.map(t => t.id), today = todayIso();
   const end = isoDay(dayNum(week) + 6), recent = isoDay(dayNum(today) - 3);
   const from = recent < week ? recent : week;
-  const [sessions, games, rules, fb, items] = await Promise.all([
+  const [sessions, games, rules, fb, items, gameNotes, gameLines] = await Promise.all([
     q(db.from('planned_sessions').select('*').in('team_id', ids).gte('session_on', from).lte('session_on', end > isoDay(dayNum(today) + 28) ? end : isoDay(dayNum(today) + 28)).order('session_on')).then(r => r.filter(s => !s.cancelled)),
     q(db.from('games').select('*').in('team_id', ids).order('played_on')),
     q(db.from('schedule_rules').select('*').in('team_id', ids)),
     q(db.from('feedback').select('id,session_id,session_activity_id,author_id').in('team_id', ids)),
-    q(db.from('session_activities').select('*,activities(name)').in('team_id', ids))]);
+    q(db.from('session_activities').select('*,activities(name)').in('team_id', ids)),
+    q(db.from('game_notes').select('game_id,author_id').in('team_id', ids).eq('author_id', state.user.id)).catch(() => []),
+    q(db.from('journal_entries').select('game_id').in('team_id', ids)).catch(() => [])]);
   const name = id => myTeams().find(t => t.id === id)?.name || 'Team';
   const headOf = id => myTeams().find(t => t.id === id)?.role === 'head';
   const rule = s => sessionRule(s, rules.filter(r => r.team_id === s.team_id));
@@ -91,6 +93,8 @@ async function otherTeamsWeek(week, own) {
       .map(s => chip(s.team_id, (headOf(s.team_id) ? 'Review the plan for ' : 'Build ') + shortDate(s.session_on), () => openBuilder(s))),
     sessions.filter(s => started(s) && dayNum(s.session_on) >= dayNum(today) - 3 && !answered(s)).reverse()
       .map(s => chip(s.team_id, 'Reflect on ' + shortDate(s.session_on), open('practice', s.id, 'reflect'))),
+    live.filter(g => isOver(g) && dayNum(g.played_on) >= dayNum(today) - 3 && (scored(g) || !headOf(g.team_id)) && ![...gameNotes, ...gameLines].some(n => n.game_id === g.id)).reverse()
+      .map(g => chip(g.team_id, 'Reflect on the ' + (g.opponent ? g.opponent + ' game' : 'game on ' + shortDate(g.played_on)), () => openGame(g.id, 'reflect'))),
     items.filter(i => i.status === 'requested' && headOf(i.team_id)).map(i => ({ i, s: sessions.find(x => x.id === i.session_id) }))
       .filter(r => r.s && r.s.session_on >= today).map(({ i, s }) => chip(i.team_id, 'Request: ' + (i.activities?.name || 'an activity'), () => openBuilder(s))),
     others.map(t => { const u = live.filter(g => g.team_id === t.id && !scored(g) && kickedOff(g) && headOf(g.team_id));

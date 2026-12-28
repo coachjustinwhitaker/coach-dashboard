@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Games: next game, add one, a missing score, reflect, the staff's answers, and what carries into Home, Plan and the journal.
+Run: python3 tests/games.py [folder] [--shots]   (pictures go to /tmp/gm-<state>-<width>.png)"""
+import pathlib, re, sys
+from playwright.sync_api import sync_playwright
+import harness
+args = [a for a in sys.argv[1:] if a != '--shots']
+SHOTS = '--shots' in sys.argv
+ROOT = pathlib.Path(args[0] if args else pathlib.Path(__file__).resolve().parent.parent).resolve()
+HOME_SET = re.search(r'SET = """(.*?)"""', (pathlib.Path(__file__).parent / 'home.py').read_text(), re.S).group(1)
+failures = []
+MORE = """async o => { window.mockApplyGames = true; const g = mockDb.games;
+  g.push(...[['2026-12-19','United',1,1],['2026-12-12','Comets',0,2],['2026-12-05','Harbor',3,1],['2026-11-21','Rovers',2,0]].map(([d,n,a,b],i) => ({ ...g[0], id: 'p'+i, played_on: d, opponent: n, our_score: a, their_score: b })),
+    { ...g[1], id: 'g3', played_on: '2027-01-16', opponent: 'Comets', kickoff: '11:30:00', venue: 'away', location: null, keys: [] });
+  g.forEach(x => { x.season_id = 'season-1'; });
+  mockDb.pregame_items = [['Dynamic warm-up',10,'Captains'],['Rondo',10,null],['Talk through the keys',5,null]].map(([label,minutes,led_by],i) => ({ id:'pg'+i, team_id:'team-1', game_id:null, activity_id:null, activities:null, label, minutes, led_by, position:i+1 }));
+  mockDb.game_notes = o.staff ? [{ id:'gn1', game_id:'g1', team_id:'team-1', author_id:'user-other', went_well:'Heads were up early.', needs_work:null, note:null, focus_showed:'some', key_ratings:['usually','sometimes','not_yet'], created_at:'2027-01-09' }] : [];
+  mockDb.journal_entries = [];
+  await render(); }"""
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for width in (320, 390, 834, 1180):
+        def start(at, role, opts=None, staff=False):
+            ctx, page, errors = harness.opener(ROOT, failures, at)(b, width, {'role': role})
+            page.wait_for_selector('.home'); page.evaluate(HOME_SET, opts or {}); page.evaluate(MORE, {'staff': staff}); page.wait_for_timeout(300)
+            return ctx, page, errors
+        def look(page, errors, name):
+            page.wait_for_timeout(350)
+            over = page.evaluate('document.documentElement.scrollWidth - innerWidth')
+            if over > 1: failures.append(f'{width} {name}: {over}px sideways')
+            if page.locator('text=Could not load').count(): failures.append(f'{width} {name}: ' + page.locator('text=Could not load').first.inner_text())
+            for e in errors: failures.append(f'{width} {name}: {e}')
+            errors.clear()
+            if SHOTS: page.screenshot(path=f'/tmp/gm-{name}-{width}.png', full_page=True)
+        def expect(label, got, want=True):
+            if got != want: failures.append(f'{width} {label}: {got!r}, expected {want!r}')
+        text = lambda page, sel='main': page.locator(sel).first.inner_text()
+
+        # A normal week, head coach.
+        ctx, page, errors = start('2027-01-04T16:00:00', 'head')
+        page.evaluate("goTo('games')"); page.wait_for_selector('.games'); look(page, errors, 'list')
+        expect('next game leads', text(page, '.now-card h2'), 'vs Rovers')
+        expect('form', text(page, '.g-form'), 'WWLDW')
+        expect('three played', page.locator('.home-side .g-row').count(), 3)
+        page.click('text=See all 5'); page.wait_for_timeout(300); expect('all played', page.locator('.home-side .g-row').count(), 5)
+        page.click('text=Add a game'); page.wait_for_selector('.g-add'); look(page, errors, 'add')
+        page.fill('.g-add [name=on]', '2027-01-30'); page.fill('.g-add [name=opponent]', 'Falcons'); page.click('.g-add button.primary'); page.wait_for_timeout(500)
+        expect('added', page.locator('.g-row', has_text='Falcons').count(), 1); expect('form closed', page.locator('.g-add').count(), 0)
+        page.click('.now-card button.primary'); page.wait_for_selector('.g-keys'); look(page, errors, 'game')
+        expect('keys', page.locator('.g-keys li').count(), 3)
+        expect('start time', 'Start by 9:35' in text(page))
+        page.locator('.g-keys button', has_text='Change').click(); expect('key boxes', page.locator('.g-keyform input').count(), 3)
+        page.locator('.g-head button', has_text='Edit').first.click(); expect('edit form', page.locator('form.add [name=opponent]').input_value(), 'Rovers')
+        look(page, errors, 'edit')
+        page.evaluate("openGame('g3')"); page.wait_for_timeout(500); expect('no keys: boxes open', page.locator('.g-keyform input').count(), 3)
+        page.evaluate("goTo('pregame')"); page.wait_for_timeout(500); look(page, errors, 'routine'); expect('one title', text(page).count('Pregame routine'), 1)
+        ctx.close()
+
+        # Game day, after: score, reflect, save. The staff's answers wait for yours.
+        ctx, page, errors = start('2027-01-09T14:00:00', 'head', {'game': True, 'pubWed': True}, staff=True)
+        page.evaluate("goTo('games')"); page.wait_for_selector('.g-score'); look(page, errors, 'score')
+        page.fill('[name=us]', '2'); page.fill('[name=them]', '1'); page.click('text=Save score'); page.wait_for_selector('.g-reflect'); look(page, errors, 'reflect')
+        y = lambda t: page.locator('.g-reflect h2', has_text=t).bounding_box()['y']
+        expect('score above the keys', y('W 2 to 1') < y('Did the keys'))
+        expect('score kept', page.evaluate("mockDb.games.find(g => g.id === 'g1').our_score"), 2)
+        expect('staff not shown yet', 'Heads were up' in text(page), False)
+        page.click('.g-save'); expect('empty is refused', page.locator('.msg.error:visible').count(), 1)
+        seg = lambda i, t: page.locator('.g-seg').nth(i).locator('button', has_text=t).click()
+        seg(0, 'Sometimes'); page.wait_for_timeout(200)
+        row = page.evaluate("mockDb.game_notes.find(n => n.author_id === 'user-me')")
+        expect('one tap saves', row and row['key_ratings'], ['sometimes', '', '']); expect('allowed by the table', row and row['note'], '')
+        # Lost signal: it says so, keeps the answers, and saves on the next try.
+        page.evaluate('mockOffline = true'); seg(1, 'Usually'); page.wait_for_timeout(200)
+        expect('says it did not save', page.locator('.msg.error:visible').count(), 1)
+        page.evaluate("render()"); page.wait_for_timeout(500); expect('kept', page.locator('.g-seg').nth(1).locator('[aria-pressed=true]').count(), 1)
+        page.evaluate('mockOffline = false')
+        page.locator('.g-own textarea').fill('Talk less from the sideline.')
+        page.click('.g-save'); page.wait_for_selector('text=Your reflection'); page.wait_for_timeout(300); look(page, errors, 'half')
+        expect('both ratings', page.evaluate("mockDb.game_notes.find(n => n.author_id === 'user-me').key_ratings"), ['sometimes', 'usually', ''])
+        expect('private note', page.evaluate("mockDb.journal_entries.map(e => [e.game_id, e.body])"), [['g1', 'Talk less from the sideline.']])
+        expect('one row each', page.evaluate("mockDb.game_notes.filter(n => n.author_id === 'user-me').length"), 1)
+        expect('staff still wait', [page.locator('.hidden-answers').count(), 'Heads were up' in text(page)], [1, False])
+        page.click('text=Finish it'); page.wait_for_selector('.g-reflect'); seg(2, 'Not yet'); seg(3, 'Yes')
+        page.locator('.g-write textarea').first.fill('We looked up.'); page.click('.g-save'); page.wait_for_selector('.g-staff'); look(page, errors, 'done')
+        expect('staff shown', 'Heads were up' in text(page)); expect('mine kept', 'We looked up.' in text(page))
+        expect('empty note hidden', 'Also' in text(page, '.g-main'), False)
+        page.click('.g-more summary >> nth=0'); page.click('.g-more summary >> nth=1'); look(page, errors, 'more')
+        expect('player notes open', page.locator('.pn-chips .chip').count() > 0)
+        # It carries: the next plan and the journal.
+        page.evaluate("openBuilder(mockDb.planned_sessions.find(s => s.id === 'n'))"); page.wait_for_timeout(900); look(page, errors, 'plan')
+        expect('shows in the plan', 'Talk less from the sideline.' in text(page, '.last-time') if page.locator('.last-time').count() else False)
+        page.evaluate("state.reflWho = 'mine'; goTo('reflections')"); page.wait_for_timeout(700); look(page, errors, 'journal')
+        expect('shows in the journal', "Next time I'll: Talk less" in text(page))
+        page.evaluate("goTo('home')"); page.wait_for_timeout(700); expect('nothing left to ask', 'Reflect on the Rovers' in text(page), False)
+        ctx.close()
+
+        # Show anyway: you see them, and what you hadn't answered is off.
+        ctx, page, errors = start('2027-01-10T09:00:00', 'assistant', {'game': True, 'pubWed': True}, staff=True)
+        page.evaluate("mockDb.games.find(g => g.id === 'g1').our_score = 2; mockDb.games.find(g => g.id === 'g1').their_score = 1; state.homeNeedsAll = true; goTo('home')"); page.wait_for_timeout(700)
+        page.click('text=Reflect on the Rovers game'); page.wait_for_selector('.g-reflect'); look(page, errors, 'assistant')
+        page.click('text=Later'); page.wait_for_selector('.hidden-answers'); expect('assistant cannot edit the score', page.locator('text=Change score').count(), 0)
+        page.click('text=Show anyway'); page.wait_for_selector('.g-staff'); expect('no removing others', page.locator('.g-staff .danger').count(), 0)
+        page.click('text=Reflect on the game'); page.wait_for_selector('.g-reflect'); expect('taps off', page.locator('.g-seg button:disabled').count(), 12)
+        ctx.close()
+
+        # No season, no games.
+        ctx, page, errors = start('2027-01-03T19:00:00', 'head', {'fresh': True})
+        page.evaluate("mockDb.games = []; mockDb.seasons = []; goTo('games')"); page.wait_for_selector('.games'); look(page, errors, 'empty'); ctx.close()
+    b.close()
+for f in dict.fromkeys(failures): print('FAIL', f)
+print('games: ' + ('FAILED' if failures else 'ok'))
+sys.exit(1 if failures else 0)

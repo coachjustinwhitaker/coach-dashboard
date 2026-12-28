@@ -41,14 +41,7 @@ async function detailView([, kind, id]) {
     state.head = { title: 'Not found', action: backButton() };
     return [h('p', { class: 'muted' }, 'That ' + kind + ' is not there any more, or it belongs to a team you are not on.')];
   }
-  if (kind === 'game') {
-    state.openGame = row.id;
-    state.open.add('film-' + row.id);
-    const body = await gamesView(row.id);
-    state.head = { title: row.opponent ? 'vs ' + row.opponent : 'Game', sub: shortDate(row.played_on), action: backButton() };
-    // After the game: notes on players, the same as after a practice.
-    return [body, onTeam() && !row.cancelled && gameReportCard(row), onTeam() && row.played_on <= todayIso() && !row.cancelled && playerNotesCard({ key: 'g' + row.id, gameId: row.id, date: row.played_on })].flat();
-  }
+  if (kind === 'game') return gamePage(row);
   return practiceView(row);
 }
 
