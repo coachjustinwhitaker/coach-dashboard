@@ -47,7 +47,8 @@ function availControl(p, a) {
 
 // ---- Game report ----
 const TAP3 = ['Not yet', 'Sometimes', 'Usually'];
-function gameReportCard(g) {
+// planApart: the game plan has its own card (gameplan.js), so the report doesn't ask for one.
+function gameReportCard(g, planApart) {
   if (!featureOn('game_reports')) return null;
   const box = h('div', { class: 'card game-report' }, h('h2', {}, 'Game report'), h('p', { class: 'muted' }, 'Loading…'));
   const release = holdHeight(box, 'report-' + g.id);
@@ -136,7 +137,7 @@ function gameReportCard(g) {
     box.replaceChildren(...[h('h2', {}, played ? 'Game report' : 'Game plan'),
       h('p', { class: 'muted' }, !played ? (isHead() ? 'Your assistants can’t see this before the game. It opens to them once they finish their own report.' : 'Your head coach can see what you write here.')
         : isHead() ? 'This is the team’s report. Assistants can write their own, and it shows under yours.' : 'Write what you saw. Your head coach reads it alongside their own report.'),
-      plan,
+      !planApart && plan,
       played && [area('formation', 'Formation used', 'input', '2-3-1'), area('adjustments', 'Substitutions and adjustments'), moments, area('set_pieces', 'Set pieces'),
         taps('work_rate', 'Fitness and work rate'), taps('communication', 'Communication and teamwork'), counts,
         area('takeaways', 'Key takeaways'), area('next_match', 'Adjustments for the next match'), themes, availLine, area('admin_notes', 'Ref, parents, schedule'), problem, finish], !played && problem].flat().filter(Boolean));

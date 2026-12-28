@@ -147,7 +147,7 @@ async function gamesView(only, mode) {
 // ---- One game ----
 async function gamePage(g) {
   const mineTeam = onTeam(), after = !g.cancelled && (isScored(g) || isKickedOff(g));
-  const [notes, videos, pregame, library, journal, weeks, coming, allGames, names, ahead] = await Promise.all([
+  const [notes, videos, pregame, library, journal, weeks, coming, allGames, names, ahead, gamePlan] = await Promise.all([
     q(db.from('game_notes').select('*').eq('game_id', g.id).order('created_at')),
     q(db.from('game_videos').select('*,profiles(display_name)').eq('game_id', g.id).order('created_at')),
     loadPregame(g.team_id), isHead() ? libraryRows() : [],
@@ -156,15 +156,17 @@ async function gamePage(g) {
     q(db.from('week_focus').select('*').eq('season_id', g.season_id)).catch(() => []),
     q(db.from('planned_sessions').select('id,session_on,cancelled').eq('team_id', g.team_id).gt('session_on', g.played_on).order('session_on')).catch(() => []),
     q(db.from('games').select('id,played_on,cancelled').eq('team_id', g.team_id)).catch(() => []),
-    coachNames(g.team_id), loadNextWeek(g).catch(() => null)]); // what's next is extra: never worth blocking the game
+    coachNames(g.team_id), loadNextWeek(g).catch(() => null), loadGamePlan(g)]); // what's next is extra: never worth blocking the game
   const mine = notes.find(n => n.author_id === state.user.id), secret = journal.find(e => e.game_id === g.id);
   const focus = weeks.find(w => w.week_of === mondayOf(g.played_on))?.focus;
   // The practice this game's keys at Not yet and what needs work will show up for: the next one ahead, if no newer game comes first.
   const nextUp = coming.find(s => !s.cancelled && s.session_on > g.played_on && s.session_on >= todayIso() && gameBefore(allGames, s.session_on)?.id === g.id);
   const parts = { g, mine, secret, focus, nextUp, names, others: notes.filter(n => n.author_id !== state.user.id) };
+  const pastPlan = mineTeam && after && gamePlan.ready && gamePlanCard(g, gamePlan, names, false);
   const more = mineTeam && after && h('section', { class: 'side-part g-list g-more' }, h('h2', {}, state.gameMode[g.id] === 'reflect' ? 'If you have more' : 'Players and video'),
     // Teams with Game reports on open it right here, on the way through Reflect. On the game's own page it's already open.
-    state.gameMode[g.id] === 'reflect' && featureOn('game_reports') && fold('report-' + g.id, {}, ['Full game report', h('span', { class: 'muted block' }, 'Formation, key moments, set pieces, counts')], gameReportCard(g)),
+    state.gameMode[g.id] === 'reflect' && featureOn('game_reports') && fold('report-' + g.id, {}, ['Full game report', h('span', { class: 'muted block' }, 'Formation, key moments, set pieces, counts')], gameReportCard(g, gamePlan.ready)),
+    pastPlan && fold('plan-' + g.id, {}, ['Game plan', h('span', { class: 'muted block' }, gamePlan.comments.length ? gamePlan.comments.length + (gamePlan.comments.length === 1 ? ' comment' : ' comments') : 'What you set out to do')], pastPlan),
     fold('gp-' + g.id, {}, ['Notes on a player', h('span', { class: 'muted block' }, 'Goes on their player page')], playerNotesCard({ key: 'g' + g.id, gameId: g.id, date: g.played_on })),
     fold('film-' + g.id, {}, ['Game video', h('span', { class: 'muted block' }, videos.length ? 'Added' : 'Veo, Hudl or YouTube link')], gameVideo(g, videos)));
 
@@ -198,7 +200,7 @@ async function gamePage(g) {
 
   if (!after) return h('div', { class: 'home games' }, h('div', { class: 'home-cols' },
     h('div', { class: 'g-main' }, h('section', { class: 'card now-card', 'aria-label': 'The game' }, details, !g.cancelled && keysPart(g),
-      focus && !g.cancelled && h('div', { class: 'now-note g-focus' }, h('span', { class: 'muted block' }, 'This week’s focus'), h('span', { class: 'quote' }, focus)), star), mineTeam && !g.cancelled && gameReportCard(g)),
+      focus && !g.cancelled && h('div', { class: 'now-note g-focus' }, h('span', { class: 'muted block' }, 'This week’s focus'), h('span', { class: 'quote' }, focus)), star), mineTeam && !g.cancelled && (gamePlan.ready ? gamePlanCard(g, gamePlan, names, true) : gameReportCard(g))),
     h('aside', { class: 'home-side' }, !g.cancelled && pregameCard(pregame, g, library),
       mineTeam && !g.cancelled && h('section', { class: 'side-part g-list' }, h('h2', {}, 'After the game'), h('p', { class: 'muted g-line' }, 'Score, reflection and video open here at kickoff.')))));
 
@@ -214,7 +216,7 @@ async function gamePage(g) {
     h('div', { class: 'g-main' }, h('section', { class: 'card now-card', 'aria-label': 'The score' }, score,
         mineTeam && !said && (isScored(g) || !isHead() ? h('div', { class: 'now-go' }, h('button', { type: 'button', class: 'primary', onclick: () => openGame(g.id, 'reflect') }, 'Reflect on the game'))
           : h('button', { type: 'button', class: 'link', onclick: () => openGame(g.id, 'reflect') }, 'Reflect first, score later'))),
-      mineTeam && said && myReflection(parts), mineTeam && staffReflections(parts), mineTeam && gameReportCard(g), panel && bigScreen.matches && more),
+      mineTeam && said && myReflection(parts), mineTeam && staffReflections(parts), mineTeam && gameReportCard(g, gamePlan.ready), panel && bigScreen.matches && more),
     h('aside', { class: 'home-side' }, nextPart, !(panel && bigScreen.matches) && more, theGame)));
 }
 

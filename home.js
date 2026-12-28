@@ -80,6 +80,7 @@ async function homeView() {
   // Of your private lines, only which game they're on: private words never show on Home.
   const gameNotesRead = early(q(db.from('game_notes').select('game_id,author_id,key_ratings,needs_work').eq('team_id', state.teamId).eq('author_id', state.user.id)).catch(() => []));
   const gameLinesRead = early(q(db.from('journal_entries').select('game_id').eq('team_id', state.teamId)).catch(() => []));
+  const planNewsRead = early(featureOn('game_reports') && mineTeam ? q(of('games')).then(rows => planNews([state.teamId], rows.filter(g => !g.cancelled && g.played_on >= today && !isKickedOff(g)))).catch(() => []) : Promise.resolve([]));
   const checkinRead = early(loadCheckin().catch(() => null)); // not worth blocking Home
   const asksRead = isHead() ? q(db.rpc('pending_links')).catch(() => []) : []; // not worth blocking Home
   const [allSessions, games, items, focus, rules, fb] = await Promise.all([
@@ -181,6 +182,7 @@ async function homeView() {
       { state.flash = { text: 'Your team has no practice that day.', error: true }; render(); }
     })),
     toReflect.filter(s => s !== now?.row).map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', reflectOn(s))),
+    (await planNewsRead).map(n => need(n.text, 'Game plan', 'Read', () => openGame(n.g.id))),
     gamesToReflect.map(g => need('Reflect on the ' + (g.opponent ? g.opponent + ' game' : 'game on ' + shortDate(g.played_on)), 'Did the keys show up?', 'Reflect', () => openGame(g.id, 'reflect'))),
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
       'For ' + shortDate(session.session_on), 'Review', () => openBuilder(session))),

@@ -125,10 +125,33 @@ with sync_playwright() as p:
         page.click('text=Reflect on the game'); page.wait_for_selector('.g-reflect'); expect('taps off', page.locator('.g-seg button:disabled').count(), 12)
         ctx.close()
 
-        # The game plan says plainly who can see it.
+        # One game plan: the head coach drafts and shares it, the staff read it on Home and comment.
+        BASE = "state.teams[0].features = { game_reports: true }; mockDb.game_reports = []; mockDb.player_availability = []; mockDb.game_plan_comments = mockDb.game_plan_comments || [];"
+        ctx, page, errors = start('2027-01-04T16:00:00', 'head')
+        page.evaluate(BASE + "mockDb.game_plans = []; openGame('g1')"); page.wait_for_selector('.gp textarea')
+        expect('no second plan box', page.locator('.game-report').count(), 0); page.click('text=Share with staff'); expect('needs words', page.locator('.gp .msg.error:visible').inner_text(), 'Write the plan first.')
+        plan = lambda: page.evaluate("mockDb.game_plans.map(p => [p.body, !!p.shared_at])")
+        page.fill('.gp textarea', 'Press high early.'); page.evaluate('document.activeElement.blur()'); page.wait_for_timeout(300); expect('draft saved', plan(), [['Press high early.', False]]); expect('says saved', text(page, '.gp .gr-saved'), 'Saved'); look(page, errors, 'gp-draft')
+        page.fill('.gp textarea', 'Press high early, then settle.'); page.click('text=Share with staff'); page.wait_for_selector('text=Stop sharing'); expect('shared, last words in', plan(), [['Press high early, then settle.', True]])
+        page.fill('.gp-form textarea', 'Questions welcome.'); page.click('.gp-form button'); page.wait_for_timeout(300); expect('reply sent', page.locator('.gp-say').count(), 1)
+        page.evaluate("mockDb.game_plan_comments.push({ id: 'c9', game_id: 'g1', team_id: 'team-1', author_id: 'user-other', body: 'Who marks the 9?', created_at: '2027-01-05T10:00:00Z' }); goTo('home')"); page.wait_for_timeout(800)
+        page.evaluate("state.homeNeedsAll = true; render()"); page.wait_for_timeout(600); expect('Home mentions the comment', page.locator('text=1 new comment on the Rovers game plan').count(), 1)
+        page.click('text=1 new comment on the Rovers game plan'); page.wait_for_selector('text=Who marks the 9?'); look(page, errors, 'gp-shared')
+        page.fill('.gp > textarea', ''); page.evaluate('document.activeElement.blur()'); page.wait_for_timeout(300); expect('a shared plan keeps its words', plan()[0][0], 'Press high early, then settle.'); ctx.close()
+        ctx, page, errors = start('2027-01-04T16:00:00', 'assistant')
+        page.evaluate(BASE + "mockDb.game_plans = [{ game_id: 'g1', team_id: 'team-1', body: 'Press high early, then settle.', shared_at: '2027-01-03T10:00:00Z' }]; state.homeNeedsAll = true; goTo('home')"); page.wait_for_timeout(800)
+        page.click('text=Read the plan for the Rovers game'); page.wait_for_selector('.gp-body'); expect('assistant only reads', [page.locator('.gp > textarea').count(), page.locator('text=Share with staff').count()], [0, 0])
+        page.fill('.gp-form textarea', 'Who marks the 9?'); page.click('.gp-form button'); page.wait_for_timeout(300); expect('comment kept', page.evaluate("mockDb.game_plan_comments.map(c => c.body)"), ['Who marks the 9?']); expect('their own to remove', [page.locator('.gp-say strong').inner_text(), page.locator('.gp-say .link').count()], ['You', 1]); look(page, errors, 'gp-assistant')
+        page.evaluate("goTo('home')"); page.wait_for_timeout(700); expect('read', page.locator('text=Read the plan for the Rovers game').count(), 0)
+        page.evaluate("mockDb.game_plans = []; openGame('g1')"); page.wait_for_timeout(600); expect('nothing until shared', page.locator('.gp').count(), 0); ctx.close()
+        # After the game it's there to look back on, and the report doesn't ask for a plan.
+        ctx, page, errors = start('2027-01-09T14:00:00', 'head', {'game': True, 'pubWed': True})
+        page.evaluate(BASE + "mockDb.game_plans = [{ game_id: 'g1', team_id: 'team-1', body: 'Press high.', shared_at: '2027-01-03T10:00:00Z' }]; openGame('g1')"); page.wait_for_selector('.game-report .gr-sec'); expect('report has no plan box', page.locator('.game-report textarea[aria-label="Game plan"]').count(), 0)
+        page.locator('.g-more summary', has_text='Game plan').click(); expect('plan to look back on', [page.locator('.gp-body').is_visible(), page.locator('.gp-form').count()], [True, 0]); look(page, errors, 'gp-after'); ctx.close()
+        # Until the database has the new table, the old box stays. It says plainly who can see it.
         for role, words in (('head', 'can’t see this before the game'), ('assistant', 'Your head coach can see what you write here')):
             ctx, page, errors = start('2027-01-04T16:00:00', role)
-            page.evaluate("state.teams[0].features = { game_reports: true }; mockDb.game_reports = []; mockDb.player_availability = []; openGame('g1')"); page.wait_for_selector('.game-report .gr-sec'); look(page, errors, 'plan-' + role)
+            page.evaluate("state.teams[0].features = { game_reports: true }; mockDb.game_reports = []; mockDb.player_availability = []; loadGamePlan = async () => ({ ready: false }); openGame('g1')"); page.wait_for_selector('.game-report .gr-sec'); look(page, errors, 'plan-' + role)
             expect('game plan words ' + role, words in text(page, '.game-report')); ctx.close()
         # Game reports on: the full report is one tap from Reflect, and what you've written stays.
         ctx, page, errors = start('2027-01-09T14:00:00', 'head', {'game': True, 'pubWed': True})

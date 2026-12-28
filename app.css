@@ -1787,6 +1787,24 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
 .last-time a{color:var(--navy);font-weight:600}
 @media (min-width:701px){.home.games .now-card:has(>.g-head:first-child){padding-top:14px}}
 .home.games .now-card:has(>.g-head:only-child){padding-block:12px}
+/* The game plan and what the staff say about it. */
+.gp-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.home .gp-title h2{font-size:18px}
+.gp .gr-saved{font-size:14px;color:var(--slate-dark)}
+.card.gp textarea{display:block;width:100%;min-height:76px;padding:12px 14px;border:1px solid var(--slate);border-radius:8px;background:#fff;color:var(--navy);font:400 16px/1.45 var(--font);resize:none;overflow:hidden}
+.gp-body,.gp-words{white-space:pre-line;overflow-wrap:anywhere}
+.home .gp-body{font-size:17px;line-height:1.5}
+.gp .now-go{margin-top:12px}
+@media (max-width:700px){.home .now-card.gp h2{font-size:18px}}
+.gp-talk:empty{display:none}
+.gp-talk{border-top:1px solid var(--line);padding-top:12px}
+.gp-talk h3{margin:0 0 4px;font-size:15px;color:var(--slate-dark)}
+.gp-say{display:flex;gap:12px;padding:10px 0;font-size:15px}
+.gp-say .grow{min-width:0}
+.gp-say .link{flex:none;align-self:flex-start;min-height:0;font-size:14px}
+.gp-form{display:flex;gap:10px;align-items:flex-end;margin-top:8px}
+.card.gp .gp-form textarea{flex:1;min-width:0;min-height:46px;overflow:auto}
+@media (max-width:700px){.home .now-card.gp>*{order:0}}
 /* What's next, beside the game. */
 .g-two{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;align-items:start}
 .nw-beside{display:none}
