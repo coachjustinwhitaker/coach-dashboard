@@ -147,7 +147,7 @@ async function gamesView(only, mode) {
 // ---- One game ----
 async function gamePage(g) {
   const mineTeam = onTeam(), after = !g.cancelled && (isScored(g) || isKickedOff(g));
-  const [notes, videos, pregame, library, journal, weeks, coming, names] = await Promise.all([
+  const [notes, videos, pregame, library, journal, weeks, coming, names, ahead] = await Promise.all([
     q(db.from('game_notes').select('*').eq('game_id', g.id).order('created_at')),
     q(db.from('game_videos').select('*,profiles(display_name)').eq('game_id', g.id).order('created_at')),
     loadPregame(g.team_id), isHead() ? libraryRows() : [],
@@ -155,7 +155,7 @@ async function gamePage(g) {
     q(db.from('journal_entries').select('*').eq('game_id', g.id)).catch(() => []),
     q(db.from('week_focus').select('*').eq('season_id', g.season_id)).catch(() => []),
     q(db.from('planned_sessions').select('id,session_on,cancelled').eq('team_id', g.team_id).gt('session_on', g.played_on).order('session_on')).catch(() => []),
-    coachNames(g.team_id)]);
+    coachNames(g.team_id), loadNextWeek(g).catch(() => null)]); // what's next is extra: never worth blocking the game
   const mine = notes.find(n => n.author_id === state.user.id), secret = journal.find(e => e.game_id === g.id);
   const focus = weeks.find(w => w.week_of === mondayOf(g.played_on))?.focus;
   // The practice your private line will show up for: still ahead, and within a week of the game (the planner's rule).
@@ -167,10 +167,15 @@ async function gamePage(g) {
     fold('gp-' + g.id, {}, ['Notes on a player', h('span', { class: 'muted block' }, 'Goes on their player page')], playerNotesCard({ key: 'g' + g.id, gameId: g.id, date: g.played_on })),
     fold('film-' + g.id, {}, ['Game video', h('span', { class: 'muted block' }, videos.length ? 'Added' : 'Veo, Hudl or YouTube link')], gameVideo(g, videos)));
 
+  const drafted = state.gameDrafts?.[g.id]?.ratings || mine?.key_ratings;
+  const panel = ahead && nextWeekPanel(g, ahead, drafted);
   if (state.gameMode[g.id] === 'reflect' && mineTeam && after) {
+    if (panel) parts.onRate = panel.draw;
     state.head = { title: 'Reflect on the game', sub: gameName(g) + ' · ' + gameNear(g.played_on), action: h('button', { type: 'button', class: 'backlink', onclick: () => openGame(g.id) }, 'Later') };
     const r = reflectForm(parts);
-    return h('div', { class: 'home games' }, h('div', { class: 'g-main g-one' }, r.shared, r.own, more, r.save)); // one column, Save last
+    // Your reflection is one column, Save last. With room beside it (iPad on its side, Mac), what's next answers as you tap.
+    const form = h('div', { class: 'g-main g-one' }, r.shared, r.own, more, r.save);
+    return h('div', { class: 'home games' }, panel ? h('div', { class: 'g-two' }, form, h('aside', { class: 'nw-beside' }, panel.el)) : form);
   }
 
   state.head = { title: gameName(g), sub: gameDay(g.played_on, { weekday: 'long', month: 'long', day: 'numeric' }), action: backButton() };
@@ -202,13 +207,14 @@ async function gamePage(g) {
     return [line, pensText(g) && h('p', {}, pensText(g)), g.summary && h('p', {}, g.summary)];
   })() : isHead() ? [h('h2', { class: 'first' }, 'How did it go' + (g.opponent ? ' against ' + g.opponent : '') + '?'), scoreForm(g)] : h('h2', { class: 'first' }, 'No score yet');
   const said = !!mine || !!secret;
-  return h('div', { class: 'home games' }, h('div', { class: 'home-cols' },
+  const theGame = h('section', { class: 'side-part g-list g-when' }, h('div', { class: 'g-head' }, h('h2', {}, 'The game'), edit), facts, gameKeys(g).length > 0 && !said && [h('div', { class: 'muted g-label' }, 'Keys to the game'), gameKeyList(gameKeys(g))]);
+  const nextPart = panel && (bigScreen.matches ? panel.el : h('section', { class: 'side-part g-list g-more nw-fold' }, fold('next-' + g.id, {}, ['What’s next', h('span', { class: 'muted block' }, 'Take it into your next practice')], panel.el)));
+  return h('div', { class: 'home games' }, h('div', { class: panel ? 'g-two' : 'home-cols' },
     h('div', { class: 'g-main' }, h('section', { class: 'card now-card', 'aria-label': 'The score' }, score,
         mineTeam && !said && (isScored(g) || !isHead() ? h('div', { class: 'now-go' }, h('button', { type: 'button', class: 'primary', onclick: () => openGame(g.id, 'reflect') }, 'Reflect on the game'))
           : h('button', { type: 'button', class: 'link', onclick: () => openGame(g.id, 'reflect') }, 'Reflect first, score later'))),
-      mineTeam && said && myReflection(parts), mineTeam && staffReflections(parts), mineTeam && gameReportCard(g)),
-    h('aside', { class: 'home-side' }, more,
-      h('section', { class: 'side-part g-list g-when' }, h('div', { class: 'g-head' }, h('h2', {}, 'The game'), edit), facts, gameKeys(g).length > 0 && [h('div', { class: 'muted g-label' }, 'Keys to the game'), gameKeyList(gameKeys(g))]))));
+      mineTeam && said && myReflection(parts), mineTeam && staffReflections(parts), mineTeam && gameReportCard(g), panel && bigScreen.matches && more),
+    h('aside', { class: 'home-side' }, nextPart, !(panel && bigScreen.matches) && more, theGame)));
 }
 
 // The keys, read first; the head coach's Change swaps in the boxes. With none set yet, the boxes are already open.
@@ -253,7 +259,7 @@ const reflectionDone = (g, n) => !!n?.focus_showed && keyRatingsOf(g, n).every(B
 const gamePeekKey = g => 'peek:' + state.user.id + ':game:' + g.id;
 const gamePeeked = g => { try { return localStorage.getItem(gamePeekKey(g)) === '1'; } catch { return !!state.peeks?.has(gamePeekKey(g)); } };
 
-function reflectForm({ g, mine, secret, focus, nextUp }) {
+function reflectForm({ g, mine, secret, focus, nextUp, onRate }) {
   const drafts = (state.gameDrafts ||= {}), key = 'game-' + g.id;
   const v = drafts[g.id] || { ratings: keyRatingsOf(g, mine), focus: mine?.focus_showed || null, went: mine?.went_well || '', needs: mine?.needs_work || '', also: mine?.note || '', next: secret?.body || '' };
   const locked = gamePeeked(g);
@@ -293,7 +299,7 @@ function reflectForm({ g, mine, secret, focus, nextUp }) {
   const shared = h('section', { class: 'card now-card g-reflect', 'aria-label': 'Reflection' },
     isScored(g) && h('div', { class: 'g-head' }, h('h2', { class: 'first' }, scoreText(g)), isHead() && h('button', { type: 'button', class: 'link', onclick: () => openGame(g.id) }, 'Change score')),
     keys.length > 0 && h('h2', { class: 'g-ask' }, 'Did the keys show up?'),
-    keys.map((k, i) => taps(k, KEY_RATINGS, () => v.ratings[i] || null, x => { v.ratings[i] = x || ''; })),
+    keys.map((k, i) => taps(k, KEY_RATINGS, () => v.ratings[i] || null, x => { v.ratings[i] = x || ''; onRate?.([...v.ratings]); })),
     taps(focus || 'Did our focus show up?', FOCUS_SHOWED, () => v.focus, x => { v.focus = x; }, focus && 'Did this week’s focus show up?'),
     locked && !reflectionDone(g, mine) && h('p', { class: 'muted' }, 'You read the staff’s answers first, so the taps you hadn’t answered are off for this game.'),
     h('div', { class: 'g-write' }, area('What went well', 'went', 2000, saveShared), area('What needs work', 'needs', 2000, saveShared)),

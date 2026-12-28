@@ -145,6 +145,30 @@ with sync_playwright() as p:
         expect('next leads', text(page, '.now-card h2'), 'vs Rovers'); expect('waits in a row', page.locator('section', has=page.locator('h2', has_text='Needs a score')).locator('.g-row', has_text='Comets').count(), 1)
         page.evaluate("mockDb.games = mockDb.games.filter(g => g.played_on < '2027-01-04'); render()"); page.wait_for_timeout(500); expect('leads when nothing is ahead', page.locator('.g-score').count(), 1); ctx.close()
 
+        # From the game to next week: the right side answers the taps, and it reaches the plan and the next game.
+        ctx, page, errors = start('2027-01-09T14:00:00', 'head', {'game': True, 'pubWed': True})
+        page.evaluate("mockDb.games.find(g => g.id === 'g1').our_score = 2; mockDb.games.find(g => g.id === 'g1').their_score = 1; mockDb.activities.push({ ...mockDb.activities[0], id: 'opt', slug: 'opt', name: 'Two Options Rondo', block: 'ball', headline: 'Always give two options', levels: ['intro'], ages: null, retired_at: null, minutes: 15 }); openGame('g1', 'reflect')"); page.wait_for_selector('.g-reflect')
+        wide = width >= 1100; expect('beside the reflection', page.locator('.nw').is_visible(), wide)
+        seg(0, 'Usually'); seg(1, 'Sometimes'); page.wait_for_timeout(200)
+        if wide: expect('sometimes, with nothing worse', text(page, '.nw-card .now-when'), 'Showing up sometimes')
+        seg(2, 'Not yet'); page.wait_for_timeout(200)
+        if wide:
+            expect('answers the tap', [text(page, '.nw-card .now-when'), page.locator('.nw-key').all_inner_texts()[0].split('\n')[0]], ['Not showing up yet', 'Give the ball two options'])
+            top = page.locator('.g-main').bounding_box()['y'] - page.locator('.nw').bounding_box()['y']; expect('tops line up', abs(top) < 3)
+        look(page, errors, 'next-reflect'); page.click('.g-save'); page.wait_for_selector('text=Your reflection'); page.wait_for_timeout(300)
+        if width <= 700: expect('folded on a phone', page.locator('.nw').is_visible(), False); page.click('.nw-fold summary')
+        look(page, errors, 'next'); expect('matching idea', 'Two Options Rondo' in page.locator('.nw-ideas strong').all_inner_texts())
+        page.locator('.nw-ideas .nw-row', has_text='Two Options Rondo').locator('button').click(); page.wait_for_timeout(300)
+        expect('added to Monday', page.evaluate("mockWrites.filter(w => w[0] === 'session_activities' && w[1] === 'insert').map(w => [w[2].session_id, w[2].activity_id])"), [['n', 'opt']])
+        page.click('text=Keep it as a key'); page.wait_for_timeout(300); expect('kept as a key', page.evaluate("mockDb.games.find(g => g.id === 'g3').keys"), ['Give the ball two options']); expect('says so', page.locator('text=A key vs Comets').count(), 1)
+        page.click('text=Work on it Monday'); page.wait_for_timeout(900); expect('on Monday’s plan', 'Give the ball two options' in text(page, '.last-keys')); look(page, errors, 'next-plan')
+        page.evaluate("openGame('g0')"); page.wait_for_timeout(600); expect('only the latest game', page.locator('.nw').count(), 0); ctx.close()
+        # An assistant suggests, and can't set keys.
+        ctx, page, errors = start('2027-01-09T14:00:00', 'assistant', {'game': True, 'pubWed': True})
+        page.evaluate("mockDb.games.find(g => g.id === 'g1').our_score = 2; mockDb.games.find(g => g.id === 'g1').their_score = 1; mockDb.activities.push({ ...mockDb.activities[0], id: 'opt', slug: 'opt', name: 'Two Options Rondo', block: 'ball', levels: null, ages: null, retired_at: null }); mockDb.game_notes = [{ id: 'mine', game_id: 'g1', team_id: 'team-1', author_id: 'user-me', focus_showed: 'yes', key_ratings: ['usually', 'usually', 'not_yet'], created_at: '2027-01-09' }]; openGame('g1')"); page.wait_for_selector('.g-two')
+        if width <= 700: page.click('.nw-fold summary')
+        expect('assistant', [page.locator('text=Keep it as a key').count(), page.locator('text=Suggest for Monday').count() > 0, page.locator('text=Set the keys').count()], [0, True, 0]); look(page, errors, 'next-assistant'); ctx.close()
+
         # An old game: no promise about a practice that has already gone.
         ctx, page, errors = start('2027-01-04T16:00:00', 'head')
         page.evaluate("openGame('p0', 'reflect')"); page.wait_for_selector('.g-reflect'); look(page, errors, 'old'); expect('old game', 'It goes in your coaching journal' in text(page)); ctx.close()
