@@ -104,8 +104,9 @@ with sync_playwright() as p:
         plan = text(page, '.last-time') if page.locator('.last-time').count() else ''
         expect('key at Not yet and needs work in the plan', ['Give the ball two options' in plan, 'Slow to switch.' in plan, 'First touch away' in plan], [True, True, False])
         expect('private line not in the plan', 'Talk less' in text(page), False)
+        expect('nor a practice one', 'Start with more looking' in page.content(), False)
         page.evaluate("state.reflWho = 'mine'; goTo('reflections')"); page.wait_for_timeout(700); look(page, errors, 'journal')
-        expect('shows in the journal', "Next time I'll: Talk less" in text(page))
+        expect('shows in the journal', ["Next time I'll: Talk less" in text(page), "Next time I'll: Start with more looking" in text(page)], [True, True])
         page.evaluate("goTo('home')"); page.wait_for_timeout(700); expect('nothing left to ask', 'Reflect on the Rovers' in text(page), False)
         look(page, errors, 'home'); expect('on Home', ['From the Rovers game' in text(page), 'Not yet: Give the ball two options' in text(page), 'Needs work: Slow to switch.' in text(page)], [True] * 3)
         expect('private line not on Home', 'Talk less' in page.content(), False)
