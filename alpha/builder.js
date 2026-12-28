@@ -97,6 +97,16 @@ const openBuilder = session => {
   goTo('builder');
 };
 
+// Puts one practice's plan (title, goal, question, activities) into another, replacing what's there.
+async function copyPlanTo(from, to, items) {
+  await q(db.from('session_activities').delete().eq('session_id', to.id));
+  await q(db.from('planned_sessions').update({ title: from.title, aim: from.aim, ask: from.ask }).eq('id', to.id));
+  const rows = inOrder(items.filter(i => i.status === 'approved'));
+  await q(db.from('session_activities').insert(rows.map((i, n) => ({ session_id: to.id, team_id: state.teamId, activity_id: i.activity_id,
+    status: 'approved', owner_id: i.owner_id, led_by: i.led_by, position: n + 1, minutes: i.minutes, station_set: i.station_set,
+    progression_id: i.progression_id, progression_step: i.progression_step, questions: i.questions, note: i.note, slot: i.slot }))));
+}
+
 // Open a week in Session Builder, on its first practice.
 async function openWeek(week, teamId = state.teamId) {
   const end = new Date(new Date(week + 'T12:00').getTime() + 6 * 864e5).toISOString().slice(0, 10);
@@ -277,7 +287,7 @@ async function builderView() {
   const attach = async activityId => {
     const at = adds ? await makeRoom(1) : 0;
     return q(db.from('session_activities').insert({ session_id: s.id, team_id: state.teamId, activity_id: activityId,
-      ...(adds ? { status: 'approved', position: at } : { status: 'requested', requested_by: state.user.id, owner_id: isHead() ? null : state.user.id }) }));
+      ...(adds ? { status: 'approved', position: at } : { status: 'requested', requested_by: state.user.id, owner_id: isHead() ? null : state.user.id }) })).then(r => { if (!adds) tried('suggest'); return r; });
   };
   const addButton = a => mayAdd && !used.has(a.id) && h('button', { type: 'button', class: 'secondary', 'aria-label': (adds ? 'Add ' : suggesting ? 'Suggest ' : 'Request ') + a.name,
     onclick: () => keepPlace(async () => { await attach(a.id); state.peek = null; }) }, adds ? 'Add' : suggesting ? 'Suggest' : 'Request');
@@ -568,12 +578,7 @@ async function builderView() {
           t.block !== s.block && day(t.session_on) + ' is ' + BLOCKS[t.block] + ' and this plan is ' + BLOCKS[s.block] + '. The practice keeps its type.'].filter(Boolean);
         if (asks.length && !confirm(asks.join('\n\n') + (has ? '' : '\n\nCopy anyway?'))) return;
         keepPlace(async () => {
-          await q(db.from('session_activities').delete().eq('session_id', t.id));
-          await q(db.from('planned_sessions').update({ title: s.title, aim: s.aim, ask: s.ask }).eq('id', t.id));
-          const rows = inOrder(list.filter(i => i.status === 'approved'));
-          await q(db.from('session_activities').insert(rows.map((i, n) => ({ session_id: t.id, team_id: state.teamId, activity_id: i.activity_id,
-            status: 'approved', owner_id: i.owner_id, led_by: i.led_by, position: n + 1, minutes: i.minutes, station_set: i.station_set,
-            progression_id: i.progression_id, progression_step: i.progression_step, questions: i.questions, note: i.note }))));
+          await copyPlanTo(s, t, list);
           state.open.delete('copy-plan-' + s.id);
         }, 'Copied to ' + day(t.session_on) + '.');
       } }, 'Copy')),
@@ -586,7 +591,7 @@ async function builderView() {
   async function weekFold() {
     const key = 'sb-week-' + s.season_id + week;
     const first = mine.find(x => isBlock(x.block) && !x.cancelled) || s;
-    const words = weekWords(focus, first);
+    const words = themeWords(focus, mine.filter(x => !x.cancelled), first);
     const posts = onTeam() ? await loadPosts({ week }) : [];
     const skills = isBlock(s.block) ? focusFor(s, sessions, standards) : [];
     const area = (label, name, value, max) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: max, value }));
@@ -594,7 +599,7 @@ async function builderView() {
         const clean = (value, same) => { const t = value.trim(); return t && t !== same ? t : null; };
         // Words left as the guide wrote them are not saved, so they keep following the block and level.
         await q(db.from('week_focus').upsert({ season_id: s.season_id, team_id: state.teamId, week_of: week, focus: v.focus.trim() || null,
-          developing: clean(v.developing, words.guide[first.level]), why: clean(v.why, words.guide.why), watch: v.watch.trim() || null }, { onConflict: 'season_id,week_of' }));
+          developing: clean(v.developing, words.auto), why: clean(v.why, words.guide.why), watch: v.watch.trim() || null }, { onConflict: 'season_id,week_of' }));
       }, 'Saved.') },
       field('Theme for the week', { name: 'focus', maxLength: 80, value: focus?.focus || '', placeholder: BLOCKS[first.block] }),
       area('What we are developing', 'developing', words.developing, 200),
@@ -677,7 +682,7 @@ async function builderView() {
       stationMap(u, names));
   };
 
-  const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update(when ? { published_at: when } : { published_at: null, review_until: null }).in('id', rows.map(r => r.id))),
+  const publish = (rows, when) => keepPlace(() => q(db.from('planned_sessions').update(when ? { published_at: when } : { published_at: null, review_until: null }).in('id', rows.map(r => r.id))).then(() => { if (when) tried('plan'); }),
     when ? 'Published. Coaches can see their activities.' : 'Back to draft.');
   // Before publishing: any practice more than TIME_SLACK minutes short or over gets asked about first.
   const timing = x => {
@@ -703,7 +708,7 @@ async function builderView() {
       await Promise.all(plan.map(([i, m]) => q(db.from('session_activities').update({ minutes: m }).eq('id', i.id))));
     }
     await q(db.from('planned_sessions').update({ published_at: new Date().toISOString() }).in('id', rows.map(r => r.id)));
-    state.publishCheck = null;
+    state.publishCheck = null; tried('plan');
   }, 'Times fixed and published. Coaches can see their activities.');
   function publishCheckCard() {
     const rows = mine.filter(x => checking.ids.includes(x.id));

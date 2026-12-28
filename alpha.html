@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alpha testers · Fieldwork Soccer</title>
+<meta name="description" content="A demo team, a couple of weeks, and your honest feedback.">
+<meta property="og:title" content="Fieldwork Soccer: be one of the first coaches to try it">
+<meta property="og:description" content="A demo team, a couple of weeks, and your honest feedback.">
+<meta property="og:image" content="https://coachjustinwhitaker.github.io/coach-dashboard/alpha/brand/icon-512.png">
 <link rel="icon" href="brand/favicon.ico" sizes="48x48">
 <link rel="icon" href="brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
@@ -34,22 +38,33 @@
 </head>
 <body>
 <header><div class="wrap">
-  <img src="brand/fieldwork-soccer-chalk.svg" alt="Fieldwork Soccer">
+  <img src="brand/fieldwork-soccer-menu-chalk.svg" alt="Fieldwork Soccer">
   <div class="eyebrow">Founding Coach · Early Alpha</div>
   <h1>Thanks for testing</h1>
   <p>Plan. Apply. Reflect. Adapt.</p>
 </div></header>
 <main>
 <section class="card">
-<p>I've been building Fieldwork around how I plan, coach and learn throughout a season. It brings season planning, practices, games, reflection and individual player development together in one place. The goal is to help us become better coaches.</p>
+<p>A little while ago I started looking for a better way to communicate with my fellow coaches. I wanted to be clear about what I was building for practices. I also wanted to hear what everyone else thought, and what they wanted to bring to training.</p>
+<p>What started as a session plan library quickly grew into an app for the full coaching cycle. Fieldwork is built around how I plan, coach and learn throughout a season. It brings season planning, practices, games, reflection and individual player development together in one place.</p>
+<p>The goal is to help us become better coaches.</p>
 <p>You're one of a handful of coaches seeing it first. I want to know what makes sense, what doesn't, and what gets in your way.</p>
+</section>
+<section class="card">
+<h2>Getting in</h2>
+<ol class="try">
+  <li><div>Open the app and enter your email. Use the same one you gave me.</div></li>
+  <li><div>Tap the sign-in link it sends you. Not there? Check your spam folder.</div></li>
+  <li><div>Tap <strong>Create demo team</strong>. You get a made-up U13 team with a season underway.</div></li>
+</ol>
+<a class="go" href="./">Open the app</a>
 </section>
 <section class="card">
 <h2>The short version</h2>
 <ul>
   <li><strong>One to two weeks.</strong> What we learn will help shape a wider beta this spring.</li>
   <li><strong>Demo data only.</strong> You get a made-up team. Please don't put real players in.</li>
-  <li><strong>It changes every day.</strong> I'm still building, and fixes land overnight. If something looks different tomorrow, that's why.</li>
+  <li><strong>It changes often.</strong> I'm still building, and updates land in the evening, once a day at most. If something looks different tomorrow, that's why. What's new, in the menu under your name, lists the changes.</li>
 </ul>
 </section>
 <section class="card">
@@ -152,5 +167,9 @@
 <a class="go" href="./">Open the app</a>
 <p class="muted">Questions? Text me or use Send feedback. Justin</p>
 </main>
+<script>
+// Testers always get the testers' copy, even from the test site's version of this page.
+if (!/\/alpha\//.test(location.pathname)) document.querySelectorAll('a[href="./"]').forEach(a => { a.href = 'alpha/'; });
+</script>
 </body>
 </html>

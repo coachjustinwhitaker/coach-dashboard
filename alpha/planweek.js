@@ -29,6 +29,25 @@ function weekWords(row, first) {
     guide, fromGuide: !row?.developing && !row?.why };
 }
 
+// Which block a week's theme belongs to, so the words under it match. Themes from the list say so; for a typed one, its
+// words usually do. No theme, or a week on one block: that block. Can't tell on a mixed week: null, and nothing is claimed.
+const THEME_WORDS = { ball: /first touch|scan|receiv|dribbl|turning|shield|protect/, teammates: /support|combin|pass|third player|angles/,
+  defending: /defend|press(?!ure)|compact|cover|tackl/, game: /transition|counter|react/, moment: /finish|shoot|scor|in the box/ };
+function themeOn(theme, list, first) {
+  const name = theme?.trim().toLowerCase();
+  if (!name) return first;
+  const known = THEMES.find(t => t.name.toLowerCase() === name)?.blocks;
+  const said = Object.keys(THEME_WORDS).filter(b => THEME_WORDS[b].test(name));
+  const blocks = known || (said.length === 1 ? said : null);
+  if (blocks) return list.find(s => blocks.includes(s.block)) || { block: blocks[0], level: isBlock(first?.block) ? first.level : 'intro' };
+  return new Set(list.filter(s => isBlock(s.block)).map(s => s.block)).size < 2 ? first : null;
+}
+// The week's words, from the block its theme is about. auto: what the guide says, so words left alone aren't saved.
+function themeWords(row, list, first) {
+  const on = themeOn(row?.focus, list, first), words = weekWords(row, on);
+  return { ...words, auto: words.guide[on?.level] || '', watch: row?.developing ? '' : words.guide.watch || '' };
+}
+
 function weekTalk(week, posts, names) {
   const key = 'week-post-' + state.teamId + week;
   const box = draftBox(key, 'textarea', { rows: 2, maxLength: 2000, 'aria-label': 'Say something about this week' });
@@ -87,7 +106,7 @@ async function weekStory(c) {
   const mine = inWeek(week);
   const first = firstOf(week);
   const row = rowOf(week);
-  const words = weekWords(row, first);
+  const words = themeWords(row, mine, first);
 
   const games = await q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on'));
   const weekGames = games.filter(g => !g.cancelled && mondayOf(g.played_on) === week);
@@ -129,7 +148,7 @@ async function weekStory(c) {
         const span = weeks.slice(at, at + (Number(v.span) || 1));
         const clean = (value, same) => { const t = value.trim(); return t && t !== same ? t : null; };
         // Words left as the guide wrote them are not saved, so they keep following the block and level.
-        const rec = { focus: v.focus.trim() || null, developing: clean(v.developing, words.guide[first.level]),
+        const rec = { focus: v.focus.trim() || null, developing: clean(v.developing, words.auto),
           why: clean(v.why, words.guide.why) };
         await q(db.from('week_focus').upsert(span.map(w => ({ season_id: season.id, team_id: state.teamId, week_of: w, ...rec,
           ...(w === week ? { watch: v.watch.trim() || null } : { watch: rowOf(w)?.watch || null }) })), { onConflict: 'season_id,week_of' }));

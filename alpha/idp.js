@@ -396,6 +396,7 @@ async function idpRateView() {
     await ensurePlan();
     const met = Object.fromEntries(IDP_BLOCKS.map(b => [b, metOf(plan, mine, b)]));
     await q(db.from('idp_plans').update({ met, talked: plan?.talked || !!talking, status: isHead() ? 'approved' : 'ready' }).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', state.user.id));
+    tried('idp');
     state.idpRate = null; state.idpDeep = null; state.playerId = p.id;
     goTo('player');
   };

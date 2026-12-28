@@ -41,10 +41,12 @@ async function coachNames(teamId = state.teamId) {
 }
 
 // Waits for the library sync that runs as the app opens, so a new activity is never missing.
-async function libraryRows() {
+async function libraryRows(withDrafts = false) {
   const club = team().club_id, mine = state.teamId;
   await state.syncing;
-  return q(db.from('activities').select('*').eq('club_id', club).or('team_id.is.null,team_id.eq.' + mine).order('name'));
+  // Drafts (built by the library miner, not approved yet) only come back for the library editor's Needs review view.
+  const rows = await q(db.from('activities').select('*').eq('club_id', club).or('team_id.is.null,team_id.eq.' + mine).order('name'));
+  return withDrafts ? rows : rows.filter(a => !a.draft);
 }
 
 // The starter activities are copied into a club's library the first time its DOC opens the app.
@@ -52,7 +54,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=69')).json();
+    const rows = await (await fetch('starter-activities.json?v=70')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -92,7 +94,8 @@ function thumb(a, onclick) {
 
 // One diagram, or several separated by ";" (variations), shown as a swipe row with one caption line each.
 // keep: fetch it now so it is there with no signal. Practices do; the library waits until a card is opened.
-function picture(a, keep = true) {
+// onSlide: the card around it (diagramcard.js) says which one is showing, so the line under the picture is left out.
+function picture(a, keep = true, onSlide) {
   if (!a.diagram) return null;
   const paths = a.diagram.split(';').map(p => p.trim()).filter(Boolean);
   const caps = (a.diagram_caption || '').split('\n');
@@ -100,15 +103,18 @@ function picture(a, keep = true) {
     const img = h('img', { class: 'diagram', alt: (paths.length > 1 ? caps[i] : a.diagram_caption) || 'Diagram for ' + a.name, loading: 'lazy' });
     if (path.startsWith('diagrams/')) { img.src = path; if (keep && navigator.onLine) fetch(path).catch(() => {}); }
     else diagramSrc(path).then(src => { if (src) img.src = src; });
+    enlargeOnTap(img, i, imgs, i => (paths.length > 1 ? caps[i] : a.diagram_caption) || '', a.name);
     return img;
   };
-  if (paths.length === 1) return one(paths[0], 0);
-  const count = h('div', { class: 'muted diagram-count' }, '1 of ' + paths.length + ' · swipe for more');
+  const imgs = [];
+  if (paths.length === 1) { imgs.push(one(paths[0], 0)); return h('div', {}, imgs[0], !onSlide && h('div', { class: 'muted diagram-count' }, 'Tap to enlarge')); }
+  const count = h('div', { class: 'muted diagram-count' }, '1 of ' + paths.length + ' · swipe for more · tap to enlarge');
   const strip = h('div', { class: 'diagrams', tabindex: '0', 'aria-label': paths.length + ' diagrams', onscroll: e => {
     const i = Math.round(e.target.scrollLeft / Math.max(1, e.target.clientWidth));
-    count.textContent = (i + 1) + ' of ' + paths.length + (i + 1 < paths.length ? ' · swipe for more' : '');
-  } }, paths.map((p, i) => h('figure', {}, one(p, i))));
-  return h('div', {}, strip, count);
+    if (onSlide) return onSlide(Math.min(paths.length - 1, Math.max(0, i)));
+    count.textContent = (i + 1) + ' of ' + paths.length + (i + 1 < paths.length ? ' · swipe for more' : '') + ' · tap to enlarge';
+  } }, paths.map((p, i) => { imgs[i] = one(p, i); return h('figure', {}, imgs[i]); }));
+  return h('div', {}, strip, !onSlide && count);
 }
 
 const playerText = a => a.players_min && a.players_max && a.players_max !== a.players_min ? a.players_min + ' to ' + a.players_max + ' players'
@@ -164,7 +170,7 @@ function activityPeek(a, top) {
     h('div', { class: 'peek-tags' }, shortTag(a.block), a.block2 && shortTag(a.block2), a.kind && h('span', { class: 'muted' }, a.kind)),
     top,
     facts && h('p', { class: 'muted peek-facts' }, facts),
-    a.skills?.length > 0 && h('div', { class: 'peek-skills' }, h('span', { class: 'muted' }, 'Trains'), a.skills.map(t => h('span', { class: 'skill-tag' }, t))),
+    !a.diagram && a.skills?.length > 0 && h('div', { class: 'peek-skills' }, h('span', { class: 'muted' }, 'Trains'), a.skills.map(t => h('span', { class: 'skill-tag' }, t))),
     drafted && h('p', { class: 'muted' }, h('span', { class: 'badge' }, 'Drafted'), ' Field facts or skills not checked yet (editor only).'),
     h('div', { class: 'lib-detail' }, activityDetail(a)));
 }
@@ -179,7 +185,7 @@ function activityBody(a, onCard) {
     a.skills?.length > 0 && h('p', { class: 'muted skill-tags' }, 'Trains: ' + a.skills.join(', '), state.editor && !a.skills_checked && h('span', { class: 'badge' }, 'Drafted')), picture(a),
     part('Objective', a.objective), part(a.coaching_points_2 ? 'Coaching points · ' + blockShort(a.block) : 'Coaching points', a.coaching_points),
     a.block2 && part('Coaching points · ' + blockShort(a.block2), a.coaching_points_2), part('Setup', a.setup), part('Rules', a.rules),
-    part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment));
+    part('Scoring', a.scoring), part('Progressions (harder)', a.progressions), part('Regressions (easier)', a.regressions), part('Equipment', a.equipment), creditLine(a));
 }
 
 // The skill areas an activity trains: those of its block and second block, up to 3. Follows the block pickers.
@@ -199,8 +205,32 @@ function skillPicker(a) {
   return box;
 }
 
+// Where an activity came from. Blank means nobody has said yet, which isn't the same as "my own".
+const SOURCES = { own: 'My own', adapted: 'Adapted', found: 'As I found it' };
+const credited = a => ['adapted', 'found'].includes(a.source_kind) && !!a.source_from;
+const creditText = a => credited(a) ? (a.source_kind === 'adapted' ? 'Adapted from ' : 'From ') + a.source_from : '';
+const creditLine = a => credited(a) && h('div', { class: 'credit' },
+  h('p', {}, a.source_kind === 'adapted' ? 'Adapted from ' : 'From ', /^https?:\/\//i.test(a.source_url || '') ? h('a', { href: a.source_url, target: '_blank', rel: 'noopener noreferrer' }, a.source_from + ' ↗') : a.source_from),
+  a.source_kind === 'adapted' && a.source_change && h('p', {}, 'What changed: ' + a.source_change));
+function sourcePicker(a) {
+  const from = h('input', { name: 'source_from', maxLength: 200, value: a.source_from || '', placeholder: 'A coach, club, course, book or video' });
+  const label = h('span', {}), change = h('label', { class: 'wide' }, 'What did you change? (optional)', h('textarea', { name: 'source_change', rows: 2, maxLength: 500, value: a.source_change || '' }));
+  const more = h('div', { class: 'add src-more' }, h('label', {}, label, from),
+    h('label', {}, 'Link (optional)', h('input', { name: 'source_url', inputMode: 'url', autocapitalize: 'off', maxLength: 490, value: a.source_url || '', placeholder: 'https://' })), change);
+  const show = kind => {
+    more.hidden = !['adapted', 'found'].includes(kind); change.hidden = kind !== 'adapted';
+    label.textContent = kind === 'found' ? 'Where did you find it?' : 'Adapted from';
+  };
+  show(a.source_kind);
+  return h('fieldset', { class: 'wide src-pick' }, h('legend', {}, 'Where did it come from?'),
+    h('div', { class: 'src-ways' }, Object.entries(SOURCES).map(([k, t]) => h('label', {},
+      h('input', { type: 'radio', name: 'source_kind', value: k, checked: a.source_kind === k, onchange: () => show(k) }), h('span', {}, t)))),
+    more);
+}
+
 // New or edit. onSave gets the finished record.
-function activityForm(a, onSave, label, page) {
+// link: { draft } when the form is finishing one. Left out: a draft is made if they draw (or, on the page, start typing a new activity).
+function activityForm(a, onSave, label, page, link = {}) {
   const band = AGE_BAND[(team()?.age_group || '').toLowerCase()];
   const area = (text, name, required, rows = 3) => h('label', { class: 'wide' }, text,
     h('textarea', { name, rows, required, maxLength: 4000, value: a[name] || '' }));
@@ -215,7 +245,10 @@ function activityForm(a, onSave, label, page) {
       h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'levels', value: k, checked: (a.levels || []).includes(k) }), v))),
     skillPicker(a),
     area('Objective: what should players be able to do?', 'objective', true, 2)];
-  const picture = h('label', { class: 'wide' }, a.diagram ? 'Replace the picture' : 'Picture or diagram (a photo of a sketch is fine)', file);
+  link.make = () => { if (!link.draft) { link.draft = newIdea(a.id); link.made?.(link.draft); } return link.draft; };
+  link.fields = () => readForm(form);
+  const drawn = link.off ? null : drawingField(a, file, link);
+  const picture = drawn ? drawn.el : h('label', { class: 'wide' }, 'Replace the picture', file);
   const counts = [num('Minutes', 'minutes'), num('Fewest players', 'players_min'), num('Most players', 'players_max'),
     pick('Space', 'space', [['', 'Not set'], ['quarter', 'Quarter field'], ['half', 'Half field'], ['full', 'Full field']], a.space || '')];
   const ages = h('fieldset', { class: 'wide' }, h('legend', {}, 'Age groups'), AGES.map(k => h('label', { class: 'check' },
@@ -233,11 +266,13 @@ function activityForm(a, onSave, label, page) {
         h('div', {}, Object.entries(THIRDS).map(([k, t]) => h('label', { class: 'check' },
           h('input', { type: 'checkbox', name: 'thirds', value: k, checked: (a.thirds || []).includes(k) }), t))),
         state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'tags_checked', checked: !!a.tags_checked }), 'Field facts checked'));
+  const words = [area('Heading under the diagram (3 to 6 words)', 'headline', false, 1), area('What players do, in one line you could say to them', 'action_line', false, 2)];
   const coaching = [area('Coaching points: what to look for and ask', 'coaching_points', !['break', 'huddle', 'talk'].includes(a.kind)),
     area('Second block (optional): what to look for and ask when it runs in that block\'s practice', 'coaching_points_2')];
   const setup = area('Setup', 'setup'), equipment = area('Equipment', 'equipment', false, 1);
   const runs = [area('Rules', 'rules'), area('Scoring', 'scoring', false, 2)];
   const adjust = [area('Progressions (make it harder)', 'progressions'), area('Regressions (make it easier)', 'regressions')];
+  const source = sourcePicker(a);
   const sec = (title, ...kids) => h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, title), h('div', { class: 'add' }, ...kids));
   // On the page: the basics open, then the Run it sections, one open at a time, each saying what's filled.
   const stageList = [];
@@ -259,40 +294,61 @@ function activityForm(a, onSave, label, page) {
   const points = pointsEditor(a.coaching_points || '');
   const layout = page
     ? [h('section', { class: 'form-sec wide' }, h('div', { class: 'label' }, 'The basics'),
-        h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture)),
+        h('div', { class: 'add' }, basics[0], basics[1], basics[2], basics[3], basics[5], picture, ...words, source)),
       stage('setup', 'Set it up', marks([['Setup', 'setup'], ['Equipment', 'equipment']]), setup, equipment),
       stage('run', 'How it runs', marks([['Rules', 'rules'], ['Scoring', 'scoring']]), ...runs),
-      stage('coach', 'Coaching points', d => { const n = points.count(); return n ? n + (n === 1 ? ' point' : ' points') : 'None yet'; }, points.el, coaching[1]),
+      stage('coach', 'Coaching points', d => { const n = points.count(); return n ? n + (n === 1 ? ' point' : ' points') : 'None yet'; }, points.el, drawn?.jobs, coaching[1]),
       stage('adjust', 'Adjust it', marks([['Easier', 'regressions'], ['Harder', 'progressions']]), adjust[1], adjust[0]),
       stage('more', 'More detail', () => 'Skills, players, minutes, ages, field', basics[4], ...counts, ages, fieldTags)]
-    : [...basics, ...coaching, setup, picture,
+    : [...basics, ...coaching, setup, picture, drawn?.jobs, ...words, source,
       fold('more-' + (a.id || 'new'), { class: 'wide' }, 'More detail (optional)', h('div', { class: 'add' }, ...counts, ages, fieldTags, ...runs, ...adjust, equipment))];
+  // What's missing, said right above the save button. (Reloading the screen to say it would lose an edit.)
+  const problem = h('p', { class: 'warn wide form-problem', role: 'alert' });
   const form = h('form', { class: 'add', onsubmit: e => {
       e.preventDefault();
-      const v = Object.fromEntries(new FormData(e.target));
-      const levels = new FormData(e.target).getAll('levels');
-      const text = k => v[k]?.trim() || null;
-      const number = k => v[k] ? Number(v[k]) : null;
-      if (page && !(v.coaching_points || '').trim() && !['break', 'huddle', 'talk'].includes(a.kind)) throw new Error('Add at least one coaching point.');
-      const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels, objective: v.objective.trim(), coaching_points: v.coaching_points.trim() || null, coaching_points_2: v.block2 && v.block2 !== v.block ? text('coaching_points_2') : null,
-        setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
-        minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
-        space: v.space || null, ages: new FormData(e.target).getAll('ages'),
-        width_yd: number('width_yd'), length_yd: number('length_yd'), anchor: v.anchor || null,
-        full_goals: v.full_goals === '' || v.full_goals === undefined ? null : Number(v.full_goals), small_goals: v.small_goals === '' || v.small_goals === undefined ? null : Number(v.small_goals),
-        keeper: v.keeper === 'yes', zones: new FormData(e.target).getAll('zones'), thirds: new FormData(e.target).getAll('thirds'),
-        skills: new FormData(e.target).getAll('skills'),
-        ...(state.editor && { tags_checked: v.tags_checked === 'on', skills_checked: v.skills_checked === 'on' }) };
-      if (rec.skills.length > 3) throw new Error('Pick up to 3 skills it trains.');
+      problem.textContent = '';
+      const stop = (text, el) => { problem.textContent = text; (el || problem).scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); };
+      const rec = readForm(e.target);
+      if (page && !rec.coaching_points && !['break', 'huddle', 'talk'].includes(a.kind)) return stop('Add at least one coaching point.');
+      if (drawn?.doc() && !file.files[0]) { rec.drawing = drawn.doc(); link.same = drawn.samePictures(); }
+      if (['adapted', 'found'].includes(rec.source_kind) && !rec.source_from) return stop('Say who or what it came from, or pick My own.')
+      if (rec.skills.length > 3) return stop('Pick up to 3 skills it trains.');
       if (!rec.zones.length) rec.zones = null;
       if (!rec.thirds.length) rec.thirds = null;
-      if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) throw new Error('Fewest players is more than most players.');
+      if (rec.players_min && rec.players_max && rec.players_min > rec.players_max) return stop('Fewest players is more than most players.');
       e.target.querySelector('button.primary').disabled = true;
-      keepPlace(() => onSave(rec, file.files[0]), 'Activity saved.');
+      keepPlace(async () => {
+        await onSave(rec, file.files[0], link.same);
+        if (link.draft) dropIdea(link.draft);
+      }, 'Activity saved.');
     } },
-    ...layout,
+    ...layout, problem,
     h('button', { class: 'primary' }, label || 'Save activity'));
+  // A new activity is a draft from the first word, so leaving the page never loses it.
+  const keep = () => { const d = link.make(); d.fields = readForm(form); saveIdea(d); };
+  if (page && !a.id) { form.addEventListener('input', keep); form.addEventListener('change', keep); }
   return form;
+}
+
+// What the form holds, in the activity's own field names.
+function readForm(form) {
+  const data = new FormData(form), v = Object.fromEntries(data);
+  const text = k => v[k]?.trim() || null;
+  const number = k => v[k] ? Number(v[k]) : null;
+  const borrowed = ['adapted', 'found'].includes(v.source_kind);
+  const rec = { name: v.name.trim(), block: v.block, block2: v.block2 && v.block2 !== v.block ? v.block2 : null, levels: data.getAll('levels'), objective: v.objective.trim(), coaching_points: text('coaching_points'), coaching_points_2: v.block2 && v.block2 !== v.block ? text('coaching_points_2') : null,
+    headline: text('headline'), action_line: text('action_line'), setup: text('setup'), rules: text('rules'), scoring: text('scoring'), progressions: text('progressions'), regressions: text('regressions'), equipment: text('equipment'),
+    minutes: number('minutes'), players_min: number('players_min'), players_max: number('players_max'),
+    space: v.space || null, ages: data.getAll('ages'),
+    width_yd: number('width_yd'), length_yd: number('length_yd'), anchor: v.anchor || null,
+    full_goals: v.full_goals === '' || v.full_goals === undefined ? null : Number(v.full_goals), small_goals: v.small_goals === '' || v.small_goals === undefined ? null : Number(v.small_goals),
+    keeper: v.keeper === 'yes', zones: data.getAll('zones'), thirds: data.getAll('thirds'),
+    skills: data.getAll('skills'),
+    // A credit only goes with adapted or found, and what changed only with adapted, so a changed mind leaves nothing behind.
+    source_kind: v.source_kind || null, source_from: borrowed ? text('source_from') : null, source_change: v.source_kind === 'adapted' ? text('source_change') : null,
+    source_url: borrowed && text('source_url') ? (/^https?:\/\//i.test(text('source_url')) ? text('source_url') : 'https://' + text('source_url')) : null,
+    ...(state.editor && { tags_checked: v.tags_checked === 'on', skills_checked: v.skills_checked === 'on' }) };
+  return rec;
 }
 
 // Coaching points as pairs: what to look for, and the question to ask. Saved as "cue Ask: question" lines,
@@ -328,12 +384,23 @@ function pointsEditor(text) {
 }
 
 // Saves a new or edited activity for this team (or for the club when teamId is null).
-async function saveActivity(rec, file, { id, teamId, clubId, extra }) {
+async function saveActivity(rec, file, { id, teamId, clubId, extra, same }) {
   if (file) {
     const path = (teamId || 'club/' + clubId) + '/' + crypto.randomUUID() + '.jpg';
     await q(db.storage.from('diagrams').upload(path, await shrink(file), { contentType: 'image/jpeg' }));
     rec.diagram = path;
     rec.diagram_caption = null;
+    delete rec.drawing; // the database clears the old one (migration 073)
+  } else if (rec.drawing && !same) {
+    // One picture per stage, so every screen (and a practice with no signal) shows it like any other diagram.
+    const pics = await drawingPictures(rec.drawing);
+    const paths = await Promise.all(pics.map(async p => {
+      const path = (teamId || 'club/' + clubId) + '/' + crypto.randomUUID() + '.png';
+      await q(db.storage.from('diagrams').upload(path, p.blob, { contentType: 'image/png' }));
+      return path;
+    }));
+    rec.diagram = paths.join(';');
+    rec.diagram_caption = pics.length > 1 ? pics.map(p => p.label).join('\n') : null;
   }
   if (id) { await q(db.from('activities').update(rec).eq('id', id)); return id; }
   const row = await q(db.from('activities').insert({ ...rec, ...extra, club_id: clubId, team_id: teamId }).select('id').single());
@@ -346,9 +413,10 @@ const newActivityDefaults = () => ({ team: state.teamId, club: team().club_id,
 
 async function libraryView() {
   // upcoming: practices this coach can add to, for "Add to a practice" on each card.
-  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs] = await Promise.all([libraryRows(), coachNames(), loadUpdates(),
+  const [rows, names, updates, pastNotes, favorites, upcoming, allProgs, myDrafts] = await Promise.all([libraryRows(state.editor), coachNames(), loadUpdates(),
     onTeam() ? activityNotes() : new Map(), teamFavorites(), onTeam() ? practicesToPlan() : [],
-    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name'))]);
+    q(db.from('progressions').select('*,progression_steps(position,activity_id)').eq('club_id', team().club_id).order('name')),
+    onTeam() ? loadIdeas() : []]);
   const f = state.filters;
   if (f.age === undefined) f.age = null; // null: this team's age group
   const band = AGE_BAND[(team().age_group || '').toLowerCase()];
@@ -367,23 +435,39 @@ async function libraryView() {
         : !(f.gear === 'none' ? /goal/i : /full.?size goal/i).test(a.equipment || '')))
       && (!f.anchor || (f.anchor === 'goal' ? ['goal', 'box'].includes(a.anchor) : a.anchor === f.anchor))
       && (!f.favorites || favorites.has(a.id))
+      && (!f.source || (f.source === 'none' ? !a.source_kind : f.source === 'own' ? a.source_kind === 'own' : ['adapted', 'found'].includes(a.source_kind)))
       && (!f.kind || KIND_SHAPE[(a.kind || '').toLowerCase()] === f.kind)
       && viewFits(a)
       && activityMatches(a, text))
       .sort((x, y) => favorites.has(y.id) - favorites.has(x.id));
+    filters.hidden = blockRow.hidden = state.libView === 'drafts';
+    if (state.libView === 'drafts') {
+      const match = d => ideaName(d).toLowerCase().includes(text) || (d.note || '').toLowerCase().includes(text);
+      const mine = listIdeas().filter(match), waiting = waitingIdeas().filter(match);
+      list.replaceChildren(h('p', { class: 'muted count-line' }, 'Only you can see your drafts.'), ...mine.map(d => draftCard(d, () => { drawChips(); })),
+        ...(waiting.length ? [h('h3', {}, 'Waiting on an activity'), h('p', { class: 'muted' }, 'Open one, check it, then Save changes to put it on the activity.'), ...waiting.map(d => draftCard(d, () => { drawChips(); }))] : []));
+      return;
+    }
     if (state.libView === 'progressions') {
       const found = progItems.filter(x => (!text || (x.pr.name + ' ' + x.steps.map(a => a.name).join(' ')).toLowerCase().includes(text))
         && (!state.blockFilter || x.steps.some(a => inBlock(a, state.blockFilter))));
       list.replaceChildren(h('p', { class: 'muted count-line' }, found.length + (found.length === 1 ? ' progression' : ' progressions')),
-        ...found.map(x => x.el), mayBuild ? progressionBuilder(rows.filter(a => !a.retired_at && a.status !== 'requested')) : null);
+        ...found.map(x => x.el), mayBuild ? progressionBuilder(rows.filter(a => !a.retired_at && !a.draft && a.status !== 'requested')) : null);
       return;
     }
     list.replaceChildren(h('p', { class: 'muted count-line' }, shown.length + (shown.length === 1 ? ' activity' : ' activities')), ...shown.map(card));
   };
   // The same filter chips as Session Builder's library panel.
-  const VIEWS_LIB = { all: 'All', warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites' };
-  const viewFits = a => ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
-    favorites: favorites.has(a.id) })[state.libView || 'all'] ?? true;
+  const draftCount = rows.filter(a => a.draft && !a.retired_at).length;
+  // Added in the app by you. Library activities carry the name of whoever's sign-in brought them in, so those don't count.
+  const madeByMe = a => a.created_by === state.user.id && !a.slug && !a.retired_at && a.status !== 'requested';
+  const anyMine = rows.some(madeByMe);
+  if (state.libView === 'mine' && !anyMine || state.libView === 'review' && !draftCount || state.libView === 'drafts' && !myDrafts.length && !waitingIdeas().length) state.libView = 'all';
+  // Only the library editor has drafts: activities the miner built that are not approved yet.
+  const VIEWS_LIB = { all: 'All', ...((myDrafts.length > 0 || waitingIdeas().length > 0) && { drafts: 'My drafts' }), ...(anyMine && { mine: 'My activities' }), warmup: 'Warm-ups', opening: 'Opening', progressions: 'Progressions', closing: 'Closing', favorites: 'Favorites',
+    ...(state.editor && draftCount > 0 && { review: 'Needs review (' + draftCount + ')' }) };
+  const viewFits = a => (state.libView === 'review') === !!a.draft && ({ warmup: inBlock(a, 'warmup'), opening: a.kind === 'opening SSG', closing: inBlock(a, 'scrimmage') || a.kind === 'huddle',
+    favorites: favorites.has(a.id), mine: madeByMe(a) })[state.libView || 'all'] !== false;
   const card = a => {
     const mine = a.created_by === state.user.id;
     const canEdit = a.team_id ? isHead() || mine : isDoc();
@@ -393,7 +477,7 @@ async function libraryView() {
       onclick: e => { e.preventDefault(); keepPlace(() => q(starred
         ? db.from('activity_favorites').delete().eq('team_id', state.teamId).eq('activity_id', a.id)
         : db.from('activity_favorites').insert({ team_id: state.teamId, activity_id: a.id }))); } }, starred ? '★' : '☆');
-    const canAdd = onTeam() && a.status === 'approved' && !a.retired_at && upcoming.length > 0;
+    const canAdd = onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && upcoming.length > 0;
     // Add opens the card at its practice picker (or drag the card onto a practice in the tray).
     const add = canAdd && h('button', { type: 'button', class: 'secondary small act-add', onclick: e => {
       e.preventDefault();
@@ -410,7 +494,8 @@ async function libraryView() {
         meta && h('span', { class: 'muted act-meta' }, meta),
         h('span', { class: 'act-tags' },
           step && h('span', { class: 'muted' }, 'Step ' + step.n + ' of ' + step.name),
-          a.retired_at && h('span', { class: 'tag' }, 'Retired'),
+          a.draft && h('span', { class: 'badge' }, 'Needs review'),
+          a.retired_at && h('span', { class: 'tag' }, a.draft ? 'Rejected' : 'Retired'),
           a.status === 'proposed' && h('span', { class: 'tag' }, 'from ' + (names.get(a.created_by) || 'a coach')),
           a.team_id && h('span', { class: 'badge' }, 'Our team'),
           updates.has(a.id) && h('span', { class: 'badge update' }, 'Update available'),
@@ -418,13 +503,18 @@ async function libraryView() {
       updates.has(a.id) && (isDoc() ? updatePanel(a, updates.get(a.id)) : h('p', { class: 'muted' }, 'A newer version is out. Your director of coaching can take it.')),
       notesLine(pastNotes.get(a.id), names, 'lib-notes-' + a.id),
       h('div', { class: 'lib-detail' }, activityDetail(a)),
+      a.draft && state.editor && !a.retired_at && h('div', { class: 'lib-actions' },
+        h('button', { class: 'primary', onclick: () => { if (!confirm('Approve ' + a.name + ' and send it to every club?')) return;
+          keepPlace(async () => { await q(db.rpc('approve_draft', { p_activity: a.id })); }, 'Approved and sent to every club.'); } }, 'Approve'),
+        h('button', { class: 'link', onclick: () => { if (!confirm('Reject ' + a.name + '? It stays out of the library. You can bring it back from Retired.')) return;
+          keepPlace(() => q(db.from('activities').update({ retired_at: new Date().toISOString() }).eq('id', a.id)), 'Rejected.'); } }, 'Reject')),
       a.status === 'proposed' && isHead() && h('button', { class: 'primary', onclick: () => keepPlace(
         () => q(db.from('activities').update({ status: 'approved' }).eq('id', a.id)), 'Added to the team library.') }, 'Approve for the team'),
       // One row of actions: add it to a practice, share it, edit or retire it.
       h('div', { class: 'lib-actions' },
-        onTeam() && a.status === 'approved' && !a.retired_at && addToPractice(a, upcoming),
-        onTeam() && a.status === 'approved' && !a.retired_at && shareToFeed(a),
-        canEdit && h('button', { type: 'button', class: 'link', onclick: () => { state.editActivity = a.id; goTo('activity'); } }, 'Edit'),
+        onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && addToPractice(a, upcoming),
+        onTeam() && a.status === 'approved' && !a.draft && !a.retired_at && shareToFeed(a),
+        canEdit && h('button', { type: 'button', class: 'link', onclick: () => { Object.assign(state, { editActivity: a.id, draftId: null }); goTo('activity'); } }, 'Edit'),
         canEdit && h('button', { class: 'link', onclick: () => {
         const retire = !a.retired_at;
         if (retire && !confirm('Retire ' + a.name + '? It leaves the library and new picks. Past sessions keep it.')) return;
@@ -432,18 +522,26 @@ async function libraryView() {
           retire ? 'Retired.' : 'Back in the library.');
       } }, a.retired_at ? 'Bring it back' : 'Retire')),
       // Only the library editor: send this activity to every club.
-      state.editor && h('div', { class: 'editor-line' }, publishButton(a)));
+      state.editor && !a.draft && h('div', { class: 'editor-line' }, publishButton(a)));
   };
 
   const search = h('input', { type: 'search', class: 'lib-search', placeholder: 'Search activities and progressions', 'aria-label': 'Search activities and progressions', value: state.search || '',
     oninput: e => { state.search = e.target.value; draw(); } });
   const viewRow = h('div', { class: 'chips lib-filters', role: 'group', 'aria-label': 'Show' });
-  const blockRow = h('div', { class: 'chips lib-blocks', role: 'group', 'aria-label': 'Block' });
+  // Blocks by their full names: one menu on a phone, where they don't fit in a row, and buttons everywhere else.
+  const setBlock = k => { state.blockFilter = k; drawChips(); draw(); };
+  const libBlocks = Object.keys(BLOCKS).filter(isBlock);
+  const blockPick = h('select', { class: 'lib-block-pick', name: 'block', 'aria-label': 'Block', onchange: e => setBlock(e.target.value) },
+    h('option', { value: '' }, 'All blocks'), libBlocks.map(k => h('option', { value: k }, BLOCKS[k])));
+  const blockChips = h('div', { class: 'chips lib-block-chips', role: 'group', 'aria-label': 'Block' });
+  const blockRow = h('div', { class: 'lib-blocks' }, blockPick, blockChips);
   const drawChips = () => {
     viewRow.replaceChildren(...Object.entries(VIEWS_LIB).map(([k, label]) => h('button', { type: 'button', class: 'chip',
       'aria-pressed': String((state.libView || 'all') === k), onclick: () => { state.libView = k; drawChips(); draw(); } }, label)));
-    blockRow.replaceChildren(...Object.keys(BLOCKS).filter(isBlock).map(k => h('button', { type: 'button', class: 'chip bk-chip bk-' + k, title: BLOCKS[k],
-      'aria-pressed': String(state.blockFilter === k), onclick: () => { state.blockFilter = state.blockFilter === k ? '' : k; drawChips(); draw(); } }, blockShort(k))));
+    blockPick.value = state.blockFilter || '';
+    blockPick.className = 'lib-block-pick' + (state.blockFilter ? ' on bk-' + state.blockFilter : '');
+    blockChips.replaceChildren(...libBlocks.map(k => h('button', { type: 'button', class: 'chip bk-chip bk-' + k,
+      'aria-pressed': String(state.blockFilter === k), onclick: () => setBlock(state.blockFilter === k ? '' : k) }, BLOCKS[k])));
   };
   const filter = (label, key, options) => {
     const el = pick(label, key, options, key === 'age' ? age() : f[key] || '');
@@ -457,7 +555,8 @@ async function libraryView() {
     filter('Players I have', 'players', [['', 'Any number'], ...Array.from({ length: 21 }, (_, i) => [i + 2, i + 2])]),
     filter('Length', 'minutes', [['', 'Any length'], [10, '10 min or less'], [15, '15 min or less'], [20, '20 min or less']]),
     filter('Goals', 'gear', [['', 'Any setup'], ['full', 'No full-size goal'], ['none', 'No goals at all']]),
-    filter('Set up at', 'anchor', [['', 'Anywhere or not'], ['anywhere', 'Anywhere on the field'], ['goal', 'A goal end or the box'], ['corner', 'A corner'], ['wide', 'The touchline']])));
+    filter('Set up at', 'anchor', [['', 'Anywhere or not'], ['anywhere', 'Anywhere on the field'], ['goal', 'A goal end or the box'], ['corner', 'A corner'], ['wide', 'The touchline']]),
+    filter('Where it came from', 'source', [['', 'Any'], ['none', 'Not filled in yet'], ['other', 'Someone else'], ['own', 'Our own']])));
   const retired = (isHead() || isDoc() || state.editor) && rows.some(a => a.retired_at) && h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.showRetired,
     onchange: e => { state.showRetired = e.target.checked; draw(); } }), 'Show retired');
   if (retired) filters.lastChild.append(retired);
@@ -497,7 +596,7 @@ async function libraryView() {
   draw();
   const tray = onTeam() ? await practiceTray(upcoming, rows) : null;
   // New activity sits in the page header, on the right.
-  state.head = { title: 'Library', action: onTeam() && h('button', { type: 'button', class: 'primary', onclick: () => { state.editActivity = null; goTo('activity'); } },
+  state.head = { title: 'Library', action: onTeam() && h('button', { type: 'button', class: 'primary', onclick: () => { Object.assign(state, { editActivity: null, draftId: null, byDetails: false }); goTo('activity'); } },
     '+ New activity') };
   return [h('div', { class: 'lib-layout' + (tray ? ' with-tray' : '') }, h('div', { class: 'lib-main' },
     waiting > 0 && isDoc() && h('p', { class: 'update-note' }, waiting + (waiting === 1 ? ' activity has' : ' activities have') + ' an update available. Look for the orange tag.'),
@@ -506,20 +605,62 @@ async function libraryView() {
     list), tray)];
 }
 
-// New activity and Edit: a page of its own, in the same order as the Run it card.
+// Drafts: ideas that aren't in the library yet. Only their author sees them.
+const ideaName = d => d.fields?.name || (d.drawing?.name !== 'Untitled diagram' && d.drawing?.name) || 'Untitled draft';
+const openDraft = d => { Object.assign(state, d.activity_id ? { editActivity: d.activity_id, draftId: null } : { editActivity: null, draftId: d.id }); goTo('activity'); };
+function draftCard(d, onDelete) {
+  const el = h('div', { class: 'card draft-card' });
+  const when = new Date(d.edited).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const show = () => el.replaceChildren(
+    h('button', { type: 'button', class: 'draft-open', onclick: () => openDraft(d) }, drawingThumb(d.drawing),
+      h('span', {}, h('strong', {}, ideaName(d)), d.note && h('span', {}, d.note), h('span', { class: 'muted' }, (d.activity_id ? 'New drawing, not on the activity yet · ' : 'Draft · ') + when))),
+    h('button', { type: 'button', class: 'link', 'aria-label': 'Delete draft: ' + ideaName(d), onclick: () => {
+      dropIdea(d); onDelete?.();
+      el.replaceChildren(h('span', { class: 'grow' }, ideaName(d) + ' deleted.'), h('button', { type: 'button', class: 'link', onclick: () => { dropIdea(d, false); show(); onDelete?.(); } }, 'Undo'));
+      el.querySelector('button').focus();
+    } }, 'Delete'));
+  show();
+  return el;
+}
+
+// New activity, Edit, and finishing a draft: a page of its own, in the same order as the Run it card.
 async function activityPage() {
   const id = state.editActivity;
-  const a = id ? (await q(db.from('activities').select('*').eq('id', id)))[0] : {};
-  if (id && !a) { goTo('library'); return []; }
-  const back = h('button', { type: 'button', class: 'link back-link', onclick: () => goTo('library') }, '‹ Library');
-  const form = activityForm(a, async (rec, file) => {
-    if (id) await saveActivity(rec, file, { id, teamId: a.team_id, clubId: a.club_id });
+  const [found] = await Promise.all([id ? q(db.from('activities').select('*').eq('id', id)) : [{}], loadIdeas()]);
+  if (id && !found[0]) { goTo('library'); return []; }
+  const draft = id ? ideaFor(id) : ideas.all.get(state.draftId);
+  if (!id && state.draftId && (!draft || draft.gone)) state.draftId = null;
+  const open = !id && state.draftId ? draft : null;
+  const a = id ? found[0] : { ...open?.fields };
+  const back = h('button', { type: 'button', class: 'link back-link', onclick: () => { if (state.draftId) state.libView = 'drafts'; goTo('library'); } }, '\u2039 Library');
+  if (!id && !open && !state.byDetails) return newActivityStart(back);
+
+  const status = h('span', { class: 'draft-status', role: 'status' }, open ? ideaStatus().join(' ') : '');
+  const about = h('div', { class: 'draft-about', hidden: !open }, h('p', {}, h('strong', {}, 'Draft. '), 'Only you can see it. Stop any time and finish it later. ', status),
+    h('label', {}, 'Note to self (optional)', h('input', { maxLength: 300, value: open?.note || '', placeholder: 'What was the idea?', oninput: e => { const d = link.make(); d.note = e.target.value.trim() || null; saveIdea(d); } })));
+  const link = { draft: id ? draft : open, made: d => { if (id) return; state.draftId = d.id; about.hidden = false; settlePlace(); } };
+  const form = activityForm(a, async (rec, file, same) => {
+    if (id) await saveActivity(rec, file, { same, id, teamId: a.team_id, clubId: a.club_id });
     else { const d = newActivityDefaults(); await saveActivity(rec, file, { teamId: d.team, clubId: d.club, extra: d.extra }); }
-    state.editActivity = null;
+    Object.assign(state, { editActivity: null, draftId: null, byDetails: false });
+    if (state.libView === 'drafts') state.libView = 'all';
     goTo('library');
-  }, id ? 'Save changes' : 'Save activity', true);
-  return [h('h1', {}, id ? 'Edit ' + a.name : 'New activity'), back,
-    h('div', { class: 'card activity-page' }, form)];
+  }, id ? 'Save changes' : 'Add to the library', true, link);
+  const unsaved = id && draft?.drawing && h('p', { class: 'update-note' }, 'Your changes to the drawing from ' + new Date(draft.edited).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + " aren't on this activity until you save. ",
+    h('button', { type: 'button', class: 'link', onclick: () => { dropIdea(draft); render(); } }, 'Throw it away'));
+  return [h('h1', {}, id ? 'Edit ' + a.name : open ? 'Finish your draft' : 'New activity'), back, unsaved,
+    h('div', { class: 'card activity-page' }, !id && about, form)];
+}
+
+// Two ways in: some nights it starts with a picture, some nights with a name.
+function newActivityStart(back) {
+  const drawFirst = () => sketchIdea(null, d => { if (d) { state.draftId = d.id; render(); } });
+  const way = (title, says, onclick) => h('button', { type: 'button', class: 'card start-way', onclick }, h('strong', {}, title), h('span', { class: 'muted' }, says));
+  const mine = listIdeas().slice(0, 3);
+  return [h('h1', {}, 'New activity'), back,
+    h('div', { class: 'start-ways' }, way('Draw it first', 'Get the idea down. Name it and fill in the rest whenever you like.', drawFirst),
+      way('Start with the details', 'Name, question and coaching points first. Draw it when you get there.', () => { state.byDetails = true; render(); })),
+    mine.length > 0 && h('h3', {}, 'Or pick up a draft'), mine.map(d => draftCard(d))];
 }
 
 // New team activities that were run and commented on, waiting for the DOC.
@@ -542,10 +683,10 @@ async function reviewView() {
       h('div', { class: 'muted' }, [c.difficulty && DIFFICULTY[c.difficulty], c.objective && 'Coaching points: ' + REACHED[c.objective]].filter(Boolean).join(' · ')),
       h('div', {}, c.comment))),
     fold('review-' + a.id, {}, 'Tidy it up and add to the club library', activityForm(a, async (rec, file) => {
-      const copy = { diagram: a.diagram, diagram_caption: a.diagram_caption, space: a.space, kind: a.kind, ages: a.ages, ...rec };
+      const copy = { diagram: a.diagram, diagram_caption: a.diagram_caption, space: a.space, kind: a.kind, ages: a.ages, drawing: a.drawing, ...rec };
       await saveActivity(copy, file, { teamId: null, clubId: a.club_id, extra: { origin_id: a.id, status: 'approved', created_by: state.user.id } });
       await decide(a, 'added');
-    }, 'Add to club library')),
+    }, 'Add to club library', false, { off: true })),
     h('button', { class: 'link', onclick: () => keepPlace(() => decide(a, 'kept'), 'Kept with the team.') }, 'Keep with the team only'));
 
   return [h('h1', {}, 'Review'),
@@ -626,6 +767,7 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
     if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
     await q(mine ? db.from('feedback').update(next).eq('id', mine.id)
       : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
+    tried('reflect');
     if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
     if (post) await q(db.from('posts').insert(post));
   }));
@@ -840,7 +982,7 @@ async function addToSession(sessionId, a) {
     q(db.from('practice_routine').select('activity_id,place').eq('team_id', state.teamId))]);
   if (!['break', 'talk'].includes(a.kind) && have.some(x => x.activity_id === a.id)) throw new Error(a.name + ' is already in that practice.');
   if (!isHead()) return q(db.from('session_activities').insert({ session_id: sessionId, team_id: state.teamId, activity_id: a.id,
-    status: 'requested', requested_by: state.user.id, owner_id: state.user.id }));
+    status: 'requested', requested_by: state.user.id, owner_id: state.user.id })).then(r => { tried('suggest'); return r; });
   const list = inOrder(have.filter(x => x.status === 'approved'));
   const closers = new Set(routine.filter(r => r.place === 'end').map(r => r.activity_id));
   let n = list.length;

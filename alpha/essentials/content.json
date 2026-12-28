@@ -1,0 +1,696 @@
+{
+ "u10": {
+  "weeks": [
+   {
+    "week": 1,
+    "focus": "Playing under pressure",
+    "block": "ball",
+    "opening": {
+     "slug": "3v3-beat-your-player-bonus",
+     "note": "Beat a defender, then score for double points"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "Call a number, and that many run in to play"
+      },
+      "b": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "One against one: get past them, then score"
+      }
+     },
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "Same game, now one team has a player up"
+      },
+      "b": {
+       "slug": "shrinking-field",
+       "note": "A small game on a field that keeps getting skinnier"
+      }
+     }
+    ],
+    "why": "Help players keep the ball and make decisions when a defender gets close.",
+    "ask": "Did your players keep the ball when a defender got close?",
+    "idea": "keeping the ball when a defender gets close"
+   },
+   {
+    "week": 2,
+    "focus": "Look before the ball arrives",
+    "block": "ball",
+    "opening": {
+     "slug": "3v3-four-goals",
+     "note": "Look up to find the open goal"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "You know this one. Make it a bit harder"
+      },
+      "b": {
+       "slug": "rondo",
+       "note": "Spread out and turn to see the field"
+      }
+     },
+     {
+      "a": {
+       "slug": "shrinking-field",
+       "note": "Same game. This time praise good defending"
+      },
+      "b": {
+       "slug": "rondo",
+       "note": "If passing is going well, add a defender"
+      }
+     }
+    ],
+    "why": "Help players check around them early, so their first touch goes somewhere useful.",
+    "ask": "Did your players look up before the ball got to them?",
+    "idea": "looking up before the ball arrives"
+   },
+   {
+    "week": 3,
+    "focus": "Pass and move",
+    "block": "teammates",
+    "opening": {
+     "slug": "4v4-pass-and-move",
+     "note": "Pass, then move"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "A familiar game to get everyone moving"
+      },
+      "b": {
+       "slug": "gates-passing",
+       "note": "Pass, then find a new space"
+      }
+     },
+     {
+      "a": {
+       "slug": "gates-passing",
+       "note": "Same game. Players call a name before passing"
+      },
+      "b": {
+       "slug": "gates-passing-triangle",
+       "note": "Tell your partner where you’re going before you pass"
+      }
+     }
+    ],
+    "why": "Help players discover how moving after a pass creates another chance to receive.",
+    "ask": "Did your players start moving after they passed?",
+    "idea": "moving after they pass"
+   },
+   {
+    "week": 4,
+    "focus": "Passing together",
+    "block": "teammates",
+    "opening": {
+     "slug": "3v3-give-and-go-bonus",
+     "note": "Pass and run to get it back"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "gates-passing-triangle",
+       "note": "Count the passes and try to beat your score"
+      },
+      "b": {
+       "slug": "numbers-passing",
+       "note": "Know your next pass before the ball arrives"
+      }
+     },
+     {
+      "a": {
+       "slug": "numbers-passing",
+       "note": "Add a second ball to speed up decisions"
+      },
+      "b": {
+       "slug": "2v2-to-endlines-attacking",
+       "note": "Dribble at the defender, then pass to your teammate"
+      }
+     }
+    ],
+    "why": "Help players use a teammate to get past a defender: pass, run, get it back.",
+    "ask": "Did your players pass and run to get it back?",
+    "idea": "passing and running to get it back"
+   },
+   {
+    "week": 5,
+    "focus": "Using the extra player",
+    "block": "teammates",
+    "opening": {
+     "slug": "5v4-with-a-floater",
+     "note": "Find the extra player"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "2v2-to-endlines-attacking",
+       "note": "Ask: should you pass or keep going?"
+      },
+      "b": {
+       "slug": "3v2-to-goal",
+       "note": "Spread out, draw the defender, pass around them"
+      }
+     },
+     {
+      "a": {
+       "slug": "3v2-to-goal",
+       "note": "Cheer every pass that beats a defender"
+      },
+      "b": {
+       "slug": "five-goal-game",
+       "note": "If one goal is blocked, try another"
+      }
+     }
+    ],
+    "why": "Help players spot when they have one more than the other team, then go and score.",
+    "ask": "Did your players find the free teammate?",
+    "idea": "finding the free teammate"
+   },
+   {
+    "week": 6,
+    "focus": "Defending together",
+    "block": "defending",
+    "opening": {
+     "slug": "3v3-pressure-and-cover",
+     "note": "One goes to the ball, the others back them up"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "flying-numbers",
+       "note": "A familiar game to get everyone moving"
+      },
+      "b": {
+       "slug": "approach-delay",
+       "note": "Run up fast, slow down, stand sideways"
+      }
+     },
+     {
+      "a": {
+       "slug": "approach-delay",
+       "note": "Add a helper who calls out “I’ve got you”"
+      },
+      "b": {
+       "slug": "pressure-cover-3v3",
+       "note": "One goes to the ball, one backs up, one watches the far side"
+      }
+     }
+    ],
+    "why": "Help players know when to pressure the ball and when to back up a teammate.",
+    "ask": "Did one player pressure while a teammate backed them up?",
+    "idea": "pressuring and backing each other up"
+   },
+   {
+    "week": 7,
+    "focus": "Staying close as a team",
+    "block": "defending",
+    "opening": {
+     "slug": "4v4-two-in-the-final-third",
+     "note": "Get more players back than they bring forward"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "pressure-cover-3v3",
+       "note": "Cheer every player who steps in to help"
+      },
+      "b": {
+       "slug": "shadow-marking",
+       "note": "Stay between your player and the goal. Watch both"
+      }
+     },
+     {
+      "a": {
+       "slug": "shadow-marking",
+       "note": "Same game. Swap who marks whom"
+      },
+      "b": {
+       "slug": "squeeze-the-space",
+       "note": "Squeeze the middle, move together, block the shot"
+      }
+     }
+    ],
+    "why": "Help players pick someone up and stay near each other without the ball.",
+    "ask": "Did your players stay close and pick someone up?",
+    "idea": "staying close and picking someone up"
+   },
+   {
+    "week": 8,
+    "focus": "Coach’s choice",
+    "block": "ball",
+    "coach_choice": true,
+    "why": "Go back to the games your players love, or the idea they still need.",
+    "ask": "Did your players use something you’ve been working on?",
+    "idea": "using what you’ve worked on"
+   }
+  ],
+  "closing": {
+   "name": "7v7 game",
+   "minutes": 33,
+   "text": "The biggest game of the session. Full 7v7, goalkeepers if you have them, and rotate who goes in goal. Let it run without stopping. Watch for this week’s idea showing up without being asked.",
+   "ask": "Was there a moment today where you and a teammate figured something out together?",
+   "say": "Show me what you’ve been working on."
+  },
+  "watch": [
+   {
+    "title": "Players move after passing",
+    "text": "The give-and-go instinct is forming. Any session where players pass and then stand still is a session where that habit is not developing."
+   },
+   {
+    "title": "Body shape opens to the field",
+    "text": "Players receive with hips at 45-90 degrees toward goal. Name it when you see it. This takes years to become automatic."
+   },
+   {
+    "title": "2v1 situations recognized",
+    "text": "Players start to sense when a teammate is free. They don't always use it yet. The recognition is the first step."
+   },
+   {
+    "title": "Players talk to each other",
+    "text": "Even one player calling for the ball is a win. Communication starts with the simplest signal."
+   },
+   {
+    "title": "High energy across both practices",
+    "text": "Two practices a week is twice the chance to build habits. Keep both varied and active. The second builds on the first."
+   },
+   {
+    "title": "Coach with intention",
+    "text": "Pick one thing to look for before the session starts. Watch for it. When it happens, ask one good question. That beats a dozen instructions from the sideline."
+   }
+  ],
+  "parents": {
+   "intro": "Before practice, take 30 seconds and tell parents:",
+   "teammates": "Today we are working on passing and moving: making a pass and then finding space to get it back. The most helpful thing you can do is cheer when they pass to a teammate, especially if they then keep running."
+  },
+  "cards": {
+   "3v3-beat-your-player-bonus": {
+    "setup": [
+     "Mark a field about 30 by 25 yards.",
+     "Small goals or cone goals at each end. No goalkeepers.",
+     "3 against 3. Extra players wait on the side."
+    ],
+    "play": [
+     "A goal is 1 point.",
+     "Dribble past a defender and score within about 5 seconds: 2 points.",
+     "Passing is always fine. Kick in from the side.",
+     "Swap players after each goal. First team to 5."
+    ],
+    "say": "When you have room, can you take your player on?",
+    "watch": "Players speeding up after they get past.",
+    "adjust": [
+     "Too hard? The dribbler gets two touches before anyone can defend.",
+     "Too easy? Only double if they get past on the outside, toward the sideline.",
+     "Waiting players restless? Have them call out when a dribble beats a defender.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "flying-numbers": {
+    "setup": [
+     "Mark a field with a small goal on each side.",
+     "Two teams wait along the sideline, one on each side of you."
+    ],
+    "play": [
+     "Call out numbers, like “Two against two!” or “Two against one!”",
+     "Send in a ball. Those players run in and score in either goal.",
+     "After a goal, or the ball goes out, send in new players."
+    ],
+    "say": "When someone gets close, where can you go?",
+    "watch": "Players moving the ball away from the defender.",
+    "adjust": [
+     "Too hard? Give one team an extra player.",
+     "Too easy? Give each team one goal to attack.",
+     "Waiting too long? Call bigger numbers, like 3 against 3.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "1v1-to-endlines-goals": {
+    "setup": [
+     "A small box and one ball for each pair.",
+     "A small cone goal on each end line.",
+     "Run all the boxes at the same time."
+    ],
+    "play": [
+     "One against one.",
+     "Score by dribbling over the other player’s end line, or shooting into their goal below knee height.",
+     "Start again quickly. Change partners now and then."
+    ],
+    "say": "Can you get the defender moving one way, then go the other?",
+    "watch": "Changes of speed and direction.",
+    "adjust": [
+     "Too hard? Make the box wider.",
+     "Too easy? Take the goals away, so they have to reach the line.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "shrinking-field": {
+    "setup": [
+     "A rectangle with a goal at each end.",
+     "3 against 3, or 4 against 4."
+    ],
+    "play": [
+     "Play a normal small game.",
+     "Every minute, move both sidelines in 3 steps.",
+     "After 3 minutes, count the goals. Reset and play 2 or 3 rounds."
+    ],
+    "say": "Can your first touch take you away from the defender?",
+    "watch": "First touches that go into space.",
+    "adjust": [
+     "Too hard? Stop shrinking, or move the lines back out.",
+     "Too easy? Move the lines in every 30 seconds.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "3v3-four-goals": {
+    "setup": [
+     "Mark a field about 30 by 25 yards.",
+     "Two small goals or cone goals on each end, about 6 yards apart. No goalkeepers.",
+     "3 against 3. Extra players wait behind an end line and count goals."
+    ],
+    "play": [
+     "Each team defends two goals and scores in the other two.",
+     "A goal in either one is 1 point.",
+     "Kick in from the side.",
+     "First team to 3, then swap teams."
+    ],
+    "say": "Which goal is open?",
+    "watch": "Players looking up before the ball gets to them.",
+    "adjust": [
+     "Too hard? Make the goals wider.",
+     "Too easy? Add a third goal on each end.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "rondo": {
+    "setup": [
+     "A square about 10 by 10 yards for each group.",
+     "4 players around the outside, 1 in the middle."
+    ],
+    "play": [
+     "The outside players keep the ball away from the middle player.",
+     "If the middle player wins it, or it goes out, whoever touched it last swaps in.",
+     "Count the passes. Try to beat your best."
+    ],
+    "say": "Before the ball gets to you, who can you pass to?",
+    "watch": "Players turning their bodies so they can see the others.",
+    "adjust": [
+     "Too hard? Make the square bigger.",
+     "Too easy? Add a second player in the middle.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "gates-passing": {
+    "setup": [
+     "Mark a big square.",
+     "Make 8 to 10 small gates inside it: two cones one big step apart.",
+     "Players in pairs with one ball."
+    ],
+    "play": [
+     "Pass to your partner through a gate: 1 point.",
+     "Then move to a different gate.",
+     "Count your points for 2 minutes, then try to beat it."
+    ],
+    "say": "After you pass, where will you go?",
+    "watch": "Players moving as soon as they pass.",
+    "adjust": [
+     "Too hard? Make the gates wider.",
+     "Too easy? No going to the same gate twice in a row.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "gates-passing-triangle": {
+    "setup": [
+     "Mark a big square.",
+     "Make several small triangles inside it, 3 cones each.",
+     "Players in pairs with one ball."
+    ],
+    "play": [
+     "Tell your partner where you are going before you pass.",
+     "Pass through a triangle to your partner: 1 point.",
+     "Then move to a new triangle."
+    ],
+    "say": "What can you tell your partner before you pass?",
+    "watch": "Pairs talking to each other.",
+    "adjust": [
+     "Too hard? Make the triangles bigger.",
+     "Too easy? No going back to the last triangle.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "3v3-give-and-go-bonus": {
+    "setup": [
+     "Mark a field about 30 by 25 yards.",
+     "Small goals or cone goals at each end. No goalkeepers.",
+     "3 against 3. Extra players wait on the side.",
+     "Show one give and go first: pass, run, get it back."
+    ],
+    "play": [
+     "A goal is 1 point.",
+     "Pass, run past a defender, get it back and score: 2 points.",
+     "Kick in from the side. First team to 5."
+    ],
+    "say": "After you pass, where can you run?",
+    "watch": "Players running forward right after they pass.",
+    "adjust": [
+     "Too hard? Any two passes between the same two players earn the bonus.",
+     "Too easy? The return pass has to be first touch.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "numbers-passing": {
+    "setup": [
+     "Mark a square about 20 by 20 yards.",
+     "Give every player a number. One ball to start."
+    ],
+    "play": [
+     "Everyone jogs around inside the square.",
+     "1 passes to 2, 2 passes to 3, and so on.",
+     "The last number passes back to 1."
+    ],
+    "say": "Where is the next number before the ball gets to you?",
+    "watch": "Players looking around before they get the ball.",
+    "adjust": [
+     "Too hard? Walk instead of jog.",
+     "Too easy? Add a second ball.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "2v2-to-endlines-attacking": {
+    "setup": [
+     "A small field for every 4 players, about 20 by 15 yards.",
+     "No goals. Each team has an end line.",
+     "Run a few fields at once."
+    ],
+    "play": [
+     "2 against 2.",
+     "Score by dribbling over the other team’s end line.",
+     "If the defenders steal it, they attack.",
+     "New players in after a score or when the ball goes out."
+    ],
+    "say": "When the defender comes to you, where is your teammate?",
+    "watch": "One player drawing the defender, then passing around them.",
+    "adjust": [
+     "Too hard? Make the field wider.",
+     "Too easy? A score only counts after one pass.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "5v4-with-a-floater": {
+    "setup": [
+     "Mark a field about 30 by 25 yards.",
+     "Small goals or cone goals at each end. No goalkeepers.",
+     "Two teams of 4, plus 1 extra player in a third color."
+    ],
+    "play": [
+     "The extra player is on the team that has the ball.",
+     "The extra player cannot score.",
+     "A goal is 1 point. First team to 4.",
+     "Kick in from the side. Change the extra player often."
+    ],
+    "say": "Who is free right now?",
+    "watch": "Players looking for the free teammate before they pass.",
+    "adjust": [
+     "Too hard? Let the extra player score.",
+     "Too easy? The extra player gets two touches.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "3v2-to-goal": {
+    "setup": [
+     "A field about 30 by 20 yards with a small goal at one end.",
+     "3 attackers start at the other end. 2 defenders wait in front of the goal."
+    ],
+    "play": [
+     "Attackers try to score in the goal.",
+     "Defenders win it and dribble over the far end line.",
+     "Change the defenders every few turns."
+    ],
+    "say": "Can you spread out so one of you is free?",
+    "watch": "A pass going around a defender.",
+    "adjust": [
+     "Too hard? Make the field wider.",
+     "Too easy? Add a third defender who starts a few steps behind.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "five-goal-game": {
+    "setup": [
+     "Mark a square about 30 by 30 yards.",
+     "5 cone goals: one near each corner and one in the middle.",
+     "3 against 3, or 4 against 4."
+    ],
+    "play": [
+     "Score by passing through any goal to a teammate.",
+     "You can go through a goal from either side.",
+     "The other team wins it by stealing or blocking a pass."
+    ],
+    "say": "That goal is blocked. Which one is open?",
+    "watch": "Players changing direction to find an open goal.",
+    "adjust": [
+     "Too hard? Give the team with the ball an extra player.",
+     "Too easy? No scoring in the same goal twice in a row.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "3v3-pressure-and-cover": {
+    "setup": [
+     "Mark a field about 30 by 25 yards.",
+     "Small goals or cone goals at each end. No goalkeepers.",
+     "3 against 3. Walk through who goes to the ball and who backs up."
+    ],
+    "play": [
+     "A goal is 1 point.",
+     "Win the ball while a teammate is backing you up: 1 point.",
+     "Kick in from the side. First team to 5."
+    ],
+    "say": "Who is going to the ball, and who is backing up?",
+    "watch": "One player pressing, a teammate close behind.",
+    "adjust": [
+     "Too hard? Give the defending team one extra player.",
+     "Too easy? Both teammates must be backing up to earn the point.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "approach-delay": {
+    "setup": [
+     "A lane about 10 by 15 yards for every 2 or 3 players.",
+     "The attacker starts on one end with the ball. The defender starts 5 yards away."
+    ],
+    "play": [
+     "The attacker tries to dribble over the far end line.",
+     "The defender runs up fast, then slows down and turns a little sideways.",
+     "Swap after every turn."
+    ],
+    "say": "Can you get there fast, then slow down?",
+    "watch": "Defenders staying on their feet.",
+    "adjust": [
+     "Too hard? Make the lane narrower.",
+     "Too easy? Add a second defender who calls “I’ve got you.”",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "pressure-cover-3v3": {
+    "setup": [
+     "A field about 25 by 20 yards with 3 cone gates on one end line.",
+     "3 attackers against 3 defenders."
+    ],
+    "play": [
+     "Attackers score by going through any gate.",
+     "Defenders win it and get it over the other end line.",
+     "Before each turn, defenders say who goes first, who backs up, and who watches the far side."
+    ],
+    "say": "If your friend gets beaten, who is there to help?",
+    "watch": "A second defender stepping in.",
+    "adjust": [
+     "Too hard? Take away one gate.",
+     "Too easy? Give the attackers an extra player.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "4v4-two-in-the-final-third": {
+    "setup": [
+     "Mark a field about 30 by 25 yards with small goals.",
+     "Put cones across the field one third from each end.",
+     "4 against 4. No goalkeepers."
+    ],
+    "play": [
+     "Only 2 attackers can go past the far cones.",
+     "If a third goes in, the other team gets the ball.",
+     "A goal is 1 point. First team to 4."
+    ],
+    "say": "Are you close enough to help your teammate?",
+    "watch": "Defenders staying close together.",
+    "adjust": [
+     "Too hard? Let 3 attackers go forward.",
+     "Too easy? Only 1 attacker can go forward.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "shadow-marking": {
+    "setup": [
+     "A field about 30 by 20 yards with a small goal at each end. No goalkeepers.",
+     "4 against 4. Give each player one player to mark."
+    ],
+    "play": [
+     "A goal is 1 point. Stealing a pass is 1 point.",
+     "Play 2 minutes, then swap who marks whom."
+    ],
+    "say": "Can you see your player and the ball?",
+    "watch": "Players staying between their player and the goal.",
+    "adjust": [
+     "Too hard? Play 3 against 3 on the same field.",
+     "Too easy? You can only take the ball from the player you mark.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "squeeze-the-space": {
+    "setup": [
+     "Half a 7v7 field with a goal and a goalkeeper, or a wide cone goal.",
+     "Mark a lane about 5 yards wide down each side.",
+     "5 attackers against 4 defenders."
+    ],
+    "play": [
+     "Attackers score from the middle, or by crossing from a side lane.",
+     "Defenders start close together in the middle.",
+     "When the ball moves, they all move toward it. Call “Squeeze!”"
+    ],
+    "say": "When the ball moves, can you all move with it?",
+    "watch": "Defenders sliding over together.",
+    "adjust": [
+     "Too hard? Make it 4 attackers against 4.",
+     "Too easy? Add a sixth attacker.",
+     "Players confused? Show one round at walking speed."
+    ]
+   },
+   "4v4-pass-and-move": {
+    "setup": [
+     "Mark a field about 30 by 25 yards.",
+     "Small goals or cone goals at each end. No goalkeepers.",
+     "4 against 4. Extra players wait on the side."
+    ],
+    "play": [
+     "After you pass, you move.",
+     "If someone passes and stands still, the other team gets the ball.",
+     "A goal is 1 point. First team to 4."
+    ],
+    "say": "After your pass, where can your teammate find you?",
+    "watch": "Players moving as soon as they pass.",
+    "adjust": [
+     "Too hard? Give one warning before taking the ball.",
+     "Too easy? The passer has to move before the next pass.",
+     "Players confused? Show one round at walking speed."
+    ]
+   }
+  },
+  "needs": [
+   "A ball for every player, or at least one between two",
+   "40 or more cones",
+   "Pinnies in 2 colors",
+   "2 small goals (cones work)",
+   "Goals for the 7v7 game"
+  ]
+ }
+}
