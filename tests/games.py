@@ -10,7 +10,7 @@ ROOT = pathlib.Path(args[0] if args else pathlib.Path(__file__).resolve().parent
 HOME_SET = re.search(r'SET = """(.*?)"""', (pathlib.Path(__file__).parent / 'home.py').read_text(), re.S).group(1)
 failures = []
 MORE = """async o => { window.mockApplyGames = true; const g = mockDb.games;
-  g.push(...[['2026-12-19','United',1,1],['2026-12-12','Comets',0,2],['2026-12-05','Harbor',3,1],['2026-11-21','Rovers',2,0]].map(([d,n,a,b],i) => ({ ...g[0], id: 'p'+i, played_on: d, opponent: n, our_score: a, their_score: b })),
+  g.push(...[['2026-12-19','United',1,1],['2026-12-12','Comets',0,2],['2026-12-05','Harbor',3,1],['2026-11-21','Rovers',2,0],['2026-11-14','Valley Badgers',3,2],['2026-11-07','Owls',1,0]].map(([d,n,a,b],i) => ({ ...g[0], id: 'p'+i, played_on: d, opponent: n, our_score: a, their_score: b })),
     { ...g[1], id: 'g3', played_on: '2027-01-16', opponent: 'Comets', kickoff: '11:30:00', venue: 'away', location: null, keys: [] });
   g.forEach(x => { x.season_id = 'season-1'; });
   mockDb.pregame_items = [['Dynamic warm-up',10,'Captains'],['Rondo',10,null],['Talk through the keys',5,null]].map(([label,minutes,led_by],i) => ({ id:'pg'+i, team_id:'team-1', game_id:null, activity_id:null, activities:null, label, minutes, led_by, position:i+1 }));
@@ -41,8 +41,10 @@ with sync_playwright() as p:
         page.evaluate("goTo('games')"); page.wait_for_selector('.games'); look(page, errors, 'list')
         expect('next game leads', text(page, '.now-card h2'), 'vs Rovers')
         expect('form', text(page, '.g-form'), 'WWLDW')
-        expect('three played', page.locator('.home-side .g-row').count(), 3)
-        page.click('text=See all 5'); page.wait_for_timeout(300); expect('all played', page.locator('.home-side .g-row').count(), 5)
+        rows = lambda: page.locator('.g-played .g-row:visible').count()
+        expect('played', rows(), 5 if width <= 700 else 7); expect('See all', page.locator('text=See all 7').is_visible(), width <= 700)
+        if width <= 700: page.click('text=See all 7'); expect('all played', rows(), 7)
+        if width >= 1100: expect('long name on one line', page.locator('.g-row strong', has_text='Valley Badgers').evaluate('e => e.getClientRects().length'), 1)
         page.click('text=Add a game'); page.wait_for_selector('.g-add'); look(page, errors, 'add')
         page.fill('.g-add [name=on]', '2027-01-30'); page.fill('.g-add [name=opponent]', 'Falcons'); page.click('.g-add button.primary'); page.wait_for_timeout(500)
         expect('added', page.locator('.g-row', has_text='Falcons').count(), 1); expect('form closed', page.locator('.g-add').count(), 0)
@@ -136,6 +138,12 @@ with sync_playwright() as p:
         page.click('text=Try again'); page.wait_for_timeout(300); expect('saved on retry', reports().get('set_pieces'), 'Corners long.'); expect('error gone', page.locator('.game-report .msg.error:visible').count(), 0)
         expect('report stays open', page.locator('.game-report .gr-sec').first.is_visible()); expect('reflection kept', page.locator('.g-write textarea').first.input_value(), 'Half a thought')
         expect('one report', page.locator('.game-report').count(), 1); ctx.close()
+
+        # A score missing for weeks waits in a row; the next game leads. With nothing coming up, it leads again.
+        ctx, page, errors = start('2027-01-04T16:00:00', 'head')
+        page.evaluate("mockDb.games.find(g => g.id === 'p1').our_score = null; goTo('games')"); page.wait_for_timeout(700); look(page, errors, 'oldscore')
+        expect('next leads', text(page, '.now-card h2'), 'vs Rovers'); expect('waits in a row', page.locator('section', has=page.locator('h2', has_text='Needs a score')).locator('.g-row', has_text='Comets').count(), 1)
+        page.evaluate("mockDb.games = mockDb.games.filter(g => g.played_on < '2027-01-04'); render()"); page.wait_for_timeout(500); expect('leads when nothing is ahead', page.locator('.g-score').count(), 1); ctx.close()
 
         # An old game: no promise about a practice that has already gone.
         ctx, page, errors = start('2027-01-04T16:00:00', 'head')

@@ -112,7 +112,9 @@ async function gamesView(only, mode) {
   const ahead = live.filter(g => !isScored(g) && !isOver(g)).sort((a, b) => (a.played_on + (a.kickoff || '')).localeCompare(b.played_on + (b.kickoff || '')));
   const past = games.filter(g => g.cancelled || isScored(g) || (!isHead() && unscored.includes(g))).reverse();
   const lastFive = live.filter(isScored).slice(-5);
-  const ask = isHead() && unscored[0], next = !ask && ahead[0], later = next ? ahead.slice(1) : ahead;
+  // A missing score leads for three days, as long as Home asks for a reflection, or when nothing is coming up. After that it waits in a row.
+  const fresh = unscored[0] && (dayNum(todayIso()) - dayNum(unscored[0].played_on) <= 3 || !ahead.length);
+  const ask = isHead() && fresh && unscored[0], next = !ask && ahead[0], later = next ? ahead.slice(1) : ahead;
   const meta = g => [GAME_TYPES[g.game_type], GAME_VENUES[g.venue], g.kickoff && clock(g.kickoff)].filter(Boolean).join(' · ') || 'Details not set yet';
 
   const lead = ask ? h('section', { class: 'card now-card', 'aria-label': 'Score needed' },
@@ -129,15 +131,15 @@ async function gamesView(only, mode) {
       h('p', { class: 'muted' }, !seasons.length ? 'Set up a season first, then add games.' : canAdd ? 'Add your next one and it leads this page.' : 'Your head coach adds them here.'),
       canAdd && h('div', { class: 'now-go' }, h('button', { type: 'button', class: 'primary', onclick: () => { state.addGame = true; render(); } }, 'Add a game')));
 
-  const others = ask ? unscored.slice(1) : [];
-  const shown = state.gamesAll ? past : past.slice(0, 3);
-  const played = past.length > 0 && h('section', { class: 'side-part g-list' },
+  const others = isHead() ? unscored.filter(g => g !== ask) : [];
+  const FEW = 5; // on a phone; an iPad or Mac has room for every game
+  const played = past.length > 0 && h('section', { class: 'side-part g-list g-played' + (state.gamesAll ? ' all' : '') },
     h('div', { class: 'g-head' }, h('h2', {}, 'Played'), lastFive.length > 1 && h('span', { class: 'muted' }, 'Last ' + lastFive.length + ': ', h('strong', { class: 'g-form' }, lastFive.map(gameResult).join('')))),
-    shown.map(g => gameRow(g, null, g.cancelled ? 'Not played' : isScored(g) ? scoreText(g) : 'No score yet')),
-    past.length > shown.length && h('button', { type: 'button', class: 'link', onclick: () => { state.gamesAll = true; keepPlace(async () => {}); } }, 'See all ' + past.length));
+    past.map(g => gameRow(g, null, g.cancelled ? 'Not played' : isScored(g) ? scoreText(g) : 'No score yet')),
+    past.length > FEW && !state.gamesAll && h('button', { type: 'button', class: 'link on-phone', onclick: e => { state.gamesAll = true; e.target.parentElement.classList.add('all'); e.target.remove(); } }, 'See all ' + past.length));
   return h('div', { class: 'home games' }, h('div', { class: 'home-cols' },
     h('div', { class: 'g-main' }, addForm, lead,
-      others.length > 0 && h('section', { class: 'side-part g-list' }, h('h2', {}, 'Also needs a score'), others.map(g => gameRow(g, meta(g)))),
+      others.length > 0 && h('section', { class: 'side-part g-list' }, h('h2', {}, ask ? 'Also needs a score' : 'Needs a score'), others.map(g => gameRow(g, meta(g)))),
       later.length > 0 && h('section', { class: 'side-part g-list' }, h('h2', {}, 'Coming up'), later.map(g => gameRow(g, g.milestone ? 'Building toward this' : meta(g))))),
     h('aside', { class: 'home-side' }, played || h('section', { class: 'side-part g-list' }, h('h2', {}, 'Played'), emptyNote('Played games show here with their scores.')))));
 }
