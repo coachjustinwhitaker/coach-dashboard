@@ -1798,5 +1798,465 @@
    "Decide between delaying the counterattack and pressing for the regain",
    "Keep composure to find the player in a scoring position at speed"
   ]
+ },
+ {
+  "id": "u10-b1-perception-preparation-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Perception & Preparation",
+  "position": 0,
+  "bullets": [
+   "Look around for teammates and the goal before the ball arrives",
+   "Open the body so the field is in view when the ball arrives"
+  ]
+ },
+ {
+  "id": "u10-b1-perception-preparation-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Perception & Preparation",
+  "position": 1,
+  "bullets": [
+   "Scan more than once before receiving under light pressure",
+   "Receive on the half-turn when there is space",
+   "Recognize when there is time to take a touch and when to play first time"
+  ]
+ },
+ {
+  "id": "u10-b1-controlling-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Controlling",
+  "position": 2,
+  "bullets": [
+   "Receive passes from up to 20 yards with a soft first touch",
+   "Go meet the ball when a defender is close",
+   "Take the first touch toward goal when the way is open"
+  ]
+ },
+ {
+  "id": "u10-b1-controlling-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Controlling",
+  "position": 3,
+  "bullets": [
+   "Move the ball away from one defender with the first touch",
+   "Receive with either foot, inside or outside",
+   "Control the ball with your head up"
+  ]
+ },
+ {
+  "id": "u10-b1-protecting-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Protecting",
+  "position": 4,
+  "bullets": [
+   "Use your body to keep the defender from reaching the ball",
+   "Hold the ball until a teammate is open"
+  ]
+ },
+ {
+  "id": "u10-b1-protecting-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Protecting",
+  "position": 5,
+  "bullets": [
+   "Shield under contact and keep control",
+   "Decide when to hold the ball and when to release it",
+   "Turn out of pressure with the ball protected"
+  ]
+ },
+ {
+  "id": "u10-b1-driving-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Driving",
+  "position": 6,
+  "bullets": [
+   "Push the ball a few steps ahead and keep it within reach",
+   "Keep your head up while you run with it"
+  ]
+ },
+ {
+  "id": "u10-b1-driving-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Driving",
+  "position": 7,
+  "bullets": [
+   "Speed up when there is space in front of you",
+   "Get your body in front of a chasing defender"
+  ]
+ },
+ {
+  "id": "u10-b1-dribbling-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Dribbling",
+  "position": 8,
+  "bullets": [
+   "Take on a defender by changing speed or direction",
+   "Dribble when beating the defender leads to a chance"
+  ]
+ },
+ {
+  "id": "u10-b1-dribbling-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Dribbling",
+  "position": 9,
+  "bullets": [
+   "Change pace and direction to create real separation",
+   "Keep the ball close as you get near the defender",
+   "Keep the head up to see the next decision while dribbling"
+  ]
+ },
+ {
+  "id": "u10-b1-passing-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Passing",
+  "position": 10,
+  "bullets": [
+   "Pass up to 20 yards, to feet or into space",
+   "Look up at your teammate before you pass",
+   "Pass so your teammate can keep going forward"
+  ]
+ },
+ {
+  "id": "u10-b1-passing-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Passing",
+  "position": 11,
+  "bullets": [
+   "Match the weight of the pass to the teammate's movement",
+   "Use different parts of the foot to pass",
+   "Pass first time when the picture calls for it"
+  ]
+ },
+ {
+  "id": "u10-b1-shooting-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Shooting",
+  "position": 12,
+  "bullets": [
+   "Shoot from close in and from up to about 20 yards",
+   "Use the laces for power and the inside of the foot for placement",
+   "Chase your shot for the rebound"
+  ]
+ },
+ {
+  "id": "u10-b1-shooting-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Shooting",
+  "position": 13,
+  "bullets": [
+   "Choose placement or power depending on the goalkeeper",
+   "Shoot on the move, off a dribble or a teammate's ball",
+   "Shoot with a defender closing"
+  ]
+ },
+ {
+  "id": "u10-b1-decision-making-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Decision-Making",
+  "position": 14,
+  "bullets": [
+   "Go forward when the way is open, protect the ball when it isn't"
+  ]
+ },
+ {
+  "id": "u10-b1-decision-making-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Decision-Making",
+  "position": 15,
+  "bullets": [
+   "Choose between driving into space and taking on a defender"
+  ]
+ },
+ {
+  "id": "u10-b2-perception-preparation-intro",
+  "age": "u10",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Perception & Preparation",
+  "position": 16,
+  "bullets": [
+   "Notice when a teammate is free and a 2v1 is possible"
+  ]
+ },
+ {
+  "id": "u10-b2-perception-preparation-dev",
+  "age": "u10",
+  "block": "teammates",
+  "level": "dev",
+  "area": "Perception & Preparation",
+  "position": 17,
+  "bullets": [
+   "Find the free teammate before the ball gets to you"
+  ]
+ },
+ {
+  "id": "u10-b2-supporting-intro",
+  "age": "u10",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Supporting",
+  "position": 18,
+  "bullets": [
+   "Find open space and let the passer know you're open",
+   "Use the whole field so there is room to play",
+   "Move away from the player marking you to get open"
+  ]
+ },
+ {
+  "id": "u10-b2-supporting-dev",
+  "age": "u10",
+  "block": "teammates",
+  "level": "dev",
+  "area": "Supporting",
+  "position": 19,
+  "bullets": [
+   "Choose a support position that gives the passer a forward option",
+   "Adjust the angle and distance as the ball moves",
+   "Call or signal for the ball with a word or a hand"
+  ]
+ },
+ {
+  "id": "u10-b2-technique-for-combination-play-intro",
+  "age": "u10",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Technique for Combination Play",
+  "position": 20,
+  "bullets": [
+   "Drive at one defender, then pass to the free teammate",
+   "Pass into feet so the teammate can play it back"
+  ]
+ },
+ {
+  "id": "u10-b2-technique-for-combination-play-dev",
+  "age": "u10",
+  "block": "teammates",
+  "level": "dev",
+  "area": "Technique for Combination Play",
+  "position": 21,
+  "bullets": [
+   "Commit the defender by driving at them, then release at the right time",
+   "Support at an angle where the defender can't cover both options",
+   "Finish the 2v1 with a shot or a final pass"
+  ]
+ },
+ {
+  "id": "u10-b2-passing-movement-intro",
+  "age": "u10",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Passing & Movement",
+  "position": 22,
+  "bullets": [
+   "Pass to a teammate and run into space for the return",
+   "Move to a new spot after passing"
+  ]
+ },
+ {
+  "id": "u10-b2-passing-movement-dev",
+  "age": "u10",
+  "block": "teammates",
+  "level": "dev",
+  "area": "Passing & Movement",
+  "position": 23,
+  "bullets": [
+   "Time the run so the return pass arrives in space",
+   "Use a first-time return pass when the defender is close",
+   "Look for the give and go when the dribble is blocked",
+   "Know to get in front of goal when a teammate has the ball out wide"
+  ]
+ },
+ {
+  "id": "u10-b2-decision-making-intro",
+  "age": "u10",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Decision-Making",
+  "position": 24,
+  "bullets": [
+   "Pass to a free teammate when the dribble is closed",
+   "Near goal, find the teammate who can score",
+   "Talk to teammates with simple calls"
+  ]
+ },
+ {
+  "id": "u10-b2-decision-making-dev",
+  "age": "u10",
+  "block": "teammates",
+  "level": "dev",
+  "area": "Decision-Making",
+  "position": 25,
+  "bullets": [
+   "Make the choice faster as the picture changes",
+   "Choose the forward pass when it is there, the safe pass when it is not",
+   "Stay connected to the next play after the pass"
+  ]
+ },
+ {
+  "id": "u10-b3-perception-preparation-intro",
+  "age": "u10",
+  "block": "defending",
+  "level": "intro",
+  "area": "Perception & Preparation",
+  "position": 26,
+  "bullets": [
+   "React right away when the ball is lost",
+   "Find the ball, then the opponent closest to you",
+   "Know where you are on the field and who is around you"
+  ]
+ },
+ {
+  "id": "u10-b3-perception-preparation-dev",
+  "age": "u10",
+  "block": "defending",
+  "level": "dev",
+  "area": "Perception & Preparation",
+  "position": 27,
+  "bullets": [
+   "Check who is behind you before you press"
+  ]
+ },
+ {
+  "id": "u10-b3-covering-intro",
+  "age": "u10",
+  "block": "defending",
+  "level": "intro",
+  "area": "Covering",
+  "position": 28,
+  "bullets": [
+   "Stand behind the pressing teammate at a good distance",
+   "Be ready to press if they are beaten",
+   "Block the pass closest to the ball",
+   "Stay close to the opponent in your area",
+   "Stay goal-side of the opponent you're marking"
+  ]
+ },
+ {
+  "id": "u10-b3-covering-dev",
+  "age": "u10",
+  "block": "defending",
+  "level": "dev",
+  "area": "Covering",
+  "position": 29,
+  "bullets": [
+   "Adjust distance and angle as the press changes",
+   "Call out \"I've got cover\" or \"you've got press\" so the presser commits",
+   "Stay goal-side and ball-side as the ball moves",
+   "Anticipate the pass and step in to intercept"
+  ]
+ },
+ {
+  "id": "u10-b3-shape-line-management-intro",
+  "age": "u10",
+  "block": "defending",
+  "level": "intro",
+  "area": "Shape & Line Management",
+  "position": 30,
+  "bullets": [
+   "Compress and stay close to your teammates when the other team has the ball",
+   "Defend when the other team has the ball, whatever position you play",
+   "Run back goal-side when the ball is lost",
+   "Close the middle of the field first"
+  ]
+ },
+ {
+  "id": "u10-b3-shape-line-management-dev",
+  "age": "u10",
+  "block": "defending",
+  "level": "dev",
+  "area": "Shape & Line Management",
+  "position": 31,
+  "bullets": [
+   "Shift together toward the ball",
+   "Recognize when the team is too spread out and close the gaps",
+   "Press again as soon as a teammate is beaten"
+  ]
+ },
+ {
+  "id": "u10-b3-defensive-decision-making-intro",
+  "age": "u10",
+  "block": "defending",
+  "level": "intro",
+  "area": "Defensive Decision-Making",
+  "position": 32,
+  "bullets": [
+   "Get to the player with the ball fast to stop the forward pass",
+   "Slow down as you arrive so you do not get dribbled past",
+   "Hold the attacker up when help isn't there yet",
+   "Stay between the ball and the goal",
+   "Go in to win the ball when the moment is right",
+   "Get out to a wide player before they cross"
+  ]
+ },
+ {
+  "id": "u10-b3-defensive-decision-making-dev",
+  "age": "u10",
+  "block": "defending",
+  "level": "dev",
+  "area": "Defensive Decision-Making",
+  "position": 33,
+  "bullets": [
+   "Choose when to press, when to delay and when to go in",
+   "Force the attacker toward the sideline, away from goal",
+   "Delay until cover arrives, then step in"
+  ]
+ },
+ {
+  "id": "u10-b3-denying-the-finish-intro",
+  "age": "u10",
+  "block": "defending",
+  "level": "intro",
+  "area": "Denying the Finish",
+  "position": 34,
+  "bullets": [
+   "Protect the middle when the ball is near your goal",
+   "Get your body in front of the shot",
+   "Stay on your feet until the shot is taken",
+   "Stand so you can see the ball and your opponent"
+  ]
+ },
+ {
+  "id": "u10-b3-denying-the-finish-dev",
+  "age": "u10",
+  "block": "defending",
+  "level": "dev",
+  "area": "Denying the Finish",
+  "position": 35,
+  "bullets": [
+   "Choose between blocking the shot and staying goal-side",
+   "Step in when the attacker is about to shoot",
+   "Cover the near post area when the ball is wide"
+  ]
  }
 ]
