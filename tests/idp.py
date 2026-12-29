@@ -72,6 +72,7 @@ with sync_playwright() as p:
         page.evaluate("goTo('handout')"); wait(); expect('handout', page.locator('.ho-met').all_inner_texts(), ['At the U13 target', 'Not seen yet', 'Not seen yet', 'Working toward it', 'Not seen yet'])
         expect('handout count', page.locator('.ho-count').inner_text().replace('\n', ' '), '1 area at the U13 target, 3 not seen yet')
         if '--shots' in sys.argv: page.screenshot(path=f'/tmp/idp-handout-{width}.png')
+        expect('handout is one card', page.evaluate("[document.querySelectorAll('.handout .ho-block').length, document.querySelectorAll('.ho-block').length, document.querySelectorAll('.handout .ho-chars').length]"), [5, 5, 1])
         page.evaluate("goTo('idps')"); wait(); expect('list', '1 · 3 not seen' in text())
         # Rated after Finish: Met follows. The coach's own call against the suggestion stays.
         page.evaluate("rate('defending', false)"); wait(); page.locator('.ans button').nth(3).click(); wait(); page.evaluate("rate('game', false)"); wait(); page.locator('.ans button').nth(2).click(); wait()
@@ -79,11 +80,20 @@ with sync_playwright() as p:
         expect('saved for the DOC count', page.evaluate("Object.entries(plan.met).filter(([, v]) => v).map(([k]) => k).sort()"), ['ball', 'defending', 'game'])
         page.evaluate("rate('game', false)"); wait(); page.get_by_role('button', name='Not yet', exact=True).click(); wait(); page.locator('.ans button').nth(3).click(); wait()
         expect('the coach decided', page.evaluate('plan.met.game'), False)
+        # A player note from the side of the player page: what's wrong shows by the button, and nothing typed is lost.
+        page.evaluate("goTo('player')"); wait(); page.get_by_text('Add a note', exact=True).click(); form = page.locator('.pnote-form'); save = form.get_by_role('button', name='Save note')
+        near = lambda: form.locator('.msg').is_visible() and page.evaluate("(() => { const r = document.querySelector('.pnote-form .msg').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()")
+        notes = lambda: page.evaluate("mockWrites.filter(w => w[0] === 'player_notes').length")
+        save.click(); wait(400); expect('empty note says so', [form.locator('.msg').inner_text(), near(), notes()], ['Write a line first.', True, 0])
+        form.locator('textarea').fill('Scanned twice'); form.locator('input').first.fill('see veo clip'); save.click(); wait(400); expect('bad link says so', ['clip link' in form.locator('.msg').inner_text(), near(), notes(), form.locator('textarea').input_value()], [True, True, 0, 'Scanned twice'])
+        page.evaluate("() => { const real = window.q; let once = true; window.q = async p => { if (once) { once = false; await p; throw Object.assign(new Error('nope'), { code: '42501' }); } return real(p); }; }")
+        form.locator('input').first.fill(''); save.click(); wait(500); expect('failed save says so', ['still here' in form.locator('.msg').inner_text(), form.locator('textarea').input_value(), save.is_enabled()], [True, 'Scanned twice', True])
+        n = notes(); save.click(); wait(); expect('then it saves', [notes() - n, form.is_visible()], [1, False])
         # The way in from Home, with the last practice opened already published.
         got = page.evaluate("""async () => { const f = mockDb.planned_sessions.filter(s => s.team_id === state.teamId && s.session_on >= todayIso() && !s.cancelled).sort((a, b) => a.session_on.localeCompare(b.session_on));
           f.forEach((s, i) => Object.assign(s, { published_at: i ? null : '2026-12-28T00:00:00Z', assigned_to: null, review_until: null })); rememberPractice(f[0].id); state.builder = null; TRIES.plan[1](); await new Promise(r => setTimeout(r, 2500));
           const first = state.builder; state.builder = f[0].id; goTo('builder'); await new Promise(r => setTimeout(r, 2500)); return [first === f[1].id, state.builder === f[0].id]; }""")
         expect('plan opens one to plan, and picking another still works', got, [True, True])
-        failures += [f'{width} {e}' for e in errors]; ctx.close()
+        failures += [f'{width} {e}' for e in errors if '42501' not in e and 'nope' not in e]; ctx.close()
     b.close()
 print('\n'.join(failures) or 'IDPs: all good'); sys.exit(bool(failures))

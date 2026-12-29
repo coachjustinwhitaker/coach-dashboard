@@ -526,7 +526,7 @@ async function handoutView() {
       self.length ? p.first_name + '\'s own rating is shown next to the coach\'s; where they differ is a good conversation to have.' : ''),
     h('h2', {}, 'Talking points'),
     [['Going well', plan.going_well], ['Working on next', plan.working_on], [p.first_name + ' says they\'re good at', plan.player_good_at], [p.first_name + '\'s own goal', plan.player_goal], ['How we\'ll support it', plan.supports]]
-      .filter(([, v]) => v).map(([k, v]) => h('div', { class: 'ho-note' }, h('div', { class: 'sec-label' }, k), h('p', {}, v)))),
+      .filter(([, v]) => v).map(([k, v]) => h('div', { class: 'ho-note' }, h('div', { class: 'sec-label' }, k), h('p', {}, v))),
     h('h2', {}, 'The five areas of the game'),
     IDP_BLOCKS.map(b => {
       const s = blockState(coach, b), me = self.find(r => r.kind === 'block' && r.area === b)?.level, a = IDP_BLOCK_ABOUT[b];
@@ -537,5 +537,5 @@ async function handoutView() {
         h('p', { class: 'ho-ask' }, h('span', { class: 'muted' }, 'Ask at home: '), '"' + a.ask + '"'));
     }),
     h('h2', {}, 'Character'), h('p', { class: 'muted' }, IDP_CHARACTER_ABOUT),
-    h('div', { class: 'ho-chars' }, IDP_CHARACTER.map(t => h('div', {}, h('strong', {}, t.name), levels(charLevel(coach, t.key), charLevel(self, t.key), old ? charLevel(oldRs, t.key) : null))))];
+    h('div', { class: 'ho-chars' }, IDP_CHARACTER.map(t => h('div', {}, h('strong', {}, t.name), levels(charLevel(coach, t.key), charLevel(self, t.key), old ? charLevel(oldRs, t.key) : null)))))];
 }

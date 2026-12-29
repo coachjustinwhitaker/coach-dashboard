@@ -33,12 +33,25 @@ function noteForm(p, { key, sessionId = null, gameId = null, block = null, date 
   const blockSel = h('select', { 'aria-label': 'Block', onchange: e => { st.block = e.target.value; } },
     [['', 'No block'], ...['ball', 'teammates', 'defending', 'game', 'moment'].map(b => [b, noteBlockName(b)]), ['character', 'Character']]
       .map(([v, l]) => h('option', { value: v, selected: st.block === v }, l)));
-  const form = h('form', { class: 'pnote-form', onsubmit: e => {
+  const saveBtn = h('button', { class: 'primary small' }, 'Save note');
+  const said = h('p', { role: 'alert', hidden: true });
+  const form = h('form', { class: 'pnote-form', onsubmit: async e => {
       e.preventDefault();
-      keepPlace(async () => {
-        if (!body.value.trim()) throw new Error('Write a line first.');
+      if (saveBtn.disabled) return;
+      // What went wrong shows beside the button. The top of the page is usually off the screen here.
+      const say = (text, box) => { said.textContent = text; said.hidden = !text; said.className = text ? 'msg error' : ''; box?.focus(); };
+      if (!body.value.trim()) return say('Write a line first.', body);
+      let url;
+      try { url = webLink(link.value); } catch (err) { return say('The clip link doesn’t look like a web address. Fix it or clear it, then save.', link); }
+      say(''); saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+      try {
         await q(db.from('player_notes').insert({ player_id: p.id, team_id: state.teamId, session_id: sessionId, game_id: gameId, kind: st.kind,
-          block: st.block || null, body: body.value.trim(), link: webLink(link.value), shareable: st.shareable, noted_on: date && date <= todayIso() ? date : todayIso() }));
+          block: st.block || null, body: body.value.trim(), link: url, shareable: st.shareable, noted_on: date && date <= todayIso() ? date : todayIso() }));
+      } catch (err) {
+        saveBtn.disabled = false; saveBtn.textContent = 'Save note';
+        return say(sayProblem(err).text + ' Your note is still here.');
+      }
+      keepPlace(async () => {
         tried('note');
         state.drafts.delete('pn-' + key + p.id); state.drafts.delete('pnl-' + key + p.id);
         delete state.noteForm[key + p.id];
@@ -52,7 +65,8 @@ function noteForm(p, { key, sessionId = null, gameId = null, block = null, date 
     body, link,
     h('div', { class: 'pnote-foot' },
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: st.shareable, onchange: e => { st.shareable = e.target.checked; } }), 'Okay to show ' + p.first_name),
-      h('button', { class: 'primary small' }, 'Save note')),
+      saveBtn),
+    said,
     h('p', { class: 'muted pnote-rule' }, 'No medical or injury details.'));
   return form;
 }
