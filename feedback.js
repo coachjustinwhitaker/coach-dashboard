@@ -46,7 +46,7 @@ const TRIES = {
   reflect: ['Reflect on a practice', () => goTo('reflections')],
   note: ['Leave a note about a player', () => goTo('roster')],
   idp: ['Finish one IDP with a demo player', () => goTo('idps')],
-  game: ['Fill out a game report', () => goTo(featureOn('game_reports') || !isHead() ? 'games' : 'coaches')] };
+  game: ['Reflect on a game', () => goTo('games')] }; // game notes or a full game report, either one counts
 const triesFor = assistant => assistant ? ['suggest', 'run', 'reflect', 'note'] : ['plan', 'run', 'reflect', 'note', 'idp', 'game'];
 let triesRead, triesUser;
 const loadTries = () => {
@@ -55,6 +55,21 @@ const loadTries = () => {
     if (error) { triesRead = null; return null; }
     return data && !Array.isArray(data) ? data : null; }, () => { triesRead = null; return null; });
 };
+// Steps can be done on another device, so Home asks again. With no signal, the last list stands.
+const freshTries = async () => {
+  if (!triesRead) return loadTries();
+  const last = await loadTries(), kept = triesRead;
+  triesRead = null;
+  const now = await loadTries();
+  if (now || !last) return now;
+  triesRead = kept;
+  return last;
+};
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !state.user || state.tab !== 'home' || detailRoute() || !triesRead) return;
+  const before = JSON.stringify(await loadTries()), now = JSON.stringify(await freshTries());
+  if (before !== now && state.tab === 'home' && !detailRoute() && !document.activeElement?.closest?.('form, textarea, input')) keepPlace(async () => {});
+});
 async function tried(step) {
   try {
     const mine = await loadTries();
@@ -66,14 +81,13 @@ async function tried(step) {
 const triesKey = () => 'alpha-tries-hidden-' + state.user?.id;
 async function triesCard() {
   try { if (localStorage.getItem(triesKey())) return null; } catch (e) { if (state.triesHidden) return null; }
-  const mine = await loadTries();
+  const mine = await freshTries();
   if (!mine) return null;
   const steps = triesFor(myTeams().length > 0 && myTeams().every(t => t.role === 'assistant')), left = steps.filter(k => !mine[k]);
   const hide = () => { try { localStorage.setItem(triesKey(), '1'); } catch (e) { state.triesHidden = true; } render(); };
   return h('section', { class: 'side-part tries' }, h('h2', {}, left.length ? 'Try these' : 'You tried them all'),
     left.length ? h('ul', {}, steps.map(k => h('li', { class: mine[k] ? 'did' : null }, mine[k] ? [h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓'), h('span', {}, TRIES[k][0], h('span', { class: 'visually-hidden' }, ', done'))]
-      : h('button', { type: 'button', onclick: TRIES[k][1] }, h('span', { class: 'tick', 'aria-hidden': 'true' }), h('span', {}, TRIES[k][0],
-        k === 'game' && !featureOn('game_reports') && isHead() && h('span', { class: 'muted block' }, 'Turn on Game reports under Team, Staff first')))))) : h('p', {}, 'Thank you. Anything that got in your way, tell me in Send feedback.'),
+      : h('button', { type: 'button', onclick: TRIES[k][1] }, h('span', { class: 'tick', 'aria-hidden': 'true' }), h('span', {}, TRIES[k][0]))))) : h('p', {}, 'Thank you. Anything that got in your way, tell me in Send feedback.'),
     left.length > 0 && h('p', { class: 'muted' }, 'Any order, skip what you like. Justin can see which of these you’ve tried and the day, not what you wrote.'),
     h('button', { type: 'button', class: 'link', onclick: hide }, 'Hide this list'));
 }

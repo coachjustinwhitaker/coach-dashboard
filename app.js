@@ -473,6 +473,7 @@ async function renderScreen(stale) {
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'news' ? 'page' : null, onclick: () => goTo('news') }, 'What’s new'),
       h('button', { type: 'button', class: 'help-link', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'Alpha guide'), signOut));
   const atHome = state.tab === 'home' && !route;
+  const settle = holdRow();
   root.replaceChildren(h('div', { class: 'shell' + (atHome && head.menu ? ' on-home' : '') }, nav,
     h('main', { class: route?.[1] === 'game' || !route && (['games', 'home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' + (atHome ? ' branded' : '') }, atHome && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), atHome && head.menu, h('div', { class: 'grow' }, !(atHome && head.menu) && teamSelect(), atHome && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
@@ -480,6 +481,8 @@ async function renderScreen(stale) {
         h('h1', {}, head.title),
         head.sub && h('div', { class: 'sub' }, head.sub)), !atHome && head.action),
       offlineBanner(), flash(), body), !route && sketchFloat()));
+  // The phone can still be gliding from a flick on the last screen, so a new one goes to the top after it's drawn.
+  if (places.fresh) { places.fresh = false; window.scrollTo(0, 0); } else settle();
   settleSketch();
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;

@@ -281,6 +281,7 @@ function reflectForm({ g, mine, secret, focus, nextUp, onRate }) {
     // The table wants a word or the focus answer on every row. Key ratings alone count too, so they go in with an empty note.
     if (!next.went_well && !next.needs_work && !next.note && !next.focus_showed) next.note = '';
     await q(row ? db.from('game_notes').update(next).eq('id', row.id) : db.from('game_notes').insert({ ...next, game_id: g.id, team_id: g.team_id }));
+    tried('game');
   });
   const saveOwn = () => run(async () => {
     const row = (await q(db.from('journal_entries').select('*').eq('game_id', g.id))).find(e => e.game_id === g.id), body = v.next.trim();
@@ -308,7 +309,7 @@ function reflectForm({ g, mine, secret, focus, nextUp, onRate }) {
     h('div', { class: 'g-write' }, area('What went well', 'went', 2000, saveShared), area('What needs work', 'needs', 2000, saveShared)),
     mine?.note && area('Anything else', 'also', 2000, saveShared), // an older note keeps its box
     h('p', { class: 'muted' }, 'Your staff can read this once they finish their own. No medical info.' + (nextUp ? ' What needs work, and any key at Not yet, shows up when you plan ' + gameDay(nextUp.session_on, { weekday: 'long' }) + '’s practice.' : '')));
-  const own = [h('section', { class: 'card now-card g-own', 'aria-label': 'Just for me' }, h('h2', { class: 'first' }, 'Just for me'),
+  const own = [h('section', { class: 'card now-card g-own', 'aria-label': 'Only for you' }, h('h2', { class: 'first' }, 'Only for you'),
       h('p', { class: 'muted' }, 'Only you see this. It stays in your coaching journal.'), area('Next time I’ll…', 'next', 1000, saveOwn))];
   const save = [problem, h('button', { type: 'button', class: 'primary g-save', onclick: async e => {
       const btn = e.currentTarget;

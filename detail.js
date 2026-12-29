@@ -133,7 +133,7 @@ function reflectList(s, items, fb, names) {
   const rows = items.map((i, n) => {
     const on = state.reflectOpen[s.id] === i.id, f = mine(i);
     const said = f && [f.objective && REACHED[f.objective], f.difficulty && DIFFICULTY[f.difficulty]].filter(Boolean).join(' · ');
-    const row = h('button', { type: 'button', class: 'runrow bk-' + (i.activities?.block || s.block), 'aria-expanded': String(on),
+    const row = h('button', { type: 'button', class: 'runrow bk-' + (i.activities?.block || s.block), 'data-row': 'fb-' + i.id, 'aria-expanded': String(on),
       onclick: () => { state.reflectOpen[s.id] = on ? '' : i.id; render(); } },
       h('span', { class: 'num' }, String(n + 1)),
       h('span', { class: 'grow' }, h('strong', {}, i.activities?.name || 'Activity'),
@@ -164,7 +164,7 @@ function selfCard(s, focus, note) {
     oninput: () => state.drafts.set(key, area.value),
     onblur: () => { const v = area.value.trim() || null; if (v !== (note?.next_time || null)) save({ next_time: v }).then(() => state.drafts.delete(key)); } });
   const answer = note?.focus_id === focus?.id ? note?.focus_answer : null;
-  return h('div', { class: 'card self-card' }, h('h2', {}, 'Just for me'),
+  return h('div', { class: 'card self-card' }, h('h2', {}, 'Only for you'),
     focus ? h('div', { class: 'taps' }, h('span', { class: 'muted' }, 'My focus: ' + focus.focus + '. Did I work on it today?'),
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Did I work on my focus' }, Object.entries({ yes: 'Yes', partly: 'Partly', no: 'No' }).map(([v, t]) =>
         h('button', { type: 'button', 'aria-pressed': String(answer === v), onclick: e => {
@@ -174,5 +174,5 @@ function selfCard(s, focus, note) {
         } }, t))))
       : h('p', { class: 'muted' }, 'No coaching focus set. ', h('button', { type: 'button', class: 'link', onclick: () => { state.reflWho = 'mine'; goTo('reflections'); } }, 'Set one in your journal')),
     h('label', { class: 'wide' }, 'Next time I\'ll…', area),
-    h('p', { class: 'muted' }, 'Only you see this. It goes in your coaching journal.'));
+    h('p', { class: 'muted' }, 'Your staff never see this. It goes in your coaching journal.'));
 }

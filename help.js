@@ -39,7 +39,7 @@ function helpView() {
     sec('A few rules',
       'No medical information and no private details about players, anywhere in the app.',
       'Only names, jersey numbers and a parent email are kept for players. Nothing else from a roster is stored.',
-      'Your journal, your coaching focus and anything marked Just for me are only ever seen by you.'),
+      'Your journal, your coaching focus and anything marked Only for you or Just for me are only ever seen by you.'),
 
     sec('Questions or something broken?', 'Tell your head coach, or post in the Feed. Screenshots help.')];
 }

@@ -195,7 +195,7 @@ async function reflectionsView() {
     return {
       main: h('div', { class: 'card journal' }, h('h2', {}, 'My coaching journal'), add,
         mine.length ? mine.slice(0, state.journalAll ? 999 : 10).map(entry)
-          : h('p', { class: 'muted' }, 'Nothing here yet. Write an entry above, or use "Just for me" and "Next time I\'ll" on a practice\'s Reflect page. Only you see this.'),
+          : h('p', { class: 'muted' }, 'Nothing here yet. Write an entry above, or use "Next time I\'ll" on a practice\'s Reflect page. Only you see this.'),
         more('journalAll', mine, 10)),
       sessions: h('div', { class: 'card' }, h('h2', {}, 'From your sessions'),
         h('p', { class: 'muted' }, 'What you shared with the staff after practices, and your game notes.'),
