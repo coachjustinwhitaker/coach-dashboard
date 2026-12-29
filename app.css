@@ -1265,6 +1265,8 @@ button.link.crumb{padding:6px 0}
 .pnote-form textarea{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--slate);border-radius:8px;width:100%}
 .pnote-opts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pnote-opts select{font-size:14px;padding:6px 8px}
+.pnote-form>[role=alert]{margin:0;scroll-margin:110px 0 150px}
+.pnote-field{display:block;margin:0}.pnote-field .sec-label{display:block;margin:0 0 4px}
 .pnote-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .pnote-rule{font-size:12px;margin:0}
 .pnote{border-top:1px solid var(--sage);padding:8px 0}
