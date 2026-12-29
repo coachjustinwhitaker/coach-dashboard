@@ -6,10 +6,10 @@ const WHATS_NEW = [
   { on: '2026-12-29', title: 'Tell me without losing your place',
     lines: [
       ['New', 'Send feedback opens over the page you’re on. Close it and you’re right where you were.'],
-      ['New', 'If something breaks, you’ll see a code like FW-4821. Text it to me and I can look it up.'],
-      ['New', 'Error reports say what the app was doing. They never say who you are or what you typed.'],
+      ['New', 'If something breaks, you’ll see a code like FW-4821 to text me. Error reports never say who you are or what you typed.'],
       ['Fixed', 'IDP notes keep every word you type, even when you move quickly between boxes.'],
-      ['Fixed', 'In an IDP, a block you haven’t seen enough of says “Not seen yet”, not “Not yet”.']],
+      ['Fixed', 'In an IDP, a block you haven’t seen enough of says “Not seen yet”, not “Not yet”.'],
+      ['Fixed', 'The player handout is one clean card again, on screen and when you print it.']],
     tryThis: 'Tap Send feedback in the menu and tell me one thing.' },
   { on: '2026-12-28', title: 'Games, and a calmer Reflect',
     lines: [

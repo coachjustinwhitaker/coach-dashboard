@@ -62,7 +62,7 @@ function nextWeekPanel(g, data, ratings) {
         const fresh = (await q(db.from('games').select('*').eq('id', next.id)))[0] || next, now = gameKeys(fresh); // another coach may have set some since
         if (now.length < 3 && !now.includes(key)) { now.push(key); await q(db.from('games').update({ keys: now }).eq('id', next.id)); }
         next.keys = now; draw(ratings);
-      } catch (err) { btn.disabled = false; said.textContent = 'That didn’t save. Try again.'; said.hidden = false; }
+      } catch (err) { btn.disabled = false; said.textContent = 'That didn’t save. Try again.' + (sayProblem(err).code ? ' Code ' + sayProblem(err).code + '.' : ''); said.hidden = false; }
     } }, 'Keep it as a key'), said];
   };
 
@@ -93,7 +93,7 @@ function nextWeekPanel(g, data, ratings) {
         const btn = h('button', { type: 'button', class: 'link', 'aria-label': (isHead() ? 'Add ' : 'Suggest ') + a.name + ' for ' + day, disabled: there.has(a.id), onclick: async () => {
           btn.disabled = true;
           try { await addToSession(s.id, a); items.push({ session_id: s.id, activity_id: a.id, status: isHead() ? 'approved' : 'requested' }); there.add(a.id); btn.textContent = isHead() ? 'Added' : 'Suggested'; drawRows(); }
-          catch (err) { btn.disabled = false; said.textContent = err.message; said.hidden = false; }
+          catch (err) { btn.disabled = false; said.textContent = sayProblem(err).text; said.hidden = false; }
         } }, there.has(a.id) ? 'In the plan' : isHead() ? 'Add to ' + day : 'Suggest for ' + day), said = h('span', { class: 'msg error', role: 'alert', hidden: true });
         return h('div', { class: 'nw-row' }, h('div', { class: 'grow' }, h('strong', {}, a.name), h('span', { class: 'muted block' }, [noteBlockName(a.block), a.minutes && a.minutes + ' min'].filter(Boolean).join(' · ')), said), btn);
       })));

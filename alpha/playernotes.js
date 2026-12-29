@@ -27,18 +27,31 @@ function noteRow(n, { players, names, showPlayer = true, onChange }) {
 // The form: went well or to work on, the block (filled in), a line, a clip link, okay to show.
 function noteForm(p, { key, sessionId = null, gameId = null, block = null, date = null, onSaved }) {
   const st = (state.noteForm ||= {})[key + p.id] ||= { kind: 'well', block: block || '', shareable: false };
-  const body = draftBox('pn-' + key + p.id, 'textarea', { rows: 2, maxLength: 1000, placeholder: 'What you saw: "Scanned before receiving 3 times in the rondo."', 'aria-label': 'Note about ' + p.first_name });
-  const link = draftBox('pnl-' + key + p.id, 'input', { maxLength: 500, inputMode: 'url', autocapitalize: 'none', placeholder: 'Clip link, like Veo or YouTube (optional)', 'aria-label': 'Clip link' });
+  const body = draftBox('pn-' + key + p.id, 'textarea', { rows: 2, maxLength: 1000, placeholder: '"Scanned before receiving 3 times in the rondo."', 'aria-label': 'Note about ' + p.first_name });
+  const link = draftBox('pnl-' + key + p.id, 'input', { maxLength: 500, inputMode: 'url', autocapitalize: 'none', placeholder: 'Paste a link from Veo or YouTube', 'aria-label': 'Clip link' });
   const redraw = () => form.replaceWith(noteForm(p, { key, sessionId, gameId, block, date, onSaved }));
   const blockSel = h('select', { 'aria-label': 'Block', onchange: e => { st.block = e.target.value; } },
     [['', 'No block'], ...['ball', 'teammates', 'defending', 'game', 'moment'].map(b => [b, noteBlockName(b)]), ['character', 'Character']]
       .map(([v, l]) => h('option', { value: v, selected: st.block === v }, l)));
-  const form = h('form', { class: 'pnote-form', onsubmit: e => {
+  const saveBtn = h('button', { class: 'primary small' }, 'Save note');
+  const said = h('p', { role: 'alert', hidden: true });
+  const form = h('form', { class: 'pnote-form', onsubmit: async e => {
       e.preventDefault();
-      keepPlace(async () => {
-        if (!body.value.trim()) throw new Error('Write a line first.');
+      if (saveBtn.disabled) return;
+      // What went wrong shows just above the button. The top of the page is usually off the screen here.
+      const say = (text, box) => { said.textContent = text; said.hidden = !text; said.className = text ? 'msg error' : ''; box?.focus({ preventScroll: true }); if (text) said.scrollIntoView({ block: 'nearest' }); };
+      if (!body.value.trim()) return say('Write a line first.', body);
+      let url;
+      try { url = webLink(link.value); } catch (err) { return say('The clip link doesn’t look like a web address. Fix it or clear it, then save.', link); }
+      say(''); saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+      try {
         await q(db.from('player_notes').insert({ player_id: p.id, team_id: state.teamId, session_id: sessionId, game_id: gameId, kind: st.kind,
-          block: st.block || null, body: body.value.trim(), link: webLink(link.value), shareable: st.shareable, noted_on: date && date <= todayIso() ? date : todayIso() }));
+          block: st.block || null, body: body.value.trim(), link: url, shareable: st.shareable, noted_on: date && date <= todayIso() ? date : todayIso() }));
+      } catch (err) {
+        saveBtn.disabled = false; saveBtn.textContent = 'Save note';
+        return say(sayProblem(err).text + ' Your note is still here.');
+      }
+      keepPlace(async () => {
         tried('note');
         state.drafts.delete('pn-' + key + p.id); state.drafts.delete('pnl-' + key + p.id);
         delete state.noteForm[key + p.id];
@@ -49,10 +62,12 @@ function noteForm(p, { key, sessionId = null, gameId = null, block = null, date 
       h('div', { class: 'mode-switch small', role: 'group', 'aria-label': 'Kind of note' }, Object.entries(NOTE_KINDS).map(([k, l]) =>
         h('button', { type: 'button', 'aria-pressed': String(st.kind === k), onclick: () => { st.kind = k; redraw(); } }, l))),
       blockSel),
-    body, link,
+    h('label', { class: 'pnote-field' }, h('span', { class: 'sec-label' }, 'What you saw'), body),
+    h('label', { class: 'pnote-field' }, h('span', { class: 'sec-label' }, 'Clip link (optional)'), link),
+    said,
     h('div', { class: 'pnote-foot' },
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: st.shareable, onchange: e => { st.shareable = e.target.checked; } }), 'Okay to show ' + p.first_name),
-      h('button', { class: 'primary small' }, 'Save note')),
+      saveBtn),
     h('p', { class: 'muted pnote-rule' }, 'No medical or injury details.'));
   return form;
 }

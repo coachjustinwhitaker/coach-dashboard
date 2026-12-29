@@ -25,7 +25,7 @@ async function checkSignIn() {
 }
 // Once they're back in, the owner hears that it happened (it can't be sent while signed out).
 function reportLostSignIn() {
-  try { const at = localStorage.getItem('cd_lost'); if (at) { localStorage.removeItem('cd_lost'); reportCrash('Sign-in lost at ' + at); } } catch (e) { /* storage can be off */ }
+  try { const at = localStorage.getItem('cd_lost'); if (at) { localStorage.removeItem('cd_lost'); report('signin', { name: 'SignedOut' }, null, at); } } catch (e) { /* storage can be off */ }
 }
 
 async function fetchOrKept(input, init) {

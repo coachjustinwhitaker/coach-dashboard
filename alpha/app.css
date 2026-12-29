@@ -1166,6 +1166,7 @@ nav .help-link{font-size:14px;opacity:.85}
 .gap.over{background:#fbe8c8;color:#5a3a06}.gap.under{background:#e4ebf5;color:#1B2946}
 .met{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef0f4;color:var(--navy);white-space:nowrap}
 .met.yes{background:var(--navy);color:#fff}
+.met.unseen{background:none;box-shadow:inset 0 0 0 1px #c9cfdb}
 .legend{display:flex;gap:16px;align-items:center;font-size:13px;color:var(--slate-dark);flex-wrap:wrap;margin:0 0 4px}
 .sec-label{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--slate-dark);margin:12px 0 6px}
 .tp p{margin:4px 0;white-space:pre-wrap}
@@ -1264,6 +1265,8 @@ button.link.crumb{padding:6px 0}
 .pnote-form textarea{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--slate);border-radius:8px;width:100%}
 .pnote-opts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .pnote-opts select{font-size:14px;padding:6px 8px}
+.pnote-form>[role=alert]{margin:0;scroll-margin:110px 0 150px}
+.pnote-field{display:block;margin:0}.pnote-field .sec-label{display:block;margin:0 0 4px}
 .pnote-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .pnote-rule{font-size:12px;margin:0}
 .pnote{border-top:1px solid var(--sage);padding:8px 0}
@@ -1985,3 +1988,18 @@ body:has(input:not([type=checkbox]):not([type=radio]):focus,textarea:focus) .ske
 .tries p{margin:10px 0 4px;font-size:14px}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .tester-row{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+
+/* Send feedback, over the page (feedback.js). Near the top, so a phone's keyboard doesn't cover it. */
+.fb-box{width:min(520px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:calc(12px + env(safe-area-inset-top)) auto auto;padding:0;border:0;border-radius:var(--radius);background:#fff;color:var(--navy);overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 40px rgba(27,41,70,.35)}
+.fb-box::backdrop{background:rgba(27,41,70,.45)}
+.fb-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 0 18px}
+.fb-bar h2{margin:0}
+.fb-close{min-width:44px;min-height:44px;border:0;border-radius:8px;background:none;color:var(--navy);font-size:26px;line-height:1}
+.fb-box form{padding:4px 18px 16px}
+.fb-box textarea{display:block;margin-top:6px;font-size:16px}
+.fb-box p{margin:8px 0}
+.fb-box .fb-names,.fb-code{font-weight:600}
+.fb-box .fb-sent{padding:20px 0;font-size:18px;font-weight:600;text-align:center}
+.err-card p{overflow-wrap:anywhere}
+.err-card ol{margin:6px 0;padding-left:22px}
+@media (min-width:701px){.fb-box{margin-top:12vh}}

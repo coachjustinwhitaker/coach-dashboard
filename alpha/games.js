@@ -272,7 +272,7 @@ function reflectForm({ g, mine, secret, focus, nextUp, onRate }) {
   const run = what => { drafts[g.id] = v; const at = (v.at = (v.at || 0) + 1);
     return queueSave(key, async () => {
       try { await what(); if (v.at === at) delete drafts[g.id]; v.failed = false; problem.hidden = true; }
-      catch (e) { v.failed = true; problem.textContent = 'That didn’t save. ' + e.message + ' Your answers are still here; try Save again.'; problem.hidden = false; }
+      catch (e) { v.failed = true; const said = sayProblem(e); problem.textContent = (said.code ? '' : 'That didn’t save. ') + said.text + ' Your answers are still here; try Save again.'; problem.hidden = false; }
     }); };
   const saveShared = () => run(async () => {
     const row = (await q(db.from('game_notes').select('*').eq('game_id', g.id).eq('author_id', state.user.id).order('created_at')))[0];

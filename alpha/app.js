@@ -66,7 +66,7 @@ async function q(promise) {
 // Runs a change, shows any problem, then redraws.
 async function act(fn, done) {
   try { await fn(); state.flash = done ? { text: done } : state.keepFlash || null; state.keepFlash = null; }
-  catch (e) { state.flash = !state.user && e.code === '42501' ? null : { text: String(e.message).replace(/^TypeError: /, ''), error: true }; reportRefused(e); }
+  catch (e) { state.flash = !state.user && e.code === '42501' ? null : sayProblem(e); }
   state.lastFlash = state.flash; // what the last action said, for a caller that moves on right after
   await render();
 }
@@ -79,7 +79,8 @@ const onSubmit = (fn, done) => e => {
 const removeBtn = (what, fn) => h('button', { type: 'button', class: 'link danger', onclick: () => {
   if (confirm('Remove ' + what + '?')) act(fn);
 } }, 'Remove');
-const flash = () => state.flash && h('div', { class: 'msg' + (state.flash.error ? ' error' : ''), role: 'status' }, state.flash.text);
+const flash = () => state.flash && h('div', { class: 'msg' + (state.flash.error ? ' error' : ''), role: 'status' }, state.flash.text,
+  state.flash.code && [' ', h('button', { type: 'button', class: 'link', onclick: (code => () => openFeedback(code))(state.flash.code) }, 'Tell Justin')]);
 
 // The email service limits how many sign-in links it sends in an hour.
 const emailProblem = e => /rate limit|security purposes/i.test(e.message) ? 'Too many sign-in emails just now. Wait a while, then try once. An earlier link in your inbox may still work.' : e.message;
@@ -369,7 +370,7 @@ const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, lab
 const VIEWS = { home: ['Home', homeEntry], builder: ['Session Builder', builderView], phase: ['Phase', () => seasonView(false, null, 'phase')], season: ['Season', () => seasonView(false, null, 'season')],
   plan: ['This Week', planView], library: ['Library', libraryView], resources: ['Resources', resourcesView], reflections: ['Reflect', reflectionsView],
   roster: ['Players', rosterView], games: ['Games', () => gamesView()], pregame: ['Pregame routine', () => gamesView(null, 'pregame')], coaches: ['Staff', coachesView], feed: ['Feed', feedView], me: ['My profile', () => [h('h1', {}, 'My profile'), profileCard(), docSeesLink(), h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))]],
-  rsvp: ['Are you coming?', rsvpView], docsees: ['What your DOC sees', docSeesView], activity: ['Activity', activityPage], help: ['How it works', helpView], news: ['What’s new', newsView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], feedback: ['Send feedback', feedbackView], inbox: ['Feedback', inboxView], standards: ['Standards', standardsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
+  rsvp: ['Are you coming?', rsvpView], docsees: ['What your DOC sees', docSeesView], activity: ['Activity', activityPage], help: ['How it works', helpView], news: ['What’s new', newsView], method: ['Methodology', methodView], idps: ['IDPs', idpsView], player: ['Player', playerView], idprate: ['IDP', idpRateView], handout: ['Player handout', handoutView], requests: ['Team requests', requestsView], inbox: ['Feedback', inboxView], standards: ['Standards', standardsView], guide: ['Set up', setupView], setup: ['Season setup', () => seasonView(true)], review: ['Review', reviewView] };
 // A menu tab and the screens behind its switch. The tab opens the screen you last used there.
 const GROUPS = [
   { tab: 'Home', keys: ['home'], also: ['rsvp', 'docsees'] },
@@ -422,19 +423,26 @@ async function render() {
   finally { if (mine === renderCount) document.body.classList.remove('loading'); }
 }
 
+// A screen that wouldn't open. The coach gets a code to pass on; no signal just says so.
+function couldNotLoad(e) {
+  const code = report('load', e);
+  return h('div', { class: 'msg error' }, 'Could not load this screen. ' + (code ? 'Try again. If it keeps happening, tell Justin. Code ' + code + '.' : String(e?.message || '')),
+    code && [' ', h('button', { type: 'button', class: 'link', onclick: () => openFeedback(code) }, 'Tell Justin')]);
+}
+
 // stale(): a newer tap has started another screen, so this one is dropped instead of drawing over it.
 async function renderScreen(stale) {
   if (!state.user) return signInScreen();
   const signOut = h('button', { onclick: () => db.auth.signOut() }, 'Sign out');
   if (!team()) return noTeamScreen(); // invited, or asking to start a team
-  if (team().plan === 'essentials') return essentialsScreen(stale).catch(e => { reportCrash(e); root.replaceChildren(h('div', { class: 'msg error' }, 'Could not load: ' + e.message)); });
+  if (team().plan === 'essentials') return essentialsScreen(stale).catch(e => root.replaceChildren(couldNotLoad(e)));
   let body;
   state.head = null; // a screen can give its own title, subtitle and button
   const people = loadPeople().catch(() => { state.people = new Map(); }); // faces are never worth blocking a screen
   if (state.peopleTeam !== state.teamId) await people; // first time for a team: the screen needs them as it draws
   const route = detailRoute();
   try { body = [await (route ? detailView(route) : VIEWS[state.tab][1]())].flat(); }
-  catch (e) { reportCrash(e); body = [h('div', { class: 'msg error' }, 'Could not load: ' + e.message)]; }
+  catch (e) { body = [couldNotLoad(e)]; }
   await people;
   state.peopleTeam = state.teamId;
   await splashDone;
@@ -469,7 +477,7 @@ async function renderScreen(stale) {
       onclick: e => e.target.setAttribute('aria-expanded', String(nav.classList.toggle('open'))) }, 'More'),
     h('div', { class: 'me' }, h('button', { type: 'button', class: 'myself', onclick: () => goTo('me'), title: 'My profile' }, avatar(state.user.id, state.name, 'small'), state.name),
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'help' ? 'page' : null, onclick: () => goTo('help') }, 'How it works'),
-      h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'feedback' ? 'page' : null, onclick: openFeedback }, 'Send feedback'),
+      h('button', { type: 'button', class: 'help-link', 'aria-haspopup': 'dialog', onclick: () => openFeedback() }, 'Send feedback'),
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'news' ? 'page' : null, onclick: () => goTo('news') }, 'What’s new'),
       h('button', { type: 'button', class: 'help-link', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'Alpha guide'), signOut));
   const atHome = state.tab === 'home' && !route;
@@ -513,7 +521,7 @@ async function start(session) {
     } catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
   recordVisit();
-  if (state.user) { state.signedOut = null; reportLostSignIn(); }
+  if (state.user) { state.signedOut = null; reportLostSignIn(); sendReports(); }
   if (!state.user || !team()) await splashDone; // other screens load behind the animation
   await render();
 }

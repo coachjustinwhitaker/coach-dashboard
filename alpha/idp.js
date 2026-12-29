@@ -9,7 +9,61 @@ const IDP_BLOCKS = ['ball', 'teammates', 'defending', 'game', 'moment'];
 const bname = b => BLOCKS[b].replace(/^B\d · /, '');
 const playerName = p => p ? p.first_name + (p.last_name ? ' ' + p.last_name[0] + '.' : '') : 'Player';
 
+// Typed words save quietly, with no redraw, so a save can't wipe what's being typed in the next box.
+// They're kept in state.idpTyped too, and any redraw fills the box from there until a fresh read has them.
+const idpTyped = () => state.idpTyped ||= new Map();
+async function saveTyped(key) {
+  const t = idpTyped().get(key);
+  if (!t || t.saved === t.text) return;
+  clearTimeout(t.timer);
+  await queueSave('idp-words', async () => {
+    const text = t.text;
+    if (idpTyped().get(key) !== t || t.saved === text) return;
+    const note = () => document.querySelector('[data-saved="' + CSS.escape(key) + '"]');
+    try {
+      await t.run(text);
+      t.saved = text;
+      t.failed = null;
+      if (note()) note().textContent = 'Saved';
+    } catch (e) {
+      const said = sayProblem(e);
+      if (note()) note().textContent = said.text + ' Your words are still here.';
+      t.failed = e;
+    }
+  });
+}
+// Everything typed so far, saved. False if something didn't: the words stay, and the caller shouldn't move on.
+async function saveAllTyped() {
+  await Promise.all([...idpTyped().keys()].map(saveTyped));
+  return [...idpTyped().values()].every(t => t.saved === t.text);
+}
+function wordsBox(key, value, props, run) {
+  const typed = idpTyped().get(key);
+  return [h('textarea', { ...props, value: typed ? typed.text : value || '', 'data-words': key,
+    oninput: e => {
+      const t = idpTyped().get(key) || { };
+      clearTimeout(t.timer);
+      Object.assign(t, { text: e.target.value, run, saved: undefined, timer: setTimeout(() => saveTyped(key), 1000) });
+      idpTyped().set(key, t);
+    },
+    onblur: () => saveTyped(key) }),
+  h('div', { class: 'muted', role: 'status', 'data-saved': key })];
+}
+// A redraw after a tap keeps the cursor in the box being typed in.
+async function keepTyping(fn, done) {
+  let at = null;
+  const look = e => { if (e.target.dataset?.words) at = { key: e.target.dataset.words, el: e.target }; };
+  document.addEventListener('focusin', look); document.addEventListener('input', look);
+  try { await keepPlace(fn, done); }
+  finally { document.removeEventListener('focusin', look); document.removeEventListener('input', look); }
+  if (!at || at.el.isConnected || document.activeElement !== document.body) return;
+  const box = document.querySelector('[data-words="' + CSS.escape(at.key) + '"]');
+  if (box) { box.focus({ preventScroll: true }); box.setSelectionRange(box.value.length, box.value.length); }
+}
+
 async function loadIdp() {
+  await saveAllTyped();
+  for (const [key, t] of idpTyped()) if (t.saved === t.text) idpTyped().delete(key); // this read has them
   const [checkpoints, players, ratings, plans, names, notes] = await Promise.all([
     q(db.from('idp_checkpoints').select('*').eq('team_id', state.teamId).order('opened_on')),
     q(db.from('players').select('id,first_name,last_name,jersey,active').eq('home_team_id', state.teamId).order('first_name')),
@@ -49,8 +103,27 @@ function blockState(rs, block) {
   if (deep.length) return { mode: 'deep', level: levels.length ? levels[Math.floor((levels.length - 1) / 2)] : null, ...counts, met: at >= counts.need };
   return { mode: 'simple', level: whole?.level || null, met: !!whole?.level && whole.level >= IDP_BENCHMARK, note: whole?.note, ...counts };
 }
-const metOf = (plan, rs, block) => typeof plan?.met?.[block] === 'boolean' ? plan.met[block] : blockState(rs, block).met;
+// true met, false not yet, null not seen: a block nobody has rated is never called "not yet".
+const metOf = (plan, rs, block) => { const s = blockState(rs, block);
+  return !s.level ? null : typeof plan?.met?.[block] === 'boolean' ? plan.met[block] : s.met; };
 const metCount = (plan, rs) => IDP_BLOCKS.filter(b => metOf(plan, rs, b)).length;
+const unseenCount = (plan, rs) => IDP_BLOCKS.filter(b => metOf(plan, rs, b) === null).length;
+const metWord = m => m ? 'Met' : m === null ? 'Not seen yet' : 'Not yet';
+// Since the last checkpoint, counting only blocks seen both times. Null when there are none.
+function metChange(plan, rs, old, oldRs) {
+  const both = IDP_BLOCKS.filter(b => metOf(plan, rs, b) !== null && metOf(old, oldRs, b) !== null);
+  return both.length ? both.reduce((n, b) => n + metOf(plan, rs, b) - metOf(old, oldRs, b), 0) : null;
+}
+// A new rating moves a saved Met along with it, unless the coach had decided against the suggestion. Null: nothing to change.
+function metAfter(plan, was, now, block) {
+  const kept = plan?.met?.[block];
+  const before = blockState(was, block), after = blockState(now, block), { [block]: _, ...rest } = plan?.met || {};
+  // Not seen at Finish, rated since: save it now, so the DOC's count has it.
+  if (typeof kept !== 'boolean') return plan && plan.status !== 'draft' && after.level ? { ...rest, [block]: after.met } : null;
+  if (!after.level) return rest;
+  if (before.level && kept !== before.met) return null;
+  return after.met === kept ? null : { ...rest, [block]: after.met };
+}
 const charLevel = (rs, key) => rs.find(r => r.kind === 'character' && r.area === key)?.level || null;
 
 // Small pictures: four bars, the third outlined (the benchmark).
@@ -147,8 +220,8 @@ async function idpsView() {
       return h('tr', { class: 'clicky', onclick: () => { state.playerId = p.id; goTo('player'); } },
         h('td', {}, h('strong', {}, playerName(p)), p.jersey != null && h('span', { class: 'muted' }, ' #' + p.jersey)),
         IDP_BLOCKS.map(b => h('td', {}, coach.length ? miniBars(blockState(coach, b).level) : h('span', { class: 'muted' }, '–'))),
-        h('td', {}, met == null ? '–' : met + ' of 5'),
-        h('td', {}, met == null || !old ? h('span', { class: 'same' }, '–') : (() => { const dlt = met - metCount(old, oldRs);
+        h('td', {}, met == null ? '–' : unseenCount(plan, coach) ? met + ' · ' + unseenCount(plan, coach) + ' not seen' : met + ' of 5'),
+        h('td', {}, met == null || !old || metChange(plan, coach, old, oldRs) === null ? h('span', { class: 'same' }, '–') : (() => { const dlt = metChange(plan, coach, old, oldRs);
           return h('span', { class: dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'same' }, dlt > 0 ? '↑ ' + dlt : dlt < 0 ? '↓ ' + -dlt : '='); })()),
         h('td', { class: 'muted' }, sv.any ? (sv.over > sv.under ? '↑ ' + sv.over + ' higher' : sv.under > sv.over ? '↓ ' + sv.under + ' lower' : 'Close') : '–'),
         h('td', {}, h('span', { class: 'st ' + st.cls }, st.text)));
@@ -210,7 +283,7 @@ async function playerView() {
     const s = blockState(coach, b), me = self.find(r => r.kind === 'block' && r.area === b)?.level;
     return row([shortTag(b), h('span', {}, bname(b))], s.level, me, old ? blockState(oldRs, b).level : null,
       s.mode === 'deep' && 'Skill by skill · ' + s.at + ' of ' + s.of + ' at Proficient',
-      coach.length > 0 && h('span', { class: 'met' + (metOf(plan, coach, b) ? ' yes' : '') }, metOf(plan, coach, b) ? 'Met' : 'Not yet'));
+      coach.length > 0 && h('span', { class: 'met' + (metOf(plan, coach, b) ? ' yes' : metOf(plan, coach, b) === null ? ' unseen' : '') }, metWord(metOf(plan, coach, b))));
   });
   const charRows = IDP_CHARACTER.map(t => row(t.name, charLevel(coach, t.key), charLevel(self, t.key), old ? charLevel(oldRs, t.key) : null));
   const charAt = IDP_CHARACTER.filter(t => (charLevel(coach, t.key) || 0) >= IDP_BENCHMARK).length;
@@ -252,9 +325,10 @@ async function playerView() {
 
   return [head, h('div', { class: 'row cp-row' }, checkpointChips(d, cp), handoutLink), approveCard,
     h('div', { class: 'cols idp-cols' }, h('div', {},
-      h('div', { class: 'card summary' }, h('div', {}, h('div', { class: 'big' }, met + ' of 5'), h('div', { class: 'muted' }, 'blocks met')),
-        h('div', {}, old && coach.length ? (() => { const dlt = met - metCount(old, oldRs); return h('div', {}, h('span', { class: dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'same' }, dlt > 0 ? '↑ ' + dlt : dlt < 0 ? '↓ ' + -dlt : '='), ' since ' + before.name); })()
-          : h('div', { class: 'muted' }, coach.length ? 'First checkpoint' : 'Not rated yet at this checkpoint.'),
+      h('div', { class: 'card summary' }, h('div', {}, h('div', { class: 'big' }, coach.length && unseenCount(plan, coach) ? String(met) : met + ' of 5'), h('div', { class: 'muted' }, (coach.length && unseenCount(plan, coach) && met === 1 ? 'block' : 'blocks') + ' met'),
+          coach.length > 0 && unseenCount(plan, coach) > 0 && h('div', { class: 'muted' }, unseenCount(plan, coach) + ' not seen yet')),
+        h('div', {}, old && coach.length && metChange(plan, coach, old, oldRs) !== null ? (() => { const dlt = metChange(plan, coach, old, oldRs); return h('div', {}, h('span', { class: dlt > 0 ? 'up' : dlt < 0 ? 'down' : 'same' }, dlt > 0 ? '↑ ' + dlt : dlt < 0 ? '↓ ' + -dlt : '='), ' since ' + before.name); })()
+          : h('div', { class: 'muted' }, coach.length ? (old ? 'Nothing rated both times yet' : 'First checkpoint') : 'Not rated yet at this checkpoint.'),
           coach.length > 0 && h('div', { class: 'muted' }, IDP_CHARACTER.some(t => charLevel(coach, t.key)) ? 'Character: ' + charAt + ' of 5 at Proficient or above' : 'Character not rated yet'),
           sv.any && h('div', { class: 'muted' }, p.first_name + ': ' + selfText(sv).toLowerCase())),
         h('div', { class: 'muted right' }, plan ? (plan.status === 'approved' ? 'Approved' : plan.status === 'ready' ? 'Waiting for ' + (isHead() ? 'your OK' : 'the head coach') : 'Draft') + ' · rated by ' + author : '',
@@ -284,18 +358,22 @@ async function idpRateView() {
 
   const ensurePlan = () => plan ? null : q(db.from('idp_plans').upsert({ checkpoint_id: cp.id, player_id: p.id, team_id: state.teamId },
     { onConflict: 'checkpoint_id,player_id,author_id', ignoreDuplicates: true }));
-  const save = (kind, block, area, level, source = whoPlayer ? 'player' : 'coach') => keepPlace(async () => {
+  const changePlan = change => q(db.from('idp_plans').update(change).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', state.user.id));
+  const moveMet = async (b, now) => { const met = metAfter(plan, mine, now, b); if (met) await changePlan({ met }); };
+  const save = (kind, block, area, level, source = whoPlayer ? 'player' : 'coach') => keepTyping(async () => {
     await ensurePlan();
     await q(db.from('idp_ratings').upsert({ checkpoint_id: cp.id, player_id: p.id, team_id: state.teamId, source, kind, block, area, level, updated_at: new Date().toISOString() },
       { onConflict: 'checkpoint_id,player_id,rater_id,source,kind,block,area' }));
+    if (source === 'coach' && kind !== 'character') await moveMet(block || area, [...mine.filter(x => !(x.kind === kind && x.block === block && x.area === area)), { kind, block, area, level }]);
   });
-  const saveNote = (kind, block, area, note) => keepPlace(async () => {
+  // The level is left out, so a note can't undo a level tapped a moment before.
+  const saveNote = async (kind, block, area, note) => {
     await ensurePlan();
-    const have = mine.find(x => x.kind === kind && x.block === block && x.area === area);
-    await q(db.from('idp_ratings').upsert({ checkpoint_id: cp.id, player_id: p.id, team_id: state.teamId, source: 'coach', kind, block, area, level: have?.level ?? null, note: note.trim() || null, updated_at: new Date().toISOString() },
+    await q(db.from('idp_ratings').upsert({ checkpoint_id: cp.id, player_id: p.id, team_id: state.teamId, source: 'coach', kind, block, area, note: note.trim() || null, updated_at: new Date().toISOString() },
       { onConflict: 'checkpoint_id,player_id,rater_id,source,kind,block,area' }));
-  });
-  const savePlan = change => keepPlace(async () => { await ensurePlan(); await q(db.from('idp_plans').update(change).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', state.user.id)); });
+  };
+  const savePlan = change => keepTyping(async () => { await ensurePlan(); await changePlan(change); });
+  const wordsKey = name => [cp.id, p.id, name].join('/');
   const seenNot = (b, skill) => mine.some(x => x.kind === 'skill' && x.block === b && x.area === skill && x.level == null);
   const go = n => { state.idpRate = { ...r, step: n }; window.scrollTo(0, 0); render(); };
 
@@ -341,15 +419,14 @@ async function idpRateView() {
           'The skills count. Go back to the whole block to use your first pick instead.'),
         !deepOn && h('button', { type: 'button', class: 'link', onclick: () => save('block', '', b, null) }, 'Not seen enough yet'),
         h('div', { class: 'sec-label' }, 'What you saw (optional)'),
-        h('textarea', { rows: 2, maxLength: 1000, value: whole?.note || '', placeholder: 'The behavior, not the opinion: "Scanned before receiving in 4 of 6 reps."',
-          onchange: e => saveNote('block', '', b, e.target.value) })),
+        wordsBox(wordsKey(b), whole?.note, { rows: 2, maxLength: 1000, placeholder: 'The behavior, not the opinion: "Scanned before receiving in 4 of 6 reps."' }, text => saveNote('block', '', b, text))),
       h('div', { class: 'card' }, h('div', { class: 'row deep-head' }, h('h2', { class: 'grow' }, 'Go deep: the ' + Object.keys(IDP_SKILL_LINES[b]).length + ' skills in this block'),
           h('button', { type: 'button', class: 'secondary', disabled: locked && deepOn, onclick: () => {
             const rated = mine.filter(x => x.kind === 'skill' && x.block === b);
             state.idpDeep = { ...(state.idpDeep || {}), [b]: !deepOn };
             if (deepOn && rated.length) {
               if (!confirm('Clear your ' + rated.length + ' skill rating' + (rated.length === 1 ? '' : 's') + ' and use the whole-block pick?')) { state.idpDeep[b] = true; return; }
-              return keepPlace(() => q(db.from('idp_ratings').delete().in('id', rated.map(x => x.id))), 'Back to the whole block.');
+              return keepPlace(async () => { await q(db.from('idp_ratings').delete().in('id', rated.map(x => x.id))); await moveMet(b, mine.filter(x => !rated.includes(x))); }, 'Back to the whole block.');
             }
             render();
           } }, deepOn ? 'Back to whole block' : 'Rate skill by skill')),
@@ -362,11 +439,11 @@ async function idpRateView() {
                   h('button', { type: 'button', class: 'ns' + (seenNot(b, skill) ? ' pick' : ''), disabled: locked, onclick: () => save('skill', b, skill, null) }, 'Not seen'))),
               fold(key, { class: 'lvfold' }, 'What each level looks like', h('div', { class: 'lvdesc' }, lines.map((t, j) => h('div', { class: lvl === j + 1 ? 'on' : '' }, h('b', {}, IDP_LEVELS[j]), h('span', {}, t))))));
           }),
-          h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', {}, s.at + ' of ' + s.of + ' at Proficient or above.'), ' Suggested: ' + (s.met ? 'Met.' : 'Not yet.')))]
+          h('div', { class: 'row' }, h('span', { class: 'grow' }, h('b', {}, s.at + ' of ' + s.of + ' at Proficient or above.'), !s.rated ? ' None rated yet.' : ' Suggested: ' + (s.met ? 'Met.' : 'Not yet.')))]
           : h('p', { class: 'muted' }, 'Optional. Rate each skill when you want more detail, or when the whole block doesn\'t fit one line.')),
-      h('div', { class: 'card row' }, h('span', { class: 'grow' }, 'Block met? ', h('span', { class: 'muted' }, 'Suggested from your rating. Tap to decide.')),
+      h('div', { class: 'card row' }, h('span', { class: 'grow' }, 'Block met? ', h('span', { class: 'muted' }, s.level ? 'Suggested from your rating. Tap to decide.' : 'Not seen yet. Rate it first.')),
         ['Met', 'Not yet'].map(t => { const val = t === 'Met', cur = metOf(plan, mine, b);
-          return h('button', { type: 'button', class: 'chip', disabled: locked, 'aria-pressed': String(cur === val), onclick: () => savePlan({ met: { ...(plan?.met || {}), [b]: val } }) }, t); }))];
+          return h('button', { type: 'button', class: 'chip', disabled: locked || !s.level, 'aria-pressed': String(cur === val), onclick: () => savePlan({ met: { ...(plan?.met || {}), [b]: val } }) }, t); }))];
     }
   } else if (step === 'character') {
     body = h('div', { class: 'card' }, h('p', { class: 'muted' }, talking ? (whoPlayer ? p.first_name + ', pick what sounds most like you for each.' : 'Coach, pick what fits for each.') : 'Rated one by one. Never counted in the blocks.'),
@@ -382,8 +459,10 @@ async function idpRateView() {
           fold('idp-char-' + t.key, { class: 'lvfold' }, 'What each level looks like', h('div', { class: 'lvdesc' }, t.coach.map((line, j) => h('div', { class: c === j + 1 ? 'on' : '' }, h('b', {}, IDP_LEVELS[j]), h('span', {}, line))))));
       }));
   } else {
+    // The same lengths the database takes.
     const box = (label, key, rows, ph) => [h('div', { class: 'sec-label' }, label),
-      h('textarea', { rows, maxLength: 1500, value: plan?.[key] || '', placeholder: ph, disabled: locked, onchange: e => savePlan({ [key]: e.target.value.trim() || null }) })];
+      wordsBox(wordsKey(key), plan?.[key], { rows, maxLength: ['going_well', 'working_on'].includes(key) ? 1500 : 1000, placeholder: ph, disabled: locked },
+        async text => { await ensurePlan(); await changePlan({ [key]: text.trim() || null }); })];
     body = h('div', { class: 'card' },
       talking && box(whoPlayer ? 'I\'m good at' : p.first_name + ' is good at', 'player_good_at', 2, ''),
       talking && box(whoPlayer ? 'I\'d like to get better at' : p.first_name + ' would like to get better at', 'player_goal', 2, ''),
@@ -396,8 +475,10 @@ async function idpRateView() {
   const lastStep = r.step === IDP_STEPS.length - 1;
   const stepName = n => IDP_BLOCKS.includes(IDP_STEPS[n]) ? bname(IDP_STEPS[n]) : IDP_STEPS[n] === 'character' ? 'Character' : 'Notes';
   const finish = async () => {
+    if (!await saveAllTyped()) throw [...idpTyped().values()].find(t => t.failed)?.failed || new Error('Your notes didn\'t save. Try again.');
     await ensurePlan();
-    const met = Object.fromEntries(IDP_BLOCKS.map(b => [b, metOf(plan, mine, b)]));
+    // Only blocks that were rated. One not seen yet stays open.
+    const met = Object.fromEntries(IDP_BLOCKS.map(b => [b, metOf(plan, mine, b)]).filter(([, m]) => m !== null));
     await q(db.from('idp_plans').update({ met, talked: plan?.talked || !!talking, status: isHead() ? 'approved' : 'ready' }).eq('checkpoint_id', cp.id).eq('player_id', p.id).eq('author_id', state.user.id));
     tried('idp');
     state.idpRate = null; state.idpDeep = null; state.playerId = p.id;
@@ -438,23 +519,23 @@ async function handoutView() {
   return [h('div', { class: 'handout' },
     h('div', { class: 'ho-top' }, h('div', {}, h('div', { class: 'ho-kicker' }, (team?.name || '') + ' · ' + cp.name),
       h('div', { class: 'ho-name' }, p.first_name + ' ' + (p.last_name || '')), h('div', { class: 'muted' }, 'Development notes from ' + (d.names.get(plan.author_id) || 'your coach') + (plan.approved_at ? ' · ' + new Date(plan.approved_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : ''))),
-      h('div', { class: 'ho-count' }, h('strong', {}, metCount(plan, coach) + ' of 5'), h('span', {}, 'areas at the U13 target'))),
+      h('div', { class: 'ho-count' }, h('strong', {}, unseenCount(plan, coach) ? String(metCount(plan, coach)) : metCount(plan, coach) + ' of 5'), h('span', {}, (unseenCount(plan, coach) && metCount(plan, coach) === 1 ? 'area' : 'areas') + ' at the U13 target' + (unseenCount(plan, coach) ? ', ' + unseenCount(plan, coach) + ' not seen yet' : '')))),
     h('div', { class: 'ho-how' }, h('strong', {}, 'How to read this. '),
       'Each area has four levels: Emerging, Developing, Proficient and Advanced. Proficient is the target for a U13 player. ',
       'These are notes on where ' + p.first_name + ' is right now, not a grade. We compare ' + p.first_name + ' only to their own earlier notes, never to teammates. ',
       self.length ? p.first_name + '\'s own rating is shown next to the coach\'s; where they differ is a good conversation to have.' : ''),
     h('h2', {}, 'Talking points'),
     [['Going well', plan.going_well], ['Working on next', plan.working_on], [p.first_name + ' says they\'re good at', plan.player_good_at], [p.first_name + '\'s own goal', plan.player_goal], ['How we\'ll support it', plan.supports]]
-      .filter(([, v]) => v).map(([k, v]) => h('div', { class: 'ho-note' }, h('div', { class: 'sec-label' }, k), h('p', {}, v)))),
+      .filter(([, v]) => v).map(([k, v]) => h('div', { class: 'ho-note' }, h('div', { class: 'sec-label' }, k), h('p', {}, v))),
     h('h2', {}, 'The five areas of the game'),
     IDP_BLOCKS.map(b => {
       const s = blockState(coach, b), me = self.find(r => r.kind === 'block' && r.area === b)?.level, a = IDP_BLOCK_ABOUT[b];
-      return h('div', { class: 'ho-block bk-' + b }, h('div', { class: 'ho-head' }, h('h3', {}, bname(b)), h('span', { class: 'ho-met' }, metOf(plan, coach, b) ? 'At the U13 target' : 'Working toward it')),
+      return h('div', { class: 'ho-block bk-' + b }, h('div', { class: 'ho-head' }, h('h3', {}, bname(b)), h('span', { class: 'ho-met' }, metOf(plan, coach, b) ? 'At the U13 target' : metOf(plan, coach, b) === null ? 'Not seen yet' : 'Working toward it')),
         h('p', { class: 'ho-tag' }, a.tag), h('p', {}, a.about),
         levels(s.level, me, old ? blockState(oldRs, b).level : null),
         s.level && h('p', { class: 'ho-line' }, h('span', { class: 'muted' }, 'What we see now: '), IDP_BLOCK_LINES[b].coach[s.level - 1]),
         h('p', { class: 'ho-ask' }, h('span', { class: 'muted' }, 'Ask at home: '), '"' + a.ask + '"'));
     }),
     h('h2', {}, 'Character'), h('p', { class: 'muted' }, IDP_CHARACTER_ABOUT),
-    h('div', { class: 'ho-chars' }, IDP_CHARACTER.map(t => h('div', {}, h('strong', {}, t.name), levels(charLevel(coach, t.key), charLevel(self, t.key), old ? charLevel(oldRs, t.key) : null))))];
+    h('div', { class: 'ho-chars' }, IDP_CHARACTER.map(t => h('div', {}, h('strong', {}, t.name), levels(charLevel(coach, t.key), charLevel(self, t.key), old ? charLevel(oldRs, t.key) : null)))))];
 }
