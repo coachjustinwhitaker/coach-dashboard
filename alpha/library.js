@@ -28,6 +28,23 @@ function queueSave(key, run) {
   return (queue.last = queue.last.then(run).catch(() => {}).then(() => { queue.waiting--; }));
 }
 
+// A card that loads after the page does keeps the height it had before a redraw, so the page never shrinks and jumps.
+function holdHeight(box, key) {
+  box.dataset.hold = key;
+  const before = [...document.querySelectorAll('[data-hold]')].find(e => e.dataset.hold === key)?.offsetHeight;
+  if (before) box.style.minHeight = before + 'px';
+  return () => { box.style.minHeight = ''; };
+}
+
+// For a redraw nobody asked for: the row named in state.holdRow stays where it is on the glass, wherever the coach has scrolled to.
+function holdRow() {
+  const { key, show } = state.holdRow || {}, find = () => [...document.querySelectorAll('[data-row]')].find(e => e.dataset.row === key);
+  state.holdRow = null;
+  const top = key && find()?.getBoundingClientRect().top;
+  if (typeof top !== 'number') return () => {};
+  return () => { const row = find(); if (row) window.scrollBy(0, row.getBoundingClientRect().top - (show ? Math.max(top, 8) : top)); }; // show: never leave it above the screen
+}
+
 // Redraws without jumping back to the top.
 async function keepPlace(fn, done) {
   const y = window.scrollY;
@@ -742,42 +759,53 @@ function notesLine(list, names, key) {
 function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   const same = f => f.session_id === session.id && (f.session_activity_id || null) === (item?.id || null);
   const rows = all.filter(same);
-  const mine = rows.find(f => f.author_id === state.user.id);
+  let mine = rows.find(f => f.author_id === state.user.id);
   const key = 'fb-' + (item?.id || session.id);
   // Typed but unsaved words survive the redraw a tap causes.
   const draft = state.drafts.get(key) || {};
-  // A private ("just for me") written reflection lives in the coach's journal, linked to this practice or activity.
-  // The taps stay in the shared reflection either way.
+  // Words here are shared with the staff. Private words go in the journal. One written here while "Just for me" was still
+  // a checkbox stays private: it shows as a private note and never goes into the shared boxes.
   const entry = (state.myJournal?.[session.id] || []).find(e => (e.session_activity_id || null) === (item?.id || null));
-  const JCOL = { went_well: 'went_well', needs_work: 'needs_work', comment: 'body' };
   const box = (name, label) => {
-    const area = h('textarea', { rows: 3, maxLength: 2000, value: draft[name] ?? (entry ? entry[JCOL[name]] : mine?.[name]) ?? '', 'aria-label': label,
+    const area = h('textarea', { rows: 3, maxLength: 2000, value: draft[name] ?? mine?.[name] ?? '', 'aria-label': label,
       oninput: () => state.drafts.set(key, { ...state.drafts.get(key), [name]: area.value }),
       // Saves on its own when you leave the box. The button is still there for posting to the feed.
-      onblur: () => { const v = area.value.trim() || null; if (v !== ((entry ? entry[JCOL[name]] : mine?.[name]) || null)) saveText(false); } });
+      onblur: () => { const v = area.value.trim() || null; if (v !== (mine?.[name] || null)) saveText(false); } });
     return area;
   };
   // Saves for one reflection run one at a time, each against the row as it is by then, so quick taps
   // (or a tap while a box is saving) never overwrite each other.
-  const save = (change, post) => queueSave(key, () => keepPlace(async () => {
+  const write = async (change, post) => {
     const mine = (await q(db.from('feedback').select('*').eq('session_id', session.id).eq('author_id', state.user.id)))
       .find(f => (f.session_activity_id || null) === (item?.id || null));
     const next = { difficulty: mine?.difficulty || null, objective: mine?.objective || null, comment: mine?.comment || null,
       ...(item ? {} : { went_well: mine?.went_well || null, needs_work: mine?.needs_work || null }), ...change };
-    if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return; }
+    if (!next.difficulty && !next.objective && !next.comment && !next.went_well && !next.needs_work) { if (mine) await q(db.from('feedback').delete().eq('id', mine.id)); return null; }
     await q(mine ? db.from('feedback').update(next).eq('id', mine.id)
       : db.from('feedback').insert({ ...next, session_id: session.id, team_id: state.teamId, session_activity_id: item?.id || null }));
     tried('reflect');
     if (!('difficulty' in change) && !('objective' in change)) state.drafts.delete(key);
     if (post) await q(db.from('posts').insert(post));
-  }));
+    return { ...mine, ...next };
+  };
+  const save = (change, post) => queueSave(key, () => keepPlace(() => write(change, post)));
   // What you have tapped but the database has not confirmed yet counts as your answer.
   const chosen = column => { const p = state.pendingTaps?.[key]; return p && column in p ? p[column] : mine?.[column] ?? null; };
-  const saveTap = (column, value) => save({ [column]: value }).then(() => {
-    const failed = state.lastFlash?.error;
-    if (failed) (state.tapFailed ||= {})[key] = true;
+  // A tap saves in the background and leaves the screen alone. It redraws only when there's something new to show:
+  // the next activity, the staff's answers, or a save that failed. Even then the row you're on stays put.
+  const saveTap = (column, value, movesOn) => queueSave(key, async () => {
+    try { mine = await write({ [column]: value }) || undefined; }
+    catch (e) { state.flash = { text: String(e.message).replace(/^TypeError: /, ''), error: true }; reportRefused(e); (state.tapFailed ||= {})[key] = true; }
+  }).then(() => {
     // Once nothing else is waiting, the screen goes back to showing what was saved.
-    if (!state.saveQueue[key].waiting) { delete state.pendingTaps?.[key]; if (failed) return render(); }
+    if (state.saveQueue[key].waiting) { if (movesOn) state.saveQueue[key].redraw = true; return; }
+    const failed = state.tapFailed?.[key], moved = movesOn || state.saveQueue[key].redraw;
+    state.saveQueue[key].redraw = false;
+    delete state.pendingTaps?.[key];
+    if (!failed && !moved && !others.length && block.isConnected && !document.body.classList.contains('loading')) return;
+    if (!detailRoute() && !block.isConnected && !failed) return; // they've gone to another screen
+    state.holdRow = { key, show: moved };
+    return render();
   });
   const other = { objective: 'difficulty', difficulty: 'objective' };
   // Answer first, then see the staff's answers, so nobody's answer leans on someone else's.
@@ -796,39 +824,19 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
         ((state.pendingTaps ||= {})[key] ||= {})[column] = next;
         delete state.tapFailed?.[key];
         markTap(e.currentTarget, !!next);
-        if (next && chosen(other[column]) && onBoth) onBoth(); // both answered: the caller moves on
-        saveTap(column, next);
+        const movesOn = !!(next && chosen(other[column]) && onBoth);
+        if (movesOn) onBoth(); // both answered: the caller moves on
+        saveTap(column, next, movesOn);
       } }, text))),
     column === 'difficulty' && state.tapFailed?.[key] && h('div', { class: 'msg error', role: 'alert' }, 'That answer did not save. Tap it again.'));
   // A whole session gets the same boxes as game notes. An activity gets one comment box.
   const fields = item ? [['comment', 'Comment']] : [['went_well', 'What went well'], ['needs_work', 'What needs work'], ['comment', 'Anything else']];
   const boxes = fields.map(([name, label]) => [name, label, box(name, label)]);
-  const wrote = !!entry || fields.some(([name]) => mine?.[name]);
+  const wrote = fields.some(([name]) => mine?.[name]);
   const others = rows.filter(f => f.author_id !== state.user.id);
   const share = h('input', { type: 'checkbox' });
-  const justMe = h('input', { type: 'checkbox', checked: !!entry, onchange: () => { share.disabled = justMe.checked; if (justMe.checked) share.checked = false; } });
-  share.disabled = !!entry;
   const saveText = withPost => {
     const values = Object.fromEntries(boxes.map(([name, , area]) => [name, area.value.trim() || null]));
-    if (justMe.checked) {
-      // Into the journal; any shared written words on this reflection are cleared.
-      const row = { went_well: values.went_well || null, needs_work: values.needs_work || null, body: values.comment || null };
-      // One save at a time for this box: leaving the box and tapping Save can fire together.
-      state.journalQueue ||= {};
-      const prev = state.journalQueue[key] || Promise.resolve();
-      return (state.journalQueue[key] = prev.then(() => keepPlace(async () => {
-        const empty = !row.went_well && !row.needs_work && !row.body;
-        // Find it fresh: leaving the box may have just saved it a moment ago.
-        let found = entry || (await q(db.from('journal_entries').select('id,session_activity_id').eq('session_id', session.id)))
-          .find(e => (e.session_activity_id || null) === (item?.id || null));
-        if (found) await q(empty ? db.from('journal_entries').delete().eq('id', found.id) : db.from('journal_entries').update(row).eq('id', found.id));
-        else if (!empty) await q(db.from('journal_entries').insert({ ...row, team_id: state.teamId, session_id: session.id, session_activity_id: item?.id || null, written_on: session.session_on }));
-        if (mine && (mine.comment || mine.went_well || mine.needs_work)) await q(db.from('feedback').update({ comment: null, ...(item ? {} : { went_well: null, needs_work: null }) }).eq('id', mine.id));
-        state.drafts.delete(key);
-      }, withPost ? 'Saved to your journal. Only you can see it.' : undefined)).catch(() => {}));
-    }
-    // Shared again: the journal copy goes.
-    if (entry) keepPlace(() => q(db.from('journal_entries').delete().eq('id', entry.id)));
     const said = boxes.map(([name, label]) => values[name] && (item ? values[name] : label + ': ' + values[name])).filter(Boolean);
     save(values, withPost && share.checked && said.length ? { team_id: state.teamId, week_of: mondayOf(session.session_on),
       ...(item?.activities && !item.activities.retired_at && item.activities.status === 'approved' && { activity_id: item.activity_id }),
@@ -836,18 +844,19 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   };
   const saveWritten = () => saveText(true);
 
-  return h('div', { class: 'feedback' },
+  const privately = entry && [entry.went_well, entry.needs_work, entry.body].filter(Boolean);
+  const block = h('div', { class: 'feedback', 'data-row': item ? null : key },
     onTeam() && [
       taps(item ? 'Did the activity teach the coaching points?' : 'Overall, did we achieve the session goal?', 'objective', REACHED),
       taps(item ? 'How hard was the activity?' : 'Overall, how hard was the session?', 'difficulty', DIFFICULTY),
-      mine && !entry && seenBit(mine, names),
-      fold(key, { class: 'plus' }, wrote ? 'Your written reflection' : 'Write more (optional)',
+      mine && seenBit(mine, names),
+      fold(key, { class: 'plus' }, wrote ? 'Your notes for the staff' : 'Add notes for the staff (optional)',
+        h('p', { class: 'shared-with' }, h('strong', {}, 'Shared with your staff.'), forDoc ? ' Your DOC can read these too.' : '', detailRoute() && !item ? ' Private notes go below, under Only for you.' : ' Private notes go in your journal.'),
         boxes.map(([, label, area]) => item ? area : h('label', { class: 'wide' }, label, area)),
-        h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'
-          + (item ? (forDoc ? ' The DOC can read comments on activities your team wrote.' : '') : ' Coaches on this team can read these.')),
-        h('label', { class: 'check' }, justMe, 'Just for me: keep what I wrote in my journal. The staff still see my answers above.'),
-        h('label', { class: 'check' }, share, 'Also post what I wrote to the team feed'),
-        h('button', { type: 'button', class: 'secondary', onclick: saveWritten }, 'Save'))],
+        h('p', { class: 'muted' }, 'You can use your keyboard’s mic. No medical info or private details about a player.'),
+        h('label', { class: 'check' }, share, 'Also post this to the team feed'),
+        h('button', { type: 'button', class: 'secondary', onclick: saveWritten }, 'Save')),
+      privately?.length > 0 && h('div', { class: 'note' }, h('strong', {}, 'Your private note'), privately.map(t => h('div', {}, t)), h('div', { class: 'muted' }, 'Only you see this. Change it in your journal.'))],
     locked && h('p', { class: 'muted peek-note' }, 'You read the staff’s answers first, so your answer is off for this one.'),
     others.length > 0 && onTeam() && !finished && !peeked && h('p', { class: 'muted hidden-answers' },
       others.length + (others.length === 1 ? ' coach has' : ' coaches have') + ' answered. You’ll see theirs when your reflection is finished. ',
@@ -859,6 +868,7 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
       h('div', { class: 'muted' }, [f.difficulty && DIFFICULTY[f.difficulty], f.objective && (item ? 'Coaching points: ' : 'Session goals: ') + REACHED[f.objective]].filter(Boolean).join(' · ')),
       [['Went well', f.went_well], ['Needs work', f.needs_work], [item ? '' : 'Also', f.comment]].filter(([, v]) => v)
         .map(([k, v]) => h('div', {}, k && h('span', { class: 'muted' }, k + ': '), v)), seenBit(f, names))));
+  return block;
 }
 
 // Build a progression without a practice: pick activities in order (2 to 8), name it, save. Head coaches and the DOC.

@@ -362,188 +362,6 @@ async function seasonView(setup, only, mode) {
     blocks, addSeason];
 }
 
-async function gamesView(only, mode) {
-  const [seasons, games, notes, videos, pregame, library] = await Promise.all([
-    q(db.from('seasons').select('id,name').eq('team_id', state.teamId).order('starts_on', { ascending: false })),
-    q(db.from('games').select('*').eq('team_id', state.teamId).order('played_on')),
-    q(db.from('game_notes').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at')),
-    q(db.from('game_videos').select('*,profiles(display_name)').eq('team_id', state.teamId).order('created_at')),
-    loadPregame(state.teamId), isHead() ? libraryRows() : []]);
-  const VENUES = { home: 'Home', away: 'Away', neutral: 'Neutral' };
-  const TYPES = { league: 'League', friendly: 'Friendly', state_cup: 'State Cup', tournament: 'Tournament', other: 'Other' };
-  const now = new Date();
-  const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-
-  const gameFields = (g = {}) => [
-    field('Date', { name: 'on', type: 'date', required: true, value: g.played_on || '' }),
-    pick('Home or away', 'venue', [['', 'Not set'], ...Object.entries(VENUES)], g.venue || ''),
-    pick('Type', 'game_type', [['', 'Not set'], ...Object.entries(TYPES)], g.game_type || ''),
-    field('Opponent', { name: 'opponent', value: g.opponent || '' }),
-    field('Kickoff', { name: 'kickoff', type: 'time', value: g.kickoff?.slice(0, 5) || '' }),
-    field('Location', { name: 'location', value: g.location || '' })];
-  const gameRecord = v => ({ played_on: v.on, game_type: v.game_type || null, venue: v.venue || null, opponent: v.opponent.trim() || null,
-    kickoff: v.kickoff || null, location: v.location.trim() || null });
-
-  const onTeam = team().role !== 'view';
-  const SHOWED = { yes: 'Yes', some: 'Some', no: 'No' };
-  const area = (label, name, value) => h('label', { class: 'wide' }, label, h('textarea', { name, rows: 2, maxLength: 2000, value: value || '' }));
-
-  const noteForm = (g, n = {}) => h('form', { class: 'add', onsubmit: onSubmit(v => {
-      const rec = { went_well: v.went_well.trim() || null, needs_work: v.needs_work.trim() || null,
-        note: v.note.trim() || null, focus_showed: v.focus_showed || null, key_ratings: keyRatingsFrom(g, v) };
-      if (!Object.values(rec).some(x => Array.isArray(x) ? x.some(Boolean) : x)) throw new Error('Write something first.');
-      return q(n.id ? db.from('game_notes').update(rec).eq('id', n.id)
-        : db.from('game_notes').insert({ ...rec, game_id: g.id, team_id: state.teamId }));
-    }, 'Notes saved.') },
-    area('What went well', 'went_well', n.went_well),
-    area('What needs work', 'needs_work', n.needs_work),
-    h('fieldset', {}, h('legend', {}, 'Did our focus show up?'), Object.entries(SHOWED).map(([k, v]) =>
-      h('label', { class: 'check' }, h('input', { type: 'radio', name: 'focus_showed', value: k, checked: n.focus_showed === k }), v))),
-    keyRatingFields(g, n),
-    area('Anything else', 'note', n.note),
-    h('button', { class: 'primary' }, n.id ? 'Save changes' : 'Add my notes'));
-
-  const noteList = g => {
-    const mine = notes.filter(n => n.game_id === g.id);
-    return h('details', { class: 'notes', open: state.openGame === g.id,
-        ontoggle: e => { if (e.target.open) state.openGame = g.id; else if (state.openGame === g.id) state.openGame = null; } },
-      h('summary', {}, 'Game notes (' + mine.length + ')'),
-      mine.map(n => h('div', { class: 'note' },
-        h('strong', {}, n.profiles?.display_name || 'Coach'),
-        [['Went well', n.went_well], ['Needs work', n.needs_work], ['Focus showed up', SHOWED[n.focus_showed]], ...keyRatingLines(g, n), ['Also', n.note]]
-          .filter(([, v]) => v).map(([k, v]) => h('div', {}, h('span', { class: 'muted' }, k + ': '), v)),
-        n.author_id === state.user.id && h('button', { class: 'link', onclick: e => e.target.closest('.note').replaceWith(noteForm(g, n)) }, 'Edit'),
-        (n.author_id === state.user.id || isHead()) && removeBtn('these notes', () => q(db.from('game_notes').delete().eq('id', n.id))))),
-      h('p', { class: 'muted' }, 'Coaches on this team can read these. No medical info.'),
-      // One set of notes per coach: once yours are in, use Edit.
-      !mine.some(n => n.author_id === state.user.id) && noteForm(g));
-  };
-
-  const scored = g => g.our_score !== null && g.our_score !== undefined;
-  const result = g => g.our_score > g.their_score ? 'W' : g.our_score < g.their_score ? 'L' : 'D';
-  const kickedOff = g => g.played_on < today || (g.played_on === today && g.kickoff && g.kickoff.slice(0, 5) <= now.toTimeString().slice(0, 5));
-
-  const knockout = g => g.game_type === 'state_cup' || g.game_type === 'tournament';
-  const hasPens = g => g.pens_us !== null && g.pens_us !== undefined;
-  const pensFields = g => {
-    if (!knockout(g)) return null;
-    const asked = h('label', { class: 'check wide' }, h('input', { type: 'checkbox', name: 'pens', checked: hasPens(g) }), 'It went to penalties');
-    const kicks = h('div', { class: 'pair' },
-      field('Our penalties', { name: 'pus', type: 'number', min: 0, max: 99, inputMode: 'numeric', value: g.pens_us ?? '' }),
-      field('Their penalties', { name: 'pthem', type: 'number', min: 0, max: 99, inputMode: 'numeric', value: g.pens_them ?? '' }));
-    const wrap = h('div', { class: 'pens wide', hidden: true }, h('strong', {}, 'Level. Did this go to penalties?'), asked, kicks);
-    const update = form => {
-      const level = form.elements.us.value !== '' && form.elements.us.value === form.elements.them.value;
-      wrap.hidden = !level;
-      kicks.hidden = !form.elements.pens.checked;
-      for (const i of [form.elements.pus, form.elements.pthem]) { i.disabled = !level || !form.elements.pens.checked; i.required = !i.disabled; }
-    };
-    wrap.sync = update;
-    return wrap;
-  };
-  const scoreForm = g => {
-    const pens = pensFields(g);
-    const form = h('form', { class: 'add row', onsubmit: onSubmit(v => {
-        if (v.pus !== undefined && v.pus === v.pthem) throw new Error('A shootout needs a winner. Check the penalty score.');
-        return q(db.from('games').update({ our_score: Number(v.us), their_score: Number(v.them), summary: v.summary.trim() || null,
-          pens_us: v.pus === undefined ? null : Number(v.pus), pens_them: v.pthem === undefined ? null : Number(v.pthem) }).eq('id', g.id));
-      }, 'Score saved.') },
-    h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : ''),
-    field('Us', { name: 'us', type: 'number', min: 0, max: 99, required: true, inputMode: 'numeric', value: g.our_score ?? '' }),
-    field('Them', { name: 'them', type: 'number', min: 0, max: 99, required: true, inputMode: 'numeric', value: g.their_score ?? '' }),
-    field('Quick summary (optional)', { name: 'summary', maxLength: 280, value: g.summary || '' }),
-    pens,
-    h('button', { class: 'primary' }, 'Save score'),
-    !scored(g) && h('button', { type: 'button', class: 'link', onclick: () => {
-      if (confirm('Mark this game as cancelled?')) act(() => q(db.from('games').update({ cancelled: true }).eq('id', g.id)));
-    } }, 'Not played'));
-    if (pens) { form.addEventListener('input', () => pens.sync(form)); pens.sync(form); }
-    return form;
-  };
-
-  // Game film: links to Veo, Hudl, YouTube and the like. Any coach on the team can add one.
-  const videoList = g => {
-    const mine = videos.filter(v => v.game_id === g.id);
-    const url = draftBox('video-' + g.id, 'input', { maxLength: 500, inputMode: 'url', autocapitalize: 'none', placeholder: 'Veo, Hudl or YouTube link' });
-    return fold('film-' + g.id, { class: 'notes' }, 'Game video (' + mine.length + ')',
-      mine.map(v => h('div', { class: 'note' },
-        linkBlock(v.url),
-        h('div', { class: 'muted' }, 'Added by ' + (v.profiles?.display_name || 'Coach')),
-        (v.added_by === state.user.id || isHead()) && removeBtn('this video link', () => q(db.from('game_videos').delete().eq('id', v.id))))),
-      // One video per game for now: remove it to add a different one.
-      mine.length === 0 && h('form', { class: 'add', onsubmit: e => {
-          e.preventDefault();
-          keepPlace(async () => {
-            const link = webLink(url.value);
-            if (!link) throw new Error('Paste a video link first.');
-            await q(db.from('game_videos').insert({ game_id: g.id, team_id: state.teamId, url: link }));
-            state.drafts.delete('video-' + g.id);
-          }, 'Video link added.');
-        } },
-        h('label', { class: 'wide' }, 'Link', url),
-        h('button', { class: 'primary' }, 'Add video')),
-      h('p', { class: 'muted' }, 'Coaches on this team can see these links. The video site may ask them to sign in.'));
-  };
-
-  const played = g => onTeam && !g.cancelled && (scored(g) || kickedOff(g));
-  const withNotes = g => played(g) && [videoList(g), noteList(g)];
-
-  const row = g => h('div', { class: 'game' }, h('div', { class: 'row' },
-    h('div', { class: 'grow' }, h('strong', {}, fmt(g.played_on)), g.opponent ? ' vs ' + g.opponent : '',
-      scored(g) && h('span', { class: 'badge score ' + result(g) }, result(g) + ' ' + g.our_score + ' to ' + g.their_score),
-      hasPens(g) && h('span', { class: 'badge' }, (g.pens_us > g.pens_them ? 'Won ' : 'Lost ') + g.pens_us + ' to ' + g.pens_them + ' on penalties'),
-      g.cancelled && h('span', { class: 'badge' }, 'Cancelled'),
-      g.milestone && h('span', { class: 'badge milestone' }, '★ Building toward this'),
-      g.summary && h('div', {}, g.summary),
-      !scored(g) && !g.cancelled && g.keys?.length > 0 && h('div', {}, h('span', { class: 'muted' }, 'Keys: '), g.keys.join(' · ')),
-      h('div', { class: 'muted' }, [TYPES[g.game_type], VENUES[g.venue] || 'Home or away not set', g.kickoff && clock(g.kickoff), g.location].filter(Boolean).join(', '))),
-    isHead() && scored(g) && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(scoreForm(g)) }, 'Score'),
-    isHead() && g.cancelled && h('button', { class: 'link', onclick: () => act(() => q(db.from('games').update({ cancelled: false }).eq('id', g.id))) }, 'Restore'),
-    isHead() && !g.cancelled && !scored(g) && h('button', { class: 'link', 'aria-pressed': String(!!g.milestone),
-      onclick: () => keepPlace(() => q(db.from('games').update({ milestone: !g.milestone }).eq('id', g.id)), g.milestone ? 'No longer building toward this game.' : 'Building toward this game. It shows on Home and the season map.') },
-      g.milestone ? 'Unstar' : '★ Build toward this'),
-    isHead() && h('button', { class: 'link', onclick: e => e.target.closest('.row').replaceWith(
-      h('form', { class: 'add row', onsubmit: onSubmit(v => q(db.from('games').update(gameRecord(v)).eq('id', g.id)), 'Saved.') },
-        gameFields(g), h('button', { class: 'primary' }, 'Save'),
-        removeBtn('the game on ' + fmt(g.played_on), () => q(db.from('games').delete().eq('id', g.id))),
-        h('button', { type: 'button', class: 'link', onclick: () => act(async () => {}) }, 'Cancel'))) }, 'Edit')), withNotes(g));
-
-  if (only) {
-    const g = games.find(x => x.id === only);
-    const before = !g.cancelled && !scored(g);
-    const keys = !g.cancelled && keysCard(g);
-    return [before && keys, before && pregameCard(pregame, g, library), h('div', { class: 'card' }, !scored(g) && !g.cancelled && kickedOff(g) && isHead()
-      ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g)), !before && keys];
-  }
-
-  const needsScore = games.filter(g => !g.cancelled && !scored(g) && kickedOff(g));
-  const upcoming = games.filter(g => !g.cancelled && !scored(g) && !kickedOff(g));
-  const past = games.filter(g => g.cancelled || scored(g)).reverse();
-  const lastFive = games.filter(g => !g.cancelled && scored(g)).slice(-5);
-  const form = lastFive.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Last ' + lastFive.length),
-    h('div', { class: 'pair' }, lastFive.map(g => h('span', { class: 'result ' + result(g),
-      title: fmt(g.played_on) + (g.opponent ? ' vs ' + g.opponent : '') }, result(g)))));
-  const list = (title, items) => h('div', { class: 'card' }, h('h2', {}, title),
-    items.length ? items.map(row) : emptyNote(title === 'Coming up' || /upcoming|next/i.test(title) ? 'No games on the schedule yet.' : 'Played games show here with their scores.'));
-
-  if (mode === 'pregame') return [h('h1', {}, 'Pregame routine'),
-    hint('What the team does before every game. Change it for one game from that game\'s page.'),
-    isHead() || teamRoutine(pregame).length > 0 ? pregameCard(pregame, null, library) : emptyNote('No pregame routine yet. Your head coach sets it here.')];
-  return [h('h1', {}, 'Games'),
-    seasons.length === 0 && h('p', { class: 'muted' }, 'Set up a season first, then add games.'),
-    form,
-    needsScore.length > 0 && h('div', { class: 'card' }, h('h2', {}, needsScore.length === 1 ? 'How did it go?' : needsScore.length + ' games need a score'),
-      needsScore.map(g => isHead() ? h('div', { class: 'game' }, scoreForm(g), withNotes(g)) : row(g))),
-    list('Upcoming', upcoming),
-    isHead() && seasons.length > 0 && h('div', { class: 'card' }, h('h2', {}, 'Add a game'),
-      h('p', { class: 'muted' }, 'Only the date is required.'),
-      h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('games').insert({
-          season_id: v.season || seasons[0].id, team_id: state.teamId, ...gameRecord(v) })), 'Game added.') },
-        seasons.length > 1 && pick('Season', 'season', seasons.map(x => [x.id, x.name])),
-        gameFields(), h('button', { class: 'primary' }, 'Add game'))),
-    past.length > 0 && list('Played', past)];
-}
-
 // An empty spot says what goes there and offers the next step, in one quiet line.
 const emptyNote = (text, label, go) => h('p', { class: 'empty-note' }, text, label && go && [' ', h('button', { type: 'button', class: 'link', onclick: go }, label + ' ›')]);
 
@@ -563,6 +381,7 @@ const GROUPS = [
   { tab: 'Feed', keys: ['feed'] }];
 const groupOf = key => GROUPS.find(g => g.keys.includes(key) || g.also?.includes(key));
 state.lastIn ||= {};
+state.gameMode ||= {}; // a game open on its reflection instead of its page
 // The Practice button: today's practice or the next one, across every team you coach.
 async function upcomingPractices() {
   const mine = new Set(state.teams.filter(t => t.role !== 'view').map(t => t.id));
@@ -654,13 +473,16 @@ async function renderScreen(stale) {
       h('button', { type: 'button', class: 'help-link', 'aria-current': state.tab === 'news' ? 'page' : null, onclick: () => goTo('news') }, 'What’s new'),
       h('button', { type: 'button', class: 'help-link', onclick: () => window.open('alpha.html', '_blank', 'noopener') }, 'Alpha guide'), signOut));
   const atHome = state.tab === 'home' && !route;
+  const settle = holdRow();
   root.replaceChildren(h('div', { class: 'shell' + (atHome && head.menu ? ' on-home' : '') }, nav,
-    h('main', { class: !route && (['home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
+    h('main', { class: route?.[1] === 'game' || !route && (['games', 'home', 'builder', 'season', 'phase', 'idps', 'player', 'idprate'].includes(state.tab) || (state.tab === 'plan' && bigScreen.matches)) ? 'wide' : null },
       h('header', { class: 'pagehead' + (atHome ? ' branded' : '') }, atHome && h('img', { class: 'head-brand', src: 'brand/fieldwork-soccer-horizontal-chalk.svg?v=2', alt: 'Fieldwork Soccer' }), teamLogo(team(), 'head-logo'), atHome && head.menu, h('div', { class: 'grow' }, !(atHome && head.menu) && teamSelect(), atHome && state.teams.length < 2 && h('div', { class: 'head-team' }, team().name),
         h('div', { class: 'eyebrow' }, state.teams.length > 1 && h('span', { class: 'who' }, team().name + ' · '), APP_CONFIG.label),
         h('h1', {}, head.title),
         head.sub && h('div', { class: 'sub' }, head.sub)), !atHome && head.action),
       offlineBanner(), flash(), body), !route && sketchFloat()));
+  // The phone can still be gliding from a flick on the last screen, so a new one goes to the top after it's drawn.
+  if (places.fresh) { places.fresh = false; window.scrollTo(0, 0); } else settle();
   settleSketch();
   if (state.focus) root.querySelector('form.add:not(.row) [name=' + state.focus + ']')?.focus();
   state.focus = null;
@@ -708,14 +530,37 @@ db.auth.onAuthStateChange((event, session) => {
 const problem = new URLSearchParams(location.hash.slice(1)).get('error_description');
 if (problem) state.flash = { text: problem, error: true };
 
-// Safari does not always move on Tab (seen on iPad), so move between form fields ourselves.
+// Safari does not always move on Tab (seen on iPad), so move between fields ourselves: in a form, and on Reflect on the game.
+// An iPad can also pass on only the key coming up, or move once more by itself after we have, so both are covered.
+let tabs = 0, tabbed = -9999, tabFrom = null, touched = false; // touched: a tap or click since the last Tab
+document.addEventListener('pointerdown', () => { touched = true; }, true);
+const shows = el => el.checkVisibility ? el.checkVisibility() : !!el.offsetParent;
+function tabStep(from, back) {
+  const form = from.closest?.('form'), area = form || from.closest?.('.g-one');
+  if (!area) return false;
+  const stops = [...area.querySelectorAll(form ? 'input,select,textarea,button.primary' : 'input,select,textarea,button,summary')].filter(el => !el.disabled && shows(el));
+  const next = stops.indexOf(from) < 0 ? null : stops[stops.indexOf(from) + (back ? -1 : 1)];
+  if (!next) return false;
+  touched = false;
+  const land = () => { next.focus(); if (next.type === 'number') next.select?.(); };
+  land();
+  // Put it back only if the iPad dropped it or went one box too far. Anywhere else, you moved there yourself.
+  const past = stops[stops.indexOf(next) + (back ? -1 : 1)];
+  const mine = ++tabs; // another Tab since then: leave it alone
+  setTimeout(() => { const now = document.activeElement; if (mine === tabs && next.isConnected && (now === document.body || (past && past !== from && now === past && !touched))) land(); }, 0);
+  return true;
+}
+const isTab = e => (e.key === 'Tab' || e.keyCode === 9) && !e.altKey && !e.ctrlKey && !e.metaKey;
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-  const form = e.target.closest?.('form');
-  if (!form) return;
-  const stops = [...form.querySelectorAll('input,select,textarea,button.primary')].filter(el => !el.disabled && el.offsetParent);
-  const next = stops[stops.indexOf(e.target) + (e.shiftKey ? -1 : 1)];
-  if (next) { e.preventDefault(); next.focus(); }
+  if (!isTab(e) || e.defaultPrevented) return;
+  tabbed = performance.now();
+  if (tabStep(e.target, e.shiftKey)) e.preventDefault();
+});
+document.addEventListener('focusin', e => { tabFrom = { el: e.target, at: performance.now() }; });
+// The key came up with no key down before it, and nothing moved: move now.
+document.addEventListener('keyup', e => {
+  if (!isTab(e) || performance.now() - tabbed < 1500 || !tabFrom || tabFrom.el !== document.activeElement || performance.now() - tabFrom.at < 150) return;
+  tabStep(tabFrom.el, e.shiftKey);
 });
 
 // The tapped menu button lights up at once, before its screen has loaded.

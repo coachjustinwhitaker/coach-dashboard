@@ -18,6 +18,13 @@ function closeSheet() {
   document.body.classList.remove('has-sheet');
 }
 
+// Safari on a phone can ignore window.print() without a word, so ask it the older way first.
+function printSheet() {
+  let asked = false;
+  if (/^((?!chrome|crios|fxios|android).)*safari/i.test(navigator.userAgent)) try { asked = document.execCommand('print', false, null); } catch (e) { /* not there: use the usual way */ }
+  if (!asked) window.print();
+}
+
 // head: { title, sub, lines: [[label, text]], bring: [] }. rows: { time, name, tags, picture, parts: [[label, text or list]] }.
 // after: questions to answer later, with room to write.
 function openSheet({ head, rows, after }) {
@@ -35,7 +42,8 @@ function openSheet({ head, rows, after }) {
   sheetBox = h('div', { class: 'sheet-wrap' },
     h('div', { class: 'sheet-bar' },
       h('button', { type: 'button', class: 'secondary', onclick: () => { closeSheet(); sheetIgnoreBack = true; history.back(); } }, '‹ Back'),
-      h('button', { type: 'button', class: 'primary', onclick: () => window.print() }, 'Print or save as PDF')),
+      h('button', { type: 'button', class: 'primary', onclick: printSheet }, 'Print or save as PDF')),
+    /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? h('p', { class: 'sheet-hint' }, 'Nothing opens? Tap your browser’s Share button, then Print.') : null,
     h('div', { class: 'sheet' + (rows.length > 4 ? ' tight' : '') },
       h('header', {}, h('h1', {}, head.title), head.sub && h('p', { class: 'sheet-sub' }, head.sub),
         head.lines.filter(([, v]) => v).map(part), head.bring.length > 0 && part(['Bring:', head.bring.join(' · ')])),

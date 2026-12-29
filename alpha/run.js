@@ -75,9 +75,12 @@ function runPanel(item, facts) {
         if (o === d) return;
         o.open = false; remember(o.dataset.key, o.dataset.first === '1', false);
       });
+      // The section that starts open fires this too, as the card is drawn. Only a coach's own tap may move the page.
+      if (!d.dataset.tapped) return;
+      delete d.dataset.tapped;
       // Show the section being opened: bring its header near the top when it's off screen or low on it.
       requestAnimationFrame(() => { const top = d.getBoundingClientRect().top; if (top < 60 || top > innerHeight * 0.5) window.scrollBy({ top: top - 70 }); });
-    } }, h('summary', {}, h('span', { class: 'stage-title' }, title), hint && h('span', { class: 'stage-hint' }, hint)), kids);
+    } }, h('summary', { onclick: e => { const d = e.currentTarget.parentElement; if (d.open) delete d.dataset.tapped; else d.dataset.tapped = '1'; } }, h('span', { class: 'stage-title' }, title), hint && h('span', { class: 'stage-hint' }, hint)), kids);
   };
   const second = !!(a.coaching_points_2 && item.sessionBlock && item.sessionBlock === a.block2);
   const points = ((second ? a.coaching_points_2 : a.coaching_points) || '').split(/\n+/).filter(l => l.trim() && !/^note:/i.test(l.trim())).length;

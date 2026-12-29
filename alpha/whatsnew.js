@@ -3,6 +3,14 @@
 // Newest first. Add an entry with each release to alpha/ and set its date to the day it goes out.
 // Three to five plain lines, then one thing to try. Name the tester (first name) when their feedback led to a fix.
 const WHATS_NEW = [
+  { on: '2026-12-28', title: 'Games, and a calmer Reflect',
+    lines: [
+      ['New', 'Games has a new look. Add a score and it leads you into a quick reflection, with what’s next beside it.'],
+      ['New', 'With Game reports on, the head coach shares one game plan and the staff comment on it before kickoff.'],
+      ['New', 'Reflect says plainly what your staff can read. “Next time I’ll” is only for you, and stays in your journal.'],
+      ['Fixed', 'Reflect answers save without moving the screen, and Run it opens at the top.'],
+      ['Fixed', 'In a sit-down, the player picks before seeing the coach’s pick.']],
+    tryThis: 'Add a score to a game and reflect on it.' },
   { on: '2026-12-27', title: 'A Home that shows what’s next',
     lines: [
       ['New', 'Home opens with this week’s focus, what to watch for, and one card for what’s next: plan it, run it or reflect on it.'],

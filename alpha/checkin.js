@@ -110,7 +110,7 @@ async function docSeesView() {
       ['Your roster.', 'Player names, numbers and positions. Not parent emails.'],
       ['Development plans.', 'How many blocks a player has met, once a plan is approved. Nothing else from it.'],
       ['Who’s coming.', 'Coaches’ In, Maybe or Out answers.'],
-      ['Comments on activities your team wrote.', 'What coaches say when they reflect on one of those activities. Choose “Just for me” to keep the words private.'],
+      ['Comments on activities your team wrote.', 'What coaches say when they reflect on one of those activities. Keep private words in your journal.'],
       ['The club feed.', 'What anyone posts to the whole club.']])),
     h('div', { class: 'card help-sec' }, h('h2', {}, 'Never'), list([
       ['Your reflections and journal.', 'Apart from the activity comments above.'],

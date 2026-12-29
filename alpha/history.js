@@ -21,8 +21,9 @@ function writePlace(how, place) {
 // As a screen starts to load: a new entry if it's a different screen, else the same one brought up to date.
 function recordPlace() {
   const place = placeNow(), here = history.state;
-  if (here?.key === place.key) { places.n = here.n; writePlace('replaceState', place); }
-  else if (here?.key) { places.n = here.n + 1; writePlace('pushState', place); }
+  if (here?.key === place.key) { places.n = here.n; writePlace('replaceState', place); return; }
+  places.fresh = true; // a different screen: it starts at the top once it has drawn
+  if (here?.key) { places.n = here.n + 1; writePlace('pushState', place); }
   else { places.n++; writePlace('replaceState', place); } // the browser made the entry: the first screen, or a practice's address
 }
 // Once it has drawn: screens settle some of this as they load, such as which practice is next to plan.

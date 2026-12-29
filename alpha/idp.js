@@ -304,6 +304,9 @@ async function idpRateView() {
       h('button', { type: 'button', 'aria-pressed': String(r.who === k), onclick: () => { state.idpRate = { ...r, who: k }; render(); } }, label))));
   const tags = (coachL, selfL, level) => h('span', { class: 'tags' }, coachL === level && h('span', { class: 'tg c' }, 'Coach'), selfL === level && h('span', { class: 'tg p' }, p.first_name));
 
+  // On the player's turn, the coach's pick stays hidden until the player has picked, so their answer is their own.
+  const coachSeen = (coachL, selfL) => whoPlayer && !selfL ? null : coachL;
+
   // The evidence: notes on this block (character on the character step) since the last checkpoint.
   const stepNotes = IDP_STEPS[r.step] === 'notes' ? [] : notesFor(d, cp, p.id, IDP_BLOCKS.includes(step) ? step : 'character')
     .filter(n => !talking || n.shareable);
@@ -321,7 +324,7 @@ async function idpRateView() {
       const lines = IDP_BLOCK_LINES[b][whoPlayer ? 'player' : 'coach'];
       body = h('div', { class: 'card' }, h('div', { class: 'muted' }, whoPlayer ? p.first_name + ', which sounds most like you?' : 'Coach, which fits what you\'ve seen?'),
         h('div', { class: 'talk' }, lines.map((t, i) => h('button', { type: 'button', class: (whoPlayer ? selfL : s.level) === i + 1 ? 'picked' : '', disabled: locked,
-          onclick: () => save('block', '', b, i + 1) }, h('b', {}, IDP_LEVELS[i]), h('span', {}, t), tags(s.level, selfL, i + 1)))),
+          onclick: () => save('block', '', b, i + 1) }, h('b', {}, IDP_LEVELS[i]), h('span', {}, t), tags(coachSeen(s.level, selfL), selfL, i + 1)))),
         s.level && selfL && s.level !== selfL && h('p', { class: 'muted' }, 'You picked different lines. Worth asking: "Show me a time you did that."'));
     } else {
       body = [h('div', { class: 'card bk-' + b + ' rate-card' },
@@ -372,7 +375,7 @@ async function idpRateView() {
         if (talking) {
           return h('div', { class: 'char-talk' }, h('div', { class: 'sec-label' }, t.name),
             h('div', { class: 'talk' }, t[whoPlayer ? 'player' : 'coach'].map((line, i) => h('button', { type: 'button', disabled: locked, class: (whoPlayer ? me : c) === i + 1 ? 'picked' : '',
-              onclick: () => save('character', '', t.key, i + 1) }, h('b', {}, IDP_LEVELS[i]), h('span', {}, line), tags(c, me, i + 1)))));
+              onclick: () => save('character', '', t.key, i + 1) }, h('b', {}, IDP_LEVELS[i]), h('span', {}, line), tags(coachSeen(c, me), me, i + 1)))));
         }
         return h('div', { class: 'skill-block' }, h('div', { class: 'skill' }, h('div', {}, t.name, me && h('span', { class: 'muted' }, ' · ' + p.first_name + ': ' + IDP_LEVELS[me - 1])),
             h('div', { class: 'seg' }, IDP_LEVELS.map((l, j) => h('button', { type: 'button', disabled: locked, class: c === j + 1 ? 'pick' : '', onclick: () => save('character', '', t.key, j + 1) }, l)))),

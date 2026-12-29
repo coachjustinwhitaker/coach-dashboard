@@ -27,11 +27,10 @@ function pregameCard(items, game, library) {
   });
 
   const row = (i, k) => h('div', { class: 'pg-step' },
-    h('span', { class: 'pg-num' }, String(k + 1)),
     i.activities && !i.label
-      ? fold('pg-' + i.id, { class: 'grow' }, h('strong', {}, stepName(i)), activityBody(i.activities))
-      : h('div', { class: 'grow' }, h('strong', {}, stepName(i))),
-    h('span', { class: 'muted' }, [i.minutes && i.minutes + ' min', i.led_by].filter(Boolean).join(' · ')),
+      ? fold('pg-' + i.id, { class: 'grow' }, [h('strong', {}, stepName(i)), i.led_by && h('span', { class: 'muted block' }, i.led_by)], activityBody(i.activities))
+      : h('div', { class: 'grow' }, h('strong', {}, stepName(i)), i.led_by && h('span', { class: 'muted block' }, i.led_by)),
+    i.minutes && h('span', { class: 'muted pg-min' }, i.minutes + ' min'),
     editing && h('span', { class: 'pg-tools' },
       h('button', { type: 'button', class: 'link', disabled: k === 0, 'aria-label': 'Move up ' + stepName(i), onclick: () => move(k, -1) }, '↑'),
       h('button', { type: 'button', class: 'link', disabled: k === steps.length - 1, 'aria-label': 'Move down ' + stepName(i), onclick: () => move(k, 1) }, '↓'),
@@ -65,48 +64,28 @@ function pregameCard(items, game, library) {
       keepPlace(() => q(db.from('pregame_items').delete().eq('game_id', game.id)), 'Back to the team routine.');
   };
 
-  return h('div', { class: 'card pregame' },
-    h('h2', {}, 'Pregame routine'),
-    h('p', { class: 'muted' }, game
-      ? (own.length ? 'Changed for this game.' : 'The team routine, used every game.')
-      : 'Every game uses this. You can change it for a single game on that game’s page.'),
-    steps.length ? steps.map(row) : h('p', { class: 'muted' }, game ? 'No routine yet. Build it on the Games tab.' : 'No steps yet.'),
-    steps.length > 0 && h('div', { class: 'muted' }, total + ' min'),
-    editing && addForm(),
-    game && isHead() && (own.length
-      ? h('button', { type: 'button', class: 'link', onclick: backToTeam }, 'Back to the team routine')
-      : teamRoutine(items).length > 0 && h('button', { type: 'button', class: 'secondary', onclick: copyForGame }, 'Change for this game')));
+  // On a game's page: when to start, so the routine ends at kickoff.
+  const startBy = game?.kickoff && total > 0 && minutesAt(game.kickoff) - total;
+  const time = steps.length > 0 && total > 0 && h('p', { class: 'muted g-line' }, total + (total === 1 ? ' minute.' : ' minutes.') + (startBy > 0 ? ' Start by ' + clock(String(Math.floor(startBy / 60)).padStart(2, '0') + ':' + String(startBy % 60).padStart(2, '0')) + '.' : ''));
+  if (!game) return h('div', { class: 'card pregame' }, steps.length ? steps.map(row) : h('p', { class: 'muted' }, 'No steps yet. Add the first one.'), time, editing && addForm());
+  return h('section', { class: 'side-part g-list pregame' },
+    h('div', { class: 'g-head' }, h('h2', {}, 'Pregame routine'), isHead() && (own.length
+      ? h('button', { type: 'button', class: 'link', onclick: backToTeam }, 'Use the team routine')
+      : teamRoutine(items).length > 0 && h('button', { type: 'button', class: 'link', onclick: copyForGame, title: 'Change it for this game only' }, 'Change'))),
+    own.length > 0 && h('p', { class: 'muted' }, 'Changed for this game.'),
+    steps.length ? steps.map(row) : h('p', { class: 'muted g-line' }, 'No routine yet. ', isHead() ? linkTo('Build it once for every game', 'pregame') : 'Your head coach sets it.'),
+    time, editing && addForm());
 }
 
-// Up to three keys for one game. The head coach writes them; everyone sees them.
-function keysCard(g) {
-  const keys = (g.keys || []).filter(Boolean);
-  if (!isHead()) return keys.length ? h('div', { class: 'card keys' }, h('h2', {}, 'Keys for this game'),
-    h('ol', {}, keys.map(k => h('li', {}, k)))) : null;
-  const inputs = [0, 1, 2].map(n => h('input', { maxLength: 80, value: keys[n] || '', 'aria-label': 'Key ' + (n + 1),
-    placeholder: ['Win the second ball', 'Play forward when we can', 'Talk on defense'][n] }));
-  return h('div', { class: 'card keys' }, h('h2', {}, 'Keys for this game'),
-    h('p', { class: 'muted' }, 'Up to three things to work on. Coaches see them before the game and rate them after.'),
-    h('form', { class: 'add', onsubmit: onSubmit(() => {
-        const list = inputs.map(i => i.value.trim()).filter(Boolean);
-        return q(db.from('games').update({ keys: list.length ? list : null }).eq('id', g.id));
-      }, 'Keys saved.') },
-      inputs.map((i, n) => h('label', {}, 'Key ' + (n + 1), i)),
-      h('button', { class: 'primary' }, 'Save keys')));
-}
-
-// In a coach's game notes: how did each key go?
-function keyRatingFields(g, n = {}) {
-  const keys = (g.keys || []).filter(Boolean);
-  if (!keys.length) return null;
-  return h('fieldset', { class: 'wide key-ratings' }, h('legend', {}, 'How did the keys go?'),
-    keys.map((k, i) => h('div', { class: 'key-rate' }, h('div', {}, h('strong', {}, k)),
-      h('div', { class: 'pair' }, Object.entries(KEY_RATINGS).map(([v, label]) =>
-        h('label', { class: 'check' }, h('input', { type: 'radio', name: 'key' + i, value: v, checked: n.key_ratings?.[i] === v }), label))))));
-}
-const keyRatingsFrom = (g, v) => {
-  const keys = (g.keys || []).filter(Boolean);
-  return keys.length ? keys.map((_, i) => v['key' + i] || '') : null;
-};
+// In a coach's reflection: how each key went.
 const keyRatingLines = (g, n) => (g.keys || []).filter(Boolean)
   .map((k, i) => n.key_ratings?.[i] && [k, KEY_RATINGS[n.key_ratings[i]]]).filter(Boolean);
+// What a game hands to the next practice, from your own shared answers: keys still at Not yet, then what needs work.
+// Never the private "Next time I'll" line. That stays on the game's page and in the journal.
+const gameCarry = (g, n) => {
+  const notYet = n ? (g.keys || []).filter(Boolean).filter((_, i) => n.key_ratings?.[i] === 'not_yet') : [];
+  return [notYet.length > 0 && ['Not yet', notYet.join(', ')], n?.needs_work && ['Needs work', n.needs_work]].filter(Boolean);
+};
+const gameCarryLines = rows => rows.map(([k, t]) => h('span', { class: 'block' }, h('span', { class: 'muted' }, k + ': '), t));
+// The last game played before a day.
+const gameBefore = (games, day) => games.filter(g => !g.cancelled && g.played_on < day && g.played_on <= todayIso()).sort((a, b) => b.played_on.localeCompare(a.played_on))[0];

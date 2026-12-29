@@ -60,6 +60,7 @@ function noteForm(p, { key, sessionId = null, gameId = null, block = null, date 
 // After a practice or game: tap a player, write a line. Shows the notes already written here.
 function playerNotesCard(opts) {
   const box = h('div', { class: 'card player-notes' }, h('h2', {}, 'Player notes'), h('p', { class: 'muted' }, 'Loading…'));
+  const release = holdHeight(box, 'pnotes-' + opts.key);
   const fill = async () => {
     const [players, notes, names] = await Promise.all([
       q(db.from('players').select('id,first_name,last_name,jersey,active').eq('home_team_id', state.teamId).eq('active', true).order('first_name')),
@@ -76,6 +77,7 @@ function playerNotesCard(opts) {
       })) : emptyNote('Add players on the Players page first.'),
       chosen ? noteForm(chosen, { ...opts, onSaved: () => { state.notePick[opts.key] = null; } }) : null,
       here.length > 0 ? h('div', { class: 'pn-list' }, here.map(n => noteRow(n, { players, names }))) : null].filter(Boolean));
+    release();
   };
   fill().catch(e => box.replaceChildren(h('h2', {}, 'Player notes'), h('p', { class: 'msg error' }, e.message)));
   return box;

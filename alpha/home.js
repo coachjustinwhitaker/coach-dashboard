@@ -76,8 +76,11 @@ async function homeView() {
   const seasonRead = early(q(of('seasons').order('starts_on', { ascending: false }))), standardsRead = early(loadStandards());
   const namesRead = early(coachNames());
   const phasesRead = early(q(of('season_phases').order('starts_on')));
-  // Your own "Next time I'll" lines. The database only ever returns yours.
-  const notesRead = early(q(db.from('coach_session_notes').select('session_id,next_time').eq('team_id', state.teamId).eq('author_id', state.user.id)).catch(() => []));
+  // Your reflections on games, to know what's still waiting and what to bring into the next practice.
+  // Of your private lines, only which game they're on: private words never show on Home.
+  const gameNotesRead = early(q(db.from('game_notes').select('game_id,author_id,key_ratings,needs_work').eq('team_id', state.teamId).eq('author_id', state.user.id)).catch(() => []));
+  const gameLinesRead = early(q(db.from('journal_entries').select('game_id').eq('team_id', state.teamId)).catch(() => []));
+  const planNewsRead = early(featureOn('game_reports') && mineTeam ? q(of('games')).then(rows => planNews([state.teamId], rows.filter(g => !g.cancelled && g.played_on >= today && !isKickedOff(g)))).catch(() => []) : Promise.resolve([]));
   const checkinRead = early(loadCheckin().catch(() => null)); // not worth blocking Home
   const asksRead = isHead() ? q(db.rpc('pending_links')).catch(() => []) : []; // not worth blocking Home
   const [allSessions, games, items, focus, rules, fb] = await Promise.all([
@@ -152,6 +155,9 @@ async function homeView() {
   const toBuild = isHead() ? [] : handed.filter(s => assignedToMe(s) && !s.submitted_at);
   const toPublish = isHead() ? handed.filter(s => s.submitted_at) : [];
   const scores = unscored.filter(g => g !== now?.row);
+  // A game to look back on: over, scored if the score is yours to add, and nothing from you yet. Same three days as a practice.
+  const gameNotes = await gameNotesRead, gameLines = (await gameLinesRead).filter(e => e.game_id);
+  const gamesToReflect = mineTeam ? live.filter(g => gameOver(g) && away(g.played_on) >= -3 && (scored(g) || !isHead()) && ![...gameNotes, ...gameLines].some(n => n.game_id === g.id)).reverse() : [];
   // The card above already asks for the next practice.
   const drafts = isHead() ? sessions.filter(s => s !== now?.row && !s.published_at && !s.review_until && !s.assigned_to && s.session_on >= today && dayNum(s.session_on) <= dayNum(today) + 7) : [];
   // Practices in the next four weeks you haven't said whether you're coming to.
@@ -176,6 +182,8 @@ async function homeView() {
       { state.flash = { text: 'Your team has no practice that day.', error: true }; render(); }
     })),
     toReflect.filter(s => s !== now?.row).map(s => need('Reflect on ' + shortDate(s.session_on), BLOCKS[s.block], 'Reflect', reflectOn(s))),
+    (await planNewsRead).map(n => need(n.text, 'Game plan', 'Read', () => openGame(n.g.id))),
+    gamesToReflect.map(g => need('Reflect on the ' + (g.opponent ? g.opponent + ' game' : 'game on ' + shortDate(g.played_on)), 'Did the keys show up?', 'Reflect', () => openGame(g.id, 'reflect'))),
     requests.map(({ item, session }) => need(who(item.requested_by) + ' asked to add ' + (item.activities?.name || 'an activity'),
       'For ' + shortDate(session.session_on), 'Review', () => openBuilder(session))),
     scores.length ? need(scores.length === 1 ? 'Add the score: ' + vs(scores[0]) : scores.length + ' scores to add', '', 'Add score', open('game', scores[0].id)) : [],
@@ -301,13 +309,14 @@ async function homeView() {
   const facts = (...rows) => rows.some(Boolean) && h('dl', { class: 'now-facts' }, rows);
   const tile = (a, sub, go) => h('button', { type: 'button', class: 'now-tile', onclick: go }, closeUp(a),
     h('span', {}, h('strong', {}, a.name), firstLine(a.headline) && h('span', { class: 'block' }, firstLine(a.headline)), sub && h('span', { class: 'muted block' }, sub)));
-  // Your own words from last time: "Next time I'll", or what you wrote about the practice. Only you see this.
-  const mine = await notesRead, dateOf = id => sessions.find(s => s.id === id)?.session_on || '';
-  const lastWords = before => [...mine.filter(n => n.next_time).map(n => ({ text: n.next_time, id: n.session_id, first: 1 })),
-    ...fb.filter(f => f.author_id === state.user.id && !f.session_activity_id && (f.needs_work || f.comment || f.went_well)).map(f => ({ text: f.needs_work || f.comment || f.went_well, id: f.session_id, first: 0 }))]
-    .filter(n => dateOf(n.id) && dateOf(n.id) < before).sort((a, b) => dateOf(b.id).localeCompare(dateOf(a.id)) || b.first - a.first)[0];
-  const lastNote = before => { const n = lastWords(before); return n && h('button', { type: 'button', class: 'now-note', onclick: reflectOn({ id: n.id }) },
-    h('span', { class: 'muted block' }, 'Last time you wrote'), h('span', { class: 'quote' }, n.text)); };
+  // What to bring into this practice, whichever is newer: the last game's keys at Not yet and what needs work, or what
+  // you wrote about the last practice. Only answers your staff can read too. Someone may be looking over your shoulder.
+  const dateOf = id => sessions.find(s => s.id === id)?.session_on || '';
+  const lastWords = before => [...[gameBefore(live, before)].filter(Boolean).map(g => ({ rows: gameCarry(g, gameNotes.find(n => n.game_id === g.id)), id: g.id, on: g.played_on, game: g })).filter(n => n.rows.length),
+    ...fb.filter(f => f.author_id === state.user.id && !f.session_activity_id && (f.needs_work || f.comment || f.went_well)).map(f => ({ text: f.needs_work || f.comment || f.went_well, id: f.session_id, on: dateOf(f.session_id) }))]
+    .filter(n => n.on && n.on < before).sort((a, b) => b.on.localeCompare(a.on))[0];
+  const lastNote = before => { const n = lastWords(before); return n && h('button', { type: 'button', class: 'now-note', onclick: n.game ? () => openGame(n.id) : reflectOn({ id: n.id }) },
+    h('span', { class: 'muted block' }, n.game ? 'From the ' + (n.game.opponent ? n.game.opponent + ' ' : 'last ') + 'game' : 'Last time you wrote'), h('span', { class: 'quote' }, n.game ? gameCarryLines(n.rows) : n.text)); };
   const go = (main, second) => h('div', { class: 'now-go' }, h('button', { type: 'button', class: 'primary', onclick: main[1] }, main[0]),
     second && h('button', { type: 'button', class: 'link', onclick: second[1] }, second[0]));
 

@@ -170,6 +170,8 @@ async function reflectionsView() {
       }).filter(Boolean),
       ...selfNotes.filter(n => n.next_time && ranIds.has(n.session_id)).map(n => ({ on: n.planned_sessions.session_on, block: n.planned_sessions.block,
         where: BLOCKS[n.planned_sessions.block] + ' · next time', text: 'Next time I\'ll: ' + n.next_time, src: 'me' })),
+      ...entries.filter(e => e.game_id).map(e => { const g = games.find(g => g.id === e.game_id);
+        return g && g.season_id === season.id && { on: g.played_on, block: 'game-note', where: 'Game' + (g.opponent ? ' vs ' + g.opponent : '') + ' · next time', text: 'Next time I\'ll: ' + e.body, src: 'me' }; }).filter(Boolean),
       ...entries.filter(e => !e.session_id && !e.game_id && inSeason(e.written_on)).map(e => ({ on: e.written_on, block: 'note', where: 'Journal entry', text: e.body, id: e.id, own: true, src: 'me' }))]
       .sort((a, b) => b.on.localeCompare(a.on));
     const area = h('textarea', { rows: 3, maxLength: 4000, placeholder: 'What\'s on your mind about your coaching, the team or a player? Only you will see this.', 'aria-label': 'New journal entry',
@@ -182,7 +184,7 @@ async function reflectionsView() {
       h('span', { class: 'muted' }, 'Want to share it? Post it to the Feed instead.')));
     const entry = e => h('div', { class: 'journal-entry ' + (e.game ? 'j-game' : e.own ? 'j-own' : 'bk-' + e.block) },
         h('div', { class: 'journal-head' }, h('strong', {}, shortDate(e.on)), h('span', { class: 'muted' }, ' · ' + e.where),
-          h('span', { class: 'j-who' }, e.shared ? ((state.seen?.get(e.fid) || []).length ? '✓ Seen' : 'Staff can read') : e.game ? 'Game notes' : 'Just for me')),
+          h('span', { class: 'j-who' }, e.shared ? ((state.seen?.get(e.fid) || []).length ? '✓ Seen' : 'Staff can read') : e.game ? 'Game notes' : 'Only you see this')),
         e.went && h('p', {}, h('span', { class: 'muted' }, 'Went well: '), e.went),
         e.needs && h('p', {}, h('span', { class: 'muted' }, 'Needs work: '), e.needs),
         e.text && h('p', {}, e.text),
@@ -193,7 +195,7 @@ async function reflectionsView() {
     return {
       main: h('div', { class: 'card journal' }, h('h2', {}, 'My coaching journal'), add,
         mine.length ? mine.slice(0, state.journalAll ? 999 : 10).map(entry)
-          : h('p', { class: 'muted' }, 'Nothing here yet. Write an entry above, or use "Just for me" and "Next time I\'ll" on a practice\'s Reflect page. Only you see this.'),
+          : h('p', { class: 'muted' }, 'Nothing here yet. Write an entry above, or use "Next time I\'ll" on a practice\'s Reflect page. Only you see this.'),
         more('journalAll', mine, 10)),
       sessions: h('div', { class: 'card' }, h('h2', {}, 'From your sessions'),
         h('p', { class: 'muted' }, 'What you shared with the staff after practices, and your game notes.'),
