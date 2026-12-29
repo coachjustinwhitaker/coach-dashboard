@@ -66,7 +66,7 @@ async function q(promise) {
 // Runs a change, shows any problem, then redraws.
 async function act(fn, done) {
   try { await fn(); state.flash = done ? { text: done } : state.keepFlash || null; state.keepFlash = null; }
-  catch (e) { state.flash = { text: String(e.message).replace(/^TypeError: /, ''), error: true }; reportRefused(e); }
+  catch (e) { state.flash = !state.user && e.code === '42501' ? null : { text: String(e.message).replace(/^TypeError: /, ''), error: true }; reportRefused(e); }
   state.lastFlash = state.flash; // what the last action said, for a caller that moves on right after
   await render();
 }
@@ -87,12 +87,12 @@ const emailProblem = e => /rate limit|security purposes/i.test(e.message) ? 'Too
 function signInScreen() {
   root.replaceChildren(h('div', { class: 'signin' },
     h('h1', { class: 'brand' }, h('img', { src: 'brand/fieldwork-soccer-navy.svg', alt: 'Fieldwork Soccer', width: 280 })),
-    flash(),
+    flash() || (state.signedOut != null && h('div', { class: 'msg', role: 'status' }, 'You’ve been signed out. Send yourself a new sign-in link to pick up where you left off. Your last change may not have saved.')),
     h('form', { class: 'card', onsubmit: onSubmit(async v => {
       await q(db.auth.signInWithOtp({ email: v.email.trim().toLowerCase(), options: { emailRedirectTo: location.origin + location.pathname } }))
         .catch(e => { throw new Error(emailProblem(e)); });
     }, 'Check your email for the sign-in link. Not there? Look in your spam folder.') },
-      field('Email', { name: 'email', type: 'email', required: true, autocomplete: 'email' }),
+      field('Email', { name: 'email', type: 'email', required: true, autocomplete: 'email', value: state.signedOut || '' }),
       h('p', {}, h('button', { class: 'primary' }, 'Email me a sign-in link'))),
     h('p', { class: 'muted' }, APP_CONFIG.label, ' · ', h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'))));
 }
@@ -513,6 +513,7 @@ async function start(session) {
     } catch (e) { state.flash = { text: e.message, error: true }; }
   } else { state.teams = []; state.teamId = null; }
   recordVisit();
+  if (state.user) { state.signedOut = null; reportLostSignIn(); }
   if (!state.user || !team()) await splashDone; // other screens load behind the animation
   await render();
 }

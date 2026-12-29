@@ -8,6 +8,7 @@ async function noTeamScreen() {
   const pending = mine.find(r => r.status === 'pending');
   const declined = !pending && mine[0]?.status === 'declined';
   const canDemo = await q(db.rpc('can_create_demo')).catch(() => false);
+  if (!state.user) return; // the sign-in was lost while this loaded
   const ask = h('form', { class: 'add', onsubmit: onSubmit(v => q(db.from('team_requests').insert({
       email: state.user.email, coach_name: v.coach_name.trim(), club_name: v.club_name.trim(), team_name: v.team_name.trim(),
       age_group: v.age_group || null, note: v.note.trim() || null })).then(() => noTeamScreen()),
@@ -20,18 +21,20 @@ async function noTeamScreen() {
     h('p', { class: 'muted wide' }, 'By asking you agree to the ', h('a', { href: 'privacy.html', target: '_blank' }, 'privacy notice'), '.'),
     h('button', { class: 'primary' }, 'Ask to start a team'));
   root.replaceChildren(h('div', { class: 'signin' }, flash(),
-    h('div', { class: 'card' }, h('h2', {}, 'No team yet'),
+    !canDemo && h('div', { class: 'card' }, h('h2', {}, 'No team yet'),
       h('p', {}, 'Joining a team that is already here? Ask its head coach to invite ' + state.user.email + ', then reload.')),
-    canDemo && h('div', { class: 'card callout' }, h('h2', {}, 'Testing the alpha?'),
-      h('p', {}, 'Make a demo U13 team with made-up players, a season underway and a few reflections. It is yours to change.'),
+    canDemo && h('div', { class: 'card callout' }, h('h2', {}, 'Welcome to the alpha'),
+      h('p', {}, 'Start here. Make a demo U13 team with made-up players, a season underway and a few reflections. It is yours to change.'),
       h('button', { type: 'button', class: 'primary', onclick: e => { e.target.disabled = true; e.target.textContent = 'Building your team…'; act(makeDemoTeam, 'Your demo team is ready.'); } }, 'Create demo team')),
     pending
       ? h('div', { class: 'card' }, h('h2', {}, 'Request waiting'),
           h('p', {}, 'You asked to start ' + pending.team_name + ' at ' + pending.club_name + ' on ' + shortDate(pending.created_at.slice(0, 10)) + '. You get in once it is approved.'),
           h('button', { type: 'button', class: 'link', onclick: () => act(() => q(db.from('team_requests').delete().eq('id', pending.id)).then(() => noTeamScreen()), 'Request taken back.') }, 'Take back the request'))
-      : h('div', { class: 'card' }, h('h2', {}, 'Starting a new team?'),
+      // A listed tester has one thing to do here. The form only sent them the wrong way (Jim, Dec 28).
+      : !canDemo && h('div', { class: 'card' }, h('h2', {}, 'Starting a new team?'),
           declined && h('p', { class: 'warn' }, 'Your last request was not approved. You can ask again.'),
           h('p', { class: 'muted' }, 'New teams are approved before they can use the app.'), ask),
+    canDemo && h('p', { class: 'muted' }, 'Here to join a coach’s team? Ask them to invite ' + state.user.email + ', then reload.'),
     h('p', {}, h('a', { href: 'privacy.html', target: '_blank' }, 'Privacy notice'), ' · ',
       h('button', { class: 'link', onclick: () => db.auth.signOut() }, 'Sign out'))));
 }

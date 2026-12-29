@@ -7,7 +7,28 @@ const offline = { stale: false };
 const noSignal = () => !navigator.onLine || offline.stale;
 
 // Every read of the database goes through here. A good answer is kept, a failed one falls back to the kept copy.
+// Now and then a browser drops the sign-in while the app is open. The database then answers as if to a stranger, and the coach
+// saw "permission denied". Any refused read or save checks for that, and says so plainly instead.
 async function offlineFetch(input, init) {
+  const res = await fetchOrKept(input, init);
+  if (res.status === 401 && (typeof input === 'string' ? input : input.url).includes('/rest/v1/')) setTimeout(checkSignIn, 0);
+  return res;
+}
+async function checkSignIn() {
+  if (!state.user || !navigator.onLine) return;
+  const { data } = await db.auth.getSession().catch(() => ({ data: { session: true } }));
+  if (data?.session || !state.user) return;
+  state.signedOut = state.user.email || '';
+  try { localStorage.setItem('cd_lost', new Date().toISOString()); } catch (e) { /* storage can be off */ }
+  state.user = null; state.flash = null; current = null;
+  render();
+}
+// Once they're back in, the owner hears that it happened (it can't be sent while signed out).
+function reportLostSignIn() {
+  try { const at = localStorage.getItem('cd_lost'); if (at) { localStorage.removeItem('cd_lost'); reportCrash('Sign-in lost at ' + at); } } catch (e) { /* storage can be off */ }
+}
+
+async function fetchOrKept(input, init) {
   const url = typeof input === 'string' ? input : input.url;
   const method = (init?.method || (typeof input === 'string' ? 'GET' : input.method) || 'GET').toUpperCase();
   const isData = url.includes('/rest/v1/');
