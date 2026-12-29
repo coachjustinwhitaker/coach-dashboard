@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A U12 team plans with four blocks and a U10 team with three: no finishing (B5) in the planner, the pickers or a built season.
+"""A U12 team plans with four blocks a U10 team with three and a U8 team with two: no finishing (B5) in the planner, the pickers or a built season.
 Run: python3 tests/u12.py [folder]"""
 import pathlib, sys
 from playwright.sync_api import sync_playwright
@@ -16,7 +16,7 @@ def expect(label, got, want):
 with sync_playwright() as p:
     browser = p.chromium.launch()
     ctx, page, errors = open_app(browser, 390, {'role': 'head'})
-    for age, five in (('U12', False), ('U11', False), ('U10', False), ('U9', False), ('U13', True)):
+    for age, five in (('U12', False), ('U11', False), ('U10', False), ('U9', False), ('U8', False), ('U7', False), ('U13', True)):
         r = page.evaluate('''age => {
             const dates = Array.from({ length: 32 }, (_, i) => isoDay(dayNum('2027-01-04') + i * 3));
             const plan = spiral(dates, ageMix(age, DEFAULT_MIX), true);
@@ -32,7 +32,7 @@ with sync_playwright() as p:
             const p = await planTools(mockDb.seasons[0], mockDb.schedule_rules, [], false, true);
             const box = document.createElement('div'); box.append(...[p.tools].flat().filter(Boolean));
             return [...box.querySelectorAll('.em-row')].map(r => r.getAttribute('aria-label')); }''', age)
-        expect(age + ' planner rows', len(rows), 5 if five else 3 if age in ('U9', 'U10') else 4)
+        expect(age + ' planner rows', len(rows), 5 if five else 3 if age in ('U9', 'U10') else 2 if age in ('U7', 'U8') else 4)
     failures += errors
     browser.close()
 

@@ -2258,5 +2258,148 @@
    "Step in when the attacker is about to shoot",
    "Cover the near post area when the ball is wide"
   ]
+ },
+ {
+  "id": "u8-b1-perception-preparation-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Perception & Preparation",
+  "position": 0,
+  "bullets": [
+   "Look up for the ball and the goal while moving"
+  ]
+ },
+ {
+  "id": "u8-b1-controlling-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Controlling",
+  "position": 1,
+  "bullets": [
+   "Settle the ball close to the body with small touches",
+   "Receive a short pass from up to 10 yards"
+  ]
+ },
+ {
+  "id": "u8-b1-protecting-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Protecting",
+  "position": 2,
+  "bullets": [
+   "Use your body to hide the ball from a defender",
+   "Keep the ball safe until a good option opens"
+  ]
+ },
+ {
+  "id": "u8-b1-driving-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Driving",
+  "position": 3,
+  "bullets": [
+   "Push the ball a few steps ahead and run with it",
+   "Drive into open space"
+  ]
+ },
+ {
+  "id": "u8-b1-dribbling-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Dribbling",
+  "position": 4,
+  "bullets": [
+   "Try a move when an opponent is close",
+   "Get past a defender by changing speed or direction",
+   "Use both feet"
+  ]
+ },
+ {
+  "id": "u8-b1-passing-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Passing",
+  "position": 5,
+  "bullets": [
+   "Pass short, to a teammate's feet or into space",
+   "Pass with the inside of the foot"
+  ]
+ },
+ {
+  "id": "u8-b1-shooting-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Shooting",
+  "position": 6,
+  "bullets": [
+   "Shoot from close in, up to about 10 yards",
+   "Shoot when in range instead of passing up the chance",
+   "Chase your shot for the rebound"
+  ]
+ },
+ {
+  "id": "u8-b1-decision-making-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Decision-Making",
+  "position": 7,
+  "bullets": [
+   "Look first, then decide"
+  ]
+ },
+ {
+  "id": "u8-b2-perception-preparation-intro",
+  "age": "u8",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Perception & Preparation",
+  "position": 8,
+  "bullets": [
+   "Look up and find a teammate in open space"
+  ]
+ },
+ {
+  "id": "u8-b2-supporting-intro",
+  "age": "u8",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Supporting",
+  "position": 9,
+  "bullets": [
+   "Spread out instead of bunching around the ball",
+   "Find a spot where nobody else is standing",
+   "Watch the player with the ball so they can find you"
+  ]
+ },
+ {
+  "id": "u8-b2-passing-movement-intro",
+  "age": "u8",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Passing & Movement",
+  "position": 10,
+  "bullets": [
+   "Pass and keep moving"
+  ]
+ },
+ {
+  "id": "u8-b2-decision-making-intro",
+  "age": "u8",
+  "block": "teammates",
+  "level": "intro",
+  "area": "Decision-Making",
+  "position": 11,
+  "bullets": [
+   "Choose between dribbling and passing in the game",
+   "Pass when a teammate is free and the dribble is blocked"
+  ]
  }
 ]

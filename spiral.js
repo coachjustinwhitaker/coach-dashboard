@@ -17,8 +17,9 @@ const SKILL_AREAS = {
   game: ['Perception & Awareness', 'Reaction & Speed', 'Decision-Making'],
   moment: ['Recognizing the Moment', 'Executing Final Actions', 'Composure & Ownership', 'Preparation & Body Shape'] };
 // What a practice can be: the five blocks, Flex or a Scrimmage. Warm-up is only a library category.
-// Blocks come online with age: U9-U10 plays B1 to B3, U11-U12 B1 to B4. An age not listed here has all five.
-const AGE_BLOCKS = { u9: ['ball', 'teammates', 'defending'], u10: ['ball', 'teammates', 'defending'],
+// Blocks come online with age: U7-U8 plays B1 and B2, U9-U10 B1 to B3, U11-U12 B1 to B4. An age not listed here has all five.
+const AGE_BLOCKS = { u7: ['ball', 'teammates'], u8: ['ball', 'teammates'],
+  u9: ['ball', 'teammates', 'defending'], u10: ['ball', 'teammates', 'defending'],
   u11: ['ball', 'teammates', 'defending', 'game'], u12: ['ball', 'teammates', 'defending', 'game'] };
 const ageHasBlock = (age, b) => !isBlock(b) || !AGE_BLOCKS[(age || '').toLowerCase()] || AGE_BLOCKS[(age || '').toLowerCase()].includes(b);
 // A season mix without the blocks this age doesn't have yet.
