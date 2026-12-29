@@ -2401,5 +2401,86 @@
    "Choose between dribbling and passing in the game",
    "Pass when a teammate is free and the dribble is blocked"
   ]
+ },
+ {
+  "id": "u6-b1-perception-preparation-intro",
+  "age": "u6",
+  "block": "ball",
+  "level": "intro",
+  "area": "Perception & Preparation",
+  "position": 0,
+  "bullets": [
+   "See what is around you",
+   "Know which goal is yours to score in"
+  ]
+ },
+ {
+  "id": "u6-b1-controlling-intro",
+  "age": "u6",
+  "block": "ball",
+  "level": "intro",
+  "area": "Controlling",
+  "position": 1,
+  "bullets": [
+   "Keep the ball close to your feet",
+   "Stop the ball with your foot"
+  ]
+ },
+ {
+  "id": "u6-b1-protecting-intro",
+  "age": "u6",
+  "block": "ball",
+  "level": "intro",
+  "area": "Protecting",
+  "position": 2,
+  "bullets": [
+   "Turn the ball away from someone chasing you"
+  ]
+ },
+ {
+  "id": "u6-b1-driving-intro",
+  "age": "u6",
+  "block": "ball",
+  "level": "intro",
+  "area": "Driving",
+  "position": 3,
+  "bullets": [
+   "Take the ball with you instead of kicking it away",
+   "Run fast with the ball when there is space"
+  ]
+ },
+ {
+  "id": "u6-b1-dribbling-intro",
+  "age": "u6",
+  "block": "ball",
+  "level": "intro",
+  "area": "Dribbling",
+  "position": 4,
+  "bullets": [
+   "Go around things with the ball",
+   "Change direction with the ball"
+  ]
+ },
+ {
+  "id": "u6-b1-shooting-intro",
+  "age": "u6",
+  "block": "ball",
+  "level": "intro",
+  "area": "Shooting",
+  "position": 5,
+  "bullets": [
+   "Kick the ball at the goal every chance you get"
+  ]
+ },
+ {
+  "id": "u6-b1-moving-intro",
+  "age": "u6",
+  "block": "ball",
+  "level": "intro",
+  "area": "Moving",
+  "position": 6,
+  "bullets": [
+   "Run, hop, skip, jump and stop under control"
+  ]
  }
 ]
