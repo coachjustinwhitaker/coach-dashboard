@@ -15,7 +15,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // Alpha checklist: "Try these" on Home for listed testers. Steps check themselves off when the thing is saved.
 // The app owner sees which steps and which day, never what was written. The database ignores anyone who isn't a listed tester.
 const TRIES = {
-  plan: ['Plan a practice and publish it', () => goTo('builder')],
+  plan: ['Plan a practice and publish it', () => { state.builder = null; state.toPlan = true; goTo('builder'); }], // one that isn't published yet
   suggest: ['Suggest an activity for a practice', () => goTo('builder')],
   run: ['Open Run it on your phone', () => openPractice()],
   reflect: ['Reflect on a practice', () => goTo('reflections')],

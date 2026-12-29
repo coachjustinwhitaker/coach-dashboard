@@ -151,7 +151,11 @@ async function builderView() {
   // Opened fresh: the next practice still being planned (draft or in review); if every upcoming one is published, the next one.
   const ahead = sessions.filter(x => x.session_on >= today && !x.cancelled);
   const kept = rememberedPractice();
-  const s = sessions.find(x => x.id === state.builder) || ahead.find(x => x.id === kept) || ahead.find(x => !x.published_at && !x.submitted_at && assignedToMe(x)) || ahead.find(x => !x.published_at) || ahead[0] || sessions[sessions.length - 1];
+  // From "Plan a practice" on Home: one still to plan, ahead of the one last opened.
+  const fresh = state.toPlan && (ahead.find(x => !x.published_at && !x.review_until && !x.assigned_to) || ahead.find(x => !x.published_at));
+  state.toPlan = false;
+  if (fresh) rememberPractice(fresh.id);
+  const s = fresh || sessions.find(x => x.id === state.builder) || ahead.find(x => x.id === kept) || ahead.find(x => !x.published_at && !x.submitted_at && assignedToMe(x)) || ahead.find(x => !x.published_at) || ahead[0] || sessions[sessions.length - 1];
   state.builder = s.id;
   const week = mondayOf(s.session_on);
   const weeks = [...new Set(sessions.map(x => mondayOf(x.session_on)))];
