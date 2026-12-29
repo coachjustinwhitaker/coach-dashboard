@@ -3,6 +3,12 @@
 // Newest first. Add an entry with each release to alpha/ and set its date to the day it goes out.
 // Three to five plain lines, then one thing to try. Name the tester (first name) when their feedback led to a fix.
 const WHATS_NEW = [
+  { on: '2026-12-29', title: 'Tell me without losing your place',
+    lines: [
+      ['New', 'Send feedback opens over the page you’re on. Close it and you’re right where you were.'],
+      ['New', 'If something breaks, you’ll see a code like FW-4821. Text it to me and I can look it up.'],
+      ['New', 'Error reports say what the app was doing. They never say who you are or what you typed.']],
+    tryThis: 'Tap Send feedback in the menu and tell me one thing.' },
   { on: '2026-12-28', title: 'Games, and a calmer Reflect',
     lines: [
       ['New', 'Games has a new look. Add a score and it leads you into a quick reflection, with what’s next beside it.'],

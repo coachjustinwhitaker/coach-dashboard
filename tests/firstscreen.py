@@ -28,7 +28,7 @@ with sync_playwright() as p:
             page.evaluate("async () => { await act(async () => { await offlineFetch('https://x.supabase.co/rest/v1/team_requests', { method: 'POST' }); throw Object.assign(new Error('permission denied for table team_requests'), { code: '42501' }); }); }")
             page.wait_for_timeout(900); text = page.locator('body').inner_text()
             expect(f'{role}: told plainly', ['been signed out' in text, 'permission denied' in text, page.locator('input[type=email]').input_value()], [True, False, 'coach@example.com'])
-            page.evaluate("() => { window.told = []; reportCrash = w => told.push(w); state.user = { id: 'user-me' }; reportLostSignIn(); reportLostSignIn(); }")
+            page.evaluate("() => { window.told = []; reportCrash = report = w => told.push(w); state.user = { id: 'user-me' }; reportLostSignIn(); reportLostSignIn(); }")
             expect(f'{role}: owner hears once', page.evaluate('told.length'), 1); ctx.close()
         ctx, page, errors = open_app(b, width, {'signedOut': True}); expect('ordinary sign-in says nothing extra', 'been signed out' in page.locator('body').inner_text(), False); ctx.close()
     b.close()

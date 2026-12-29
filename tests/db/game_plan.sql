@@ -1,6 +1,7 @@
 -- Who can do what with a game plan. Runs on a throwaway local database, never the real one:  sh tests/db/run.sh
 \set ON_ERROR_STOP on
-create role anon; create role authenticated;
+select 'create role anon' where not exists (select 1 from pg_roles where rolname = 'anon') \gexec
+select 'create role authenticated' where not exists (select 1 from pg_roles where rolname = 'authenticated') \gexec
 create schema auth; create schema private;
 grant usage on schema public, private, auth to authenticated;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;

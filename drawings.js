@@ -99,6 +99,8 @@ function drawingBack() {
 }
 function drawFrame(onMessage) {
   const frame = h('iframe', { src: 'draw/index.html?app=1', title: 'Drawing tool' });
+  // The tool is its own page, so its trouble doesn't reach report.js by itself.
+  frame.addEventListener('load', () => { try { frame.contentWindow.addEventListener('error', e => report('crash', e.error || e.message, spotOf(e.error?.stack) || spotOf(e.filename + ':' + e.lineno))); } catch (e) { /* not ours */ } });
   const hear = e => { if (e.source === frame.contentWindow && e.origin === location.origin && e.data?.fw === 'draw') onMessage(e.data); };
   addEventListener('message', hear);
   return { frame, say: m => frame.contentWindow?.postMessage(m, location.origin), stop: () => removeEventListener('message', hear) };

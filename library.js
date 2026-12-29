@@ -795,7 +795,7 @@ function feedbackBlock(session, item, all, names, forDoc, onBoth) {
   // the next activity, the staff's answers, or a save that failed. Even then the row you're on stays put.
   const saveTap = (column, value, movesOn) => queueSave(key, async () => {
     try { mine = await write({ [column]: value }) || undefined; }
-    catch (e) { state.flash = { text: String(e.message).replace(/^TypeError: /, ''), error: true }; reportRefused(e); (state.tapFailed ||= {})[key] = true; }
+    catch (e) { state.flash = sayProblem(e); (state.tapFailed ||= {})[key] = true; }
   }).then(() => {
     // Once nothing else is waiting, the screen goes back to showing what was saved.
     if (state.saveQueue[key].waiting) { if (movesOn) state.saveQueue[key].redraw = true; return; }
