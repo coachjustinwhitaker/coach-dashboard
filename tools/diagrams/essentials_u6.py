@@ -23,8 +23,18 @@ drib = lambda a, b, bend=None: {'t': 'dribble', 'from': a, 'to': b, **({'bend': 
 run = lambda a, b, bend=None: {'t': 'run', 'from': a, 'to': b, **({'bend': bend} if bend else {})}
 shot = lambda a, b: {'t': 'shot', 'from': a, 'to': b}
 U = 1.05
-make('red-light-green-light', 25, 20, us((4, 15), (8, 5), (12.5, 12), (17, 17, -1), (20.5, 6, -1), (5, 9)) + [coach(12.5, 2.2)],
-     [drib('p0', [9.5, 17.6]), drib('p1', [3, 3]), drib('p2', [17, 8.4]), drib('p4', [22.6, 12])])
+# Everyone starts on one line and dribbles to the other side (Justin, Dec 29).
+start = (3, 7.75, 12.5, 17.25, 22)
+make('red-light-green-light', 25, 20, us(*[(x, 18.2) for x in start]) + [coach(12.5, -1.6)],
+     [drib(f'p{i}', [x, 1.2]) for i, x in enumerate(start)])
+# The opening free play and the closing small game share this picture.
+U = .75
+make('small-game', 15, 20, [{'t': 'minigoal', 'x': 7.5, 'y': 0, 'up': True}, {'t': 'minigoal', 'x': 7.5, 'y': 20}]
+     + us((8.6, 12.4))
+     + [{'t': 'us', 'id': 'q1', 'x': 3.2, 'y': 10.2}, {'t': 'us', 'id': 'q2', 'x': 11.6, 'y': 15.8}]
+     + [them('r1', 8.2, 7.4), them('r2', 3.6, 5.2), them('r3', 12.2, 9.6)],
+     [drib('p0', [5.4, 6.4], [5.2, 10.4])])
+U = 1.05
 tri3 = lambda x, y: [cone(x, y - 1.1), cone(x - 1.2, y + .8), cone(x + 1.2, y + .8)]
 make('101-dalmatians', 25, 20, sum([tri3(*t) for t in ((4.5, 4.5), (12.5, 3.6), (20.5, 5), (6.5, 12), (18.5, 12.5), (12.5, 16.6))], []) + us((3, 17), (9.5, 7.6), (22.2, 9.2, -1), (21, 17.4, -1)) + [coach(13, 10.2)],
      [drib('p0', [7.4, 10.4]), drib('p1', [3.4, 3.4]), drib('p3', [17.3, 11])])

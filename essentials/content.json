@@ -962,6 +962,7 @@
    "name": "Free play",
    "minutes": 10,
    "line": "Small game on a small field. Just play",
+   "diagram": "diagrams/u6-small-game.png",
    "setup": [
     "Mark a small field, about 20 by 15 yards. Smaller is better.",
     "A pop-up goal or two cones at each end. No goalkeepers.",
@@ -975,6 +976,7 @@
    "name": "Small game",
    "minutes": 10,
    "line": "Same game as the start. Stop while they still want more",
+   "diagram": "diagrams/u6-small-game.png",
    "text": "The same small game you started with, same teams or new ones. Let it run. Celebrate every goal. Stop while they still want more, then high fives all around.",
    "ask": "What was your favorite part of today?",
    "say": "Show me your favorite moves!"
@@ -991,15 +993,18 @@
   ],
   "cards": {
    "red-light-green-light": {
+    "diagram": "diagrams/u6-red-light-green-light.png?v=2",
     "setup": [
      "Mark a grid about 25 by 20 yards.",
-     "Every player has a ball."
+     "Every player has a ball and lines up along one end.",
+     "You stand at the other end and call the colors."
     ],
     "play": [
-     "Green light: dribble fast.",
+     "Green light: dribble fast toward the other side.",
      "Yellow light: go slow with tiny touches.",
      "Red light: stop with a foot on the ball.",
-     "After a minute, let players make up a new color and a move for it."
+     "When everyone is across, turn around and go again.",
+     "After a few trips, let players make up a new color and a move for it."
     ],
     "say": "Ball close! Can you stop it on red?",
     "watch": "Players stopping the ball with the bottom of their foot.",

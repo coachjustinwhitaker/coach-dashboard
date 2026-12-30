@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=7').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=8').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -280,7 +280,7 @@ function essBody(content, session, w, { step, name }, n, next) {
   const watch = text => text && h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('p', {}, text));
   const fold = (title, ...inside) => h('details', { class: 'ess-more' }, h('summary', {}, title), inside);
   const list = (tag, lines) => h(tag, {}, lines.map(x => h('li', {}, x)));
-  if (words) return [words.setup && [h('h2', {}, 'Set it up'), list('ul', words.setup)], h('h2', {}, 'How to play'), h('p', {}, words.text),
+  if (words) return [words.diagram && essDiagram(words, name), words.setup && [h('h2', {}, 'Set it up'), list('ul', words.setup)], h('h2', {}, 'How to play'), h('p', {}, words.text),
     say(words.say), watch(words.watch || 'Players ' + w.idea + '.'),
     words.ask && fold('At the end', h('p', {}, words.ask)), foot];
   return [essHow(content, step.activities, name), foot];
@@ -304,7 +304,7 @@ function essHow(content, a, name) {
   const [cue, ask] = first.split(' Ask: ');
   const extra = (own ? [] : [['Rules', a.rules], ['Scoring', a.scoring], ['Too easy or too hard', a.progressions]]).filter(x => x[1]);
   return [
-    a.diagram && essDiagram(a, name),
+    (own?.diagram || a.diagram) && essDiagram({ ...a, diagram: own?.diagram || a.diagram }, name),
     h('h2', {}, 'Set it up'), own ? list('ul', own.setup) : h('p', { class: 'ess-lines' }, a.setup || a.objective),
     own && [h('h2', {}, 'How to play'), list('ol', own.play)],
     say(own ? own.say : ask), watch(own ? own.watch : cue),
@@ -319,12 +319,12 @@ function essPrint(content, w, session, items, time) {
     const a = i.activities, own = content.cards?.[a.slug];
     const [cue, ask] = (a.coaching_points || '').split('\n')[0].split(' Ask: ');
     const say = own ? own.say : ask;
-    return { name: a.name, picture: sheetPicture(a), time: i.minutes + ' min', tags: [i.slot === 'opening' ? 'Play' : essBackup(content, i) ? 'Backup' : 'Practice'],
+    return { name: a.name, picture: sheetPicture({ ...a, diagram: own?.diagram || a.diagram }), time: i.minutes + ' min', tags: [i.slot === 'opening' ? 'Play' : essBackup(content, i) ? 'Backup' : 'Practice'],
       parts: [['', essLine(content, a)], ['Set it up', own ? own.setup : a.setup || a.objective],
         ['How to play', own ? own.play : [a.rules, a.scoring].filter(Boolean).join(' ')],
         ['Say:', say && '“' + say + '”'], ['Watch for:', own ? own.watch : cue]] };
   });
-  const card = c => ({ name: c.name, picture: null, time: c.minutes + ' min', tags: ['Play'],
+  const card = c => ({ name: c.name, picture: sheetPicture(c), time: c.minutes + ' min', tags: ['Play'],
     parts: [['Set it up', c.setup], ['', c.text], ['Say:', '“' + c.say + '”'], ['Watch for:', c.watch || 'Players ' + w.idea + '.']].filter(p => p[1]) });
   if (content.opening) rows.unshift(card(content.opening));
   rows.push(card(content.closing));
