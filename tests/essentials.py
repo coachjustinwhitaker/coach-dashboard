@@ -133,10 +133,23 @@ with sync_playwright() as p:
         # The answers are played back before the next practice.
         page.evaluate('mockDb.feedback = [{ session_id: "e0", team_id: "team-1", author_id: "user-me", objective: "partly", difficulty: "hard" }]')
         page.evaluate('mockDb.journal_entries = [{ id: "j1", session_id: "e0", team_id: "team-1", author_id: "user-me", body: "Bring more cones" }]')
+        page.evaluate("mockDb.session_activities.push(...mockDb.session_activities.filter(x => x.session_id === 'e0').map(x => ({ ...x, id: x.id + 'w2', session_id: 'e2' })))")
         page.click('[aria-label="Week after"]')
         page.wait_for_selector('.ess-last')
-        if 'sometimes' not in page.inner_text('.ess-last') or 'too hard' not in page.inner_text('.ess-last') or 'Bring more cones' not in page.inner_text('.ess-last'):
+        if 'sometimes' not in page.inner_text('.ess-last') or 'too hard' not in page.inner_text('.ess-last') or 'Try this today' not in page.inner_text('.ess-last') or page.locator('.ess-last .ess-lines').is_visible():
             failures.append(f'{width}: last time note wrong: ' + page.inner_text('.ess-last'))
+        page.click('text=View my private note')
+        if 'Bring more cones' not in page.inner_text('.ess-last'):
+            failures.append(f'{width}: private note does not open')
+        # Coming back to a practice shows what was saved.
+        page.click('[aria-label="Week before"]')
+        page.wait_for_selector('.ess-reflect:has-text("Saved")')
+        page.click('.ess-reflect .ess-open')
+        picked = page.locator('.ess-answers [aria-pressed=true]').all_inner_texts()
+        if picked != ['Sometimes', 'Too hard'] or not page.locator('button:has-text("Save changes")').is_disabled():
+            failures.append(f'{width}: saved answers not shown: {picked}')
+        page.click('[aria-label="Week after"]')
+        page.wait_for_selector('.ess-last')
         check(page, errors, f'{width} week 2')
         page.on('dialog', lambda d: d.accept())
         page.click('text=No practice this week')
@@ -252,7 +265,7 @@ with sync_playwright() as p:
         page.wait_for_selector('.ess-card')
         swapped = page.evaluate('''c => essNeeds(c, [
           { slot: 'practice_a', activities: { slug: 'sharks-and-minnows' } }, { slot: 'practice_b', activities: { slug: 'wreck-it-ralph' } }])''', u6)
-        if swapped[-1] != 'Backup only: 8 more cones':
+        if swapped[-1] != 'Backup only: 4 more cones':
             failures.append(f'U6 what you need after a swap: {swapped}')
         page.click('text=Start practice')
         shot(page, 'u6-free-play')
@@ -279,6 +292,11 @@ with sync_playwright() as p:
         page.wait_for_selector('text=one main game and a backup')
         if page.locator('select[name=opening]').count():
             failures.append('U6 coach choice asks for an opening game')
+        page.wait_for_selector('.ess-pick')
+        groups = page.locator('.ess-pick >> nth=0 >> optgroup').evaluate_all('g => g.map(x => [x.label, x.children.length])')
+        if groups != [['From your practices', 2], ['More games to try', len(u6['cards']) - 2]] or not page.locator('.ess-about').first.inner_text():
+            failures.append(f'{width} U6 choice groups: {groups}')
+        shot(page, 'u6-choice')
         check(page, errors, f'{width} U6 choice')
         # The last practice's reflection ends with a thank you, once.
         page.evaluate('''() => { mockDb.session_activities.push(...mockDb.session_activities.map(x => ({ ...x, id: x.id + 'z', session_id: 'e7' }))); render(); }''')
