@@ -168,6 +168,9 @@ with sync_playwright() as p:
             failures.append(f'U6 {g} has no equipment count')
         if g not in shelf or 'u6' not in shelf[g]['ages'] or g not in u6['cards'] or not (ROOT / f'diagrams/u6-{g}.png').is_file():
             failures.append(f'U6 {g}: missing from the library, the cards or the pictures')
+    for name in [c.get('art') for c in u6['cards'].values()] + [u6.get('gang')] + [p.get('art') for p in u6['welcome']]:
+        if not all((ROOT / f'essentials/art/{name}-{size}.webp').is_file() for size in ('big', 'small')):
+            failures.append(f'U6 drawing missing: {name}')
     trained = {x for w in u6['weeks'] for x in w['skills']}
     if trained != areas:
         failures.append(f'U6 weeks and standards differ: {trained ^ areas}')
@@ -222,6 +225,23 @@ with sync_playwright() as p:
             failures.append(f'{width} U6 numbers: {numbers}')
         check(page, errors, f'{width} U6 week')
         shot(page, 'u6-week')
+        # The week's drawing is the main game's. It tucks into a slim bar on the way down and comes back at the top.
+        drawn = page.evaluate('''() => [...document.querySelectorAll('.ess-hero img, .ess-card img[class^=ess-art]')].map(i => [i.src.split('/').pop().split('?')[0], i.naturalWidth > 0])''')
+        if drawn != [['red-light-green-light-big.webp', True], ['red-light-green-light-small.webp', True], ['copycats-small.webp', True]]:
+            failures.append(f'{width} U6 drawings: {drawn}')
+        bar = page.locator('.ess-slim')
+        if bar.is_visible(): failures.append(f'{width}: slim bar shows at the top')
+        page.click('.ess-card >> nth=1 >> .ess-open')
+        page.wait_for_selector('.ess-slim.on')
+        page.wait_for_timeout(300)
+        under = page.evaluate("() => document.querySelector('.ess-card.is-open').getBoundingClientRect().top - document.querySelector('.ess-slim').getBoundingClientRect().bottom")
+        if not -1 < under < 40: failures.append(f'{width}: open card is {under}px below the slim bar')
+        if shots and width == 390: page.screenshot(path=str(shots / 'u6-tucked.png'))
+        bar.click()
+        page.wait_for_timeout(300)
+        if bar.is_visible() or page.evaluate('scrollY'): failures.append(f'{width}: slim bar does not go back up')
+        page.click('.ess-card >> nth=1 >> .ess-open')
+        page.evaluate('scrollTo(0, 0)')
         needs = page.locator('.ess-needs li').all_inner_texts()
         if needs[1] != '8 cones' or needs[-1] != '2 pop-up goals (or 4 more cones)' or len(needs) != 4:
             failures.append(f'{width} U6 what you need: {needs}')
@@ -382,9 +402,10 @@ with sync_playwright() as p:
                 ctx.close()
                 continue
             shot(page, 'u8-week')
+            if page.locator('.ess-slim, [class^=ess-art]').count(): failures.append(f'{width}: U8 shows drawings it does not have')
             page.click('.ess-card >> nth=0 >> .ess-swap > summary')
             page.wait_for_selector('.ess-choice')
-            offered = page.locator('.ess-swap[open] .ess-choice > strong').all_inner_texts()
+            offered = page.locator('.ess-swap[open] .ess-choice .ess-game strong').all_inner_texts()
             if sorted(offered) != ['Beat Your Player', 'Find the Open Goal', 'Protect It', 'Two for Teamwork']:
                 failures.append(f'{width} U8 opening swaps: {offered}')
             page.click('.ess-card >> nth=0 >> .ess-swap > summary')

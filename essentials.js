@@ -29,7 +29,7 @@ window.addEventListener('popstate', () => {
   render().then(() => window.scrollTo(0, 0)); // history.js has already started drawing the page just left
 });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=16').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=17').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -84,6 +84,23 @@ const essPlan = (content, n) => (content.order?.[n] || ESS_ORDER[n] || ESS_ORDER
 // Each week is dressed in its block's color; coach's choice has its own.
 const essColor = w => 'ess-' + (w.coach_choice ? 'yours' : w.block);
 
+// The drawings (tools/art). An age has them when its content file names them: `art` on a game's card or a welcome
+// page, `gang` for the group picture. One that can't load leaves no gap. Redrawn: bump the number.
+const ESS_ART = 1;
+const essArt = (name, size = 'small', alt = '') => name && h('img', { class: 'ess-art-' + size, src: `essentials/art/${name}-${size}.webp?v=${ESS_ART}`, alt,
+  width: size === 'big' ? 900 : 264, height: size === 'big' ? 562 : 198, onerror: e => e.target.remove() });
+const essGameArt = (content, a) => essArt(content.cards?.[a?.slug]?.art);
+// The week's picture is today's main game, so it follows a swap. Coach's choice is the whole gang.
+const essWeekArt = (content, w, items) => w.coach_choice ? content.gang : content.cards?.[items.find(i => i.slot === 'practice_a')?.activities.slug]?.art;
+// It scrolls away with the top of the week, and a slim bar takes its place. Tapping the bar goes back up.
+const essSlim = (art, w) => art && h('button', { type: 'button', class: 'ess-slim ' + essColor(w), 'aria-label': 'Back to the top of the week', onclick: () => window.scrollTo(0, 0) },
+  essArt(art), h('span', {}, 'Week ' + (ess.week + 1)), h('strong', {}, w.focus));
+function essTuck() {
+  const bar = document.querySelector('.ess-slim'), hero = document.querySelector('.ess-hero');
+  if (bar && hero) bar.classList.toggle('on', hero.getBoundingClientRect().bottom < bar.offsetHeight);
+}
+window.addEventListener('scroll', essTuck, { passive: true });
+
 // ---- a new coach's first minute: a few short screens before the season is set up ----
 // The words are in the content file, so an age without them goes straight to setup.
 function essWelcome(content) {
@@ -95,7 +112,8 @@ function essWelcome(content) {
     const title = h('h1', { tabindex: '-1' }, p.title);
     box.className = 'ess-welcome' + (n ? '' : ' ess-hello');
     box.replaceChildren(...[
-      h('div', { class: 'ess-dots', role: 'img', 'aria-label': 'Step ' + (n + 1) + ' of ' + pages.length }, pages.map((_, i) => h('i', { class: i <= n ? 'on' : '' }))),
+      !n && essArt(p.art, 'big'),
+      h('div', { class: 'ess-dots', role: 'img', 'aria-label': 'Step ' + (n + 1) + ' of ' + pages.length }, pages.map((_, i) => h('i', { class: i <= n ? 'on' : '' }))), n > 0 && essArt(p.art, 'big'),
       p.kicker && h('p', { class: 'ess-kicker' }, p.kicker), title, p.lead && h('p', { class: 'muted' }, p.lead),
       ...(p.text || []).map(t => h('p', {}, t)),
       p.points && h('div', { class: 'ess-points' }, p.points.map(([a, b]) => h('div', {}, h('h2', {}, a), h('p', { class: 'muted' }, b)))),
@@ -255,8 +273,10 @@ async function essWeek(content, season) {
 
   const lastTime = await essLastTime(plan, sessions.slice(0, ess.week * per + ess.day), per, content, items);
 
+  const art = essWeekArt(content, w, items);
   return [
-    h('div', { class: 'ess-hero ' + essColor(w) },
+    essSlim(art, w),
+    h('div', { class: 'ess-hero ' + essColor(w) }, essArt(art, 'big'),
       h('div', { class: 'ess-weeknav' },
         h('button', { type: 'button', 'aria-label': 'Week before', disabled: ess.week === 0, onclick: () => move(-1) }, '‹'),
         h('span', {}, 'Week ' + (ess.week + 1) + ' of ' + weeks + (again ? ' · again' : '') +
@@ -332,7 +352,7 @@ function essList(content, session, w, steps, items) {
     const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
       h('span', { class: 'ess-num' }, step.reflect ? '✓' : backup ? '+' : cardNo(n)),
       h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), words?.line ? h('span', { class: 'muted block' }, words.line) : a && h('span', { class: 'muted block' }, noteFor(step) || essLine(content, a)),
-        h('span', { class: 'ess-tap' }, step.reflect ? (ess.said ? 'Tap to see or change' : 'Tap to answer') : 'Tap for how to run it'), h('span', { class: 'ess-shut' }, 'Tap to close')));
+        h('span', { class: 'ess-tap' }, step.reflect ? (ess.said ? 'Tap to see or change' : 'Tap to answer') : 'Tap for how to run it'), h('span', { class: 'ess-shut' }, 'Tap to close')), a && essGameArt(content, a));
     const body = h('div', { class: 'ess-body', hidden: true });
     const part = essPart(step);
     const card = h('div', { class: 'card ess-card' + (step.reflect ? ' ess-reflect' : part === 'practice' ? ' ess-practice' : '') }, head, body, a && isHead() && essSwap(content, step, items));
@@ -361,7 +381,7 @@ function essList(content, session, w, steps, items) {
     const part = essPart(c.step);
     const heading = part && part !== (n && essPart(cards[n - 1].step)) &&
       h('div', { class: 'ess-part' }, h('h2', {}, ESS_PARTS[part][0]), h('p', {}, ESS_PARTS[part][1]));
-    const card = c.step.reflect && ess.thanks === session.id ? essThanks() : c.card;
+    const card = c.step.reflect && ess.thanks === session.id ? essThanks(content) : c.card;
     const sideways = content.sideways && part === 'practice' && cards[n + 1] && essPart(cards[n + 1].step) !== 'practice' && essSideways(content.sideways, content.sideways_line);
     return [heading, card, sideways].filter(Boolean);
   });
@@ -465,7 +485,7 @@ function essSwap(content, item, items) {
       ...choices.map(a => {
         const how = h('details', { class: 'ess-how' }, h('summary', {}, 'How to run it'));
         how.addEventListener('toggle', () => { if (how.open && how.children.length === 1) how.append(h('div', { class: 'ess-body' }, essHow(content, a, essName(content, a)))); });
-        return h('div', { class: 'ess-choice' }, h('strong', {}, essName(content, a)), h('p', {}, essLine(content, a)), how,
+        return h('div', { class: 'ess-choice' }, h('div', { class: 'ess-game' }, h('div', {}, h('strong', {}, essName(content, a)), h('p', {}, essLine(content, a))), essGameArt(content, a)), how,
           h('button', { type: 'button', class: 'secondary', onclick: () => act(() => essReplace(item, a.id)) }, 'Use this one'));
       }));
   });
@@ -492,7 +512,7 @@ function essChoose(content, session) {
       const groups = [['From your practices', fits.filter(a => inPlan.has(a.id))], ['More games to try', fits.filter(a => !inPlan.has(a.id))]].filter(g => g[1].length);
       const order = groups.flatMap(g => g[1]), first = order[start] || order[0];
       const about = h('p', { class: 'muted ess-about' });
-      const tell = id => { const a = order.find(x => x.id === id); about.textContent = a ? essLine(content, a) : ''; };
+      const tell = id => { const a = order.find(x => x.id === id); about.replaceChildren(...(a ? [h('span', {}, essLine(content, a)), essGameArt(content, a)].filter(Boolean) : [])); };
       const select = h('select', { name, onchange: () => tell(select.value) }, groups.map(([title, list]) => h('optgroup', { label: title }, list.map(a => h('option', { value: a.id, selected: a === first }, essName(content, a))))));
       tell(first?.id);
       return h('div', { class: 'ess-pick' }, h('label', {}, label, select), about);
@@ -537,7 +557,7 @@ function essTimer(key, minutes) {
 const essDrafts = new Map(); // what's been typed and not saved, so a redraw doesn't lose it
 // A small surprise: after the season's last practice is reflected on, a thank you takes the Reflect card's place
 // until the coach moves on or reloads. Left out of the guide and What's new on purpose (Justin, Dec 29).
-const essThanks = () => h('div', { class: 'card ess-thanks', role: 'status' }, h('h2', {}, 'That’s a season!'),
+const essThanks = content => h('div', { class: 'card ess-thanks', role: 'status' }, essArt(content.gang, 'big'), h('h2', {}, 'That’s a season!'),
   h('p', {}, 'You showed up, and your players got to play. Good job and thanks Coach.'));
 
 function essCheckIn(session, w) {

@@ -701,7 +701,8 @@
     "text": [
      "That’s the whole job. You don’t need to know soccer. You need some energy and a willingness to be the shark.",
      "Some of your players have never kicked a ball. Some will cry. Some will score and run straight to their parents. All of that is normal."
-    ]
+    ],
+    "art": "sharks-and-minnows"
    },
    {
     "title": "If it’s loud and messy, it’s working.",
@@ -723,7 +724,8 @@
       "You stop while they want more",
       "“Can we play one more?” means you nailed it."
      ]
-    ]
+    ],
+    "art": "feed-the-monster"
    },
    {
     "title": "Play, practice, play.",
@@ -750,7 +752,8 @@
       "Same small game. High fives all around."
      ]
     ],
-    "note": "We pick the games. Swap any you don’t like."
+    "note": "We pick the games. Swap any you don’t like.",
+    "art": "duck-parade"
    }
   ],
   "first": [
@@ -1353,7 +1356,8 @@
      "Too hard? Call only green and red.",
      "Too easy? Call the colors faster."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "red-light-green-light"
    },
    "101-dalmatians": {
     "gear": {
@@ -1380,7 +1384,8 @@
      "Too easy? Use fewer triangles."
     ],
     "diagram": "diagrams/u6-101-dalmatians.png?v=2",
-    "kit": "A ball for every player, 4 cones, plus 3 cones for each player."
+    "kit": "A ball for every player, 4 cones, plus 3 cones for each player.",
+    "art": "race-to-101"
    },
    "sharks-and-minnows": {
     "gear": {
@@ -1403,7 +1408,8 @@
      "Too hard? The sharks can only walk.",
      "Too easy? Start with two sharks."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "sharks-and-minnows"
    },
    "octopus": {
     "gear": {
@@ -1425,7 +1431,8 @@
      "Too hard? Move in slow motion.",
      "Too easy? Pick a player to be a second octopus."
     ],
-    "kit": "A ball for every player and 4 cones. 2 pool noodles for arms, if you have them."
+    "kit": "A ball for every player and 4 cones. 2 pool noodles for arms, if you have them.",
+    "art": "octopus"
    },
    "wreck-it-ralph": {
     "gear": {
@@ -1449,7 +1456,8 @@
      "Too easy? No scoring in the same corner twice in a row."
     ],
     "diagram": "diagrams/u6-wreck-it-ralph.png?v=2",
-    "kit": "A ball for every player and 8 cones."
+    "kit": "A ball for every player and 8 cones.",
+    "art": "goal-wrecker"
    },
    "dinosaur-tag": {
     "gear": {
@@ -1473,7 +1481,8 @@
      "Too hard? The dinosaur chases without a ball, walking.",
      "Too easy? Make the triangle smaller."
     ],
-    "kit": "A ball for every player and 3 cones for every pair."
+    "kit": "A ball for every player and 3 cones for every pair.",
+    "art": "dinosaur-tag"
    },
    "kangaroo-jacks": {
     "gear": {
@@ -1495,7 +1504,8 @@
      "Too hard for the dribblers? Use one kangaroo.",
      "Too easy? Make the space skinnier."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "kangaroo-jacks"
    },
    "shooting-gallery": {
     "gear": {
@@ -1517,7 +1527,8 @@
      "Too hard? Make the goals wider.",
      "Too easy? Shoot from farther back."
     ],
-    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals."
+    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals.",
+    "art": "shooting-gallery"
    },
    "mosquitoes": {
     "diagram": "diagrams/u6-mosquitoes.png?v=2",
@@ -1541,7 +1552,8 @@
      "Balls flying too high? Make the space smaller, or switch games.",
      "Too easy? The campers can run instead of walk."
     ],
-    "kit": "A ball for half the players and 4 cones."
+    "kit": "A ball for half the players and 4 cones.",
+    "art": "mosquitoes"
    },
    "bunny-trail": {
     "gear": {
@@ -1565,7 +1577,8 @@
      "Too easy? Go the other way around the circle."
     ],
     "diagram": "diagrams/u6-bunny-trail.png?v=2",
-    "kit": "A ball and a cone for every player."
+    "kit": "A ball and a cone for every player.",
+    "art": "bunny-trail"
    },
    "snake": {
     "gear": {
@@ -1587,7 +1600,8 @@
      "Too hard? The snake walks.",
      "Too easy? Start with two snakes."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "snake"
    },
    "feed-the-monster": {
     "diagram": "diagrams/u6-feed-the-monster.png",
@@ -1612,7 +1626,8 @@
      "Too hard? Make the mouth wider.",
      "Too easy? The monster closes half its mouth. Move one cone in."
     ],
-    "kit": "A ball for every player and 6 cones."
+    "kit": "A ball for every player and 6 cones.",
+    "art": "feed-the-monster"
    },
    "clean-your-room": {
     "diagram": "diagrams/u6-clean-your-room.png",
@@ -1637,7 +1652,8 @@
      "Balls flying too high? Dribble up to the middle line first, then kick softly.",
      "Too easy? Stop each ball with a foot before you kick it."
     ],
-    "kit": "A ball for every player and 9 cones."
+    "kit": "A ball for every player and 9 cones.",
+    "art": "clean-your-room"
    },
    "duck-parade": {
     "diagram": "diagrams/u6-duck-parade.png",
@@ -1662,7 +1678,8 @@
      "Too easy? Turn more often and change speed.",
      "Not into ducks? Call it Follow the Leader."
     ],
-    "kit": "A ball for every player, a ball for you and 4 cones."
+    "kit": "A ball for every player, a ball for you and 4 cones.",
+    "art": "duck-parade"
    },
    "copycats": {
     "diagram": "diagrams/u6-copycats.png",
@@ -1687,7 +1704,8 @@
      "Too hard? Do one move for longer, and go slower.",
      "Too easy? Put two moves together."
     ],
-    "kit": "A ball for every player, a ball for you and 4 cones."
+    "kit": "A ball for every player, a ball for you and 4 cones.",
+    "art": "copycats"
    },
    "bear-hunt": {
     "diagram": "diagrams/u6-bear-hunt.png",
@@ -1715,9 +1733,11 @@
      "Too hard? Skip the trees.",
      "Too easy? The bear chases them home, or a player gets to be the bear."
     ],
-    "kit": "A ball for every player and 12 cones."
+    "kit": "A ball for every player and 12 cones.",
+    "art": "bear-hunt"
    }
-  }
+  },
+  "gang": "the-gang"
  },
  "u8": {
   "welcome": [
