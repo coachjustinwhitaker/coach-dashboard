@@ -147,6 +147,8 @@ with sync_playwright() as p:
     areas = {r['id'] for r in json.loads((ROOT / 'standards.json').read_text()) if r['age'] == 'u6'}
     games = [d[k]['slug'] for w in u6['weeks'] if not w.get('coach_choice') for d in w['days'] for k in 'ab']
     for g in {*games, *u6['cards']}:
+        if 'cones' not in u6['cards'].get(g, {}).get('gear', {}):
+            failures.append(f'U6 {g} has no equipment count')
         if g not in shelf or 'u6' not in shelf[g]['ages'] or g not in u6['cards'] or not (ROOT / f'diagrams/u6-{g}.png').is_file():
             failures.append(f'U6 {g}: missing from the library, the cards or the pictures')
     trained = {x for w in u6['weeks'] for x in w['skills']}
@@ -195,11 +197,18 @@ with sync_playwright() as p:
             failures.append(f'{width} U6 numbers: {numbers}')
         check(page, errors, f'{width} U6 week')
         shot(page, 'u6-week')
+        needs = page.locator('.ess-needs li').all_inner_texts()
+        if needs[1] != '8 cones' or needs[-1] != 'Backup only: 3 more cones for each player' or len(needs) != 5:
+            failures.append(f'{width} U6 what you need: {needs}')
         page.click('.ess-card >> nth=1 >> .ess-swap > summary')
         page.wait_for_selector('.ess-choice')
         if 'Older game' in page.inner_text('.ess-swap[open]') or 'Snake' not in page.inner_text('.ess-swap[open]'):
             failures.append(f'{width}: U6 swap shows the wrong games')
         page.click('.ess-card >> nth=1 >> .ess-swap > summary')
+        swapped = page.evaluate('''c => essNeeds(c, [
+          { slot: 'practice_a', activities: { slug: 'sharks-and-minnows' } }, { slot: 'practice_b', activities: { slug: 'wreck-it-ralph' } }])''', u6)
+        if swapped[-1] != 'Backup only: 8 more cones':
+            failures.append(f'U6 what you need after a swap: {swapped}')
         page.click('text=Start practice')
         shot(page, 'u6-free-play')
         opened = []

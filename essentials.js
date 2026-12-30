@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=8').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=9').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -156,6 +156,7 @@ async function essWeek(content, season) {
   const steps = items.length ? [content.opening && { opening: true }, ...items, { closing: true }, { reflect: true }].filter(Boolean) : [];
   if (ess.step >= steps.length) ess.step = null;
   const list = essList(content, session, w, steps, items);
+  const needs = essNeeds(content, items);
   const move = n => { ess.week += n; ess.day = 0; ess.step = null; essKeep(); render(); };
   const time = essTime(rules.find(r => r.weekday === new Date(session.session_on + 'T12:00').getDay())?.start_time);
   const parent = content.parents[w.block];
@@ -194,7 +195,7 @@ async function essWeek(content, season) {
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; ess.step = null; essKeep(); render(); } }, shortDate(s.session_on));
     })),
     time && h('p', { class: 'muted' }, time + ' · about ' + (content.length || 75) + ' minutes'),
-    steps.length > 0 && content.needs && h('div', { class: 'card ess-needs' }, h('div', { class: 'eyebrow' }, 'What you’ll need'), h('ul', {}, content.needs.map(x => h('li', {}, x)))),
+    steps.length > 0 && needs.length > 0 && h('div', { class: 'card ess-needs' }, h('div', { class: 'eyebrow' }, 'What you’ll need'), h('ul', {}, needs.map(x => h('li', {}, x)))),
     list.box,
     !items.length && essChoose(content, session),
     list.start,
@@ -204,6 +205,19 @@ async function essWeek(content, season) {
     ahead && h('div', { class: 'ess-off' },
       h('button', { type: 'button', class: 'link', onclick: () => shift(7, 'No practice this week? This week and everything after moves back 7 days.', 'Moved back a week.') }, 'No practice this week'),
       hadWeekOff && h('button', { type: 'button', class: 'link', onclick: () => shift(-7, 'Bring this week and everything after 7 days earlier?', 'Moved a week earlier.') }, 'Undo the week off'))];
+}
+
+// What to bring. An age with one list for the season uses that; U6 works it out from this practice's own games,
+// so a swap changes it. The small field's 4 corners are counted, and the backup reuses the main game's cones.
+function essNeeds(content, items) {
+  if (content.needs) return content.needs;
+  const gear = backup => items.filter(i => !!essBackup(content, i) === backup).map(i => content.cards?.[i.activities.slug]?.gear).find(Boolean);
+  const main = gear(false), spare = gear(true);
+  const cones = (n, more = '') => n + more + (n === 1 ? ' cone' : ' cones');
+  const fixed = 4 + (main?.cones || 0);
+  const extra = !spare || main?.more ? '' : spare.more ? cones(spare.more, ' more') + ' for ' + spare.per : spare.cones > (main?.cones || 0) ? cones(spare.cones - (main?.cones || 0), ' more') : '';
+  return ['A ball for every player', cones(fixed) + (main?.more ? ', plus ' + main.more + ' for ' + main.per : ''), 'Pinnies in 2 colors',
+    '2 pop-up goals (or 4 more cones)', main?.also, extra && 'Backup only: ' + extra, spare?.also && 'Backup only: ' + spare.also.toLowerCase()].filter(Boolean);
 }
 
 // Play, practice, play: each part is headed by how to coach it.
@@ -329,7 +343,7 @@ function essPrint(content, w, session, items, time) {
   if (content.opening) rows.unshift(card(content.opening));
   rows.push(card(content.closing));
   openSheet({ head: { title: 'Week ' + (ess.week + 1) + ': ' + w.focus, sub: [team().name, shortDate(session.session_on), time].filter(Boolean).join(' · '),
-    lines: [['', w.why]], bring: content.needs || [] }, rows,
+    lines: [['', w.why]], bring: essNeeds(content, items) }, rows,
     after: [w.ask + '   Yes / Sometimes / Not yet', 'How challenging was it?   Too easy / About right / Too hard'] });
 }
 

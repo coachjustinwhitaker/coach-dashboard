@@ -985,14 +985,9 @@
    "intro": "Before practice, tell parents:",
    "ball": "These games look silly on purpose. They build balance, confidence and love for the ball. Cheer loudly and let them figure it out. If your player runs to you, point them back to the field with a smile."
   },
-  "needs": [
-   "A ball for every player",
-   "40 cones",
-   "Pinnies in 2 colors",
-   "2 pop-up goals (cones work)"
-  ],
   "cards": {
    "red-light-green-light": {
+    "gear": {"cones": 4},
     "diagram": "diagrams/u6-red-light-green-light.png?v=2",
     "setup": [
      "Mark a grid about 25 by 20 yards.",
@@ -1014,6 +1009,7 @@
     ]
    },
    "101-dalmatians": {
+    "gear": {"cones": 4, "more": 3, "per": "each player"},
     "setup": [
      "Mark a grid about 25 by 20 yards.",
      "Scatter small triangles inside it, 3 cones each. One triangle for each player.",
@@ -1032,6 +1028,7 @@
     ]
    },
    "sharks-and-minnows": {
+    "gear": {"cones": 4},
     "setup": [
      "Mark a grid about 25 by 20 yards. Call it the ocean.",
      "Every player has a ball and lines up along one end.",
@@ -1050,6 +1047,7 @@
     ]
    },
    "octopus": {
+    "gear": {"cones": 4, "also": "Pool noodles for the octopus, if you have them"},
     "setup": [
      "Mark a grid about 25 by 20 yards. Call it the ocean.",
      "Every player has a ball. Spread out.",
@@ -1067,6 +1065,7 @@
     ]
    },
    "wreck-it-ralph": {
+    "gear": {"cones": 12},
     "setup": [
      "Mark a grid about 25 by 20 yards.",
      "Make a cone goal in each corner.",
@@ -1086,6 +1085,7 @@
     ]
    },
    "dinosaur-tag": {
+    "gear": {"cones": 0, "more": 3, "per": "every pair"},
     "setup": [
      "Players in pairs. Every player has a ball.",
      "Each pair makes a triangle with 3 cones, about 5 big steps apart.",
@@ -1104,6 +1104,7 @@
     ]
    },
    "kangaroo-jacks": {
+    "gear": {"cones": 4},
     "setup": [
      "Mark a grid about 20 by 15 yards.",
      "One or two players are kangaroos, in the middle. No ball for them.",
@@ -1122,6 +1123,7 @@
     ]
    },
    "shooting-gallery": {
+    "gear": {"cones": 12},
     "setup": [
      "Mark a grid about 20 by 20 yards.",
      "Make a cone goal in the middle of each side. 4 goals.",
@@ -1140,6 +1142,7 @@
     ]
    },
    "mosquitoes": {
+    "gear": {"cones": 4},
     "setup": [
      "Mark a small grid, about 15 by 15 yards.",
      "Half the players are mosquitoes with a ball.",
@@ -1157,6 +1160,7 @@
     ]
    },
    "bunny-trail": {
+    "gear": {"cones": 0, "more": 1, "per": "each player"},
     "setup": [
      "Make a big circle of cones, one for each player, about 2 big steps apart.",
      "Every player stands at a cone with a ball."
@@ -1174,6 +1178,7 @@
     ]
    },
    "snake": {
+    "gear": {"cones": 4},
     "setup": [
      "Mark a grid about 20 by 20 yards.",
      "One player is the head of the snake, with no ball.",
