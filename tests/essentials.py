@@ -126,6 +126,8 @@ with sync_playwright() as p:
             failures.append(f'{width}: note to self not saved')
         if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "feedback" && w[2].objective === "partly" && w[2].difficulty === "hard")'):
             failures.append(f'{width}: check-in not saved')
+        if page.locator('.ess-thanks').count():
+            failures.append(f'{width}: season thank you shown too early')
         # The answers are played back before the next practice.
         page.evaluate('mockDb.feedback = [{ session_id: "e0", team_id: "team-1", author_id: "user-me", objective: "partly", difficulty: "hard" }]')
         page.evaluate('mockDb.journal_entries = [{ id: "j1", session_id: "e0", team_id: "team-1", author_id: "user-me", body: "Bring more cones" }]')
@@ -233,6 +235,21 @@ with sync_playwright() as p:
         if page.locator('select[name=opening]').count():
             failures.append('U6 coach choice asks for an opening game')
         check(page, errors, f'{width} U6 choice')
+        # The last practice's reflection ends with a thank you, once.
+        page.evaluate('''() => { mockDb.session_activities.push(...mockDb.session_activities.map(x => ({ ...x, id: x.id + 'z', session_id: 'e7' }))); render(); }''')
+        page.click('.ess-reflect .ess-open')
+        page.click('button:has-text("About right")')
+        page.click('button:has-text("Save")')
+        page.wait_for_selector('.ess-thanks')
+        if not page.locator('.ess-thanks').is_visible() or page.locator('.ess-reflect').count():
+            failures.append(f'{width}: season thank you missing')
+        check(page, errors, f'{width} U6 thank you')
+        shot(page, 'u6-thanks')
+        page.click('[aria-label="Week before"]')
+        page.click('[aria-label="Week after"]')
+        page.wait_for_selector('.ess-reflect')
+        if page.locator('.ess-thanks').count():
+            failures.append(f'{width}: season thank you stayed')
         ctx.close()
     browser.close()
 

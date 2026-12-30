@@ -68,7 +68,7 @@ const ESS_ORDER = { 6: [1, 3, 4, 6, 7, 8], 7: [1, 3, 4, 5, 6, 7, 8], 8: [1, 2, 3
 // An age can set its own order, so a short season doesn't lose a week it needs.
 const essPlan = (content, n) => (content.order?.[n] || ESS_ORDER[n] || ESS_ORDER[8]).map(w => content.weeks[w - 1]);
 // Each week is dressed in its block's color; coach's choice has its own.
-const essColor = w => 'ess-' + (w.coach_choice ? 'choice' : w.block);
+const essColor = w => 'ess-' + (w.coach_choice ? 'yours' : w.block);
 
 // ---- season setup: how many weeks, a start date, two practice days and a time. ----
 function essSetup(content) {
@@ -151,13 +151,14 @@ async function essWeek(content, season) {
   const again = plan.indexOf(w) < ess.week;
   const session = sessions[ess.week * per + ess.day];
   if (!session) return [h('p', { class: 'card' }, 'No practice here.')];
+  ess.last = sessions[sessions.length - 1].id;
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('session_id', session.id)))
     .filter(i => i.status === 'approved').sort((a, b) => a.position - b.position);
   const steps = items.length ? [content.opening && { opening: true }, ...items, { closing: true }, { reflect: true }].filter(Boolean) : [];
   if (ess.step >= steps.length) ess.step = null;
   const list = essList(content, session, w, steps, items);
   const needs = essNeeds(content, items);
-  const move = n => { ess.week += n; ess.day = 0; ess.step = null; essKeep(); render(); };
+  const move = n => { ess.thanks = null; ess.week += n; ess.day = 0; ess.step = null; essKeep(); render(); };
   const time = essTime(rules.find(r => r.weekday === new Date(session.session_on + 'T12:00').getDay())?.start_time);
   const parent = content.parents[w.block];
   const share = async () => {
@@ -276,7 +277,8 @@ function essList(content, session, w, steps, items) {
     const part = essPart(c.step);
     const heading = part && part !== (n && essPart(cards[n - 1].step)) &&
       h('div', { class: 'ess-part' }, h('h2', {}, ESS_PARTS[part][0]), h('p', {}, ESS_PARTS[part][1]));
-    return heading ? [heading, c.card] : [c.card];
+    const card = c.step.reflect && ess.thanks === session.id ? essThanks() : c.card;
+    return heading ? [heading, card] : [card];
   });
   return { box: h('div', { class: 'ess-steps ' + essColor(w) }, rows), start };
 }
@@ -434,6 +436,11 @@ function essTimer(key, minutes) {
 // Two questions, saved together on the practice, and an optional note only its author can read.
 // The note goes in the same private journal Coach uses.
 const essDrafts = new Map(); // what's been typed and not saved, so a redraw doesn't lose it
+// A small surprise: after the season's last practice is reflected on, a thank you takes the Reflect card's place
+// until the coach moves on or reloads. Left out of the guide and What's new on purpose (Justin, Dec 29).
+const essThanks = () => h('div', { class: 'card ess-thanks', role: 'status' }, h('h2', {}, 'That’s a season!'),
+  h('p', {}, 'You showed up, and your players got to play. Good job, and thank you, Coach.'));
+
 function essCheckIn(session, w) {
   const answers = {};
   let entry; // the note already saved for this practice; undefined until it has loaded
@@ -463,8 +470,9 @@ function essCheckIn(session, w) {
       essDrafts.delete(session.id);
     }
     ess.step = null;
+    if (session.id === ess.last) ess.thanks = session.id;
     essKeep();
-  }, 'Saved. Nice work today.') }, 'Save');
+  }, session.id === ess.last ? 'Saved.' : 'Saved. Nice work today.').then(() => document.querySelector('.ess-thanks')?.scrollIntoView({ block: 'center' })) }, 'Save');
   ready();
   const question = (text, field, options) => {
     const buttons = options.map(([value, label]) => h('button', { type: 'button', class: 'secondary', 'aria-pressed': 'false', onclick: e => {

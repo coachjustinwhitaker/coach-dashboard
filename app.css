@@ -1459,11 +1459,15 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-diagram{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;background:#fff;border-radius:var(--radius)}
 .ess-lines{white-space:pre-line}
 .ess-say{background:var(--gold-soft)}
+.ess-thanks{background:var(--gold-soft);text-align:center;padding:24px 16px}
+.ess-thanks h2{margin:0}
+.ess-thanks p{font-size:18px;margin:8px 0 0}
+@media print{.ess-thanks{display:none}}
 .ess-say p{font-size:19px;font-weight:600}
 .ess-foot{position:sticky;bottom:0;display:flex;gap:10px;padding:10px 0;background:var(--bg)}
 .ess-foot button{flex:1;min-height:56px;font-size:18px}
 @media print{.ess-top,.ess-weeknav button,.ess-days,.ess-swap,.ess-go,.ess-share{display:none}.ess-hero{background:none;color:#000}.ess-hero h1,.ess-hero p{color:#000}}
-.ess-ball{--ess:#BCA8F0}.ess-teammates{--ess:#8FE3AE}.ess-defending{--ess:#FFAF80}.ess-choice{--ess:#FFD866}
+.ess-ball{--ess:#BCA8F0}.ess-teammates{--ess:#8FE3AE}.ess-defending{--ess:#FFAF80}.ess-yours{--ess:#FFD866}
 .ess-days button{border:2px solid var(--ess);min-height:48px}
 .ess-days button[aria-pressed=true]{background:var(--ess);color:#17244A}
 .ess-steps .ess-num{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:99px;background:var(--ess);color:#17244A;font-size:22px}
