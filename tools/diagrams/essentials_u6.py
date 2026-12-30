@@ -54,7 +54,7 @@ make('shooting-gallery', 20, 20, side(10, 0, 0) + side(10, 20, 0) + side(0, 10, 
      [drib('p0', [9.4, 9.4]), shot([9.6, 8.6], [10, .8]), shot('p3', [19.3, 10.6]), shot('p2', [.8, 9.6])])
 U = .8
 make('mosquitoes', 15, 15, us((3, 11.6), (11.6, 12.4), (4, 3.4)) + [them('a', 9.6, 5), them('b', 5.6, 7.6), them('e', 12.4, 7.4)],
-     [drib('p0', [7.8, 9.6], [6, 12]), shot([8.1, 9], [9.3, 6.4]), run('a', [12.4, 3.4])])
+     [drib('p0', [7.8, 9.6], [6, 12]), shot([8.1, 9], [9.3, 6.4]), run('a', [12.4, 3.4]), run('b', [3.2, 6.2]), run('e', [12.9, 10.4])])
 ring = [(6 + 4.6 * math.sin(i * math.pi / 4), 6 - 4.6 * math.cos(i * math.pi / 4)) for i in range(8)]
 inn = lambda i, r=3.5: (6 + r * math.sin(i * math.pi / 4), 6 - r * math.cos(i * math.pi / 4))
 bunny = []

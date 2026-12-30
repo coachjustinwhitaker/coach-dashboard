@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=9').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=10').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.

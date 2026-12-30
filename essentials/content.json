@@ -1142,6 +1142,7 @@
     ]
    },
    "mosquitoes": {
+    "diagram": "diagrams/u6-mosquitoes.png?v=2",
     "gear": {"cones": 4},
     "setup": [
      "Mark a small grid, about 15 by 15 yards.",
@@ -1149,12 +1150,14 @@
      "The other half are campers with no ball."
     ],
     "play": [
+     "Campers walk around the grid and try not to get stung.",
      "Mosquitoes dribble close, then kick the ball softly at a camper’s feet.",
      "Below the knee only. When you hit a camper, swap jobs."
     ],
     "say": "Buzz! How close can you get before you kick?",
     "watch": "Players dribbling close instead of kicking from far away.",
     "adjust": [
+     "Too hard? Campers freeze like statues.",
      "Balls flying too high? Make the grid smaller, or switch games.",
      "Too easy? The campers can run instead of walk."
     ]
