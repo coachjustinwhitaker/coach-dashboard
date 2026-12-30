@@ -23,8 +23,16 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=6').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=7').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
+// Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
+// not an activity), one main game and a backup for when they lose interest. The content file says which.
+const essPer = content => content.per_week || 2;
+const essSlots = content => content.slots || ESS_SLOTS;
+const essBackup = (content, step) => !!content.backup && step.slot === 'practice_b';
+const essPicks = (w, day) => [w.opening, day?.a, day?.b].filter(Boolean);
+// The shelf holds every age's games; a team sees its own.
+const essForAge = all => all.filter(a => !a.ages?.length || a.ages.includes(AGE_BAND[(team().age_group || '').toLowerCase()]));
 // The library club's row isn't readable by coaches, so ask for its id.
 let essLibId;
 const essLib = async () => essLibId ||= await q(db.rpc('shared_library_id'));
@@ -33,7 +41,7 @@ const essTime = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString(undefine
 async function essentialsScreen(stale) {
   const content = (await essLoad())[(team().age_group || '').toLowerCase()];
   let body;
-  if (!content) body = [h('p', { class: 'card' }, 'Essentials is set up for U10 so far.')];
+  if (!content) body = [h('p', { class: 'card' }, 'Essentials is set up for U6 and U10 so far.')];
   else {
     const [season] = await q(db.from('seasons').select('*').eq('team_id', state.teamId).order('starts_on', { ascending: false }).limit(1));
     body = season ? await essWeek(content, season) : essSetup(content);
@@ -57,7 +65,8 @@ async function essentialsScreen(stale) {
 const ESS_ORDER = { 6: [1, 3, 4, 6, 7, 8], 7: [1, 3, 4, 5, 6, 7, 8], 8: [1, 2, 3, 4, 5, 6, 7, 8],
   9: [1, 2, 3, 4, 5, 6, 7, 5, 8], 10: [1, 2, 3, 4, 5, 6, 7, 5, 7, 8], 11: [1, 2, 3, 4, 5, 6, 7, 5, 7, 2, 8],
   12: [1, 2, 3, 4, 5, 6, 7, 5, 7, 2, 8, 8] };
-const essPlan = (content, n) => (ESS_ORDER[n] || ESS_ORDER[8]).map(w => content.weeks[w - 1]);
+// An age can set its own order, so a short season doesn't lose a week it needs.
+const essPlan = (content, n) => (content.order?.[n] || ESS_ORDER[n] || ESS_ORDER[8]).map(w => content.weeks[w - 1]);
 // Each week is dressed in its block's color; coach's choice has its own.
 const essColor = w => 'ess-' + (w.coach_choice ? 'choice' : w.block);
 
@@ -66,11 +75,11 @@ function essSetup(content) {
   if (!isHead()) return [h('p', { class: 'card' }, 'The head coach sets up the season first.')];
   const dayPick = (label, name, value) => pick(label, name, [1, 2, 3, 4, 5, 6, 0].map(i => [i, DAYS[i]]), value);
   return [h('h1', {}, 'Show up ready to coach'),
-    h('p', {}, 'Two practices a week, ready to run.'),
+    h('p', {}, essPer(content) === 1 ? 'One practice a week, ready to run.' : 'Two practices a week, ready to run.'),
     h('form', { class: 'card add', onsubmit: onSubmit(v => essStart(content, v), 'Your season is ready.') },
       pick('How many weeks?', 'weeks', Object.keys(ESS_ORDER).map(n => [n, n + ' weeks']), '8'),
       field('First practice week', { name: 'from', type: 'date', required: true, value: todayIso() }),
-      dayPick('First day', 'day1', 2), dayPick('Second day', 'day2', 4),
+      essPer(content) === 1 ? dayPick('Practice day', 'day1', 2) : [dayPick('First day', 'day1', 2), dayPick('Second day', 'day2', 4)],
       field('Start time', { name: 'start', type: 'time', required: true, value: '17:30' }),
       h('button', { class: 'primary' }, 'Start my season'))];
 }
@@ -92,11 +101,12 @@ function essDates(from, days, count) {
 }
 
 async function essStart(content, v) {
-  const days = [Number(v.day1), Number(v.day2)];
-  if (days[0] === days[1]) throw new Error('Pick two different days.');
+  const per = essPer(content), slots = essSlots(content);
+  const days = [v.day1, v.day2].slice(0, per).map(Number);
+  if (per > 1 && days[0] === days[1]) throw new Error('Pick two different days.');
   const plan = essPlan(content, Number(v.weeks));
-  const dates = essDates(v.from, days, plan.length * 2);
-  const slugs = [...new Set(plan.flatMap(w => w.coach_choice ? [] : [w.opening.slug, ...w.days.flatMap(d => [d.a.slug, d.b.slug])]))];
+  const dates = essDates(v.from, days, plan.length * per);
+  const slugs = [...new Set(plan.flatMap(w => w.coach_choice ? [] : w.days.flatMap(d => essPicks(w, d).map(x => x.slug))))];
   const found = await q(db.from('activities').select('id,slug').eq('club_id', await essLib()).is('team_id', null).in('slug', slugs));
   const bySlug = new Map(found.map(a => [a.slug, a]));
   const missing = slugs.filter(s => !bySlug.has(s));
@@ -105,19 +115,18 @@ async function essStart(content, v) {
   const season = await q(db.from('seasons').insert({ team_id: state.teamId, name: 'Season ' + dates[0].slice(0, 4), starts_on: dates[0], ends_on: dates.at(-1) }).select('*').single());
   try {
     const ids = { season_id: season.id, team_id: state.teamId };
-    const end = new Date('2000-01-01T' + v.start); end.setMinutes(end.getMinutes() + 75);
+    const end = new Date('2000-01-01T' + v.start); end.setMinutes(end.getMinutes() + (content.length || 75));
     await q(db.from('schedule_rules').insert(days.map(d => ({ ...ids, kind: 'practice', weekday: d, start_time: v.start,
       end_time: end.toTimeString().slice(0, 5), effective_from: dates[0] }))));
     const sessions = await q(db.from('planned_sessions').insert(dates.map((d, i) => ({ ...ids, session_on: d, slot: 'team',
-      block: plan[Math.floor(i / 2)].block, level: 'intro', published_at: new Date().toISOString() }))).select('id,session_on'));
+      block: plan[Math.floor(i / per)].block, level: 'intro', skills: plan[Math.floor(i / per)].skills || [], published_at: new Date().toISOString() }))).select('id,session_on'));
     sessions.sort((a, b) => a.session_on.localeCompare(b.session_on));
     const items = sessions.flatMap((s, i) => {
-      const w = plan[Math.floor(i / 2)];
+      const w = plan[Math.floor(i / per)];
       if (w.coach_choice) return [];
-      const day = w.days[i % 2];
-      return [[w.opening, 'opening'], [day.a, 'practice_a'], [day.b, 'practice_b']].map(([x, slot], n) => ({
-        session_id: s.id, team_id: state.teamId, activity_id: bySlug.get(x.slug).id, status: 'approved', position: n + 1, slot,
-        minutes: ESS_SLOTS[n][2], note: x.note.slice(0, 300) }));
+      return essPicks(w, w.days[i % per]).map((x, n) => ({
+        session_id: s.id, team_id: state.teamId, activity_id: bySlug.get(x.slug).id, status: 'approved', position: n + 1, slot: slots[n][0],
+        minutes: slots[n][2], note: x.note.slice(0, 300) }));
     });
     await q(db.from('session_activities').insert(items));
   } catch (e) {
@@ -131,19 +140,20 @@ async function essStart(content, v) {
 async function essWeek(content, season) {
   const sessions = (await q(db.from('planned_sessions').select('*').eq('season_id', season.id).order('session_on'))).filter(s => !s.cancelled);
   const rules = await q(db.from('schedule_rules').select('weekday,start_time').eq('season_id', season.id));
-  const plan = essPlan(content, sessions.length / 2);
+  const per = essPer(content);
+  const plan = essPlan(content, sessions.length / per);
   const weeks = plan.length;
   const next = sessions.findIndex(s => s.session_on >= todayIso());
-  const current = next < 0 ? weeks - 1 : Math.floor(next / 2);
+  const current = next < 0 ? weeks - 1 : Math.floor(next / per);
   essRestore();
-  if (ess.week === null || ess.week >= weeks) { ess.week = current; ess.day = next < 0 ? 1 : next % 2; }
+  if (ess.week === null || ess.week >= weeks) { ess.week = current; ess.day = next < 0 ? per - 1 : next % per; }
   const w = plan[ess.week];
   const again = plan.indexOf(w) < ess.week;
-  const session = sessions[ess.week * 2 + ess.day];
+  const session = sessions[ess.week * per + ess.day];
   if (!session) return [h('p', { class: 'card' }, 'No practice here.')];
   const items = (await q(db.from('session_activities').select('*,activities(*)').eq('session_id', session.id)))
     .filter(i => i.status === 'approved').sort((a, b) => a.position - b.position);
-  const steps = items.length ? [...items, { closing: true }, { reflect: true }] : [];
+  const steps = items.length ? [content.opening && { opening: true }, ...items, { closing: true }, { reflect: true }].filter(Boolean) : [];
   if (ess.step >= steps.length) ess.step = null;
   const list = essList(content, session, w, steps, items);
   const move = n => { ess.week += n; ess.day = 0; ess.step = null; essKeep(); render(); };
@@ -151,41 +161,42 @@ async function essWeek(content, season) {
   const parent = content.parents[w.block];
   const share = async () => {
     const text = [team().name + ' · Week ' + (ess.week + 1) + ': ' + w.focus, shortDate(session.session_on) + (time ? ', ' + time : ''),
-      ...items.map((i, n) => (n + 1) + '. ' + i.activities.name), (items.length + 1) + '. ' + content.closing.name].join('\n');
+      ...[content.opening?.name, ...items.map(i => i.activities.name + (essBackup(content, i) ? ' (backup)' : '')), content.closing.name]
+        .filter(Boolean).map((name, n) => (n + 1) + '. ' + name)].join('\n');
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); state.flash = { text: 'Copied.' }; render(); }
     } catch (e) { if (e.name !== 'AbortError') { state.flash = { text: 'Could not share.', error: true }; render(); } }
   };
   // A week off moves this week and every later one back 7 days; it can be undone while the gap is there.
-  const first = sessions[ess.week * 2].session_on;
-  const gap = (new Date(first + 'T12:00') - new Date((ess.week ? sessions[ess.week * 2 - 2].session_on : season.starts_on) + 'T12:00')) / 864e5;
+  const first = sessions[ess.week * per].session_on;
+  const gap = (new Date(first + 'T12:00') - new Date((ess.week ? sessions[(ess.week - 1) * per].session_on : season.starts_on) + 'T12:00')) / 864e5;
   const hadWeekOff = gap >= (ess.week ? 14 : 7);
   const shift = (days, ask, done) => confirm(ask) && act(() =>
     q(db.rpc('essentials_shift', { season: season.id, from_date: first, days })), done);
-  const ahead = isHead() && sessions[ess.week * 2 + 1]?.session_on >= todayIso();
+  const ahead = isHead() && sessions[(ess.week + 1) * per - 1]?.session_on >= todayIso();
 
-  const lastTime = await essLastTime(plan, sessions.slice(0, ess.week * 2 + ess.day));
+  const lastTime = await essLastTime(plan, sessions.slice(0, ess.week * per + ess.day), per);
 
   return [
     h('div', { class: 'ess-hero ' + essColor(w) },
       h('div', { class: 'ess-weeknav' },
         h('button', { type: 'button', 'aria-label': 'Week before', disabled: ess.week === 0, onclick: () => move(-1) }, '‹'),
         h('span', {}, 'Week ' + (ess.week + 1) + ' of ' + weeks + (again ? ' · again' : '') +
-          (ess.week !== current ? '' : sessions[ess.week * 2].session_on > essDay(6) ? ' · next up' : ' · this week')),
+          (ess.week !== current ? '' : sessions[ess.week * per].session_on > essDay(6) ? ' · next up' : ' · this week')),
         h('button', { type: 'button', 'aria-label': 'Week after', disabled: ess.week === weeks - 1, onclick: () => move(1) }, '›')),
       h('h1', {}, w.focus),
       h('p', {}, w.why),
       h('p', { class: 'ess-watch' }, h('strong', {}, 'Watch for: '), 'players ' + w.idea + '.')),
     lastTime,
-    h('div', { class: 'ess-days ' + essColor(w) }, [0, 1].map(d => {
-      const s = sessions[ess.week * 2 + d];
+    h('div', { class: 'ess-days ' + essColor(w) }, Array.from({ length: per }, (_, d) => {
+      const s = sessions[ess.week * per + d];
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; ess.step = null; essKeep(); render(); } }, shortDate(s.session_on));
     })),
-    time && h('p', { class: 'muted' }, time + ' · about 75 minutes'),
+    time && h('p', { class: 'muted' }, time + ' · about ' + (content.length || 75) + ' minutes'),
     steps.length > 0 && content.needs && h('div', { class: 'card ess-needs' }, h('div', { class: 'eyebrow' }, 'What you’ll need'), h('ul', {}, content.needs.map(x => h('li', {}, x)))),
     list.box,
-    !items.length && essChoose(session),
+    !items.length && essChoose(content, session),
     list.start,
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
@@ -200,7 +211,9 @@ const ESS_PARTS = { play: ['Play', 'Let them play. Notice the good things they t
   practice: ['Practice', 'Help them figure it out. Show it if needed, then let them try again.'],
   game: ['Play', 'Step back and enjoy it. Cheer what they figured out.'],
   after: ['After practice', 'Once the players have gone.'] };
-const essPart = step => step.reflect ? 'after' : step.closing ? 'game' : step.slot === 'opening' ? 'play' : 'practice';
+const essPart = step => step.reflect ? 'after' : step.closing ? 'game' : step.opening || step.slot === 'opening' ? 'play' : 'practice';
+// Free play before practice and the game after it are words in the content file, not activities.
+const essCard = (content, step) => step.closing ? content.closing : step.opening === true ? content.opening : null;
 
 // The practice and the game as a list. Tapping one opens it in place, and only one is open at a time.
 // Opening and closing happens on the screen as it is, so it works with a weak signal.
@@ -208,14 +221,18 @@ function essList(content, session, w, steps, items) {
   const start = steps.length > 0 && h('button', { type: 'button', class: 'primary ess-go', onclick: () => open(0) }, 'Start practice');
   // The week's own line for an activity wins over the one saved when the season was made.
   const day = w.coach_choice ? null : w.days[ess.day];
-  const noteFor = step => (day && step.activities && [w.opening, day.a, day.b].find(x => x.slug === step.activities.slug)?.note) || step.note;
+  const noteFor = step => (day && step.activities && essPicks(w, day).find(x => x.slug === step.activities.slug)?.note) || step.note;
+  const cardNo = n => steps.slice(0, n + 1).filter(s => !essBackup(content, s)).length;
+  // Next goes past the backup: it's only opened on purpose.
+  const after = n => { const m = steps.findIndex((s, i) => i > n && !essBackup(content, s)); return m < 0 ? null : m; };
   const cards = steps.map((step, n) => {
     const a = step.activities;
-    const name = step.reflect ? 'Reflect' : step.closing ? content.closing.name : a.name;
-    const kicker = step.reflect ? '2 questions' : (step.closing ? content.closing.minutes : step.minutes) + ' min';
+    const words = essCard(content, step), backup = essBackup(content, step);
+    const name = step.reflect ? 'Reflect' : words ? words.name : a.name;
+    const kicker = step.reflect ? '2 questions' : backup ? 'Backup, if they lose interest' : (words || step).minutes + ' min';
     const head = h('button', { type: 'button', class: 'ess-open', 'aria-expanded': 'false', onclick: () => open(ess.step === n ? null : n) },
-      h('span', { class: 'ess-num' }, step.reflect ? '✓' : n + 1),
-      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), !step.reflect && !step.closing && h('span', { class: 'muted block' }, noteFor(step) || essLine(content, a)),
+      h('span', { class: 'ess-num' }, step.reflect ? '✓' : backup ? '+' : cardNo(n)),
+      h('span', {}, h('span', { class: 'muted block' }, kicker), h('strong', {}, name), words?.line ? h('span', { class: 'muted block' }, words.line) : a && h('span', { class: 'muted block' }, noteFor(step) || essLine(content, a)),
         h('span', { class: 'ess-tap' }, step.reflect ? 'Tap to answer' : 'Tap for how to run it'), h('span', { class: 'ess-shut' }, 'Tap to close')));
     const body = h('div', { class: 'ess-body', hidden: true });
     const part = essPart(step);
@@ -225,7 +242,7 @@ function essList(content, session, w, steps, items) {
   function show() {
     cards.forEach((c, n) => {
       const isOpen = ess.step === n;
-      if (isOpen && !c.body.firstChild) c.body.append(...essBody(content, session, w, c, n, n + 1 < cards.length && (() => open(n + 1))).flat(Infinity).filter(Boolean));
+      if (isOpen && !c.body.firstChild) c.body.append(...essBody(content, session, w, c, n, after(n) !== null && (() => open(after(n)))).flat(Infinity).filter(Boolean));
       c.body.hidden = !isOpen;
       c.card.classList.toggle('is-open', isOpen);
       c.head.setAttribute('aria-expanded', String(isOpen));
@@ -255,16 +272,17 @@ function essList(content, session, w, steps, items) {
 // the rest are shown from the library's own fields. The game has Reflect after it, which is the check-in.
 function essBody(content, session, w, { step, name }, n, next) {
   if (step.reflect) return essCheckIn(session, w);
-  const minutes = step.closing ? content.closing.minutes : step.minutes;
+  const words = essCard(content, step);
+  const minutes = (words || step).minutes;
   const foot = h('div', { class: 'ess-foot' }, essTimer(session.id + ':' + n, minutes),
     next && h('button', { type: 'button', class: 'primary', onclick: next }, 'Next'));
   const say = text => text && h('div', { class: 'ess-say' }, h('div', { class: 'eyebrow' }, 'Say this'), h('p', {}, '“' + text + '”'));
   const watch = text => text && h('div', { class: 'ess-ask' }, h('div', { class: 'eyebrow' }, 'Watch for'), h('p', {}, text));
   const fold = (title, ...inside) => h('details', { class: 'ess-more' }, h('summary', {}, title), inside);
   const list = (tag, lines) => h(tag, {}, lines.map(x => h('li', {}, x)));
-  if (step.closing) return [h('h2', {}, 'How to play'), h('p', {}, content.closing.text),
-    say(content.closing.say), watch('Players ' + w.idea + '.'),
-    fold('At the end', h('p', {}, content.closing.ask)), foot];
+  if (words) return [words.setup && [h('h2', {}, 'Set it up'), list('ul', words.setup)], h('h2', {}, 'How to play'), h('p', {}, words.text),
+    say(words.say), watch(words.watch || 'Players ' + w.idea + '.'),
+    words.ask && fold('At the end', h('p', {}, words.ask)), foot];
   return [essHow(content, step.activities, name), foot];
 }
 
@@ -301,13 +319,15 @@ function essPrint(content, w, session, items, time) {
     const a = i.activities, own = content.cards?.[a.slug];
     const [cue, ask] = (a.coaching_points || '').split('\n')[0].split(' Ask: ');
     const say = own ? own.say : ask;
-    return { name: a.name, picture: sheetPicture(a), time: i.minutes + ' min', tags: [i.slot === 'opening' ? 'Play' : 'Practice'],
+    return { name: a.name, picture: sheetPicture(a), time: i.minutes + ' min', tags: [i.slot === 'opening' ? 'Play' : essBackup(content, i) ? 'Backup' : 'Practice'],
       parts: [['', essLine(content, a)], ['Set it up', own ? own.setup : a.setup || a.objective],
         ['How to play', own ? own.play : [a.rules, a.scoring].filter(Boolean).join(' ')],
         ['Say:', say && '“' + say + '”'], ['Watch for:', own ? own.watch : cue]] };
   });
-  rows.push({ name: content.closing.name, picture: null, time: content.closing.minutes + ' min', tags: ['Play'],
-    parts: [['', content.closing.text], ['Say:', '“' + content.closing.say + '”'], ['Watch for:', 'Players ' + w.idea + '.']] });
+  const card = c => ({ name: c.name, picture: null, time: c.minutes + ' min', tags: ['Play'],
+    parts: [['Set it up', c.setup], ['', c.text], ['Say:', '“' + c.say + '”'], ['Watch for:', c.watch || 'Players ' + w.idea + '.']].filter(p => p[1]) });
+  if (content.opening) rows.unshift(card(content.opening));
+  rows.push(card(content.closing));
   openSheet({ head: { title: 'Week ' + (ess.week + 1) + ': ' + w.focus, sub: [team().name, shortDate(session.session_on), time].filter(Boolean).join(' · '),
     lines: [['', w.why]], bring: content.needs || [] }, rows,
     after: [w.ask + '   Yes / Sometimes / Not yet', 'How challenging was it?   Too easy / About right / Too hard'] });
@@ -315,7 +335,7 @@ function essPrint(content, w, session, items, time) {
 
 // The one line that says what players do.
 const essLine = (content, a) => content.weeks.filter(w => !w.coach_choice)
-  .flatMap(w => [w.opening, ...w.days.flatMap(d => [d.a, d.b])]).find(x => x.slug === a.slug)?.note || a.objective;
+  .flatMap(w => w.days.flatMap(d => essPicks(w, d))).find(x => x.slug === a.slug)?.note || a.objective;
 
 // Swap one activity for another of the same block that isn't already in this practice. Each choice
 // says what players do, and can be read all the way through before it's picked.
@@ -326,8 +346,8 @@ function essSwap(content, item, items) {
     box.dataset.filled = '1';
     let all;
     try {
-      all = await q(db.from('activities').select('*').eq('club_id', await essLib()).is('team_id', null)
-        .eq('block', item.activities.block).order('name'));
+      all = essForAge(await q(db.from('activities').select('*').eq('club_id', await essLib()).is('team_id', null)
+        .eq('block', item.activities.block).order('name')));
     } catch (e) {
       delete box.dataset.filled;
       box.open = false;
@@ -356,16 +376,17 @@ async function essReplace(item, activityId) {
 }
 
 // Coach's choice week: pick three from the library.
-function essChoose(session) {
+function essChoose(content, session) {
   if (!isHead()) return h('p', { class: 'card' }, 'Coach’s choice. The head coach picks the games.');
-  const form = h('form', { class: 'card add' }, h('p', {}, h('strong', {}, 'Pick from your season'), ' · one game to open, two to practice.'));
-  essLib().then(lib => q(db.from('activities').select('id,name,kind').eq('club_id', lib).is('team_id', null).order('name'))).then(all => {
+  const form = h('form', { class: 'card add' }, h('p', {}, h('strong', {}, 'Pick from your season'), content.opening ? ' · one main game and a backup.' : ' · one game to open, two to practice.'));
+  essLib().then(lib => q(db.from('activities').select('id,name,kind,ages').eq('club_id', lib).is('team_id', null).order('name'))).then(rows => {
+    const all = essForAge(rows), slots = essSlots(content);
     const list = opening => all.filter(a => (a.kind === 'opening SSG') === opening).map(a => [a.id, a.name]);
-    form.append(pick('Opening game', 'opening', list(true)), pick('Practice 1', 'practice_a', list(false)),
-      pick('Practice 2', 'practice_b', list(false).reverse()), h('button', { class: 'primary' }, 'Use these'));
+    form.append(...(content.opening ? [] : [pick('Opening game', 'opening', list(true))]), pick(content.backup ? 'Main game' : 'Practice 1', 'practice_a', list(false)),
+      pick(content.backup ? 'Backup' : 'Practice 2', 'practice_b', list(false).reverse()), h('button', { class: 'primary' }, 'Use these'));
     form.onsubmit = onSubmit(v => {
       if (v.practice_a === v.practice_b) throw new Error('Pick two different practice games.');
-      return q(db.from('session_activities').insert(ESS_SLOTS.map(([slot, , minutes], n) => ({ session_id: session.id, team_id: state.teamId,
+      return q(db.from('session_activities').insert(slots.map(([slot, , minutes], n) => ({ session_id: session.id, team_id: state.teamId,
         activity_id: v[slot], status: 'approved', position: n + 1, slot, minutes }))));
     });
   });
@@ -447,7 +468,7 @@ function essCheckIn(session, w) {
 
 // What the coach said after the latest earlier practice, played back. It only repeats their answers
 // and suggests what to do; the plan itself doesn't change.
-async function essLastTime(plan, earlier) {
+async function essLastTime(plan, earlier, per) {
   if (!earlier.length) return null;
   const ids = earlier.map(s => s.id);
   const [rows, notes] = await Promise.all([
@@ -457,7 +478,7 @@ async function essLastTime(plan, earlier) {
   if (at < 0) return null;
   const last = rows.find(r => r.session_id === ids[at]) || {};
   const note = notes.find(n => n.session_id === ids[at] && n.body)?.body;
-  const idea = plan[Math.floor(at / 2)].idea;
+  const idea = plan[Math.floor(at / per)].idea;
   const said = { yes: 'your players were ' + idea + '.', partly: 'your players were sometimes ' + idea + '. Keep cheering it when you see it.',
     no: 'your players weren’t yet ' + idea + '. That’s normal. Show it once, then let them play.' }[last.objective];
   const level = { easy: ' It felt too easy, so try making it harder next time.',

@@ -34,7 +34,7 @@
   "position": 4,
   "bullets": [
    "Shield and protect the ball when no forward option exists",
-   "Use the body between the ball and the defender",
+   "Keep your body in the way so the defender can't reach the ball",
    "Hold possession until a forward option opens"
   ]
  },
@@ -99,8 +99,7 @@
   "position": 12,
   "bullets": [
    "Base the decision on body shape and scan before contact",
-   "Recognize forced one-touch situations versus time to take a touch",
-   "Decisions are deliberate and often reactive at this level"
+   "Recognize forced one-touch situations versus time to take a touch"
   ]
  },
  {
@@ -670,8 +669,8 @@
    "Provide cover at the correct distance and angle for the specific press in front",
    "Recognize when to slide across to cover a teammate who has stepped",
    "Communicate cover position so the pressing teammate can commit fully",
-   "Close mark with an eye on both the ball and your opponent, and mark closer the closer you are to goal",
-   "Stay in your zone when the opponent moves, and pass the runner on or pick up the one coming in"
+   "Get tighter to your player as the ball nears our goal, and keep both in sight",
+   "Hold your spot, hand a runner off to a teammate and take the next one in"
   ]
  },
  {
@@ -686,7 +685,7 @@
    "Wingers + Fullbacks/Wing Backs: The Fullback/Wing Back covers in behind the Winger's press, ready for the ball played in behind or square.",
    "Attacking Mids + Defensive Mid: The Defensive Mid covers centrally while the AM presses, staying connected enough to prevent the central lane opening.",
    "Center Backs + Defensive Mid: The covering CB reads the stepping CB's press and adjusts the line so no gap opens in behind.",
-   "Switch from zonal to player marking when it is needed"
+   "Leave your zone and pick up a player when the danger calls for it"
   ]
  },
  {
@@ -727,7 +726,7 @@
    "Decide when to step, delay, or recover based on the picture in front",
    "Shift as a unit toward the ball rather than making an individual decision",
    "Deny penetration and force play into less dangerous areas",
-   "Deny the cross into space or to a player"
+   "Close down the wide player before the cross comes in"
   ]
  },
  {
@@ -954,11 +953,11 @@
   "area": "Denying the Finish",
   "position": 144,
   "bullets": [
-   "Get narrow and close the center near goal",
-   "Pressure the player on the ball so he cannot shoot or cross freely",
-   "Block the shot when the opponent is about to attempt on goal",
-   "Turn your shoulders and hips 45 to 90 degrees toward your own goal",
-   "Look for the ball, the nearest teammates and the nearest opponents in relation to your goal"
+   "Squeeze into the middle when the ball gets near our goal",
+   "Get to the ball fast so there's no free shot or cross",
+   "Get in front of the shot",
+   "Open your body so you can see the ball and still get back to our goal",
+   "Check where the ball, your teammates and their attackers are before it gets dangerous"
   ]
  },
  {
@@ -969,7 +968,7 @@
   "area": "Denying the Finish",
   "position": 146,
   "bullets": [
-   "Stop the opponent from passing or running to receive behind the defensive line"
+   "Protect the space behind us: track the run and cut off the pass"
   ]
  },
  {
@@ -980,10 +979,49 @@
   "area": "Denying the Finish",
   "position": 148,
   "bullets": [
-   "Engage and commit on a chance on goal without being eliminated by the dribble",
-   "Defend the cross as a group: weak-side fullback connects to the back line and center backs stay central",
-   "Win the second ball or clear it after the block",
-   "Intercept a long ball at its highest point"
+   "Step to the shooter without getting beat 1v1",
+   "Defend crosses together: center backs own the middle and the far-side fullback tucks in",
+   "After a block, get to the loose ball first and get it out of danger",
+   "Attack a long ball in the air instead of letting it drop"
+  ]
+ },
+ {
+  "id": "u14-b1-moving-intro",
+  "age": "u14",
+  "block": "ball",
+  "level": "intro",
+  "area": "Moving",
+  "position": 149,
+  "bullets": [
+   "Land quietly: knees bent and in line with your toes",
+   "Do each warm-up movement well before doing it fast",
+   "Tell a coach when something hurts"
+  ]
+ },
+ {
+  "id": "u14-b1-moving-dev",
+  "age": "u14",
+  "block": "ball",
+  "level": "dev",
+  "area": "Moving",
+  "position": 150,
+  "bullets": [
+   "Land and go straight into a sprint",
+   "Slow down hard and change direction off either foot",
+   "Build strength, balance and flexibility in the warm-up"
+  ]
+ },
+ {
+  "id": "u14-b1-moving-app",
+  "age": "u14",
+  "block": "ball",
+  "level": "app",
+  "area": "Moving",
+  "position": 151,
+  "bullets": [
+   "Win the first three steps in a race to the ball",
+   "Jump, take contact, land and keep playing",
+   "Get yourself ready to play without being told"
   ]
  },
  {
@@ -1800,6 +1838,42 @@
   ]
  },
  {
+  "id": "u12-b1-moving-intro",
+  "age": "u12",
+  "block": "ball",
+  "level": "intro",
+  "area": "Moving",
+  "position": 63,
+  "bullets": [
+   "Speed up and slow down under control",
+   "Land softly with bent knees"
+  ]
+ },
+ {
+  "id": "u12-b1-moving-dev",
+  "age": "u12",
+  "block": "ball",
+  "level": "dev",
+  "area": "Moving",
+  "position": 64,
+  "bullets": [
+   "Take short, fast first steps",
+   "Slow down and change direction without losing balance",
+   "Jump, land on one foot and hold it"
+  ]
+ },
+ {
+  "id": "u12-b1-moving-app",
+  "age": "u12",
+  "block": "ball",
+  "level": "app",
+  "area": "Moving",
+  "position": 65,
+  "bullets": [
+   "Speed up, stop and turn at game speed against an opponent"
+  ]
+ },
+ {
   "id": "u10-b1-perception-preparation-intro",
   "age": "u10",
   "block": "ball",
@@ -2260,6 +2334,31 @@
   ]
  },
  {
+  "id": "u10-b1-moving-intro",
+  "age": "u10",
+  "block": "ball",
+  "level": "intro",
+  "area": "Moving",
+  "position": 36,
+  "bullets": [
+   "Start fast and stop under control",
+   "Bend your knees to change direction",
+   "Land softly on two feet"
+  ]
+ },
+ {
+  "id": "u10-b1-moving-dev",
+  "age": "u10",
+  "block": "ball",
+  "level": "dev",
+  "area": "Moving",
+  "position": 37,
+  "bullets": [
+   "React fast to a call, the ball or an opponent",
+   "Hop and land on one foot without losing balance"
+  ]
+ },
+ {
   "id": "u8-b1-perception-preparation-intro",
   "age": "u8",
   "block": "ball",
@@ -2400,6 +2499,19 @@
   "bullets": [
    "Choose between dribbling and passing in the game",
    "Pass when a teammate is free and the dribble is blocked"
+  ]
+ },
+ {
+  "id": "u8-b1-moving-intro",
+  "age": "u8",
+  "block": "ball",
+  "level": "intro",
+  "area": "Moving",
+  "position": 12,
+  "bullets": [
+   "Run, skip, hop, jump and land under control",
+   "Start, stop and turn quickly",
+   "Move in a crowd without running into anyone"
   ]
  },
  {

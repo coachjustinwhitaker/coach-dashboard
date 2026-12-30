@@ -140,6 +140,91 @@ with sync_playwright() as p:
         if not page.evaluate('(window.mockWrites || []).some(w => w[1] === "essentials_shift" && w[2].days === 7)'):
             failures.append(f'{width}: week off not sent')
         ctx.close()
+
+    # U6: one practice a week. Free play, a main game, a backup and a small game.
+    u6 = json.loads((ROOT / 'essentials/content.json').read_text())['u6']
+    shelf = {a['slug']: a for a in json.loads((ROOT / 'starter-activities.json').read_text())}
+    areas = {r['id'] for r in json.loads((ROOT / 'standards.json').read_text()) if r['age'] == 'u6'}
+    games = [d[k]['slug'] for w in u6['weeks'] if not w.get('coach_choice') for d in w['days'] for k in 'ab']
+    for g in {*games, *u6['cards']}:
+        if g not in shelf or 'u6' not in shelf[g]['ages'] or g not in u6['cards'] or not (ROOT / f'diagrams/u6-{g}.png').is_file():
+            failures.append(f'U6 {g}: missing from the library, the cards or the pictures')
+    trained = {x for w in u6['weeks'] for x in w['skills']}
+    if trained != areas:
+        failures.append(f'U6 weeks and standards differ: {trained ^ areas}')
+    acts = [{**shelf[g], 'id': g, 'club_id': 'club-1', 'team_id': None, 'diagram': f'diagrams/u6-{g}.png'} for g in u6['cards']]
+    acts.append({**acts[0], 'id': 'older', 'slug': 'older', 'name': 'Older game', 'ages': ['u10']})
+    day = lambda n: (datetime.date.today() + datetime.timedelta(n)).isoformat()
+    SETUP = """([acts, dates, week]) => { const db = mockDb;
+      Object.assign(db.teams[0], { plan: 'essentials', age_group: 'U6', name: 'Test U6' });
+      db.activities = acts;
+      db.seasons = dates ? [{ id: 's', team_id: 'team-1', name: 'Season', starts_on: dates[0] }] : [];
+      db.planned_sessions = (dates || []).map((d, i) => ({ id: 'e' + i, season_id: 's', team_id: 'team-1', session_on: d, block: 'ball' }));
+      db.session_activities = dates ? [week.days[0].a, week.days[0].b].map((x, n) => ({ id: 'i' + n, session_id: 'e0', team_id: 'team-1',
+        activity_id: x.slug, status: 'approved', position: n + 1, slot: ['practice_a', 'practice_b'][n], minutes: [15, 10][n], note: x.note })) : [];
+      db.schedule_rules = [0,1,2,3,4,5,6].map(w => ({ season_id: 's', weekday: w, start_time: '17:30:00' }));
+      return loadTeams().then(render); }"""
+    for width in (320, 390, 1280):
+        for n, filled in ((8, 7), (6, 5), (12, 10)):
+            ctx, page, errors = open_app(browser, width, {'role': 'head'})
+            page.evaluate(SETUP, [acts, None, u6['weeks'][0]])
+            page.wait_for_selector('.ess')
+            if page.locator('select[name=day2]').count():
+                failures.append('U6 setup asks for a second day')
+            page.select_option('select[name=weeks]', str(n))
+            check(page, errors, f'{width} U6 setup')
+            if n == 8: shot(page, 'u6-setup')
+            page.click('text=Start my season')
+            page.wait_for_timeout(300)
+            writes = {name: body if isinstance(body, list) else [body] for name, kind, body, _ in page.evaluate('window.mockWrites || []') if kind == 'insert'}
+            rows = {k: len(v) for k, v in writes.items()}
+            want = {'seasons': 1, 'schedule_rules': 1, 'planned_sessions': n, 'session_activities': filled * 2}
+            if rows != want:
+                failures.append(f'{width} U6 {n} weeks wrote {rows}, expected {want}')
+            if n == 6 and not any('u6-b1-shooting-intro' in s['skills'] for s in writes['planned_sessions']):
+                failures.append('U6: a six week season has no shooting')
+            ctx.close()
+        ctx, page, errors = open_app(browser, width, {'role': 'head'})
+        page.evaluate(SETUP, [acts, [day(i * 7) for i in range(8)], u6['weeks'][0]])
+        page.wait_for_selector('.ess-card')
+        names = page.locator('.ess-open strong').all_inner_texts()
+        if names != ['Free play', 'Red Light Green Light', '101 Dalmatians', 'Small game', 'Reflect']:
+            failures.append(f'{width} U6 cards: {names}')
+        numbers = page.locator('.ess-num').all_inner_texts()
+        if numbers != ['1', '2', '+', '3', '✓']:
+            failures.append(f'{width} U6 numbers: {numbers}')
+        check(page, errors, f'{width} U6 week')
+        shot(page, 'u6-week')
+        page.click('.ess-card >> nth=1 >> .ess-swap > summary')
+        page.wait_for_selector('.ess-choice')
+        if 'Older game' in page.inner_text('.ess-swap[open]') or 'Snake' not in page.inner_text('.ess-swap[open]'):
+            failures.append(f'{width}: U6 swap shows the wrong games')
+        page.click('.ess-card >> nth=1 >> .ess-swap > summary')
+        page.click('text=Start practice')
+        shot(page, 'u6-free-play')
+        opened = []
+        for _ in range(3):
+            page.click('.ess-card.is-open .ess-foot >> text=Next')
+            opened.append(page.inner_text('.ess-card.is-open .ess-open strong'))
+            check(page, errors, f'{width} U6 {opened[-1]}')
+            if len(opened) == 1: shot(page, 'u6-main')
+        if opened != ['Red Light Green Light', 'Small game', 'Reflect']:
+            failures.append(f'{width} U6 Next went {opened}')
+        page.click('text=Print')
+        page.wait_for_timeout(200)
+        check(page, errors, f'{width} U6 print')
+        shot(page, 'u6-print')
+        page.evaluate('closeSheet()')
+        page.click('[aria-label="Week after"]')
+        page.wait_for_timeout(150)
+        if 'Week 2 of 8' not in page.inner_text('.ess-hero') or 'Dodging' not in page.inner_text('.ess-hero'):
+            failures.append(f'{width} U6 week 2: ' + page.inner_text('.ess-hero'))
+        page.evaluate('ess.week = 7; ess.step = null; render()')
+        page.wait_for_selector('text=one main game and a backup')
+        if page.locator('select[name=opening]').count():
+            failures.append('U6 coach choice asks for an opening game')
+        check(page, errors, f'{width} U6 choice')
+        ctx.close()
     browser.close()
 
 print('\n'.join(failures) or 'Essentials screens OK')

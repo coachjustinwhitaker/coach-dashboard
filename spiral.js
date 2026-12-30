@@ -11,6 +11,7 @@ const actBlockName = k => k === 'flex' ? 'Any block' : BLOCKS[k];
 const ACTIVITY_BLOCKS = Object.keys(BLOCKS).filter(k => k !== 'specialty').map(k => [k, actBlockName(k)]);
 // Skill areas per block (the standards' area names, the same at every age). Activities are tagged with these.
 const SKILL_AREAS = {
+  warmup: ['Moving'],
   ball: ['Perception & Preparation', 'Controlling', 'Protecting', 'Driving', 'Dribbling', 'Passing', 'Shooting', 'Decision-Making'],
   teammates: ['Supporting', 'Technique for Combination Play', 'Decision-Making', 'Perception & Preparation', 'Passing & Movement'],
   defending: ['Perception & Preparation', 'Covering', 'Shape & Line Management', 'Defensive Decision-Making', 'Denying the Finish'],
