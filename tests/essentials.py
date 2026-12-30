@@ -314,6 +314,129 @@ with sync_playwright() as p:
         if page.locator('.ess-thanks').count():
             failures.append(f'{width}: season thank you stayed')
         ctx.close()
+
+    # U8: one or two practices a week, a season of 8 to 12 weeks, its own cards and names.
+    u8 = json.loads((ROOT / 'essentials/content.json').read_text())['u8']
+    SHELF_ONLY = {'just-play'}  # lives on the Essentials shelf, not in every club's library
+    areas = {r['id'] for r in json.loads((ROOT / 'standards.json').read_text()) if r['age'] == 'u8'}
+    if {x for w in u8['weeks'][:10] for x in w['skills']} != areas:
+        failures.append('U8: ten weeks and the standards differ')
+    picks = [x for w in u8['weeks'] if not w.get('coach_choice') for x in [w['opening']] + [d[k] for d in w['days'] for k in 'ab']]
+    for g in {x['slug'] for x in picks} | set(u8['cards']):
+        c = u8['cards'].get(g, {})
+        if 'cones' not in c.get('gear', {}) or not (ROOT / c.get('diagram', 'none')).is_file() or (g not in shelf and g not in SHELF_ONLY):
+            failures.append(f'U8 {g}: missing from the library, the cards, the pictures or the equipment count')
+    for x in picks:
+        if 'diagram' in x and not (ROOT / x['diagram']).is_file():
+            failures.append(f"U8 picture missing: {x['diagram']}")
+    u8acts = [{**(shelf.get(g) or {**shelf['two-for-teamwork'], 'block': 'ball', 'slug': g, 'name': 'Just Play'}), 'id': g, 'club_id': 'club-1', 'team_id': None} for g in u8['cards']]
+    u8acts += [{**shelf[g], 'id': g, 'club_id': 'club-1', 'team_id': None} for g in ('3v3-give-and-go-bonus', '5v4-with-a-floater', 'bear-hunt')]
+    U8 = """([acts, dates, weeks, rules]) => { const db = mockDb;
+      Object.assign(db.teams[0], { plan: 'essentials', age_group: 'U8', name: 'Test U8' });
+      db.activities = acts;
+      db.seasons = dates ? [{ id: 's', team_id: 'team-1', name: 'Season', starts_on: dates[0] }] : [];
+      db.planned_sessions = (dates || []).map((d, i) => ({ id: 'e' + i, season_id: 's', team_id: 'team-1', session_on: d, block: 'ball' }));
+      db.session_activities = (dates || []).flatMap((_, i) => { const w = weeks[Math.floor(i / rules.length)], d = w.days?.[i % rules.length];
+        return d ? [w.opening, d.a, d.b].map((x, n) => ({ id: 'i' + i + n, session_id: 'e' + i, team_id: 'team-1', activity_id: x.slug, status: 'approved', position: n + 1, slot: ['opening', 'practice_a', 'practice_b'][n], minutes: [10, 12, 12][n], note: x.note })) : []; });
+      db.schedule_rules = rules.map(w => ({ season_id: 's', weekday: w, start_time: '17:30:00' }));
+      return loadTeams().then(render); }"""
+    for width in (320, 390, 1280):
+        for weeks_n, per in ((10, 2), (10, 1), (8, 2), (12, 2)):
+            ctx, page, errors = open_app(browser, width, {'role': 'head'})
+            page.evaluate(U8, [u8acts, None, u8['weeks'], []])
+            page.wait_for_selector('.ess-welcome')
+            if weeks_n == 10 and per == 2:
+                for k in range(3):
+                    check(page, errors, f'{width} U8 welcome {k + 1}')
+                    shot(page, f'u8-welcome-{k + 1}')
+                    page.click('.ess-next .primary')
+            else:
+                page.click('text=Skip to setup')
+            page.wait_for_selector('select[name=weeks]')
+            offered = page.locator('select[name=weeks] option').evaluate_all('o => o.map(x => x.value)')
+            if offered != ['8', '9', '10', '11', '12'] or page.input_value('select[name=weeks]') != '10' or page.input_value('select[name=per]') != '2':
+                failures.append(f'{width} U8 setup offers {offered}')
+            page.select_option('select[name=weeks]', str(weeks_n))
+            page.select_option('select[name=per]', str(per))
+            if page.locator('select[name=day2]').is_visible() != (per == 2):
+                failures.append(f'{width} U8 setup: second day shown for {per} a week')
+            check(page, errors, f'{width} U8 setup')
+            if per == 2 and weeks_n == 10: shot(page, 'u8-setup')
+            page.click('text=Start my season')
+            page.wait_for_timeout(300)
+            rows = {name: len(body) if isinstance(body, list) else 1 for name, kind, body, _ in page.evaluate('window.mockWrites || []') if kind == 'insert'}
+            choice = 2 if weeks_n == 12 else 1
+            want = {'seasons': 1, 'schedule_rules': per, 'planned_sessions': weeks_n * per, 'session_activities': (weeks_n - choice) * per * 3}
+            if rows != want:
+                failures.append(f'{width} U8 {weeks_n} weeks, {per} a week wrote {rows}, expected {want}')
+            ctx.close()
+        for per in (2, 1):
+            ctx, page, errors = open_app(browser, width, {'role': 'head'})
+            page.evaluate(U8, [u8acts, [day((i // per) * 7 + (i % per) * 2) for i in range(10 * per)], u8['weeks'], [2, 4][:per]])
+            page.wait_for_selector('.ess-card')
+            names = page.locator('.ess-open strong').all_inner_texts()
+            if names != ['Just Play', 'Sharks and Minnows', 'Shadow Dribbling', 'The big game', 'Reflect'] or page.locator('.ess-days button').count() != per or 'Week 1 of 10' not in page.inner_text('.ess-hero'):
+                failures.append(f'{width} U8 week 1, {per} a week: {names} ' + page.inner_text('.ess-hero'))
+            check(page, errors, f'{width} U8 week')
+            if per == 1:
+                ctx.close()
+                continue
+            shot(page, 'u8-week')
+            page.click('.ess-card >> nth=0 >> .ess-swap > summary')
+            page.wait_for_selector('.ess-choice')
+            offered = page.locator('.ess-swap[open] .ess-choice > strong').all_inner_texts()
+            if sorted(offered) != ['Beat Your Player', 'Find the Open Goal', 'Protect It', 'Two for Teamwork']:
+                failures.append(f'{width} U8 opening swaps: {offered}')
+            page.click('.ess-card >> nth=0 >> .ess-swap > summary')
+            page.click('text=Coach guide')
+            page.wait_for_selector('.ess-guide')
+            for n in (0, 1, 2, 3, 5):
+                page.click(f'.ess-guide .card >> nth={n}')
+                page.wait_for_selector('.ess-back:has-text("Coach guide")')
+                check(page, errors, f'{width} U8 guide {n + 1}')
+                shot(page, f'u8-guide-{n + 1}')
+                if n == 5 and page.locator('.ess-say').count() != 2:
+                    failures.append(f'{width} U8: parents page needs both lines')
+                page.click('.ess-back')
+                page.wait_for_selector('.ess-guide')
+            page.click('.ess-back')
+            page.wait_for_selector('.ess-card')
+            # Every week, both days: names, pictures and today's harder step.
+            for i, w in enumerate(u8['weeks'][:9]):
+                for d in (0, 1):
+                    page.evaluate(f'ess.week = {i}; ess.day = {d}; ess.step = null; render()')
+                    page.wait_for_function(f'document.querySelector(".ess-hero h1")?.textContent === {json.dumps(w["focus"])} && document.querySelectorAll(".ess-days button")[{d}].getAttribute("aria-pressed") === "true"')
+                    want = [u8['cards'][x['slug']]['name'] for x in (w['opening'], w['days'][d]['a'], w['days'][d]['b'])]
+                    got = page.locator('.ess-open strong').all_inner_texts()[:3]
+                    if got != want:
+                        failures.append(f'{width} U8 week {i + 1} day {d + 1}: {got}')
+                    for n in range(4):
+                        page.locator('.ess-open').nth(n).click()
+                    page.wait_for_timeout(60)
+                    today = [x['today'] for x in (w['days'][d]['a'], w['days'][d]['b']) if 'today' in x]
+                    if page.locator('.ess-body .ess-try p').all_text_contents() != today:
+                        failures.append(f"{width} U8 week {i + 1} day {d + 1}: today's step missing")
+                    check(page, errors, f'{width} U8 week {i + 1} day {d + 1}')
+            shot(page, 'u8-big-game')
+            page.evaluate('ess.week = 3; ess.day = 1; ess.step = 2; render()')
+            page.wait_for_selector('.ess-card.is-open:has-text("Get to the Line (1v1)")')
+            if 'get-to-the-line-goals' not in page.get_attribute('.ess-card.is-open .ess-diagram', 'src') or 'About 32 cones' not in page.inner_text('.ess-needs'):
+                failures.append(f'{width} U8: goals day shows the wrong picture or cones: ' + page.inner_text('.ess-needs'))
+            shot(page, 'u8-goals-day')
+            page.click('text=Print')
+            page.wait_for_timeout(200)
+            check(page, errors, f'{width} U8 print')
+            shot(page, 'u8-print')
+            page.evaluate('closeSheet()')
+            page.evaluate('ess.week = 9; ess.day = 0; ess.step = null; render()')
+            page.wait_for_selector('text=one game to open, two to practice')
+            page.wait_for_selector('.ess-pick')
+            text = page.inner_text('.ess form')
+            if 'Give and Go' in text or 'Bear Hunt' in text or 'Get to the Line (1v1)' not in text:
+                failures.append(f'{width} U8 choice shows the wrong games')
+            shot(page, 'u8-choice')
+            check(page, errors, f'{width} U8 choice')
+            ctx.close()
     browser.close()
 
 print('\n'.join(failures) or 'Essentials screens OK')

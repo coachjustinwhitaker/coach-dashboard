@@ -1483,6 +1483,7 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-sideways h3{margin:0;font-size:18px}.ess-sideways p{margin:4px 0 0}.ess-sideways .ess-serious{color:var(--danger)}
 @media print{.ess-sideways,.ess-first,.ess-again{display:none}}
 .ess-try{margin:8px 0;padding:10px 12px;border-radius:10px;background:var(--gold-soft)}.ess-last details summary{padding:8px 0 0}
+.ess label[hidden]{display:none}
 .ess-pick{width:100%}.ess-pick select{width:100%}.ess-about{margin:4px 0 12px}
 .ess-again{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0}
 .ess-back{padding:6px 0;min-height:44px}.ess-guide{margin-top:14px}
