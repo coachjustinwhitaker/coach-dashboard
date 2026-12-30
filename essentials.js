@@ -439,7 +439,7 @@ const essDrafts = new Map(); // what's been typed and not saved, so a redraw doe
 // A small surprise: after the season's last practice is reflected on, a thank you takes the Reflect card's place
 // until the coach moves on or reloads. Left out of the guide and What's new on purpose (Justin, Dec 29).
 const essThanks = () => h('div', { class: 'card ess-thanks', role: 'status' }, h('h2', {}, 'That’s a season!'),
-  h('p', {}, 'You showed up, and your players got to play. Good job, and thank you, Coach.'));
+  h('p', {}, 'You showed up, and your players got to play. Good job and thanks Coach.'));
 
 function essCheckIn(session, w) {
   const answers = {};
