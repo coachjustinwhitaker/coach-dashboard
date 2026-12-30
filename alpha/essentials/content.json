@@ -754,9 +754,11 @@
    }
   ],
   "first": [
-   "Get there 15 minutes early.",
-   "Put your cones down before the first player shows up.",
+   "You want a size 3 ball for every player, and one for you. Ask your club who brings them.",
+   "Tell parents: shin guards and water, every time.",
+   "Get there 15 minutes early and put your cones down before the first player shows up. Close enough is fine.",
    "Know your main game and your backup. That’s all the prep you need.",
+   "The games add up to 35 minutes. Water breaks and getting everyone together fill the rest.",
    "Say hi to the parents. There’s a line for that at the bottom."
   ],
   "sideways": [
@@ -779,6 +781,14 @@
    [
     "They’re bored already",
     "Go to the backup now. You don’t have to finish the first game."
+   ],
+   [
+    "Only three kids showed up",
+    "Good news, more turns for everyone. Run the same games and jump in yourself. For the small game, play 2 against 2 with you on a team."
+   ],
+   [
+    "Way too many kids showed up",
+    "Ask a parent to help. Split the small game into two games side by side. In the practice game, everyone still gets a ball."
    ],
    [
     "It’s total chaos",
@@ -852,6 +862,14 @@
      [
       "Small game",
       "Two teams, two goals, just play. Some coaches call it a scrimmage."
+     ],
+     [
+      "Subs",
+      "Players who switch in and out during a game."
+     ],
+     [
+      "Reading the pictures",
+      "Triangles and circles are players. C is you. A wavy line is dribbling, a dashed line is running, a red line is a shot, and any other solid line is a kick."
      ]
     ]
    },
@@ -1334,7 +1352,8 @@
     "adjust": [
      "Too hard? Call only green and red.",
      "Too easy? Call the colors faster."
-    ]
+    ],
+    "kit": "A ball for every player and 4 cones."
    },
    "101-dalmatians": {
     "gear": {
@@ -1348,16 +1367,20 @@
      "Every player has a ball."
     ],
     "play": [
-     "Dribble through a triangle: 1 point. Then find a different one.",
-     "Players shout their score. Add them all up and try to get to 101.",
-     "You walk around and gently kick balls away."
+     "Dribble through a triangle: 1 point. Then find a different one. Everyone counts their own points.",
+     "You walk around and gently kick balls away. If yours gets kicked, go get it and keep counting.",
+     "After 30 seconds, yell “Freeze!” Everyone stops their ball.",
+     "Each player tells you their number and you add them up. If they lost count, a guess is fine.",
+     "Play again and keep adding. How many rounds does it take to get to 101?"
     ],
     "say": "Count out loud! Can we get to 101 together?",
     "watch": "Players looking up to find the next triangle.",
     "adjust": [
      "Too hard? Make the triangles bigger, or stop kicking balls away.",
      "Too easy? Use fewer triangles."
-    ]
+    ],
+    "diagram": "diagrams/u6-101-dalmatians.png?v=2",
+    "kit": "A ball for every player, 4 cones, plus 3 cones for each player."
    },
    "sharks-and-minnows": {
     "gear": {
@@ -1370,15 +1393,17 @@
     ],
     "play": [
      "Call “Swim!” Everyone dribbles to the other side.",
-     "The shark tries to gently kick balls away. If yours goes, you become a shark too.",
-     "Play until everyone is a shark. Then start again."
+     "The shark gently kicks balls out of the ocean. If yours goes out, leave it there and become a shark.",
+     "When everyone is across, turn around and swim back.",
+     "Play until everyone is a shark. Then get your balls and start again."
     ],
     "say": "Dodge the shark! Where is the open space?",
     "watch": "Players changing direction when a shark gets close.",
     "adjust": [
      "Too hard? The sharks can only walk.",
      "Too easy? Start with two sharks."
-    ]
+    ],
+    "kit": "A ball for every player and 4 cones."
    },
    "octopus": {
     "gear": {
@@ -1399,15 +1424,16 @@
     "adjust": [
      "Too hard? Move in slow motion.",
      "Too easy? Pick a player to be a second octopus."
-    ]
+    ],
+    "kit": "A ball for every player and 4 cones. 2 pool noodles for arms, if you have them."
    },
    "wreck-it-ralph": {
     "gear": {
-     "cones": 12
+     "cones": 8
     },
     "setup": [
-     "Mark a space with cones, about 25 by 20 big steps.",
-     "Make a goal in each corner out of 2 cones.",
+     "Mark a space about 25 by 20 big steps, using 2 cones at each corner instead of 1.",
+     "Set each pair about 4 big steps apart, cutting across the corner. The gap between them is a goal.",
      "Every player has a ball. You are the Goal Wrecker."
     ],
     "play": [
@@ -1421,7 +1447,9 @@
     "adjust": [
      "Too hard? Make the goals wider.",
      "Too easy? No scoring in the same corner twice in a row."
-    ]
+    ],
+    "diagram": "diagrams/u6-wreck-it-ralph.png?v=2",
+    "kit": "A ball for every player and 8 cones."
    },
    "dinosaur-tag": {
     "gear": {
@@ -1444,7 +1472,8 @@
     "adjust": [
      "Too hard? The dinosaur chases without a ball, walking.",
      "Too easy? Make the triangle smaller."
-    ]
+    ],
+    "kit": "A ball for every player and 3 cones for every pair."
    },
    "kangaroo-jacks": {
     "gear": {
@@ -1465,7 +1494,8 @@
     "adjust": [
      "Too hard for the dribblers? Use one kangaroo.",
      "Too easy? Make the space skinnier."
-    ]
+    ],
+    "kit": "A ball for every player and 4 cones."
    },
    "shooting-gallery": {
     "gear": {
@@ -1486,7 +1516,8 @@
     "adjust": [
      "Too hard? Make the goals wider.",
      "Too easy? Shoot from farther back."
-    ]
+    ],
+    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals."
    },
    "mosquitoes": {
     "diagram": "diagrams/u6-mosquitoes.png?v=2",
@@ -1509,7 +1540,8 @@
      "Too hard? Campers freeze like statues.",
      "Balls flying too high? Make the space smaller, or switch games.",
      "Too easy? The campers can run instead of walk."
-    ]
+    ],
+    "kit": "A ball for half the players and 4 cones."
    },
    "bunny-trail": {
     "gear": {
@@ -1524,14 +1556,16 @@
     "play": [
      "Call “Dribble!” Everyone dribbles to the next cone, all going the same way.",
      "Call “Hop!” Everyone picks up their ball and hops to the next cone.",
-     "Keep switching. No more than three hops in a row."
+     "Keep switching. Don’t call “Hop!” more than three times in a row."
     ],
     "say": "Can you hop like a bunny?",
     "watch": "Players landing on two feet without falling over.",
     "adjust": [
      "Too hard? Step or skip instead of hopping.",
      "Too easy? Go the other way around the circle."
-    ]
+    ],
+    "diagram": "diagrams/u6-bunny-trail.png?v=2",
+    "kit": "A ball and a cone for every player."
    },
    "snake": {
     "gear": {
@@ -1552,7 +1586,8 @@
     "adjust": [
      "Too hard? The snake walks.",
      "Too easy? Start with two snakes."
-    ]
+    ],
+    "kit": "A ball for every player and 4 cones."
    },
    "feed-the-monster": {
     "diagram": "diagrams/u6-feed-the-monster.png",
@@ -1576,7 +1611,8 @@
     "adjust": [
      "Too hard? Make the mouth wider.",
      "Too easy? The monster closes half its mouth. Move one cone in."
-    ]
+    ],
+    "kit": "A ball for every player and 6 cones."
    },
    "clean-your-room": {
     "diagram": "diagrams/u6-clean-your-room.png",
@@ -1597,9 +1633,11 @@
     "say": "This room is a mess! Find another ball!",
     "watch": "Players running to the next ball right after they kick.",
     "adjust": [
+     "Too hard? Make the rooms smaller.",
      "Balls flying too high? Dribble up to the middle line first, then kick softly.",
      "Too easy? Stop each ball with a foot before you kick it."
-    ]
+    ],
+    "kit": "A ball for every player and 9 cones."
    },
    "duck-parade": {
     "diagram": "diagrams/u6-duck-parade.png",
@@ -1623,7 +1661,8 @@
      "Too hard? Walk, and make big wide turns.",
      "Too easy? Turn more often and change speed.",
      "Not into ducks? Call it Follow the Leader."
-    ]
+    ],
+    "kit": "A ball for every player, a ball for you and 4 cones."
    },
    "copycats": {
     "diagram": "diagrams/u6-copycats.png",
@@ -1647,7 +1686,8 @@
     "adjust": [
      "Too hard? Do one move for longer, and go slower.",
      "Too easy? Put two moves together."
-    ]
+    ],
+    "kit": "A ball for every player, a ball for you and 4 cones."
    },
    "bear-hunt": {
     "diagram": "diagrams/u6-bear-hunt.png",
@@ -1674,7 +1714,8 @@
     "adjust": [
      "Too hard? Skip the trees.",
      "Too easy? The bear chases them home, or a player gets to be the bear."
-    ]
+    ],
+    "kit": "A ball for every player and 12 cones."
    }
   }
  }
