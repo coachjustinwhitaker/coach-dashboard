@@ -81,7 +81,7 @@ function feedbackBack() {
 function openFeedback(code) {
   if (fbox.box || fbox.ignoreBack) return;
   root.querySelector('.shell > nav.open .more')?.click(); // the phone's More menu folds away behind it
-  const from = { screen: screenNow(), version: appVersion(), role: team()?.role || null, device: deviceNow(), steps: recentSteps(), code: code || null }, y = scrollY;
+  const from = { screen: team()?.plan === 'essentials' ? 'essentials' : screenNow(), version: appVersion(), role: team()?.role || null, device: deviceNow(), steps: recentSteps(), code: code || null }, y = scrollY;
   const problem = h('p', { class: 'msg error', role: 'alert', hidden: true });
   const area = h('textarea', { name: 'body', rows: 5, required: true, maxLength: 2000, value: fbox.draft, oninput: () => { fbox.draft = area.value; } });
   const send = h('button', { class: 'primary' }, 'Send');

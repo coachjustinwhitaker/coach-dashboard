@@ -71,7 +71,7 @@ async function loadStarter() {
   for (const club of state.docClubs) {
     const have = await q(db.from('activities').select('id').eq('club_id', club).not('slug', 'is', null).limit(1));
     if (have.length) continue;
-    const rows = await (await fetch('starter-activities.json?v=70')).json();
+    const rows = await (await fetch('starter-activities.json?v=72')).json();
     await q(db.from('activities').upsert(rows.map(r => ({ ...r, club_id: club })), { onConflict: 'club_id,slug', ignoreDuplicates: true }));
   }
 }
@@ -214,7 +214,7 @@ function skillPicker(a) {
     const areas = [...new Set(blocks.flatMap(b => SKILL_AREAS[b] || []))];
     box.replaceChildren(...[h('legend', {}, 'Skills it trains (up to 3)'),
       ...(areas.length ? areas.map(t => h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'skills', value: t, checked: chosen.includes(t) }), t))
-        : [h('span', { class: 'muted' }, 'Warm-ups and scrimmages have no skill areas.')]),
+        : [h('span', { class: 'muted' }, 'This kind of activity has no skill areas.')]),
       state.editor && h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'skills_checked', checked: !!a.skills_checked }), 'Skills checked')].filter(Boolean));
   };
   draw();

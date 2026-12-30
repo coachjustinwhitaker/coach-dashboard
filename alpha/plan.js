@@ -175,11 +175,11 @@ async function planView() {
 const PLAN_BLOCKS = ['ball', 'teammates', 'defending', 'game', 'moment'];
 const EMPHASIS = { less: 0.6, normal: 1, more: 1.4 };
 const EMPHASIS_LABEL = { less: 'Less', normal: 'Normal', more: 'More' };
-// Matched to each age's skill areas. U13-14 is the default.
+// Matched to the skill areas.
 const BLOCK_TRAINS = { ball: 'Scanning, first touch, dribbling, shooting', teammates: 'Support, passing and moving, combining',
   defending: 'Cover, team shape, denying the finish', game: 'Reacting when the ball changes hands', moment: 'Seeing the chance and finishing it' };
-const U12_TRAINS = { ball: 'Scanning, footwork, feints, passing, shooting', defending: 'Pressure, support, defensive decisions' };
-const blockTrains = (age, k) => (['u11', 'u12'].includes((age || '').toLowerCase()) && U12_TRAINS[k]) || BLOCK_TRAINS[k];
+// U11-12 uses the same skill names since Dec 29, so one set of lines covers every age in the app.
+const blockTrains = (age, k) => BLOCK_TRAINS[k];
 const emphasisOf = (mix, k) => { const r = (mix?.[k] ?? DEFAULT_MIX[k]) / DEFAULT_MIX[k]; return r < 0.8 ? 'less' : r > 1.2 ? 'more' : 'normal'; };
 
 async function buildPlan(season, rules, breaks, allSessions, { mix, weeks = 16, ballFirst = true }) {

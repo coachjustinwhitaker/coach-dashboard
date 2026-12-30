@@ -692,5 +692,990 @@
    "2 small goals (cones work)",
    "Goals for the 7v7 game"
   ]
+ },
+ "u6": {
+  "welcome": [
+   {
+    "kicker": "Welcome, U6 coach",
+    "title": "Make this the best hour of their week.",
+    "text": [
+     "That’s the whole job. You don’t need to know soccer. You need some energy and a willingness to be the shark.",
+     "Some of your players have never kicked a ball. Some will cry. Some will score and run straight to their parents. All of that is normal."
+    ]
+   },
+   {
+    "title": "If it’s loud and messy, it’s working.",
+    "lead": "Here’s what a good practice looks like at this age.",
+    "points": [
+     [
+      "Everyone is moving",
+      "If kids are standing around waiting, change the game."
+     ],
+     [
+      "Everyone has a ball",
+      "No lines and no sharing, as much as you can."
+     ],
+     [
+      "You’re playing too",
+      "Be the shark. Be the octopus. Your energy sets theirs."
+     ],
+     [
+      "You stop while they want more",
+      "“Can we play one more?” means you nailed it."
+     ]
+    ]
+   },
+   {
+    "title": "Play, practice, play.",
+    "lead": "About 45 minutes. Every week has it ready for you.",
+    "steps": [
+     [
+      "1",
+      "Play",
+      "A small game as they show up. Let them play."
+     ],
+     [
+      "2",
+      "Practice",
+      "One silly game with a skill hiding in it."
+     ],
+     [
+      "+",
+      "Backup",
+      "They’ll fade fast some days. That’s normal. Just switch."
+     ],
+     [
+      "3",
+      "Play",
+      "Same small game. High fives all around."
+     ]
+    ],
+    "note": "We pick the games. Swap any you don’t like."
+   }
+  ],
+  "first": [
+   "Get there 15 minutes early.",
+   "Put your cones down before the first player shows up.",
+   "Know your main game and your backup. That’s all the prep you need.",
+   "Say hi to the parents. There’s a line for that at the bottom."
+  ],
+  "sideways": [
+   [
+    "Someone’s crying",
+    "Kneel down and talk quietly. Keep the game going so there’s something to come back to. Most kids come back when they’re ready."
+   ],
+   [
+    "Someone ran to their parent",
+    "Normal. Keep playing and let the parent point them back."
+   ],
+   [
+    "Someone won’t join in",
+    "Bring them a ball and play next to them for a minute. Don’t ask what’s wrong in front of everyone."
+   ],
+   [
+    "Nobody’s listening",
+    "Stop explaining. Show it once, then start. They’ll figure it out."
+   ],
+   [
+    "They’re bored already",
+    "Go to the backup now. You don’t have to finish the first game."
+   ],
+   [
+    "It’s total chaos",
+    "Usually that’s fine. If it really falls apart, call “Freeze!”, give one instruction, and go again."
+   ],
+   [
+    "Someone hit their head",
+    "Take them out and get their parent right away. They’re done for the day, even if they say they’re fine. They need a doctor’s OK before they play again.",
+    "serious"
+   ]
+  ],
+  "game": [
+   "Practice is still practice. Don’t save it for drilling positions. There aren’t any.",
+   "Tell them which goal is theirs. Then tell them again.",
+   "Cheer for both teams.",
+   "They’ll all chase the ball in a big bunch. That’s what this age does."
+  ],
+  "guide": [
+   {
+    "id": "players",
+    "title": "Your players",
+    "line": "Who’s in front of you",
+    "points": [
+     [
+      "They’re just starting",
+      "Some have never kicked a ball or been on a team. You get to be the one who shows them the game."
+     ],
+     [
+      "Fun is the point",
+      "If they want to come back next week, you did it right."
+     ],
+     [
+      "The silly games are doing real work",
+      "Hopping, turning, chasing and stopping build balance and coordination. You don’t have to explain that to them. Just play."
+     ],
+     [
+      "They lose interest fast",
+      "That’s how this age works. It isn’t bad behavior, and it isn’t you. Switch games."
+     ]
+    ]
+   },
+   {
+    "id": "words",
+    "title": "Soccer words",
+    "line": "In plain English",
+    "points": [
+     [
+      "Dribble",
+      "Move the ball with your feet, using lots of little kicks."
+     ],
+     [
+      "Touch",
+      "Any time a player’s foot meets the ball. “Small touches” means little kicks."
+     ],
+     [
+      "Shoot",
+      "Kick the ball at the goal."
+     ],
+     [
+      "Toe taps",
+      "Tap the top of the ball, one foot then the other."
+     ],
+     [
+      "Pinnies",
+      "The colored vests that show who’s on which team."
+     ],
+     [
+      "Heads up",
+      "Look around, not just down at the ball."
+     ],
+     [
+      "Small game",
+      "Two teams, two goals, just play. Some coaches call it a scrimmage."
+     ]
+    ]
+   },
+   {
+    "id": "rules",
+    "title": "Game rules",
+    "line": "What to know before your first game",
+    "intro": "How many players and how long you play change from club to club, so ask your club what your rules are. Here’s the usual starting point.",
+    "points": [
+     [
+      "Players",
+      "4 on 4 is common, with no goalkeepers. Ask your club."
+     ],
+     [
+      "Time",
+      "Often four short quarters, 10 minutes at the most, with a 5 minute break between them. Ask your club."
+     ],
+     [
+      "Ball",
+      "Size 3, the small one."
+     ],
+     [
+      "Field",
+      "Small, about 30 by 20 big steps."
+     ],
+     [
+      "Subs",
+      "Any time you want, as often as you want. Try to get everyone in for at least half the game."
+     ],
+     [
+      "Ball goes out",
+      "Put it down where it went out, then kick it in or dribble it in."
+     ],
+     [
+      "Give them room",
+      "The other team backs up about 3 big steps."
+     ],
+     [
+      "No heading",
+      "Not in games, not in practice."
+     ],
+     [
+      "No offside, no penalty kicks",
+      "You don’t need to learn them yet."
+     ],
+     [
+      "Shin guards",
+      "Everyone, every time."
+     ],
+     [
+      "No referee",
+      "The coaches run it from the side."
+     ],
+     [
+      "Score",
+      "Nobody writes it down. The kids will tell you anyway."
+     ]
+    ]
+   },
+   {
+    "id": "sideways",
+    "title": "When things go sideways",
+    "line": "Crying, wandering, total chaos"
+   },
+   {
+    "id": "head",
+    "title": "If someone hits their head",
+    "line": "What to do, and when to call 911",
+    "serious": true,
+    "steps": [
+     "Take them out right away. They’re done for the day, even if they say they’re fine.",
+     "Don’t try to judge how bad it is. Tell their parent what happened.",
+     "Keep an adult with them. Don’t leave them alone.",
+     "They need an OK from a doctor or other health care professional before they play again."
+    ],
+    "call": [
+     "passed out, even for a second",
+     "are very sleepy or won’t wake up",
+     "have a seizure",
+     "keep throwing up",
+     "have a bad headache or one that’s getting worse",
+     "are having trouble breathing"
+    ]
+   },
+   {
+    "id": "parents",
+    "title": "A word for parents",
+    "line": "What to say before practice"
+   },
+   {
+    "id": "welcome",
+    "title": "The welcome",
+    "line": "The three screens from your first day"
+   }
+  ],
+  "per_week": 1,
+  "length": 45,
+  "backup": true,
+  "slots": [
+   [
+    "practice_a",
+    "Practice",
+    15
+   ],
+   [
+    "practice_b",
+    "Practice",
+    10
+   ]
+  ],
+  "order": {
+   "6": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    8
+   ],
+   "7": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8
+   ],
+   "9": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    8
+   ],
+   "10": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10,
+    8
+   ],
+   "11": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10,
+    11,
+    8
+   ],
+   "12": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10,
+    11,
+    8,
+    8
+   ]
+  },
+  "weeks": [
+   {
+    "week": 1,
+    "focus": "Moving with the ball",
+    "block": "ball",
+    "skills": [
+     "u6-b1-controlling-intro",
+     "u6-b1-driving-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "red-light-green-light",
+       "note": "Go on green, slow on yellow, stop on red"
+      },
+      "b": {
+       "slug": "copycats",
+       "note": "Do what the coach does with the ball"
+      }
+     }
+    ],
+    "why": "Help players take the ball with them and stop it when you call.",
+    "ask": "Did your players keep the ball close?",
+    "idea": "keeping the ball close to their feet"
+   },
+   {
+    "week": 2,
+    "focus": "Dodging",
+    "block": "ball",
+    "skills": [
+     "u6-b1-dribbling-intro",
+     "u6-b1-protecting-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "sharks-and-minnows",
+       "note": "Dribble across the ocean without losing your ball"
+      },
+      "b": {
+       "slug": "octopus",
+       "note": "Dribble anywhere and dodge the octopus"
+      }
+     }
+    ],
+    "why": "Help players change direction when someone gets close.",
+    "ask": "Did your players change direction to get away?",
+    "idea": "changing direction when someone gets close"
+   },
+   {
+    "week": 3,
+    "focus": "Heads up",
+    "block": "ball",
+    "skills": [
+     "u6-b1-perception-preparation-intro",
+     "u6-b1-dribbling-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "101-dalmatians",
+       "note": "Score through the triangles. Can we get to 101?"
+      },
+      "b": {
+       "slug": "wreck-it-ralph",
+       "note": "Score in any corner before your ball gets knocked away"
+      }
+     }
+    ],
+    "why": "Counting and scoring get players looking up for the next target.",
+    "ask": "Did your players look up to find the next target?",
+    "idea": "looking up to find the next target"
+   },
+   {
+    "week": 4,
+    "focus": "Turning away",
+    "block": "ball",
+    "skills": [
+     "u6-b1-protecting-intro",
+     "u6-b1-moving-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "dinosaur-tag",
+       "note": "Dribble around your triangle and get away from the dinosaur"
+      },
+      "b": {
+       "slug": "kangaroo-jacks",
+       "note": "Dribble past the hopping kangaroos"
+      }
+     }
+    ],
+    "why": "Help players turn the ball away from someone chasing them.",
+    "ask": "Did your players turn away from the chaser?",
+    "idea": "turning the ball away from the chaser"
+   },
+   {
+    "week": 5,
+    "focus": "Finding the goal",
+    "block": "ball",
+    "skills": [
+     "u6-b1-shooting-intro",
+     "u6-b1-perception-preparation-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "shooting-gallery",
+       "note": "Find an open goal, shoot, get your ball and go again"
+      },
+      "b": {
+       "slug": "feed-the-monster",
+       "note": "Dribble close and shoot to feed the hungry monster"
+      }
+     }
+    ],
+    "why": "Dribbling has a point: find a goal and score.",
+    "ask": "Did your players look for a goal and shoot?",
+    "idea": "finding a goal and shooting"
+   },
+   {
+    "week": 6,
+    "focus": "Silly games, real skills",
+    "block": "ball",
+    "skills": [
+     "u6-b1-controlling-intro",
+     "u6-b1-moving-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "mosquitoes",
+       "note": "Dribble close, then tag a camper with your ball"
+      },
+      "b": {
+       "slug": "bunny-trail",
+       "note": "Dribble to the next cone, then hop to the one after"
+      }
+     }
+    ],
+    "why": "Keep it silly while players learn to get close before they kick.",
+    "ask": "Did your players keep the ball close before they kicked it?",
+    "idea": "keeping the ball close before they kick it"
+   },
+   {
+    "week": 7,
+    "focus": "Favorites",
+    "block": "ball",
+    "skills": [
+     "u6-b1-dribbling-intro",
+     "u6-b1-controlling-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "101-dalmatians",
+       "note": "Beat our team score from last time"
+      },
+      "b": {
+       "slug": "red-light-green-light",
+       "note": "You know this one. Let them make up a new color"
+      }
+     }
+    ],
+    "why": "Go back to the games they love, so they can feel how much better they are.",
+    "ask": "Did your players remember how to play?",
+    "idea": "remembering the games and playing with confidence"
+   },
+   {
+    "week": 8,
+    "focus": "Coach’s choice",
+    "block": "ball",
+    "skills": [],
+    "coach_choice": true,
+    "why": "Run what your group loves most.",
+    "ask": "Did your players have fun?",
+    "idea": "playing with confidence"
+   },
+   {
+    "week": 9,
+    "focus": "More goals",
+    "block": "ball",
+    "skills": [
+     "u6-b1-shooting-intro",
+     "u6-b1-dribbling-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "feed-the-monster",
+       "note": "Dribble close and shoot to feed the hungry monster"
+      },
+      "b": {
+       "slug": "shooting-gallery",
+       "note": "Find an open goal, shoot, get your ball and go again"
+      }
+     }
+    ],
+    "why": "Get close, then shoot. Lots of goals for everyone.",
+    "ask": "Did your players get close before they shot?",
+    "idea": "getting close before they shoot"
+   },
+   {
+    "week": 10,
+    "focus": "Story time",
+    "block": "ball",
+    "skills": [
+     "u6-b1-dribbling-intro",
+     "u6-b1-moving-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "bear-hunt",
+       "note": "Dribble through the story, find the bear, race home"
+      },
+      "b": {
+       "slug": "duck-parade",
+       "note": "Follow the mama duck with your ball. Quack!"
+      }
+     }
+    ],
+    "why": "A story gives players a reason to go slow, go fast and turn.",
+    "ask": "Did your players change speed with the story?",
+    "idea": "going slow and fast with the ball"
+   },
+   {
+    "week": 11,
+    "focus": "Kick it!",
+    "block": "ball",
+    "skills": [
+     "u6-b1-controlling-intro",
+     "u6-b1-shooting-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "clean-your-room",
+       "note": "Kick every ball out of your room and into theirs"
+      },
+      "b": {
+       "slug": "copycats",
+       "note": "Do what the coach does with the ball"
+      }
+     }
+    ],
+    "why": "Lots of kicks, so kicking a ball starts to feel easy.",
+    "ask": "Did your players keep running to the next ball?",
+    "idea": "running to the next ball after they kick"
+   }
+  ],
+  "opening": {
+   "name": "Free play",
+   "minutes": 10,
+   "line": "Small game on a small field. Just play",
+   "diagram": "diagrams/u6-small-game.png",
+   "setup": [
+    "Mark a small field with cones, about 20 by 15 big steps. Smaller is better.",
+    "A pop-up goal or two cones at each end. No goalkeepers.",
+    "Two teams. Start with whoever is there and add players as they show up."
+   ],
+   "text": "Put a ball down and let them play. Kick it back in when it goes out. After a goal, start again right away.",
+   "say": "Go score a goal!",
+   "watch": "Every player moving and near the ball. If someone is standing still, make the field smaller."
+  },
+  "closing": {
+   "name": "Small game",
+   "minutes": 10,
+   "line": "Same game as the start. Stop while they still want more",
+   "diagram": "diagrams/u6-small-game.png",
+   "text": "The same small game you started with, same teams or new ones. Let it run. Celebrate every goal. Stop while they still want more, then high fives all around.",
+   "ask": "What was your favorite part of today?",
+   "say": "Show me your favorite moves!"
+  },
+  "parents": {
+   "intro": "Before practice, tell parents:",
+   "ball": "These games look silly on purpose. They build balance, confidence and love for the ball. Cheer loudly and let them figure it out. If your player runs to you, point them back to the field with a smile."
+  },
+  "cards": {
+   "red-light-green-light": {
+    "diagram": "diagrams/u6-red-light-green-light.png?v=2",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Every player has a ball and lines up along one end.",
+     "You stand at the other end and call the colors."
+    ],
+    "play": [
+     "Players move the ball with lots of little kicks. That’s all dribbling is.",
+     "Green light: dribble fast toward the other side.",
+     "Yellow light: go slow with tiny kicks.",
+     "Red light: stop the ball with a foot on top.",
+     "When everyone is across, turn around and go again.",
+     "After a few trips, let players make up a new color and a move for it."
+    ],
+    "say": "Ball close! Can you stop it on red?",
+    "watch": "Players stopping the ball with the bottom of their foot.",
+    "adjust": [
+     "Too hard? Call only green and red.",
+     "Too easy? Call the colors faster."
+    ]
+   },
+   "101-dalmatians": {
+    "gear": {
+     "cones": 4,
+     "more": 3,
+     "per": "each player"
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Inside it, make small triangles out of 3 cones each, about 2 big steps wide. One triangle for each player.",
+     "Every player has a ball."
+    ],
+    "play": [
+     "Dribble through a triangle: 1 point. Then find a different one.",
+     "Players shout their score. Add them all up and try to get to 101.",
+     "You walk around and gently kick balls away."
+    ],
+    "say": "Count out loud! Can we get to 101 together?",
+    "watch": "Players looking up to find the next triangle.",
+    "adjust": [
+     "Too hard? Make the triangles bigger, or stop kicking balls away.",
+     "Too easy? Use fewer triangles."
+    ]
+   },
+   "sharks-and-minnows": {
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps. Call it the ocean.",
+     "Every player has a ball and lines up along one end. They’re the minnows (little fish).",
+     "You are the shark, in the middle."
+    ],
+    "play": [
+     "Call “Swim!” Everyone dribbles to the other side.",
+     "The shark tries to gently kick balls away. If yours goes, you become a shark too.",
+     "Play until everyone is a shark. Then start again."
+    ],
+    "say": "Dodge the shark! Where is the open space?",
+    "watch": "Players changing direction when a shark gets close.",
+    "adjust": [
+     "Too hard? The sharks can only walk.",
+     "Too easy? Start with two sharks."
+    ]
+   },
+   "octopus": {
+    "gear": {
+     "cones": 4,
+     "also": "Pool noodles for the octopus, if you have them"
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps. Call it the ocean.",
+     "Every player has a ball. Spread out.",
+     "You are the octopus. Pool noodles make great arms."
+    ],
+    "play": [
+     "Players dribble anywhere they want. You chase them and tag with your hands or noodles.",
+     "If you get tagged, do 10 toe taps (tap the top of the ball, one foot then the other). Then you’re back in."
+    ],
+    "say": "Here comes the octopus! Which way will you go?",
+    "watch": "Little kicks to dodge and bigger kicks to get away.",
+    "adjust": [
+     "Too hard? Move in slow motion.",
+     "Too easy? Pick a player to be a second octopus."
+    ]
+   },
+   "wreck-it-ralph": {
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Make a goal in each corner out of 2 cones.",
+     "Every player has a ball. You are the Goal Wrecker."
+    ],
+    "play": [
+     "Dribble through any corner goal: 1 point.",
+     "The Goal Wrecker tries to gently kick balls away.",
+     "If yours gets kicked away, do 10 toe taps (tap the top of the ball, one foot then the other) and come back in.",
+     "Play for a minute, rest, then try to beat your score."
+    ],
+    "say": "Find an open goal! Where isn’t the Wrecker?",
+    "watch": "Players looking for a goal before they dribble to it.",
+    "adjust": [
+     "Too hard? Make the goals wider.",
+     "Too easy? No scoring in the same corner twice in a row."
+    ]
+   },
+   "dinosaur-tag": {
+    "gear": {
+     "cones": 0,
+     "more": 3,
+     "per": "every pair"
+    },
+    "setup": [
+     "Put players in pairs. Every player has a ball. Odd number? You play too.",
+     "Each pair makes a triangle with 3 cones, about 5 big steps apart.",
+     "One player is the dinosaur. The other is the park ranger."
+    ],
+    "play": [
+     "The dinosaur chases the ranger around the outside of the triangle. Both dribble.",
+     "The ranger can turn around and go the other way any time.",
+     "Swap jobs after a tag, or after a minute."
+    ],
+    "say": "Turn away from the dinosaur!",
+    "watch": "Players turning around with the ball instead of running past it.",
+    "adjust": [
+     "Too hard? The dinosaur chases without a ball, walking.",
+     "Too easy? Make the triangle smaller."
+    ]
+   },
+   "kangaroo-jacks": {
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 15 big steps.",
+     "One or two players are kangaroos, in the middle. No ball for them.",
+     "Everyone else has a ball and lines up along one end."
+    ],
+    "play": [
+     "Call “Go!” Everyone dribbles to the other side.",
+     "Kangaroos hop everywhere and try to tag people. If you get tagged, leave your ball at the side and hop too.",
+     "After a minute or so, rest and start again with new kangaroos."
+    ],
+    "say": "Hop, kangaroos! Can you dribble around them?",
+    "watch": "Hopping on two feet. They’ll fall over and laugh, and that’s great.",
+    "adjust": [
+     "Too hard for the dribblers? Use one kangaroo.",
+     "Too easy? Make the space skinnier."
+    ]
+   },
+   "shooting-gallery": {
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 20 big steps.",
+     "Make a goal in the middle of each side out of 2 cones. 4 goals.",
+     "Every player has a ball."
+    ],
+    "play": [
+     "Dribble around and shoot at any goal.",
+     "Get your ball and go again. No lines, no waiting.",
+     "How many different goals can you score on in a minute?"
+    ],
+    "say": "Find an open goal and shoot!",
+    "watch": "Players looking up for a goal, then kicking it.",
+    "adjust": [
+     "Too hard? Make the goals wider.",
+     "Too easy? Shoot from farther back."
+    ]
+   },
+   "mosquitoes": {
+    "diagram": "diagrams/u6-mosquitoes.png?v=2",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 15 by 15 big steps.",
+     "Half the players are mosquitoes with a ball.",
+     "The other half are campers with no ball."
+    ],
+    "play": [
+     "Campers walk around the space and try not to get stung.",
+     "Mosquitoes dribble close, then kick the ball softly at a camper’s feet.",
+     "Below the knee only. When you hit a camper, swap jobs."
+    ],
+    "say": "Buzz! How close can you get before you kick?",
+    "watch": "Players dribbling close instead of kicking from far away.",
+    "adjust": [
+     "Too hard? Campers freeze like statues.",
+     "Balls flying too high? Make the space smaller, or switch games.",
+     "Too easy? The campers can run instead of walk."
+    ]
+   },
+   "bunny-trail": {
+    "gear": {
+     "cones": 0,
+     "more": 1,
+     "per": "each player"
+    },
+    "setup": [
+     "Make a big circle of cones, one for each player, about 2 big steps apart.",
+     "Every player stands at a cone with a ball."
+    ],
+    "play": [
+     "Call “Dribble!” Everyone dribbles to the next cone, all going the same way.",
+     "Call “Hop!” Everyone picks up their ball and hops to the next cone.",
+     "Keep switching. No more than three hops in a row."
+    ],
+    "say": "Can you hop like a bunny?",
+    "watch": "Players landing on two feet without falling over.",
+    "adjust": [
+     "Too hard? Step or skip instead of hopping.",
+     "Too easy? Go the other way around the circle."
+    ]
+   },
+   "snake": {
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 20 big steps.",
+     "One player is the head of the snake, with no ball.",
+     "Everyone else has a ball."
+    ],
+    "play": [
+     "Players dribble anywhere. The snake tries to tag them.",
+     "If you’re tagged, leave your ball at the side and hold on to the back of the snake.",
+     "The snake has to stay together. Play until everyone is in it."
+    ],
+    "say": "Hisss! Where is there no snake?",
+    "watch": "Players looking up to stay away from the snake.",
+    "adjust": [
+     "Too hard? The snake walks.",
+     "Too easy? Start with two snakes."
+    ]
+   },
+   "feed-the-monster": {
+    "diagram": "diagrams/u6-feed-the-monster.png",
+    "gear": {
+     "cones": 6
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 15 big steps.",
+     "Make one big goal at one end out of 2 cones, about 5 big steps wide. That’s the monster’s mouth.",
+     "You are the monster. Stand behind the goal.",
+     "Every player has a ball and starts at the other end."
+    ],
+    "play": [
+     "Everyone dribbles close, then shoots into the mouth. No lines, no waiting.",
+     "Gobble, chew and burp for every goal. Roll the balls back out to the side.",
+     "Players get a ball, dribble back to the start and go again.",
+     "Count the bites out loud. Is the monster full at 20?"
+    ],
+    "say": "I’m still hungry! Who has my dinner?",
+    "watch": "Players getting close before they shoot.",
+    "adjust": [
+     "Too hard? Make the mouth wider.",
+     "Too easy? The monster closes half its mouth. Move one cone in."
+    ]
+   },
+   "clean-your-room": {
+    "diagram": "diagrams/u6-clean-your-room.png",
+    "gear": {
+     "cones": 9
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 16 big steps.",
+     "Put a line of cones across the middle. Each half is a bedroom.",
+     "Make two teams, one in each room. Spread all the balls around both rooms."
+    ],
+    "play": [
+     "Call “Clean your room!” Everyone kicks balls into the other room.",
+     "Stay in your own room. Kick along the ground.",
+     "After a minute, call “Freeze!” Count the balls. The room with fewer balls wins.",
+     "Mess it all up and play again."
+    ],
+    "say": "This room is a mess! Find another ball!",
+    "watch": "Players running to the next ball right after they kick.",
+    "adjust": [
+     "Balls flying too high? Dribble up to the middle line first, then kick softly.",
+     "Too easy? Stop each ball with a foot before you kick it."
+    ]
+   },
+   "duck-parade": {
+    "diagram": "diagrams/u6-duck-parade.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Every player has a ball and lines up behind you. You are the mama duck, with a ball too.",
+     "More than 5 ducks? Make two parades and let a player lead one."
+    ],
+    "play": [
+     "Dribble slowly around the space. The ducklings follow, one behind the other.",
+     "Turn, wiggle, speed up, slow down. Quack a lot.",
+     "Call “Pond!” Everyone stops their ball with a foot on top.",
+     "After a minute, pick a new mama duck. Give everyone a turn."
+    ],
+    "say": "Stay with your mama! Where is she going?",
+    "watch": "Players looking up at the duck in front.",
+    "adjust": [
+     "Too hard? Walk, and make big wide turns.",
+     "Too easy? Turn more often and change speed.",
+     "Not into ducks? Call it Follow the Leader."
+    ]
+   },
+   "copycats": {
+    "diagram": "diagrams/u6-copycats.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 17 big steps.",
+     "Every player has a ball. Spread out, facing you.",
+     "You have a ball too."
+    ],
+    "play": [
+     "Do something with your ball. Everyone copies it.",
+     "Toe taps: tap the top of the ball, one foot then the other.",
+     "Or stop the ball with your foot, walk in a circle around it, sit on it, or dribble to a new spot.",
+     "Change every 10 seconds or so. Silly beats fancy.",
+     "Then let players take turns being the leader."
+    ],
+    "say": "Can you do this one? Now who has a move for us?",
+    "watch": "Players trying the move, even if it goes wrong.",
+    "adjust": [
+     "Too hard? Do one move for longer, and go slower.",
+     "Too easy? Put two moves together."
+    ]
+   },
+   "bear-hunt": {
+    "diagram": "diagrams/u6-bear-hunt.png",
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 20 big steps. One end is home.",
+     "Scatter 6 cones near the middle. Those are the trees.",
+     "Make a cave at the other end out of 2 cones. Everything else is pretend.",
+     "Every player has a ball and starts at home with you."
+    ],
+    "play": [
+     "Tell the story and lead the way. Everyone dribbles with you.",
+     "Long grass: tiny kicks, so the ball stays close.",
+     "River: one bigger kick to splash across, then run after it.",
+     "Mud: go slow, like your shoes are stuck.",
+     "Forest: dribble around the trees.",
+     "Cave: tiptoe in and stop your ball with a foot. Shhh.",
+     "“It’s a bear!” Everyone dribbles home as fast as they can."
+    ],
+    "say": "Shhh. What’s in the cave?",
+    "watch": "Players going slow and fast to match the story.",
+    "adjust": [
+     "Too hard? Skip the trees.",
+     "Too easy? The bear chases them home, or a player gets to be the bear."
+    ]
+   }
+  }
  }
 }

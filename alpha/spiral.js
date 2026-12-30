@@ -11,14 +11,18 @@ const actBlockName = k => k === 'flex' ? 'Any block' : BLOCKS[k];
 const ACTIVITY_BLOCKS = Object.keys(BLOCKS).filter(k => k !== 'specialty').map(k => [k, actBlockName(k)]);
 // Skill areas per block (the standards' area names, the same at every age). Activities are tagged with these.
 const SKILL_AREAS = {
+  warmup: ['Moving'],
   ball: ['Perception & Preparation', 'Controlling', 'Protecting', 'Driving', 'Dribbling', 'Passing', 'Shooting', 'Decision-Making'],
   teammates: ['Supporting', 'Technique for Combination Play', 'Decision-Making', 'Perception & Preparation', 'Passing & Movement'],
   defending: ['Perception & Preparation', 'Covering', 'Shape & Line Management', 'Defensive Decision-Making', 'Denying the Finish'],
   game: ['Perception & Awareness', 'Reaction & Speed', 'Decision-Making'],
   moment: ['Recognizing the Moment', 'Executing Final Actions', 'Composure & Ownership', 'Preparation & Body Shape'] };
 // What a practice can be: the five blocks, Flex or a Scrimmage. Warm-up is only a library category.
-// Blocks come online with age: U11-U12 plays B1 to B4. An age not listed here has all five.
-const AGE_BLOCKS = { u11: ['ball', 'teammates', 'defending', 'game'], u12: ['ball', 'teammates', 'defending', 'game'] };
+// Blocks come online with age: U6 plays B1, U7-U8 B1 and B2, U9-U10 B1 to B3, U11-U12 B1 to B4. An age not listed here has all five.
+const AGE_BLOCKS = { u6: ['ball'],
+  u7: ['ball', 'teammates'], u8: ['ball', 'teammates'],
+  u9: ['ball', 'teammates', 'defending'], u10: ['ball', 'teammates', 'defending'],
+  u11: ['ball', 'teammates', 'defending', 'game'], u12: ['ball', 'teammates', 'defending', 'game'] };
 const ageHasBlock = (age, b) => !isBlock(b) || !AGE_BLOCKS[(age || '').toLowerCase()] || AGE_BLOCKS[(age || '').toLowerCase()].includes(b);
 // A season mix without the blocks this age doesn't have yet.
 const ageMix = (age, mix) => Object.fromEntries(Object.entries(mix).filter(([k]) => ageHasBlock(age, k)));
