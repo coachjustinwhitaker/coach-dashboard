@@ -1251,15 +1251,15 @@
     "setup": [
      "Mark a space with cones, about 25 by 20 big steps.",
      "Make a goal in each corner out of 2 cones.",
-     "Every player has a ball. You are Wreck-It Ralph."
+     "Every player has a ball. You are the Goal Wrecker."
     ],
     "play": [
      "Dribble through any corner goal: 1 point.",
-     "Ralph tries to gently kick balls away.",
+     "The Goal Wrecker tries to gently kick balls away.",
      "If yours gets kicked away, do 10 toe taps (tap the top of the ball, one foot then the other) and come back in.",
      "Play for a minute, rest, then try to beat your score."
     ],
-    "say": "Find an open goal! Where isn’t Ralph?",
+    "say": "Find an open goal! Where isn’t the Wrecker?",
     "watch": "Players looking for a goal before they dribble to it.",
     "adjust": [
      "Too hard? Make the goals wider.",
