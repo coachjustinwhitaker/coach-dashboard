@@ -225,9 +225,30 @@ with sync_playwright() as p:
         check(page, errors, f'{width} U6 sideways')
         shot(page, 'u6-sideways')
         page.click('.ess-sideways > summary')
-        page.click('text=See the welcome again')
-        page.wait_for_selector('.ess-welcome')
-        page.click('text=Back to my season')
+        page.click('text=Coach guide')
+        page.wait_for_selector('.ess-guide')
+        shot(page, 'u6-guide')
+        for n in range(page.locator('.ess-guide .card').count()):
+            page.click(f'.ess-guide .card >> nth={n}')
+            page.wait_for_selector('.ess-welcome' if n == 6 else '.ess-back:has-text("Coach guide")')
+            check(page, errors, f'{width} U6 guide {n + 1}')
+            shot(page, f'u6-guide-{n + 1}')
+            page.click('text=Back to the Guide' if n == 6 else '.ess-back')
+            page.wait_for_selector('.ess-guide')
+        page.click('.ess-guide .card >> nth=2')
+        page.wait_for_selector('.ess-points')
+        page.go_back()
+        page.wait_for_selector('.ess-guide')
+        page.go_back()
+        page.wait_for_selector('.ess-card')
+        page.click('text=Send feedback')
+        page.wait_for_selector('.fb-box')
+        page.fill('.fb-box textarea', 'Test note')
+        page.click('.fb-box button:has-text("Send")')
+        page.wait_for_timeout(150)
+        if not page.evaluate('(window.mockWrites || []).some(w => w[0] === "app_feedback" && [].concat(w[2])[0].screen === "essentials")'):
+            failures.append(f'{width} U6: feedback not sent')
+        page.wait_for_selector('.fb-box', state='detached')
         page.wait_for_selector('.ess-card')
         swapped = page.evaluate('''c => essNeeds(c, [
           { slot: 'practice_a', activities: { slug: 'sharks-and-minnows' } }, { slot: 'practice_b', activities: { slug: 'wreck-it-ralph' } }])''', u6)
@@ -250,7 +271,7 @@ with sync_playwright() as p:
         page.evaluate('closeSheet()')
         page.click('[aria-label="Week after"]')
         page.wait_for_timeout(150)
-        if page.locator('.ess-first').count() or page.locator('.ess-sideways').count() > 1:
+        if 'First game coming up?' not in page.inner_text('.ess-first') or page.locator('.ess-first').count() != 1 or page.locator('.ess-sideways').count() > 1:
             failures.append(f'{width} U6: first practice card past week 1')
         if 'Week 2 of 8' not in page.inner_text('.ess-hero') or 'Dodging' not in page.inner_text('.ess-hero'):
             failures.append(f'{width} U6 week 2: ' + page.inner_text('.ess-hero'))

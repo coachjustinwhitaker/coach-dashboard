@@ -21,9 +21,15 @@ function essGuard() {
   if (ess.guarded || !history.state) return;
   try { history.pushState({ ...history.state }, ''); ess.guarded = true; } catch (e) { /* Safari limit */ }
 }
-window.addEventListener('popstate', () => { ess.guarded = false; });
+window.addEventListener('popstate', () => {
+  ess.guarded = false;
+  if (!ess.guide || fbox.box || fbox.ignoreBack) return; // Back only closed the feedback box
+  ess.guide = ess.guide === 'list' ? null : 'list'; // a page goes back to the list, the list to this week
+  if (ess.guide) essGuard();
+  render().then(() => window.scrollTo(0, 0)); // history.js has already started drawing the page just left
+});
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=13').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=14').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -44,12 +50,12 @@ async function essentialsScreen(stale) {
   if (!content) body = [h('p', { class: 'card' }, 'Essentials is set up for U6 and U10 so far.')];
   else {
     const [season] = await q(db.from('seasons').select('*').eq('team_id', state.teamId).order('starts_on', { ascending: false }).limit(1));
-    body = season && ess.replay && content.welcome ? [essWelcome(content)] : season ? await essWeek(content, season) : essSetup(content);
+    body = season && ess.guide && content.guide ? essGuide(content) : season ? await essWeek(content, season) : essSetup(content);
   }
   await splashDone;
   if (stale()) return;
   const picker = state.teams.length > 1 && h('select', { 'aria-label': 'Team', onchange: e => {
-      state.teamId = e.target.value; state.teamPicked = true; ess.week = ess.step = null; ess.day = 0; render(); } },
+      state.teamId = e.target.value; state.teamPicked = true; ess.week = ess.step = ess.guide = null; ess.day = 0; render(); } },
     state.teams.map(t => h('option', { value: t.id, selected: t.id === state.teamId }, t.name)));
   root.replaceChildren(h('main', { class: 'ess' },
     h('header', { class: 'ess-top' },
@@ -74,7 +80,8 @@ const essColor = w => 'ess-' + (w.coach_choice ? 'yours' : w.block);
 // The words are in the content file, so an age without them goes straight to setup.
 function essWelcome(content) {
   const box = h('div', { class: 'ess-welcome' }), pages = content.welcome;
-  const setup = () => { ess.replay = false; ess.welcomed = state.teamId; window.scrollTo(0, 0); render(); };
+  const again = !!ess.guide; // opened from the Guide, with a season already going
+  const setup = () => { if (again) return essOpenGuide('list'); ess.welcomed = state.teamId; window.scrollTo(0, 0); render(); };
   const show = (n, moved = true) => {
     const p = pages[n], last = n === pages.length - 1;
     const title = h('h1', { tabindex: '-1' }, p.title);
@@ -88,12 +95,30 @@ function essWelcome(content) {
         h('span', { class: 'ess-num' }, no), h('div', {}, h('h2', {}, a), h('p', { class: 'muted' }, b))))),
       p.note && h('p', {}, p.note),
       h('div', { class: 'ess-next' }, n > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => show(n - 1) }, 'Back'),
-        h('button', { type: 'button', class: 'primary', onclick: () => last ? setup() : show(n + 1) }, last ? (ess.replay ? 'Back to my season' : 'Set up my season') : 'Next')),
-      n === 0 && h('button', { type: 'button', class: 'link', onclick: setup }, ess.replay ? 'Back to my season' : 'Skip to setup')].filter(Boolean));
+        h('button', { type: 'button', class: 'primary', onclick: () => last ? setup() : show(n + 1) }, last ? (again ? 'Back to the Guide' : 'Set up my season') : 'Next')),
+      n === 0 && h('button', { type: 'button', class: 'link', onclick: setup }, again ? 'Back to the Guide' : 'Skip to setup')].filter(Boolean));
     if (moved) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
   };
   show(0, false);
   return box;
+}
+
+// ---- the Guide: short pages for a coach who wants to know more. The words are in the content file. ----
+function essOpenGuide(page) { ess.guide = page; if (page) essGuard(); window.scrollTo(0, 0); render(); }
+function essGuide(content) {
+  const page = content.guide.find(p => p.id === ess.guide);
+  const back = (to, words) => h('button', { type: 'button', class: 'link ess-back', onclick: () => essOpenGuide(to) }, words);
+  if (!page) return [back(null, '‹ This week'), h('h1', {}, 'Coach guide'), h('p', { class: 'muted' }, 'Short pages, whenever you want them.'),
+    h('div', { class: 'ess-guide' }, content.guide.map(p => h('button', { type: 'button', class: 'card', onclick: () => essOpenGuide(p.id) }, h('strong', {}, p.title), h('span', { class: 'muted' }, p.line))))];
+  if (page.id === 'welcome') return [essWelcome(content)];
+  const parent = content.parents.ball;
+  const points = page.id === 'sideways' ? content.sideways : page.points;
+  return [back('list', '‹ Coach guide'), h('h1', {}, page.title),
+    page.intro && h('p', {}, page.intro),
+    page.id === 'parents' && [h('p', {}, content.parents.intro), h('div', { class: 'card ess-say' }, h('p', {}, '“' + parent + '”'))],
+    points && h('div', { class: 'ess-points' }, points.map(([a, b, serious]) => h('div', {}, h('h2', { class: serious ? 'ess-serious' : '' }, a), h('p', {}, b)))),
+    page.steps && h('ol', { class: 'ess-list' }, page.steps.map(x => h('li', {}, x))),
+    page.call && h('div', { class: 'card ess-call' }, h('h2', { class: 'ess-serious' }, 'Call 911 if they:'), h('ul', { class: 'ess-list' }, page.call.map(x => h('li', {}, x))))].flat().filter(Boolean);
 }
 
 // Short answers for the hard moments, one tap away on every practice.
@@ -229,6 +254,8 @@ async function essWeek(content, season) {
     })),
     time && h('p', { class: 'muted' }, time + ' · about ' + (content.length || 75) + ' minutes'),
     ess.week === 0 && content.first && h('div', { class: 'card ess-first' }, h('h2', {}, 'Before your first practice'), h('ul', {}, content.first.map(x => h('li', {}, x)))),
+    ess.week === 1 && content.game && h('div', { class: 'card ess-first' }, h('h2', {}, 'First game coming up?'), h('ul', {}, content.game.map(x => h('li', {}, x))),
+      h('button', { type: 'button', class: 'secondary', onclick: () => essOpenGuide('rules') }, 'See the game rules')),
     steps.length > 0 && needs.length > 0 && h('div', { class: 'card ess-needs' }, h('div', { class: 'eyebrow' }, 'What you’ll need'), h('ul', {}, needs.map(x => h('li', {}, x)))),
     list.box,
     !items.length && essChoose(content, session),
@@ -236,7 +263,8 @@ async function essWeek(content, season) {
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
       h('button', { type: 'button', class: 'secondary', disabled: !items.length, onclick: () => essPrint(content, w, session, items, time) }, 'Print')),
-    content.welcome && h('p', { class: 'ess-again' }, h('button', { type: 'button', class: 'link', onclick: () => { ess.replay = true; window.scrollTo(0, 0); render(); } }, 'See the welcome again')),
+    h('p', { class: 'ess-again' }, content.guide && h('button', { type: 'button', class: 'link', onclick: () => essOpenGuide('list') }, 'Coach guide'),
+      h('button', { type: 'button', class: 'link', 'aria-haspopup': 'dialog', onclick: () => openFeedback() }, 'Send feedback')),
     ahead && h('div', { class: 'ess-off' },
       h('button', { type: 'button', class: 'link', onclick: () => shift(7, 'No practice this week? This week and everything after moves back 7 days.', 'Moved back a week.') }, 'No practice this week'),
       hadWeekOff && h('button', { type: 'button', class: 'link', onclick: () => shift(-7, 'Bring this week and everything after 7 days earlier?', 'Moved a week earlier.') }, 'Undo the week off'))];

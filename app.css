@@ -1479,7 +1479,13 @@ body.loading::before{content:'';position:fixed;top:0;left:0;height:3px;width:40%
 .ess-sideways>div{margin:0 16px;padding:12px 0;border-top:1px solid var(--line)}.ess-sideways>summary+div{border-top:0}
 .ess-sideways h3{margin:0;font-size:18px}.ess-sideways p{margin:4px 0 0}.ess-sideways .ess-serious{color:var(--danger)}
 @media print{.ess-sideways,.ess-first,.ess-again{display:none}}
-.ess-again{margin:4px 0}
+.ess-again{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0}
+.ess-back{padding:6px 0;min-height:44px}.ess-guide{margin-top:14px}
+.ess-guide .card{display:block;width:100%;min-height:64px;text-align:left;font:inherit;color:var(--navy);cursor:pointer}
+.ess-guide strong,.ess-guide span{display:block}.ess-guide strong{font-size:18px}
+.ess-points{margin-top:14px}.ess-points p{margin:0}.ess-serious{color:var(--danger)}
+.ess-list{padding-left:24px;font-size:17px;line-height:1.45}.ess-list li{margin:10px 0}.ess-call{border:2px solid var(--danger)}.ess-call .ess-list{margin:0}
+.ess-first button{margin-top:12px;width:100%}
 .ess-thanks{background:var(--gold-soft);text-align:center;padding:24px 16px}
 .ess-thanks h2{margin:0}
 .ess-thanks p{font-size:18px;margin:8px 0 0}

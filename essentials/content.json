@@ -786,9 +786,166 @@
    ],
    [
     "Someone hit their head",
-    "Take them out and get their parent right away. They’re done playing for the day, even if they say they’re fine.",
+    "Take them out and get their parent right away. They’re done for the day, even if they say they’re fine. They need a doctor’s OK before they play again.",
     "serious"
    ]
+  ],
+  "game": [
+   "Practice is still practice. Don’t save it for drilling positions. There aren’t any.",
+   "Tell them which goal is theirs. Then tell them again.",
+   "Cheer for both teams.",
+   "They’ll all chase the ball in a big bunch. That’s what this age does."
+  ],
+  "guide": [
+   {
+    "id": "players",
+    "title": "Your players",
+    "line": "Who’s in front of you",
+    "points": [
+     [
+      "They’re just starting",
+      "Some have never kicked a ball or been on a team. You get to be the one who shows them the game."
+     ],
+     [
+      "Fun is the point",
+      "If they want to come back next week, you did it right."
+     ],
+     [
+      "The silly games are doing real work",
+      "Hopping, turning, chasing and stopping build balance and coordination. You don’t have to explain that to them. Just play."
+     ],
+     [
+      "They lose interest fast",
+      "That’s how this age works. It isn’t bad behavior, and it isn’t you. Switch games."
+     ]
+    ]
+   },
+   {
+    "id": "words",
+    "title": "Soccer words",
+    "line": "In plain English",
+    "points": [
+     [
+      "Dribble",
+      "Move the ball with your feet, using lots of little kicks."
+     ],
+     [
+      "Touch",
+      "Any time a player’s foot meets the ball. “Small touches” means little kicks."
+     ],
+     [
+      "Shoot",
+      "Kick the ball at the goal."
+     ],
+     [
+      "Toe taps",
+      "Tap the top of the ball, one foot then the other."
+     ],
+     [
+      "Pinnies",
+      "The colored vests that show who’s on which team."
+     ],
+     [
+      "Heads up",
+      "Look around, not just down at the ball."
+     ],
+     [
+      "Small game",
+      "Two teams, two goals, just play. Some coaches call it a scrimmage."
+     ]
+    ]
+   },
+   {
+    "id": "rules",
+    "title": "Game rules",
+    "line": "What to know before your first game",
+    "intro": "How many players and how long you play change from club to club, so ask your club what your rules are. Here’s the usual starting point.",
+    "points": [
+     [
+      "Players",
+      "4 on 4 is common, with no goalkeepers. Ask your club."
+     ],
+     [
+      "Time",
+      "Often four short quarters, 10 minutes at the most, with a 5 minute break between them. Ask your club."
+     ],
+     [
+      "Ball",
+      "Size 3, the small one."
+     ],
+     [
+      "Field",
+      "Small, about 30 by 20 big steps."
+     ],
+     [
+      "Subs",
+      "Any time you want, as often as you want. Try to get everyone in for at least half the game."
+     ],
+     [
+      "Ball goes out",
+      "Put it down where it went out, then kick it in or dribble it in."
+     ],
+     [
+      "Give them room",
+      "The other team backs up about 3 big steps."
+     ],
+     [
+      "No heading",
+      "Not in games, not in practice."
+     ],
+     [
+      "No offside, no penalty kicks",
+      "You don’t need to learn them yet."
+     ],
+     [
+      "Shin guards",
+      "Everyone, every time."
+     ],
+     [
+      "No referee",
+      "The coaches run it from the side."
+     ],
+     [
+      "Score",
+      "Nobody writes it down. The kids will tell you anyway."
+     ]
+    ]
+   },
+   {
+    "id": "sideways",
+    "title": "When things go sideways",
+    "line": "Crying, wandering, total chaos"
+   },
+   {
+    "id": "head",
+    "title": "If someone hits their head",
+    "line": "What to do, and when to call 911",
+    "serious": true,
+    "steps": [
+     "Take them out right away. They’re done for the day, even if they say they’re fine.",
+     "Don’t try to judge how bad it is. Tell their parent what happened.",
+     "Keep an adult with them. Don’t leave them alone.",
+     "They need an OK from a doctor or other health care professional before they play again."
+    ],
+    "call": [
+     "passed out, even for a second",
+     "are very sleepy or won’t wake up",
+     "have a seizure",
+     "keep throwing up",
+     "have a bad headache or one that’s getting worse",
+     "are having trouble breathing"
+    ]
+   },
+   {
+    "id": "parents",
+    "title": "A word for parents",
+    "line": "What to say before practice"
+   },
+   {
+    "id": "welcome",
+    "title": "The welcome",
+    "line": "The three screens from your first day"
+   }
   ],
   "per_week": 1,
   "length": 45,
