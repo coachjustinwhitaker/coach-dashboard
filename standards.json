@@ -246,6 +246,19 @@
   ]
  },
  {
+  "id": "u14-b5-movement-in-the-box-intro",
+  "age": "u14",
+  "block": "moment",
+  "level": "intro",
+  "area": "Movement in the Box",
+  "position": 39,
+  "bullets": [
+   "Get into the box when a teammate is ready to cross or shoot",
+   "Move away from your defender before the ball comes",
+   "Pick a different space than your teammate"
+  ]
+ },
+ {
   "id": "u14-b5-executing-final-actions-intro",
   "age": "u14",
   "block": "moment",
@@ -418,7 +431,9 @@
   "bullets": [
    "Shoot off a first touch that sets up the strike",
    "Strike a moving ball, including volleys and half-volleys",
-   "Get the shot away quickly when a defender closes"
+   "Get the shot away quickly when a defender closes",
+   "Adjust body shape to shoot with one or two touches",
+   "Set feet and hips quickly as pressure arrives"
   ]
  },
  {
@@ -834,7 +849,23 @@
   "bullets": [
    "Read defender distance and goalkeeper position before acting",
    "Distinguish between shooting, passing, or recycling",
-   "Anticipate second-ball and rebound opportunities"
+   "Anticipate second-ball and rebound opportunities",
+   "Know the score and the time left, and what they ask of the team"
+  ]
+ },
+ {
+  "id": "u14-b5-movement-in-the-box-dev-comp",
+  "age": "u14",
+  "block": "moment",
+  "level": "dev",
+  "area": "Movement in the Box",
+  "position": 127,
+  "bullets": [
+   "Time your run so you and the ball arrive together",
+   "Start where the defender can’t see you, then attack the open space",
+   "Spread out across the goal as a group: near, far, middle and top of the box",
+   "Combine with a teammate to get behind the last defender and into the box, like an overlap or a give and go",
+   "Know your run and your job on our corners and free kicks into the box"
   ]
  },
  {
@@ -849,6 +880,21 @@
    "Attacking Mids + Wingers: The Final Pass: Recognize when a teammate has separated and the passing lane is live before the defender recovers.",
    "Fullbacks/Wing Backs + Attacking Mids: Delivery from Wide: Recognize the right moment to deliver, early before the box is set, or late for a cutback once runners arrive.",
    "All Positions: Numbers in the Box / Game State: Recognize when the moment calls for numbers forward and when it calls for restraint based on the score and time remaining."
+  ]
+ },
+ {
+  "id": "u14-b5-movement-in-the-box-app-comp",
+  "age": "u14",
+  "block": "moment",
+  "level": "app",
+  "area": "Movement in the Box",
+  "position": 129,
+  "bullets": [
+   "Strikers + Wingers: The Finish: Work as a pair, one run pulling a defender away and the other attacking the space it leaves",
+   "Attacking Mids + Wingers: The Final Pass: Read the run early and play the ball into the space it opens",
+   "Fullbacks/Wing Backs + Attacking Mids: Delivery from Wide: Look up, find the free runner and match the cross or cutback to the run",
+   "All Positions: Numbers in the Box / Game State: Agree who goes, who holds the top of the box and who stays home, based on the score and time left",
+   "All Positions: On our corners and free kicks into the box: Run the routine together, then adjust it to how they defend"
   ]
  },
  {
@@ -872,9 +918,7 @@
   "area": "Preparation & Body Shape",
   "position": 132,
   "bullets": [
-   "Adjust body shape to shoot with one or two touches",
-   "Prepare for first-time finishes when appropriate",
-   "Set feet and hips quickly as pressure arrives"
+   "Prepare for first-time finishes when appropriate"
   ]
  },
  {
@@ -900,8 +944,8 @@
   "position": 136,
   "bullets": [
    "Finish under light-to-moderate defensive pressure",
-   "Execute volleys and half-volleys in live play",
-   "Choose placement vs. power based on the situation"
+   "Choose placement vs. power based on the situation",
+   "Cross or cut the ball back into the space a runner is attacking"
   ]
  },
  {

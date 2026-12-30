@@ -16,7 +16,7 @@ const SKILL_AREAS = {
   teammates: ['Supporting', 'Technique for Combination Play', 'Decision-Making', 'Perception & Preparation', 'Passing & Movement'],
   defending: ['Perception & Preparation', 'Covering', 'Shape & Line Management', 'Defensive Decision-Making', 'Denying the Finish'],
   game: ['Perception & Awareness', 'Reaction & Speed', 'Decision-Making'],
-  moment: ['Recognizing the Moment', 'Executing Final Actions', 'Composure & Ownership', 'Preparation & Body Shape'] };
+  moment: ['Recognizing the Moment', 'Movement in the Box', 'Executing Final Actions', 'Composure & Ownership', 'Preparation & Body Shape'] };
 // What a practice can be: the five blocks, Flex or a Scrimmage. Warm-up is only a library category.
 // Blocks come online with age: U6 plays B1, U7-U8 B1 and B2, U9-U10 B1 to B3, U11-U12 B1 to B4. An age not listed here has all five.
 const AGE_BLOCKS = { u6: ['ball'],

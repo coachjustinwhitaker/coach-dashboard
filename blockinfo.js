@@ -44,7 +44,7 @@ const BLOCK_INFO = {
       groups: [['Center backs + defensive mid', 'Playing out of pressure, recycling, center back penetration into midfield'],
         ['Center backs + fullbacks/wing backs + defensive mid', 'Defensive combinations, covering relationships, playing out wide'],
         ['Fullbacks/wing backs + attacking mids + wingers', 'Overlaps, underlaps, wide combinations connecting defense to attack'],
-        ['Attacking mids + wingers + strikers', 'Breaking lines, overloads, finishing combinations']],
+        ['Attacking mids + wingers + strikers', 'Breaking lines, overloads, getting in behind']],
     },
     defending: {
       about: ['This block is where every player learns that winning the ball back is a collective action: the nearest player pressures, teammates cover behind, and the team stays connected and compact to protect dangerous space.',
@@ -79,7 +79,7 @@ const BLOCK_INFO = {
       focus: ['Converting advantage into goals through quality final actions', 'Separating and unmarking to receive in the box', 'Finishing with composure and limited touches under pressure', 'Managing tempo and stakes as the game state demands'],
       moments: ['Attacking: primary', 'Defending to attacking transition: secondary'],
       groupsBy: 'Role in the finishing sequence',
-      groups: [['Strikers + wingers: the finish', 'The shot or first-time finish under closing pressure'],
+      groups: [['Strikers + wingers + attacking mids: the finish', 'The shot or first-time finish under closing pressure'],
         ['Attacking mids + wingers: the final pass', 'The through ball or combination that creates the chance'],
         ['Fullbacks/wing backs + attacking mids: delivery from wide', 'Crosses and cutbacks delivered from deep areas'],
         ['All positions: numbers in the box, game state', 'Arriving to finish, composure, and managing the moment']],
