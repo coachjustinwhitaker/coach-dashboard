@@ -694,6 +694,102 @@
   ]
  },
  "u6": {
+  "welcome": [
+   {
+    "kicker": "Welcome, U6 coach",
+    "title": "Make this the best hour of their week.",
+    "text": [
+     "That’s the whole job. You don’t need to know soccer. You need some energy and a willingness to be the shark.",
+     "Some of your players have never kicked a ball. Some will cry. Some will score and run straight to their parents. All of that is normal."
+    ]
+   },
+   {
+    "title": "If it’s loud and messy, it’s working.",
+    "lead": "Here’s what a good practice looks like at this age.",
+    "points": [
+     [
+      "Everyone is moving",
+      "If kids are standing around waiting, change the game."
+     ],
+     [
+      "Everyone has a ball",
+      "No lines and no sharing, as much as you can."
+     ],
+     [
+      "You’re playing too",
+      "Be the shark. Be the octopus. Your energy sets theirs."
+     ],
+     [
+      "You stop while they want more",
+      "“Can we play one more?” means you nailed it."
+     ]
+    ]
+   },
+   {
+    "title": "Play, practice, play.",
+    "lead": "About 45 minutes. Every week has it ready for you.",
+    "steps": [
+     [
+      "1",
+      "Play",
+      "A small game as they show up. Let them play."
+     ],
+     [
+      "2",
+      "Practice",
+      "One silly game with a skill hiding in it."
+     ],
+     [
+      "+",
+      "Backup",
+      "They’ll fade fast some days. That’s normal. Just switch."
+     ],
+     [
+      "3",
+      "Play",
+      "Same small game. High fives all around."
+     ]
+    ],
+    "note": "We pick the games. Swap any you don’t like."
+   }
+  ],
+  "first": [
+   "Get there 15 minutes early.",
+   "Put your cones down before the first player shows up.",
+   "Know your main game and your backup. That’s all the prep you need.",
+   "Say hi to the parents. There’s a line for that at the bottom."
+  ],
+  "sideways": [
+   [
+    "Someone’s crying",
+    "Kneel down and talk quietly. Keep the game going so there’s something to come back to. Most kids come back when they’re ready."
+   ],
+   [
+    "Someone ran to their parent",
+    "Normal. Keep playing and let the parent point them back."
+   ],
+   [
+    "Someone won’t join in",
+    "Bring them a ball and play next to them for a minute. Don’t ask what’s wrong in front of everyone."
+   ],
+   [
+    "Nobody’s listening",
+    "Stop explaining. Show it once, then start. They’ll figure it out."
+   ],
+   [
+    "They’re bored already",
+    "Go to the backup now. You don’t have to finish the first game."
+   ],
+   [
+    "It’s total chaos",
+    "Usually that’s fine. If it really falls apart, call “Freeze!”, give one instruction, and go again."
+   ],
+   [
+    "Someone hit their head",
+    "Take them out and get their parent right away. They’re done playing for the day, even if they say they’re fine.",
+    "serious"
+   ]
+  ],
   "per_week": 1,
   "length": 45,
   "backup": true,

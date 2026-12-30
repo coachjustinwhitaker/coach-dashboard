@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=10').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=11').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -44,7 +44,7 @@ async function essentialsScreen(stale) {
   if (!content) body = [h('p', { class: 'card' }, 'Essentials is set up for U6 and U10 so far.')];
   else {
     const [season] = await q(db.from('seasons').select('*').eq('team_id', state.teamId).order('starts_on', { ascending: false }).limit(1));
-    body = season ? await essWeek(content, season) : essSetup(content);
+    body = season && ess.replay && content.welcome ? [essWelcome(content)] : season ? await essWeek(content, season) : essSetup(content);
   }
   await splashDone;
   if (stale()) return;
@@ -70,9 +70,41 @@ const essPlan = (content, n) => (content.order?.[n] || ESS_ORDER[n] || ESS_ORDER
 // Each week is dressed in its block's color; coach's choice has its own.
 const essColor = w => 'ess-' + (w.coach_choice ? 'yours' : w.block);
 
+// ---- a new coach's first minute: a few short screens before the season is set up ----
+// The words are in the content file, so an age without them goes straight to setup.
+function essWelcome(content) {
+  const box = h('div', { class: 'ess-welcome' }), pages = content.welcome;
+  const setup = () => { ess.replay = false; ess.welcomed = state.teamId; window.scrollTo(0, 0); render(); };
+  const show = (n, moved = true) => {
+    const p = pages[n], last = n === pages.length - 1;
+    const title = h('h1', { tabindex: '-1' }, p.title);
+    box.className = 'ess-welcome' + (n ? '' : ' ess-hello');
+    box.replaceChildren(...[
+      h('div', { class: 'ess-dots', role: 'img', 'aria-label': 'Step ' + (n + 1) + ' of ' + pages.length }, pages.map((_, i) => h('i', { class: i <= n ? 'on' : '' }))),
+      p.kicker && h('p', { class: 'ess-kicker' }, p.kicker), title, p.lead && h('p', { class: 'muted' }, p.lead),
+      ...(p.text || []).map(t => h('p', {}, t)),
+      p.points && h('div', { class: 'ess-points' }, p.points.map(([a, b]) => h('div', {}, h('h2', {}, a), h('p', { class: 'muted' }, b)))),
+      p.steps && h('div', { class: 'ess-steps ess-ball' }, p.steps.map(([no, a, b]) => h('div', { class: 'card ess-stage' + (/[2+]/.test(no) ? ' ess-practice' : '') },
+        h('span', { class: 'ess-num' }, no), h('div', {}, h('h2', {}, a), h('p', { class: 'muted' }, b))))),
+      p.note && h('p', {}, p.note),
+      h('div', { class: 'ess-next' }, n > 0 && h('button', { type: 'button', class: 'secondary', onclick: () => show(n - 1) }, 'Back'),
+        h('button', { type: 'button', class: 'primary', onclick: () => last ? setup() : show(n + 1) }, last ? (ess.replay ? 'Back to my season' : 'Set up my season') : 'Next')),
+      n === 0 && h('button', { type: 'button', class: 'link', onclick: setup }, ess.replay ? 'Back to my season' : 'Skip to setup')].filter(Boolean));
+    if (moved) { window.scrollTo(0, 0); title.focus({ preventScroll: true }); }
+  };
+  show(0, false);
+  return box;
+}
+
+// Short answers for the hard moments, one tap away on every practice.
+const essSideways = lines => h('details', { class: 'card ess-sideways' },
+  h('summary', {}, h('strong', {}, 'When things go sideways'), h('span', {}, 'Crying, wandering, total chaos')),
+  lines.map(([when, what, serious]) => h('div', {}, h('h3', { class: serious ? 'ess-serious' : '' }, when), h('p', {}, what))));
+
 // ---- season setup: how many weeks, a start date, two practice days and a time. ----
 function essSetup(content) {
   if (!isHead()) return [h('p', { class: 'card' }, 'The head coach sets up the season first.')];
+  if (content.welcome && ess.welcomed !== state.teamId) return [essWelcome(content)];
   const dayPick = (label, name, value) => pick(label, name, [1, 2, 3, 4, 5, 6, 0].map(i => [i, DAYS[i]]), value);
   return [h('h1', {}, 'Show up ready to coach'),
     h('p', {}, essPer(content) === 1 ? 'One practice a week, ready to run.' : 'Two practices a week, ready to run.'),
@@ -196,6 +228,7 @@ async function essWeek(content, season) {
       return s && h('button', { type: 'button', 'aria-pressed': String(ess.day === d), onclick: () => { ess.day = d; ess.step = null; essKeep(); render(); } }, shortDate(s.session_on));
     })),
     time && h('p', { class: 'muted' }, time + ' · about ' + (content.length || 75) + ' minutes'),
+    ess.week === 0 && content.first && h('div', { class: 'card ess-first' }, h('h2', {}, 'Before your first practice'), h('ul', {}, content.first.map(x => h('li', {}, x)))),
     steps.length > 0 && needs.length > 0 && h('div', { class: 'card ess-needs' }, h('div', { class: 'eyebrow' }, 'What you’ll need'), h('ul', {}, needs.map(x => h('li', {}, x)))),
     list.box,
     !items.length && essChoose(content, session),
@@ -203,6 +236,7 @@ async function essWeek(content, season) {
     parent && h('details', { class: 'card' }, h('summary', {}, 'A word for parents'), h('p', { class: 'muted' }, content.parents.intro), h('p', {}, '“' + parent + '”')),
     h('div', { class: 'ess-share' }, h('button', { type: 'button', class: 'secondary', onclick: share }, 'Share'),
       h('button', { type: 'button', class: 'secondary', disabled: !items.length, onclick: () => essPrint(content, w, session, items, time) }, 'Print')),
+    content.welcome && h('p', { class: 'ess-again' }, h('button', { type: 'button', class: 'link', onclick: () => { ess.replay = true; window.scrollTo(0, 0); render(); } }, 'See the welcome again')),
     ahead && h('div', { class: 'ess-off' },
       h('button', { type: 'button', class: 'link', onclick: () => shift(7, 'No practice this week? This week and everything after moves back 7 days.', 'Moved back a week.') }, 'No practice this week'),
       hadWeekOff && h('button', { type: 'button', class: 'link', onclick: () => shift(-7, 'Bring this week and everything after 7 days earlier?', 'Moved a week earlier.') }, 'Undo the week off'))];
@@ -278,7 +312,8 @@ function essList(content, session, w, steps, items) {
     const heading = part && part !== (n && essPart(cards[n - 1].step)) &&
       h('div', { class: 'ess-part' }, h('h2', {}, ESS_PARTS[part][0]), h('p', {}, ESS_PARTS[part][1]));
     const card = c.step.reflect && ess.thanks === session.id ? essThanks() : c.card;
-    return heading ? [heading, card] : [card];
+    const sideways = content.sideways && part === 'practice' && cards[n + 1] && essPart(cards[n + 1].step) !== 'practice' && essSideways(content.sideways);
+    return [heading, card, sideways].filter(Boolean);
   });
   return { box: h('div', { class: 'ess-steps ' + essColor(w) }, rows), start };
 }

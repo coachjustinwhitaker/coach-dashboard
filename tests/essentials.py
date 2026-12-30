@@ -88,6 +88,8 @@ with sync_playwright() as p:
         check(page, errors, f'{width} this week')
         if page.locator('.ess-card').count() != 5:
             failures.append(f'{width}: expected 4 steps and Reflect')
+        if page.locator('.ess-first, .ess-sideways').count():
+            failures.append(f'{width}: U6 cards on U10')
         shot(page, 'week')
         # Swap shows what each game is, and how to run it, before it's picked.
         page.click('.ess-card >> nth=1 >> .ess-swap > summary')
@@ -172,7 +174,15 @@ with sync_playwright() as p:
         for n, filled in ((8, 7), (6, 5), (12, 10)):
             ctx, page, errors = open_app(browser, width, {'role': 'head'})
             page.evaluate(SETUP, [acts, None, u6['weeks'][0]])
-            page.wait_for_selector('.ess')
+            page.wait_for_selector('.ess-welcome')
+            if n == 8:
+                for k in range(3):
+                    check(page, errors, f'{width} U6 welcome {k + 1}')
+                    shot(page, f'u6-welcome-{k + 1}')
+                    page.click('.ess-next .primary')
+            else:
+                page.click('text=Skip to setup')
+            page.wait_for_selector('select[name=weeks]')
             if page.locator('select[name=day2]').count():
                 failures.append('U6 setup asks for a second day')
             page.select_option('select[name=weeks]', str(n))
@@ -207,6 +217,18 @@ with sync_playwright() as p:
         if 'Older game' in page.inner_text('.ess-swap[open]') or 'Snake' not in page.inner_text('.ess-swap[open]'):
             failures.append(f'{width}: U6 swap shows the wrong games')
         page.click('.ess-card >> nth=1 >> .ess-swap > summary')
+        if page.locator('.ess-first').count() != 1 or page.locator('.ess-sideways').count() != 1 or page.locator('.ess-practice ~ .ess-sideways ~ .ess-card').count() != 2:
+            failures.append(f'{width} U6: first practice or sideways card missing or out of place')
+        page.click('.ess-sideways > summary')
+        if not page.locator('.ess-sideways .ess-serious').is_visible():
+            failures.append(f'{width} U6: sideways card did not open')
+        check(page, errors, f'{width} U6 sideways')
+        shot(page, 'u6-sideways')
+        page.click('.ess-sideways > summary')
+        page.click('text=See the welcome again')
+        page.wait_for_selector('.ess-welcome')
+        page.click('text=Back to my season')
+        page.wait_for_selector('.ess-card')
         swapped = page.evaluate('''c => essNeeds(c, [
           { slot: 'practice_a', activities: { slug: 'sharks-and-minnows' } }, { slot: 'practice_b', activities: { slug: 'wreck-it-ralph' } }])''', u6)
         if swapped[-1] != 'Backup only: 8 more cones':
@@ -228,6 +250,8 @@ with sync_playwright() as p:
         page.evaluate('closeSheet()')
         page.click('[aria-label="Week after"]')
         page.wait_for_timeout(150)
+        if page.locator('.ess-first').count() or page.locator('.ess-sideways').count() > 1:
+            failures.append(f'{width} U6: first practice card past week 1')
         if 'Week 2 of 8' not in page.inner_text('.ess-hero') or 'Dodging' not in page.inner_text('.ess-hero'):
             failures.append(f'{width} U6 week 2: ' + page.inner_text('.ess-hero'))
         page.evaluate('ess.week = 7; ess.step = null; render()')
