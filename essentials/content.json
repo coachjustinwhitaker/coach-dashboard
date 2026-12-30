@@ -831,7 +831,7 @@
     5,
     6,
     7,
-    5,
+    9,
     8
    ],
    "10": [
@@ -842,8 +842,8 @@
     5,
     6,
     7,
-    5,
-    2,
+    9,
+    10,
     8
    ],
    "11": [
@@ -854,9 +854,9 @@
     5,
     6,
     7,
-    5,
-    2,
-    4,
+    9,
+    10,
+    11,
     8
    ],
    "12": [
@@ -867,9 +867,9 @@
     5,
     6,
     7,
-    5,
-    2,
-    4,
+    9,
+    10,
+    11,
     8,
     8
    ]
@@ -890,8 +890,8 @@
        "note": "Go on green, slow on yellow, stop on red"
       },
       "b": {
-       "slug": "101-dalmatians",
-       "note": "Dribble through the triangles and count out loud"
+       "slug": "copycats",
+       "note": "Do what the coach does with the ball"
       }
      }
     ],
@@ -986,8 +986,8 @@
        "note": "Find an open goal, shoot, get your ball and go again"
       },
       "b": {
-       "slug": "wreck-it-ralph",
-       "note": "Score in any corner before your ball gets knocked away"
+       "slug": "feed-the-monster",
+       "note": "Dribble close and shoot to feed the hungry monster"
       }
      }
     ],
@@ -1052,6 +1052,78 @@
     "why": "Run what your group loves most.",
     "ask": "Did your players have fun?",
     "idea": "playing with confidence"
+   },
+   {
+    "week": 9,
+    "focus": "More goals",
+    "block": "ball",
+    "skills": [
+     "u6-b1-shooting-intro",
+     "u6-b1-dribbling-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "feed-the-monster",
+       "note": "Dribble close and shoot to feed the hungry monster"
+      },
+      "b": {
+       "slug": "shooting-gallery",
+       "note": "Find an open goal, shoot, get your ball and go again"
+      }
+     }
+    ],
+    "why": "Get close, then shoot. Lots of goals for everyone.",
+    "ask": "Did your players get close before they shot?",
+    "idea": "getting close before they shoot"
+   },
+   {
+    "week": 10,
+    "focus": "Story time",
+    "block": "ball",
+    "skills": [
+     "u6-b1-dribbling-intro",
+     "u6-b1-moving-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "bear-hunt",
+       "note": "Dribble through the story, find the bear, race home"
+      },
+      "b": {
+       "slug": "duck-parade",
+       "note": "Follow the mama duck with your ball. Quack!"
+      }
+     }
+    ],
+    "why": "A story gives players a reason to go slow, go fast and turn.",
+    "ask": "Did your players change speed with the story?",
+    "idea": "going slow and fast with the ball"
+   },
+   {
+    "week": 11,
+    "focus": "Kick it!",
+    "block": "ball",
+    "skills": [
+     "u6-b1-controlling-intro",
+     "u6-b1-shooting-intro"
+    ],
+    "days": [
+     {
+      "a": {
+       "slug": "clean-your-room",
+       "note": "Kick every ball out of your room and into theirs"
+      },
+      "b": {
+       "slug": "copycats",
+       "note": "Do what the coach does with the ball"
+      }
+     }
+    ],
+    "why": "Lots of kicks, so kicking a ball starts to feel easy.",
+    "ask": "Did your players keep running to the next ball?",
+    "idea": "running to the next ball after they kick"
    }
   ],
   "opening": {
@@ -1060,7 +1132,7 @@
    "line": "Small game on a small field. Just play",
    "diagram": "diagrams/u6-small-game.png",
    "setup": [
-    "Mark a small field, about 20 by 15 yards. Smaller is better.",
+    "Mark a small field with cones, about 20 by 15 big steps. Smaller is better.",
     "A pop-up goal or two cones at each end. No goalkeepers.",
     "Two teams. Start with whoever is there and add players as they show up."
    ],
@@ -1083,17 +1155,20 @@
   },
   "cards": {
    "red-light-green-light": {
-    "gear": {"cones": 4},
     "diagram": "diagrams/u6-red-light-green-light.png?v=2",
+    "gear": {
+     "cones": 4
+    },
     "setup": [
-     "Mark a grid about 25 by 20 yards.",
+     "Mark a space with cones, about 25 by 20 big steps.",
      "Every player has a ball and lines up along one end.",
      "You stand at the other end and call the colors."
     ],
     "play": [
+     "Players move the ball with lots of little kicks. That’s all dribbling is.",
      "Green light: dribble fast toward the other side.",
-     "Yellow light: go slow with tiny touches.",
-     "Red light: stop with a foot on the ball.",
+     "Yellow light: go slow with tiny kicks.",
+     "Red light: stop the ball with a foot on top.",
      "When everyone is across, turn around and go again.",
      "After a few trips, let players make up a new color and a move for it."
     ],
@@ -1105,34 +1180,40 @@
     ]
    },
    "101-dalmatians": {
-    "gear": {"cones": 4, "more": 3, "per": "each player"},
+    "gear": {
+     "cones": 4,
+     "more": 3,
+     "per": "each player"
+    },
     "setup": [
-     "Mark a grid about 25 by 20 yards.",
-     "Scatter small triangles inside it, 3 cones each. One triangle for each player.",
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Inside it, make small triangles out of 3 cones each, about 2 big steps wide. One triangle for each player.",
      "Every player has a ball."
     ],
     "play": [
      "Dribble through a triangle: 1 point. Then find a different one.",
      "Players shout their score. Add them all up and try to get to 101.",
-     "You walk around and try to knock balls away."
+     "You walk around and gently kick balls away."
     ],
     "say": "Count out loud! Can we get to 101 together?",
     "watch": "Players looking up to find the next triangle.",
     "adjust": [
-     "Too hard? Make the triangles bigger, or stop knocking balls away.",
+     "Too hard? Make the triangles bigger, or stop kicking balls away.",
      "Too easy? Use fewer triangles."
     ]
    },
    "sharks-and-minnows": {
-    "gear": {"cones": 4},
+    "gear": {
+     "cones": 4
+    },
     "setup": [
-     "Mark a grid about 25 by 20 yards. Call it the ocean.",
-     "Every player has a ball and lines up along one end.",
+     "Mark a space with cones, about 25 by 20 big steps. Call it the ocean.",
+     "Every player has a ball and lines up along one end. They’re the minnows (little fish).",
      "You are the shark, in the middle."
     ],
     "play": [
      "Call “Swim!” Everyone dribbles to the other side.",
-     "If the shark knocks your ball away, you become a shark too.",
+     "The shark tries to gently kick balls away. If yours goes, you become a shark too.",
      "Play until everyone is a shark. Then start again."
     ],
     "say": "Dodge the shark! Where is the open space?",
@@ -1143,34 +1224,39 @@
     ]
    },
    "octopus": {
-    "gear": {"cones": 4, "also": "Pool noodles for the octopus, if you have them"},
+    "gear": {
+     "cones": 4,
+     "also": "Pool noodles for the octopus, if you have them"
+    },
     "setup": [
-     "Mark a grid about 25 by 20 yards. Call it the ocean.",
+     "Mark a space with cones, about 25 by 20 big steps. Call it the ocean.",
      "Every player has a ball. Spread out.",
      "You are the octopus. Pool noodles make great arms."
     ],
     "play": [
-     "Players dribble anywhere they want.",
-     "If the octopus tags you, do 10 toe taps on your ball. Then you’re back in."
+     "Players dribble anywhere they want. You chase them and tag with your hands or noodles.",
+     "If you get tagged, do 10 toe taps (tap the top of the ball, one foot then the other). Then you’re back in."
     ],
     "say": "Here comes the octopus! Which way will you go?",
-    "watch": "Tiny touches to dodge and big touches to get away.",
+    "watch": "Little kicks to dodge and bigger kicks to get away.",
     "adjust": [
      "Too hard? Move in slow motion.",
      "Too easy? Pick a player to be a second octopus."
     ]
    },
    "wreck-it-ralph": {
-    "gear": {"cones": 12},
+    "gear": {
+     "cones": 12
+    },
     "setup": [
-     "Mark a grid about 25 by 20 yards.",
-     "Make a cone goal in each corner.",
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Make a goal in each corner out of 2 cones.",
      "Every player has a ball. You are Wreck-It Ralph."
     ],
     "play": [
      "Dribble through any corner goal: 1 point.",
-     "Ralph tries to knock balls away.",
-     "If yours gets knocked out, do 10 toe taps and come back in.",
+     "Ralph tries to gently kick balls away.",
+     "If yours gets kicked away, do 10 toe taps (tap the top of the ball, one foot then the other) and come back in.",
      "Play for a minute, rest, then try to beat your score."
     ],
     "say": "Find an open goal! Where isn’t Ralph?",
@@ -1181,48 +1267,56 @@
     ]
    },
    "dinosaur-tag": {
-    "gear": {"cones": 0, "more": 3, "per": "every pair"},
+    "gear": {
+     "cones": 0,
+     "more": 3,
+     "per": "every pair"
+    },
     "setup": [
-     "Players in pairs. Every player has a ball.",
+     "Put players in pairs. Every player has a ball. Odd number? You play too.",
      "Each pair makes a triangle with 3 cones, about 5 big steps apart.",
      "One player is the dinosaur. The other is the park ranger."
     ],
     "play": [
-     "The dinosaur chases the ranger around the triangle. Both dribble.",
-     "The ranger can turn and go either way.",
+     "The dinosaur chases the ranger around the outside of the triangle. Both dribble.",
+     "The ranger can turn around and go the other way any time.",
      "Swap jobs after a tag, or after a minute."
     ],
     "say": "Turn away from the dinosaur!",
-    "watch": "Players turning the ball instead of running past it.",
+    "watch": "Players turning around with the ball instead of running past it.",
     "adjust": [
      "Too hard? The dinosaur chases without a ball, walking.",
      "Too easy? Make the triangle smaller."
     ]
    },
    "kangaroo-jacks": {
-    "gear": {"cones": 4},
+    "gear": {
+     "cones": 4
+    },
     "setup": [
-     "Mark a grid about 20 by 15 yards.",
+     "Mark a space with cones, about 20 by 15 big steps.",
      "One or two players are kangaroos, in the middle. No ball for them.",
      "Everyone else has a ball and lines up along one end."
     ],
     "play": [
-     "Dribble to the other side.",
-     "Kangaroos have to hop everywhere. If one tags you, you become a kangaroo.",
-     "After a minute or so, rest and start again."
+     "Call “Go!” Everyone dribbles to the other side.",
+     "Kangaroos hop everywhere and try to tag people. If you get tagged, leave your ball at the side and hop too.",
+     "After a minute or so, rest and start again with new kangaroos."
     ],
     "say": "Hop, kangaroos! Can you dribble around them?",
     "watch": "Hopping on two feet. They’ll fall over and laugh, and that’s great.",
     "adjust": [
      "Too hard for the dribblers? Use one kangaroo.",
-     "Too easy? Make the grid skinnier."
+     "Too easy? Make the space skinnier."
     ]
    },
    "shooting-gallery": {
-    "gear": {"cones": 12},
+    "gear": {
+     "cones": 12
+    },
     "setup": [
-     "Mark a grid about 20 by 20 yards.",
-     "Make a cone goal in the middle of each side. 4 goals.",
+     "Mark a space with cones, about 20 by 20 big steps.",
+     "Make a goal in the middle of each side out of 2 cones. 4 goals.",
      "Every player has a ball."
     ],
     "play": [
@@ -1239,14 +1333,16 @@
    },
    "mosquitoes": {
     "diagram": "diagrams/u6-mosquitoes.png?v=2",
-    "gear": {"cones": 4},
+    "gear": {
+     "cones": 4
+    },
     "setup": [
-     "Mark a small grid, about 15 by 15 yards.",
+     "Mark a space with cones, about 15 by 15 big steps.",
      "Half the players are mosquitoes with a ball.",
      "The other half are campers with no ball."
     ],
     "play": [
-     "Campers walk around the grid and try not to get stung.",
+     "Campers walk around the space and try not to get stung.",
      "Mosquitoes dribble close, then kick the ball softly at a camper’s feet.",
      "Below the knee only. When you hit a camper, swap jobs."
     ],
@@ -1254,18 +1350,22 @@
     "watch": "Players dribbling close instead of kicking from far away.",
     "adjust": [
      "Too hard? Campers freeze like statues.",
-     "Balls flying too high? Make the grid smaller, or switch games.",
+     "Balls flying too high? Make the space smaller, or switch games.",
      "Too easy? The campers can run instead of walk."
     ]
    },
    "bunny-trail": {
-    "gear": {"cones": 0, "more": 1, "per": "each player"},
+    "gear": {
+     "cones": 0,
+     "more": 1,
+     "per": "each player"
+    },
     "setup": [
      "Make a big circle of cones, one for each player, about 2 big steps apart.",
      "Every player stands at a cone with a ball."
     ],
     "play": [
-     "Call “Dribble!” Everyone dribbles to the next cone.",
+     "Call “Dribble!” Everyone dribbles to the next cone, all going the same way.",
      "Call “Hop!” Everyone picks up their ball and hops to the next cone.",
      "Keep switching. No more than three hops in a row."
     ],
@@ -1277,15 +1377,17 @@
     ]
    },
    "snake": {
-    "gear": {"cones": 4},
+    "gear": {
+     "cones": 4
+    },
     "setup": [
-     "Mark a grid about 20 by 20 yards.",
+     "Mark a space with cones, about 20 by 20 big steps.",
      "One player is the head of the snake, with no ball.",
      "Everyone else has a ball."
     ],
     "play": [
      "Players dribble anywhere. The snake tries to tag them.",
-     "If you’re tagged, leave your ball and hold on to the back of the snake.",
+     "If you’re tagged, leave your ball at the side and hold on to the back of the snake.",
      "The snake has to stay together. Play until everyone is in it."
     ],
     "say": "Hisss! Where is there no snake?",
@@ -1293,6 +1395,128 @@
     "adjust": [
      "Too hard? The snake walks.",
      "Too easy? Start with two snakes."
+    ]
+   },
+   "feed-the-monster": {
+    "diagram": "diagrams/u6-feed-the-monster.png",
+    "gear": {
+     "cones": 6
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 15 big steps.",
+     "Make one big goal at one end out of 2 cones, about 5 big steps wide. That’s the monster’s mouth.",
+     "You are the monster. Stand behind the goal.",
+     "Every player has a ball and starts at the other end."
+    ],
+    "play": [
+     "Everyone dribbles close, then shoots into the mouth. No lines, no waiting.",
+     "Gobble, chew and burp for every goal. Roll the balls back out to the side.",
+     "Players get a ball, dribble back to the start and go again.",
+     "Count the bites out loud. Is the monster full at 20?"
+    ],
+    "say": "I’m still hungry! Who has my dinner?",
+    "watch": "Players getting close before they shoot.",
+    "adjust": [
+     "Too hard? Make the mouth wider.",
+     "Too easy? The monster closes half its mouth. Move one cone in."
+    ]
+   },
+   "clean-your-room": {
+    "diagram": "diagrams/u6-clean-your-room.png",
+    "gear": {
+     "cones": 9
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 16 big steps.",
+     "Put a line of cones across the middle. Each half is a bedroom.",
+     "Make two teams, one in each room. Spread all the balls around both rooms."
+    ],
+    "play": [
+     "Call “Clean your room!” Everyone kicks balls into the other room.",
+     "Stay in your own room. Kick along the ground.",
+     "After a minute, call “Freeze!” Count the balls. The room with fewer balls wins.",
+     "Mess it all up and play again."
+    ],
+    "say": "This room is a mess! Find another ball!",
+    "watch": "Players running to the next ball right after they kick.",
+    "adjust": [
+     "Balls flying too high? Dribble up to the middle line first, then kick softly.",
+     "Too easy? Stop each ball with a foot before you kick it."
+    ]
+   },
+   "duck-parade": {
+    "diagram": "diagrams/u6-duck-parade.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Every player has a ball and lines up behind you. You are the mama duck, with a ball too.",
+     "More than 5 ducks? Make two parades and let a player lead one."
+    ],
+    "play": [
+     "Dribble slowly around the space. The ducklings follow, one behind the other.",
+     "Turn, wiggle, speed up, slow down. Quack a lot.",
+     "Call “Pond!” Everyone stops their ball with a foot on top.",
+     "After a minute, pick a new mama duck. Give everyone a turn."
+    ],
+    "say": "Stay with your mama! Where is she going?",
+    "watch": "Players looking up at the duck in front.",
+    "adjust": [
+     "Too hard? Walk, and make big wide turns.",
+     "Too easy? Turn more often and change speed.",
+     "Not into ducks? Call it Follow the Leader."
+    ]
+   },
+   "copycats": {
+    "diagram": "diagrams/u6-copycats.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 17 big steps.",
+     "Every player has a ball. Spread out, facing you.",
+     "You have a ball too."
+    ],
+    "play": [
+     "Do something with your ball. Everyone copies it.",
+     "Toe taps: tap the top of the ball, one foot then the other.",
+     "Or stop the ball with your foot, walk in a circle around it, sit on it, or dribble to a new spot.",
+     "Change every 10 seconds or so. Silly beats fancy.",
+     "Then let players take turns being the leader."
+    ],
+    "say": "Can you do this one? Now who has a move for us?",
+    "watch": "Players trying the move, even if it goes wrong.",
+    "adjust": [
+     "Too hard? Do one move for longer, and go slower.",
+     "Too easy? Put two moves together."
+    ]
+   },
+   "bear-hunt": {
+    "diagram": "diagrams/u6-bear-hunt.png",
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 20 big steps. One end is home.",
+     "Scatter 6 cones near the middle. Those are the trees.",
+     "Make a cave at the other end out of 2 cones. Everything else is pretend.",
+     "Every player has a ball and starts at home with you."
+    ],
+    "play": [
+     "Tell the story and lead the way. Everyone dribbles with you.",
+     "Long grass: tiny kicks, so the ball stays close.",
+     "River: one bigger kick to splash across, then run after it.",
+     "Mud: go slow, like your shoes are stuck.",
+     "Forest: dribble around the trees.",
+     "Cave: tiptoe in and stop your ball with a foot. Shhh.",
+     "“It’s a bear!” Everyone dribbles home as fast as they can."
+    ],
+    "say": "Shhh. What’s in the cave?",
+    "watch": "Players going slow and fast to match the story.",
+    "adjust": [
+     "Too hard? Skip the trees.",
+     "Too easy? The bear chases them home, or a player gets to be the bear."
     ]
    }
   }

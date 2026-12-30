@@ -202,7 +202,7 @@ with sync_playwright() as p:
         page.evaluate(SETUP, [acts, [day(i * 7) for i in range(8)], u6['weeks'][0]])
         page.wait_for_selector('.ess-card')
         names = page.locator('.ess-open strong').all_inner_texts()
-        if names != ['Free play', 'Red Light Green Light', '101 Dalmatians', 'Small game', 'Reflect']:
+        if names != ['Free play', 'Red Light Green Light', 'Copycats', 'Small game', 'Reflect']:
             failures.append(f'{width} U6 cards: {names}')
         numbers = page.locator('.ess-num').all_inner_texts()
         if numbers != ['1', '2', '+', '3', '✓']:
@@ -210,7 +210,7 @@ with sync_playwright() as p:
         check(page, errors, f'{width} U6 week')
         shot(page, 'u6-week')
         needs = page.locator('.ess-needs li').all_inner_texts()
-        if needs[1] != '8 cones' or needs[-1] != 'Backup only: 3 more cones for each player' or len(needs) != 5:
+        if needs[1] != '8 cones' or needs[-1] != '2 pop-up goals (or 4 more cones)' or len(needs) != 4:
             failures.append(f'{width} U6 what you need: {needs}')
         page.click('.ess-card >> nth=1 >> .ess-swap > summary')
         page.wait_for_selector('.ess-choice')

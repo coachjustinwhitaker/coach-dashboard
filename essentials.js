@@ -23,7 +23,7 @@ function essGuard() {
 }
 window.addEventListener('popstate', () => { ess.guarded = false; });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=11').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=12').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -251,7 +251,7 @@ function essNeeds(content, items) {
   const cones = (n, more = '') => n + more + (n === 1 ? ' cone' : ' cones');
   const fixed = 4 + (main?.cones || 0);
   const extra = !spare || main?.more ? '' : spare.more ? cones(spare.more, ' more') + ' for ' + spare.per : spare.cones > (main?.cones || 0) ? cones(spare.cones - (main?.cones || 0), ' more') : '';
-  return ['A ball for every player', cones(fixed) + (main?.more ? ', plus ' + main.more + ' for ' + main.per : ''), 'Pinnies in 2 colors',
+  return ['A ball for every player', cones(fixed) + (main?.more ? ', plus ' + main.more + ' for ' + main.per : ''), 'Pinnies (colored vests) in 2 colors',
     '2 pop-up goals (or 4 more cones)', main?.also, extra && 'Backup only: ' + extra, spare?.also && 'Backup only: ' + spare.also.toLowerCase()].filter(Boolean);
 }
 
