@@ -701,7 +701,8 @@
     "text": [
      "That’s the whole job. You don’t need to know soccer. You need some energy and a willingness to be the shark.",
      "Some of your players have never kicked a ball. Some will cry. Some will score and run straight to their parents. All of that is normal."
-    ]
+    ],
+    "art": "sharks-and-minnows"
    },
    {
     "title": "If it’s loud and messy, it’s working.",
@@ -723,7 +724,8 @@
       "You stop while they want more",
       "“Can we play one more?” means you nailed it."
      ]
-    ]
+    ],
+    "art": "feed-the-monster"
    },
    {
     "title": "Play, practice, play.",
@@ -750,7 +752,8 @@
       "Same small game. High fives all around."
      ]
     ],
-    "note": "We pick the games. Swap any you don’t like."
+    "note": "We pick the games. Swap any you don’t like.",
+    "art": "duck-parade"
    }
   ],
   "first": [
@@ -1353,7 +1356,8 @@
      "Too hard? Call only green and red.",
      "Too easy? Call the colors faster."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "red-light-green-light"
    },
    "101-dalmatians": {
     "gear": {
@@ -1380,7 +1384,8 @@
      "Too easy? Use fewer triangles."
     ],
     "diagram": "diagrams/u6-101-dalmatians.png?v=2",
-    "kit": "A ball for every player, 4 cones, plus 3 cones for each player."
+    "kit": "A ball for every player, 4 cones, plus 3 cones for each player.",
+    "art": "race-to-101"
    },
    "sharks-and-minnows": {
     "gear": {
@@ -1403,7 +1408,8 @@
      "Too hard? The sharks can only walk.",
      "Too easy? Start with two sharks."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "sharks-and-minnows"
    },
    "octopus": {
     "gear": {
@@ -1425,7 +1431,8 @@
      "Too hard? Move in slow motion.",
      "Too easy? Pick a player to be a second octopus."
     ],
-    "kit": "A ball for every player and 4 cones. 2 pool noodles for arms, if you have them."
+    "kit": "A ball for every player and 4 cones. 2 pool noodles for arms, if you have them.",
+    "art": "octopus"
    },
    "wreck-it-ralph": {
     "gear": {
@@ -1449,7 +1456,8 @@
      "Too easy? No scoring in the same corner twice in a row."
     ],
     "diagram": "diagrams/u6-wreck-it-ralph.png?v=2",
-    "kit": "A ball for every player and 8 cones."
+    "kit": "A ball for every player and 8 cones.",
+    "art": "goal-wrecker"
    },
    "dinosaur-tag": {
     "gear": {
@@ -1473,7 +1481,8 @@
      "Too hard? The dinosaur chases without a ball, walking.",
      "Too easy? Make the triangle smaller."
     ],
-    "kit": "A ball for every player and 3 cones for every pair."
+    "kit": "A ball for every player and 3 cones for every pair.",
+    "art": "dinosaur-tag"
    },
    "kangaroo-jacks": {
     "gear": {
@@ -1495,7 +1504,8 @@
      "Too hard for the dribblers? Use one kangaroo.",
      "Too easy? Make the space skinnier."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "kangaroo-jacks"
    },
    "shooting-gallery": {
     "gear": {
@@ -1517,7 +1527,8 @@
      "Too hard? Make the goals wider.",
      "Too easy? Shoot from farther back."
     ],
-    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals."
+    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals.",
+    "art": "shooting-gallery"
    },
    "mosquitoes": {
     "diagram": "diagrams/u6-mosquitoes.png?v=2",
@@ -1541,7 +1552,8 @@
      "Balls flying too high? Make the space smaller, or switch games.",
      "Too easy? The campers can run instead of walk."
     ],
-    "kit": "A ball for half the players and 4 cones."
+    "kit": "A ball for half the players and 4 cones.",
+    "art": "mosquitoes"
    },
    "bunny-trail": {
     "gear": {
@@ -1565,7 +1577,8 @@
      "Too easy? Go the other way around the circle."
     ],
     "diagram": "diagrams/u6-bunny-trail.png?v=2",
-    "kit": "A ball and a cone for every player."
+    "kit": "A ball and a cone for every player.",
+    "art": "bunny-trail"
    },
    "snake": {
     "gear": {
@@ -1587,7 +1600,8 @@
      "Too hard? The snake walks.",
      "Too easy? Start with two snakes."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "snake"
    },
    "feed-the-monster": {
     "diagram": "diagrams/u6-feed-the-monster.png",
@@ -1612,7 +1626,8 @@
      "Too hard? Make the mouth wider.",
      "Too easy? The monster closes half its mouth. Move one cone in."
     ],
-    "kit": "A ball for every player and 6 cones."
+    "kit": "A ball for every player and 6 cones.",
+    "art": "feed-the-monster"
    },
    "clean-your-room": {
     "diagram": "diagrams/u6-clean-your-room.png",
@@ -1637,7 +1652,8 @@
      "Balls flying too high? Dribble up to the middle line first, then kick softly.",
      "Too easy? Stop each ball with a foot before you kick it."
     ],
-    "kit": "A ball for every player and 9 cones."
+    "kit": "A ball for every player and 9 cones.",
+    "art": "clean-your-room"
    },
    "duck-parade": {
     "diagram": "diagrams/u6-duck-parade.png",
@@ -1662,7 +1678,8 @@
      "Too easy? Turn more often and change speed.",
      "Not into ducks? Call it Follow the Leader."
     ],
-    "kit": "A ball for every player, a ball for you and 4 cones."
+    "kit": "A ball for every player, a ball for you and 4 cones.",
+    "art": "duck-parade"
    },
    "copycats": {
     "diagram": "diagrams/u6-copycats.png",
@@ -1687,7 +1704,8 @@
      "Too hard? Do one move for longer, and go slower.",
      "Too easy? Put two moves together."
     ],
-    "kit": "A ball for every player, a ball for you and 4 cones."
+    "kit": "A ball for every player, a ball for you and 4 cones.",
+    "art": "copycats"
    },
    "bear-hunt": {
     "diagram": "diagrams/u6-bear-hunt.png",
@@ -1715,7 +1733,1473 @@
      "Too hard? Skip the trees.",
      "Too easy? The bear chases them home, or a player gets to be the bear."
     ],
-    "kit": "A ball for every player and 12 cones."
+    "kit": "A ball for every player and 12 cones.",
+    "art": "bear-hunt"
+   }
+  },
+  "gang": "the-gang"
+ },
+ "u8": {
+  "welcome": [
+   {
+    "kicker": "Welcome, U8 coach",
+    "title": "Let them play, and let them try things.",
+    "text": [
+     "You don’t need to know soccer. You need a few good games and some patience while they figure it out.",
+     "Some of your players have been at this for a couple of years. Some start today. They all want to score, and most of them want to win."
+    ]
+   },
+   {
+    "title": "If they’re trying things, it’s working.",
+    "lead": "Here’s what a good practice looks like at this age.",
+    "points": [
+     [
+      "Lots of touches",
+      "Everyone gets the ball, a lot. If kids are waiting in line, change the game."
+     ],
+     [
+      "Lots of goals",
+      "Scoring is why they came. If nobody’s scoring, make the goals bigger."
+     ],
+     [
+      "Lots of mistakes",
+      "A kid who loses the ball trying a move is learning. Cheer the try."
+     ],
+     [
+      "Talk less",
+      "Ask one question, then let them play."
+     ]
+    ]
+   },
+   {
+    "title": "Play, practice, play.",
+    "lead": "About 60 minutes. Every practice is ready for you.",
+    "steps": [
+     [
+      "1",
+      "Play",
+      "A small game with one twist."
+     ],
+     [
+      "2",
+      "Practice",
+      "A game where everyone has a ball."
+     ],
+     [
+      "3",
+      "Practice",
+      "A game with a partner or against someone."
+     ],
+     [
+      "4",
+      "Play",
+      "A bigger game. See what shows up."
+     ]
+    ],
+    "note": "We pick the games. Swap any you don’t like."
+   }
+  ],
+  "first": [
+   "You want a size 3 ball for every player, and one for you. Ask your club who brings them.",
+   "Tell parents: shin guards and water, every time.",
+   "Get there 15 minutes early and put your cones down. Close enough is fine.",
+   "Read your games once. Know the question you’ll ask in each one.",
+   "The games add up to 49 minutes. Water and getting organized fill the rest.",
+   "Mix the teams so new players and experienced players are together.",
+   "Say hi to the parents. There’s a line for that at the bottom."
+  ],
+  "sideways": [
+   [
+    "They all chase the ball",
+    "Normal at this age. Don’t yell “spread out!” Ask, “Where’s a spot with nobody in it?”"
+   ],
+   [
+    "Nobody passes",
+    "That’s okay. They’re still learning to keep the ball. Cheer loudly when a pass does happen."
+   ],
+   [
+    "One kid scores every goal",
+    "Put them on the smaller team, or give them a challenge: score with your other foot."
+   ],
+   [
+    "“That’s not fair!”",
+    "Kids will argue about a goal or who kicked it out. Don’t be the judge. Call “Do-over!”, toss in a ball and keep playing."
+   ],
+   [
+    "Someone’s crushed about losing",
+    "Let them be sad for a minute. Then mix the teams and start a new game at 0 to 0."
+   ],
+   [
+    "It’s getting rough",
+    "Stop and say it once: play the ball, not the person. If it keeps going, give that player a short break next to you."
+   ],
+   [
+    "A new player feels behind",
+    "Pair them with someone kind. Notice one thing they did well and say it out loud."
+   ],
+   [
+    "Nobody’s listening",
+    "Stop explaining. Show it once, then start."
+   ],
+   [
+    "The game’s a flop",
+    "Move on to the next one. You don’t have to finish it."
+   ],
+   [
+    "Only a few showed up",
+    "Good news, more turns for everyone. Play 2 against 2 and jump in if you need to."
+   ],
+   [
+    "Way too many showed up",
+    "Ask a parent to help and make two fields."
+   ],
+   [
+    "It’s total chaos",
+    "Usually that’s fine. If it really falls apart, call “Freeze!”, give one instruction, and go again."
+   ],
+   [
+    "Someone hit their head",
+    "Take them out and get their parent right away. They’re done for the day, even if they say they’re fine. They need a doctor’s OK before they play again.",
+    "serious"
+   ]
+  ],
+  "sideways_line": "Arguing, bunching up, total chaos",
+  "game": [
+   "Tell them which way they’re going. Tell them again after every break.",
+   "No positions yet, just two ideas. We have it? Spread out. They have it? Go get it back.",
+   "Decide your subs and goalkeepers before the game, so everyone plays about the same and nobody is stuck in goal.",
+   "They’ll bunch around the ball. That’s normal, and it gets better.",
+   "No extra balls on game day. When it goes out, your team kicks it in or dribbles it in. Tell them before you start."
+  ],
+  "guide": [
+   {
+    "id": "players",
+    "title": "Your players",
+    "line": "Who’s in front of you",
+    "points": [
+     [
+      "They want to win",
+      "Keep score in the small games. Just don’t make it the point."
+     ],
+     [
+      "They learn by doing",
+      "One idea at a time, then play. If you’ve talked for 30 seconds, that’s plenty."
+     ],
+     [
+      "They’re all over the map",
+      "Some have played for a couple of years and some started today. Every game has an easier and a harder version."
+     ],
+     [
+      "Teammates are a new idea",
+      "For a lot of them it’s still “my ball.” Passing comes a little at a time."
+     ],
+     [
+      "Nobody has a position",
+      "Everyone plays everywhere. We have it? Spread out. They have it? Go get it back."
+     ]
+    ]
+   },
+   {
+    "id": "words",
+    "title": "Soccer words",
+    "line": "In plain English",
+    "points": [
+     [
+      "Dribble",
+      "Move the ball with your feet, using lots of little kicks."
+     ],
+     [
+      "Touch",
+      "Any time a player’s foot meets the ball. “Small touches” means little kicks."
+     ],
+     [
+      "Pass",
+      "Kick the ball to a teammate on purpose."
+     ],
+     [
+      "Inside of the foot",
+      "The flat part by the arch. Best for passing."
+     ],
+     [
+      "Defender",
+      "Whoever is trying to take the ball."
+     ],
+     [
+      "1v1, 2v1, 2v2",
+      "How many players on each side. 2v1 is two against one."
+     ],
+     [
+      "Open",
+      "Nobody is close to you, so a teammate can pass to you."
+     ],
+     [
+      "Shield",
+      "Put your body between the ball and the other player."
+     ],
+     [
+      "Move",
+      "A trick to get past someone."
+     ],
+     [
+      "Goalkeeper",
+      "The one player who can use their hands, close to their own goal. GK in the pictures."
+     ],
+     [
+      "Shoot",
+      "Kick the ball at the goal."
+     ],
+     [
+      "Toe taps",
+      "Tap the top of the ball, one foot then the other."
+     ],
+     [
+      "Pinnies",
+      "The colored vests that show who’s on which team."
+     ],
+     [
+      "Heads up",
+      "Look around, not just down at the ball."
+     ],
+     [
+      "Small game",
+      "Two teams, two goals, just play. Some coaches call it a scrimmage."
+     ],
+     [
+      "Subs",
+      "Players who switch in and out during a game."
+     ],
+     [
+      "Reading the pictures",
+      "Triangles and circles are players. C is you. A wavy line is dribbling, a dashed line is running, a red line is a shot, and any other solid line is a kick."
+     ]
+    ]
+   },
+   {
+    "id": "rules",
+    "title": "Game rules",
+    "line": "What to know before your first game",
+    "intro": "How many players and how long you play change from club to club, so ask your club what your rules are. Here’s the usual starting point.",
+    "points": [
+     [
+      "Players",
+      "4 on 4 is common. Ask your club."
+     ],
+     [
+      "Goalkeeper",
+      "Not every club uses goalkeepers at U8, so ask yours. If you have one, they can use their hands close to their own goal. Give everyone who wants it a turn."
+     ],
+     [
+      "Time",
+      "Often four short quarters, 10 minutes at the most, with a 5 minute break between them. Ask your club."
+     ],
+     [
+      "Ball",
+      "Size 3, the small one."
+     ],
+     [
+      "Field",
+      "Small, about 30 by 20 big steps."
+     ],
+     [
+      "Subs",
+      "Any time you want, as often as you want. Try to get everyone in for at least half the game."
+     ],
+     [
+      "Ball goes out",
+      "Put it down where it went out, then kick it in or dribble it in."
+     ],
+     [
+      "Give them room",
+      "The other team backs up about 3 big steps."
+     ],
+     [
+      "No heading",
+      "Not in games, not in practice."
+     ],
+     [
+      "No offside, no penalty kicks",
+      "You don’t need to learn them yet."
+     ],
+     [
+      "Shin guards",
+      "Everyone, every time."
+     ],
+     [
+      "No referee",
+      "The coaches run it from the side."
+     ],
+     [
+      "Score",
+      "Nobody writes it down. The kids will know it anyway."
+     ]
+    ]
+   },
+   {
+    "id": "sideways",
+    "title": "When things go sideways",
+    "line": "Arguing, bunching up, total chaos"
+   },
+   {
+    "id": "head",
+    "title": "If someone hits their head",
+    "line": "What to do, and when to call 911",
+    "serious": true,
+    "steps": [
+     "Take them out right away. They’re done for the day, even if they say they’re fine.",
+     "Don’t try to judge how bad it is. Tell their parent what happened.",
+     "Keep an adult with them. Don’t leave them alone.",
+     "They need an OK from a doctor or other health care professional before they play again."
+    ],
+    "call": [
+     "passed out, even for a second",
+     "are very sleepy or won’t wake up",
+     "have a seizure",
+     "keep throwing up",
+     "have a bad headache or one that’s getting worse",
+     "are having trouble breathing"
+    ]
+   },
+   {
+    "id": "parents",
+    "title": "A word for parents",
+    "line": "What to say before practice"
+   },
+   {
+    "id": "welcome",
+    "title": "The welcome",
+    "line": "The three screens from your first day"
+   }
+  ],
+  "per_week": 2,
+  "pick_per_week": true,
+  "season_weeks": [
+   8,
+   12
+  ],
+  "default_weeks": 10,
+  "length": 60,
+  "own_games": true,
+  "slots": [
+   [
+    "opening",
+    "Play",
+    10
+   ],
+   [
+    "practice_a",
+    "Practice",
+    12
+   ],
+   [
+    "practice_b",
+    "Practice",
+    12
+   ]
+  ],
+  "cones": 16,
+  "order": {
+   "8": [
+    1,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10
+   ],
+   "9": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10
+   ],
+   "10": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "11": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    11,
+    10
+   ],
+   "12": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    11,
+    10,
+    10
+   ]
+  },
+  "weeks": [
+   {
+    "week": 1,
+    "focus": "Take it with you",
+    "block": "ball",
+    "skills": [
+     "u8-b1-driving-intro",
+     "u8-b1-moving-intro"
+    ],
+    "opening": {
+     "slug": "just-play",
+     "note": "Small game. Just play"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "sharks-and-minnows",
+       "note": "Dribble across the ocean without losing your ball"
+      },
+      "b": {
+       "slug": "shadow-dribbling",
+       "note": "Follow your leader and copy every move"
+      }
+     },
+     {
+      "a": {
+       "slug": "gates-dribbling",
+       "note": "Dribble through as many gates as you can"
+      },
+      "b": {
+       "slug": "shadow-dribbling",
+       "note": "Follow your leader and copy every move",
+       "today": "The leader tries to lose the shadow. Speed up, slow down, turn."
+      }
+     }
+    ],
+    "why": "Help players run with the ball instead of kicking it and chasing it.",
+    "ask": "Did your players take the ball with them?",
+    "idea": "keeping the ball close enough to touch again"
+   },
+   {
+    "week": 2,
+    "focus": "Heads up",
+    "block": "ball",
+    "skills": [
+     "u8-b1-perception-preparation-intro",
+     "u8-b1-controlling-intro"
+    ],
+    "opening": {
+     "slug": "3v3-four-goals",
+     "note": "Two goals to score in. Which one is open?"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "color-tag-dribble",
+       "note": "Hear a color, dribble to it"
+      },
+      "b": {
+       "slug": "ping-pong",
+       "note": "Shoot through the goal to your partner, who shoots it back"
+      }
+     },
+     {
+      "a": {
+       "slug": "101-dalmatians",
+       "note": "Score through the triangles. Can we get to 101?"
+      },
+      "b": {
+       "slug": "ping-pong",
+       "note": "Shoot through the goal to your partner, who shoots it back",
+       "today": "How many in a row before you miss?"
+      }
+     }
+    ],
+    "why": "Players who look up find the space, the goal and their friends.",
+    "ask": "Did your players look up while they dribbled?",
+    "idea": "looking up while they dribble"
+   },
+   {
+    "week": 3,
+    "focus": "Get past someone",
+    "block": "ball",
+    "skills": [
+     "u8-b1-dribbling-intro",
+     "u8-b1-protecting-intro"
+    ],
+    "opening": {
+     "slug": "3v3-beat-your-player-bonus",
+     "note": "Get past someone, then score: 2 points"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "duck-tails",
+       "note": "Steal tails, and don’t lose yours"
+      },
+      "b": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "1 against 1. Dribble over their line"
+      }
+     },
+     {
+      "a": {
+       "slug": "knockout",
+       "note": "Keep your ball in and kick theirs out"
+      },
+      "b": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "1 against 1. Dribble over their line",
+       "today": "Make the lanes a little skinnier."
+      }
+     }
+    ],
+    "why": "Help players be brave and try to get by someone.",
+    "ask": "Did your players try to get past someone?",
+    "idea": "trying a move when someone gets close"
+   },
+   {
+    "week": 4,
+    "focus": "Score!",
+    "block": "ball",
+    "skills": [
+     "u8-b1-shooting-intro",
+     "u8-b1-decision-making-intro"
+    ],
+    "opening": {
+     "slug": "3v3-four-goals",
+     "note": "Two goals to score in. Which one is open?"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "shooting-gallery",
+       "note": "Find an open goal, shoot, get your ball and go again"
+      },
+      "b": {
+       "slug": "ping-pong",
+       "note": "Shoot through the goal to your partner, who shoots it back"
+      }
+     },
+     {
+      "a": {
+       "slug": "shooting-gallery",
+       "note": "Find an open goal, shoot, get your ball and go again",
+       "today": "You can’t score in the same goal twice in a row."
+      },
+      "b": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "1 against 1. Get past them, then score",
+       "today": "Put a goal at each end of your lane: 2 cones, 2 big steps apart. Score by shooting through it, along the ground.",
+       "diagram": "diagrams/u8-get-to-the-line-goals.png",
+       "cones": 32
+      }
+     }
+    ],
+    "why": "Lots of shots, and learning when to take one.",
+    "ask": "Did your players shoot when they had the chance?",
+    "idea": "shooting when they’re close to the goal"
+   },
+   {
+    "week": 5,
+    "focus": "Pass it",
+    "block": "ball",
+    "skills": [
+     "u8-b1-passing-intro",
+     "u8-b1-controlling-intro"
+    ],
+    "opening": {
+     "slug": "two-for-teamwork",
+     "note": "Score after a pass and it counts double"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "101-dalmatians",
+       "note": "Score through the triangles. Can we get to 101?"
+      },
+      "b": {
+       "slug": "gates-passing",
+       "note": "Pass to your partner through a gate, then find another"
+      }
+     },
+     {
+      "a": {
+       "slug": "color-tag-dribble",
+       "note": "Hear a color, dribble to it"
+      },
+      "b": {
+       "slug": "gates-passing",
+       "note": "Pass to your partner through a gate, then find another",
+       "today": "Walk around and block gates, so they have to find an open one."
+      }
+     }
+    ],
+    "why": "A good pass and a good stop make every teammate useful.",
+    "ask": "Did your players’ passes get to their partner?",
+    "idea": "passing with the inside of the foot"
+   },
+   {
+    "week": 6,
+    "focus": "Get open",
+    "block": "teammates",
+    "skills": [
+     "u8-b2-supporting-intro",
+     "u8-b2-perception-preparation-intro"
+    ],
+    "opening": {
+     "slug": "3v3-protect-it-for-three",
+     "note": "Win the ball and keep it for 3 seconds: 1 point"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "island-hopper",
+       "note": "Dribble from island to island without losing your ball"
+      },
+      "b": {
+       "slug": "open-spot",
+       "note": "Pass to a teammate, then run to an open spot"
+      }
+     },
+     {
+      "a": {
+       "slug": "sharks-and-minnows",
+       "note": "Dribble across the ocean without losing your ball"
+      },
+      "b": {
+       "slug": "open-spot",
+       "note": "Pass to a teammate, then run to an open spot",
+       "today": "Walk around and try to steal the passes."
+      }
+     }
+    ],
+    "why": "Help players find a spot where a teammate can pass to them.",
+    "ask": "Did your players spread out?",
+    "idea": "moving away from the crowd"
+   },
+   {
+    "week": 7,
+    "focus": "Pass and go",
+    "block": "teammates",
+    "skills": [
+     "u8-b2-passing-movement-intro"
+    ],
+    "opening": {
+     "slug": "two-for-teamwork",
+     "note": "Score after a pass and it counts double"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "shadow-dribbling",
+       "note": "Follow your leader and copy every move"
+      },
+      "b": {
+       "slug": "gates-passing",
+       "note": "Pass to your partner through a gate, then find another",
+       "today": "The player who passed has to be first to the next gate."
+      }
+     },
+     {
+      "a": {
+       "slug": "knockout",
+       "note": "Keep your ball in and kick theirs out"
+      },
+      "b": {
+       "slug": "2v1-to-goal",
+       "note": "2 against 1. Work together to score"
+      }
+     }
+    ],
+    "why": "Passing isn’t the end of the play. Now go somewhere useful.",
+    "ask": "Did your players keep moving after they passed?",
+    "idea": "moving right after they pass"
+   },
+   {
+    "week": 8,
+    "focus": "Pass or dribble?",
+    "block": "teammates",
+    "skills": [
+     "u8-b2-decision-making-intro",
+     "u8-b2-supporting-intro"
+    ],
+    "opening": {
+     "slug": "3v3-four-goals",
+     "note": "Two goals to score in. Which one is open?"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "duck-tails",
+       "note": "Steal tails, and don’t lose yours"
+      },
+      "b": {
+       "slug": "2v1-to-goal",
+       "note": "2 against 1. Work together to score"
+      }
+     },
+     {
+      "a": {
+       "slug": "101-dalmatians",
+       "note": "Score through the triangles. Can we get to 101?"
+      },
+      "b": {
+       "slug": "2v2-to-endlines-attacking",
+       "note": "2 against 2. Dribble the ball over their line"
+      }
+     }
+    ],
+    "why": "Sometimes pass, sometimes go. Let them choose.",
+    "ask": "Did your players choose, or just kick it?",
+    "idea": "looking for a teammate when the way is blocked"
+   },
+   {
+    "week": 9,
+    "focus": "More goals",
+    "block": "ball",
+    "skills": [
+     "u8-b1-shooting-intro",
+     "u8-b1-dribbling-intro"
+    ],
+    "opening": {
+     "slug": "3v3-beat-your-player-bonus",
+     "note": "Get past someone, then score: 2 points"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "shooting-gallery",
+       "note": "Find an open goal, shoot, get your ball and go again"
+      },
+      "b": {
+       "slug": "1v1-to-endlines-goals",
+       "note": "1 against 1. Get past them, then score",
+       "today": "Put a goal at each end of your lane: 2 cones, 2 big steps apart. Score by shooting through it, along the ground.",
+       "diagram": "diagrams/u8-get-to-the-line-goals.png",
+       "cones": 32
+      }
+     },
+     {
+      "a": {
+       "slug": "wreck-it-ralph",
+       "note": "Score in any corner before your ball gets knocked away"
+      },
+      "b": {
+       "slug": "2v2-to-endlines-attacking",
+       "note": "2 against 2. Dribble the ball over their line"
+      }
+     }
+    ],
+    "why": "Put it all together and score lots of goals.",
+    "ask": "Did your players get close and shoot?",
+    "idea": "getting past someone, then shooting"
+   },
+   {
+    "week": 10,
+    "focus": "Coach’s choice",
+    "block": "ball",
+    "skills": [],
+    "coach_choice": true,
+    "why": "Run what your group loves most.",
+    "ask": "Did your players have fun?",
+    "idea": "playing with confidence"
+   },
+   {
+    "week": 11,
+    "focus": "Keep it together",
+    "block": "teammates",
+    "skills": [
+     "u8-b1-protecting-intro",
+     "u8-b2-supporting-intro"
+    ],
+    "opening": {
+     "slug": "3v3-protect-it-for-three",
+     "note": "Win the ball and keep it for 3 seconds: 1 point"
+    },
+    "days": [
+     {
+      "a": {
+       "slug": "knockout",
+       "note": "Keep your ball in and kick theirs out"
+      },
+      "b": {
+       "slug": "2v2-to-endlines-attacking",
+       "note": "2 against 2. Dribble the ball over their line"
+      }
+     },
+     {
+      "a": {
+       "slug": "island-hopper",
+       "note": "Dribble from island to island without losing your ball",
+       "today": "You can only go to an island you haven’t been to yet."
+      },
+      "b": {
+       "slug": "open-spot",
+       "note": "Pass to a teammate, then run to an open spot",
+       "today": "Walk around and try to steal the passes."
+      }
+     }
+    ],
+    "why": "Keep the ball, and help your teammate keep it too.",
+    "ask": "Did your players help each other keep the ball?",
+    "idea": "helping a teammate keep the ball"
+   }
+  ],
+  "closing": {
+   "name": "The big game",
+   "minutes": 15,
+   "line": "Bigger field, goalkeepers, no twist. Step back and watch",
+   "diagram": "diagrams/u8-last-game.png",
+   "setup": [
+    "Mark a field about 35 by 25 big steps, close to the size of a real U8 field.",
+    "Goals are 2 cones about 4 big steps apart, with an extra ball behind each one.",
+    "4 against 4, counting a goalkeeper on each team. 5 against 5 is fine too. More than 10 players? Play two games.",
+    "Club doesn’t use goalkeepers at U8? Use small goals and play without them."
+   ],
+   "play": [
+    "Just play, both ways. No positions.",
+    "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!",
+    "Switch goalkeepers every few minutes. Everyone who wants a turn gets one."
+   ],
+   "ask": "What’s one thing you tried today that you want to try again?",
+   "say": "Show me something you worked on today!"
+  },
+  "parents": {
+   "intro": "Before practice, tell parents:",
+   "ball": "Today they’re learning to keep the ball and try to get past people. They’ll lose it a lot, and that’s how it works. Cheer when they try something.",
+   "teammates": "Today we’re working on finding a teammate. Please don’t yell “pass it!” Let them decide, then cheer whatever they try."
+  },
+  "cards": {
+   "just-play": {
+    "name": "Just Play",
+    "line": "Small game. Just play",
+    "diagram": "diagrams/u8-just-play.png",
+    "gear": {
+     "cones": 16
+    },
+    "setup": [
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "A small goal or 2 cones at each end. No goalkeepers.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "Put an extra ball behind each goal."
+    ],
+    "play": [
+     "Put a ball down and let them play. A goal is 1 point.",
+     "After a goal, start again right away.",
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+    ],
+    "say": "Go score a goal!",
+    "watch": "Every player moving and near the ball.",
+    "adjust": [
+     "Too hard? Make the goals bigger.",
+     "Too easy? Make the field smaller."
+    ],
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+   },
+   "3v3-beat-your-player-bonus": {
+    "name": "Beat Your Player",
+    "line": "Get past someone, then score: 2 points",
+    "diagram": "diagrams/u8-beat-your-player.png",
+    "gear": {
+     "cones": 16
+    },
+    "setup": [
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "A small goal or 2 cones at each end. No goalkeepers.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "Put an extra ball behind each goal."
+    ],
+    "play": [
+     "A goal is 1 point.",
+     "Dribble past someone and then score: 2 points.",
+     "Passing is always fine.",
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+    ],
+    "say": "Can you get past them?",
+    "watch": "Players trying to go by someone, even if it doesn’t work.",
+    "adjust": [
+     "Too hard? Give the dribbler a head start of two kicks.",
+     "Too easy? You have to get past two players for the 2 points."
+    ],
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+   },
+   "3v3-four-goals": {
+    "name": "Find the Open Goal",
+    "line": "Two goals to score in. Which one is open?",
+    "diagram": "diagrams/u8-find-the-open-goal.png",
+    "gear": {
+     "cones": 24
+    },
+    "setup": [
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "Two small goals at each end, one near each corner. Use pop-up goals or 2 cones for each. No goalkeepers.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "Put an extra ball behind each end."
+    ],
+    "play": [
+     "Each team scores in the two goals at the other end. A goal in either one is 1 point.",
+     "Each team guards the two goals at their own end.",
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+    ],
+    "say": "Which goal is open?",
+    "watch": "Players looking up before they shoot.",
+    "adjust": [
+     "Too hard? Make the goals wider.",
+     "Too easy? Move the two goals farther apart."
+    ],
+    "kit": "3 balls and 12 cones for each field (8 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+   },
+   "3v3-protect-it-for-three": {
+    "name": "Protect It",
+    "line": "Win the ball and keep it for 3 seconds: 1 point",
+    "diagram": "diagrams/u8-protect-it.png",
+    "gear": {
+     "cones": 16
+    },
+    "setup": [
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "A small goal or 2 cones at each end. No goalkeepers.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "Put an extra ball behind each goal."
+    ],
+    "play": [
+     "A goal is 1 point.",
+     "Take the ball from the other team and keep it for 3 seconds: 1 point. You count out loud.",
+     "Keep it by hiding the ball with your body, or by passing to a teammate.",
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+    ],
+    "say": "You’ve got it! How can you keep it?",
+    "watch": "Players putting their body between the ball and the other player.",
+    "adjust": [
+     "Too hard? Count to 2.",
+     "Too easy? Count to 5."
+    ],
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+   },
+   "two-for-teamwork": {
+    "name": "Two for Teamwork",
+    "line": "Score after a pass and it counts double",
+    "diagram": "diagrams/u8-two-for-teamwork.png",
+    "gear": {
+     "cones": 16
+    },
+    "setup": [
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "A small goal or 2 cones at each end. No goalkeepers.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "Put an extra ball behind each goal."
+    ],
+    "play": [
+     "Just play. A goal is 1 point.",
+     "If a teammate passed you the ball before you scored, it’s 2 points.",
+     "Dribbling and scoring on your own is always fine.",
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+    ],
+    "say": "Who can help you score?",
+    "watch": "Players looking for a teammate before they shoot.",
+    "adjust": [
+     "Too hard? Any pass by your team before the goal earns the 2 points.",
+     "Too easy? Two passes before the goal makes it 3 points."
+    ],
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+   },
+   "sharks-and-minnows": {
+    "name": "Sharks and Minnows",
+    "line": "Dribble across the ocean without losing your ball",
+    "diagram": "diagrams/u8-sharks-and-minnows.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps. Call it the ocean.",
+     "Pick two players to be sharks, in the middle. No ball for them.",
+     "Everyone else has a ball and lines up along one end. They’re the minnows (little fish)."
+    ],
+    "play": [
+     "Call “Swim!” The minnows dribble to the other side.",
+     "The sharks try to kick balls out of the ocean. If yours goes out, leave it there and become a shark.",
+     "When everyone is across, swim back.",
+     "Play until everyone is a shark. Then pick two new sharks and start again."
+    ],
+    "say": "Where’s the open water?",
+    "watch": "Players looking up for space before they go.",
+    "adjust": [
+     "Too hard? Start with one shark, or make the sharks walk.",
+     "Too easy? Start with three sharks."
+    ],
+    "kit": "A ball for every player and 4 cones."
+   },
+   "shadow-dribbling": {
+    "name": "Shadow Dribbling",
+    "line": "Follow your leader and copy every move",
+    "diagram": "diagrams/u8-shadow-dribbling.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Players in pairs. Every player has a ball. Odd number? You play too.",
+     "One player is the leader. The other is the shadow, right behind."
+    ],
+    "play": [
+     "The leader dribbles anywhere: fast, slow, turning, stopping.",
+     "The shadow follows and copies everything.",
+     "Switch jobs every minute."
+    ],
+    "say": "Look up! Where did your leader go?",
+    "watch": "Shadows watching the leader, not just their own ball.",
+    "adjust": [
+     "Too hard? The leader walks.",
+     "Too easy? The leader tries to lose the shadow."
+    ],
+    "kit": "A ball for every player and 4 cones."
+   },
+   "gates-dribbling": {
+    "name": "Gates Dribbling",
+    "line": "Dribble through as many gates as you can",
+    "diagram": "diagrams/u8-gates-dribbling.png",
+    "gear": {
+     "cones": 20
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Inside it, make 8 gates. A gate is 2 cones about 1 big step apart.",
+     "Every player has a ball."
+    ],
+    "play": [
+     "Dribble through any gate: 1 point. Then find a different one.",
+     "Keep the ball close enough to touch again.",
+     "How many gates in one minute?",
+     "Rest, then try to beat your score."
+    ],
+    "say": "Where’s your next gate?",
+    "watch": "Players looking up to find the next gate.",
+    "adjust": [
+     "Too hard? Make the gates wider.",
+     "Too easy? Walk around and block gates."
+    ],
+    "kit": "A ball for every player and 20 cones."
+   },
+   "color-tag-dribble": {
+    "name": "Color Tag",
+    "line": "Hear a color, dribble to it",
+    "diagram": "diagrams/u8-color-tag.png",
+    "gear": {
+     "cones": 16,
+     "also": "Cones in 3 or 4 colors"
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Spread out about 12 more cones inside it, in 3 or 4 colors. Mix the colors up.",
+     "Every player has a ball."
+    ],
+    "play": [
+     "Everyone dribbles anywhere.",
+     "Call a color. Dribble to a cone of that color and tap it with your foot.",
+     "Count down from 10 out loud. Can everyone get there?",
+     "Call a new color right away."
+    ],
+    "say": "Eyes up! Where’s the next color?",
+    "watch": "Players looking around before you call.",
+    "adjust": [
+     "Too hard? Use only two colors.",
+     "Too easy? Hold up a cone instead of calling it, so they have to look at you.",
+     "Only have one color? Lay pinnies next to some of the cones."
+    ],
+    "kit": "A ball for every player and 16 cones in 3 or 4 colors."
+   },
+   "101-dalmatians": {
+    "name": "Race to 101",
+    "line": "Score through the triangles. Can we get to 101?",
+    "diagram": "diagrams/u8-race-to-101.png",
+    "gear": {
+     "cones": 28
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Inside it, make small triangles out of 3 cones each, about 2 big steps wide. Make two fewer triangles than you have players.",
+     "Every player has a ball."
+    ],
+    "play": [
+     "Dribble through a triangle: 1 point. Then find a different one. Everyone counts their own points.",
+     "Only one player in a triangle at a time. If it’s taken, find another.",
+     "You walk around and gently kick balls away.",
+     "After 30 seconds, yell “Freeze!” Add up everyone’s points.",
+     "Play again and keep adding. How many rounds to get to 101?"
+    ],
+    "say": "That one’s taken. Where’s an open one?",
+    "watch": "Players looking up for an empty triangle.",
+    "adjust": [
+     "Too hard? Make a triangle for every player.",
+     "Too easy? Take away one more triangle each round."
+    ],
+    "kit": "A ball for every player, 4 cones, plus 3 cones for each triangle."
+   },
+   "duck-tails": {
+    "name": "Duck Tails",
+    "line": "Steal tails, and don’t lose yours",
+    "diagram": "diagrams/u8-duck-tails.png",
+    "gear": {
+     "cones": 4,
+     "also": "A pinny for every player today"
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 20 big steps.",
+     "Every player has a ball, and a pinny (colored vest) tucked in the back of their shorts like a tail."
+    ],
+    "play": [
+     "Everyone dribbles. Try to grab other players’ tails with your hand.",
+     "Stay with your own ball the whole time.",
+     "Got one? Hold it up, count it, and give it back. They tuck it in and keep playing. Nobody is out.",
+     "How many tails in one minute?"
+    ],
+    "say": "Who’s behind you?",
+    "watch": "Players turning to face someone instead of just running away.",
+    "adjust": [
+     "Too hard? Everyone walks.",
+     "Too easy? Make the space smaller."
+    ],
+    "kit": "A ball and a pinny for every player, and 4 cones."
+   },
+   "knockout": {
+    "name": "Knockout",
+    "line": "Keep your ball in and kick theirs out",
+    "diagram": "diagrams/u8-knockout.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 20 big steps.",
+     "Every player has a ball. Spread out."
+    ],
+    "play": [
+     "Everyone dribbles. Try to kick other players’ balls out of the space.",
+     "Keep your own ball close.",
+     "Ball kicked out? Go get it, do 5 toe taps (tap the top of the ball, one foot then the other) and come back in. Nobody is out.",
+     "Play for a minute, rest, then go again."
+    ],
+    "say": "Someone’s coming! Where can you hide your ball?",
+    "watch": "Players putting their body between the ball and the other player.",
+    "adjust": [
+     "Too hard? Make the space bigger.",
+     "Too easy? Make the space smaller."
+    ],
+    "kit": "A ball for every player and 4 cones."
+   },
+   "1v1-to-endlines-goals": {
+    "name": "Get to the Line (1v1)",
+    "line": "1 against 1. Dribble over their line",
+    "diagram": "diagrams/u8-get-to-the-line.png",
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Players in pairs, one ball for each pair. Odd number? One group of 3 takes turns.",
+     "Each pair gets a lane, about 12 by 8 big steps. Put the lanes side by side so they share cones.",
+     "One player stands at each end."
+    ],
+    "play": [
+     "Dribble the ball over the other player’s line: 1 point.",
+     "They try to take it from you. If they do, they go for your line.",
+     "After a point, the other player starts with the ball.",
+     "Switch who you play against every 2 minutes."
+    ],
+    "say": "Can you go one way, then the other?",
+    "watch": "Players trying a move, even when it doesn’t work.",
+    "adjust": [
+     "Too hard? Make the lane wider.",
+     "Too easy? Make the lane skinnier.",
+     "One player winning every time? Let the other one start with the ball."
+    ],
+    "kit": "1 ball for every pair and 12 cones for 5 lanes."
+   },
+   "ping-pong": {
+    "name": "Ping Pong",
+    "line": "Shoot through the goal to your partner, who shoots it back",
+    "diagram": "diagrams/u8-ping-pong.png",
+    "gear": {
+     "cones": 10
+    },
+    "setup": [
+     "Players in pairs, one ball for each pair.",
+     "Each pair makes a goal out of 2 cones, about 3 big steps wide.",
+     "Partners stand on opposite sides of the goal, each about 5 big steps away.",
+     "Line the goals up side by side so everyone shoots the same way.",
+     "Odd number? Jump in and play too. Switch who you play with every couple of minutes."
+    ],
+    "play": [
+     "Shoot the ball through the goal to your partner, along the ground.",
+     "Your partner stops it, then shoots it back.",
+     "Count your goals together. How many in one minute?",
+     "Play again and try to beat your score."
+    ],
+    "say": "Stop it first. Now where’s the goal?",
+    "watch": "Players stopping the ball before they kick it.",
+    "adjust": [
+     "Too hard? Make the goal wider or stand closer.",
+     "Too easy? How many in a row before you miss?",
+     "Still too easy? Both take a big step back."
+    ],
+    "kit": "1 ball and 2 cones for every pair."
+   },
+   "island-hopper": {
+    "name": "Island Hopper",
+    "line": "Dribble from island to island without losing your ball",
+    "diagram": "diagrams/u8-island-hopper.png",
+    "gear": {
+     "cones": 16
+    },
+    "setup": [
+     "Mark a space with cones, about 24 by 24 big steps. That’s the ocean.",
+     "Mark off a box in each corner, about 5 big steps wide. Those are the islands.",
+     "Every player has a ball and starts on any island.",
+     "You are the pirate, in the ocean. Say “Arghhh!” a lot."
+    ],
+    "play": [
+     "Islands are safe. The pirate can’t get you there.",
+     "Dribble across the ocean to a different island: 1 point.",
+     "Don’t camp out. Count to 5, then go again.",
+     "The pirate gently kicks balls away. If yours gets kicked, go get it and keep playing.",
+     "How many points in 2 minutes?"
+    ],
+    "say": "Look up! Which island is open?",
+    "watch": "Players looking for an island before they leave the one they’re on.",
+    "adjust": [
+     "Easier: as many players as you want on an island. Start here.",
+     "Harder: you can only go to an island you haven’t been to yet. Visit all 4, then start over.",
+     "Even harder: only 2 players on an island at a time. Then only 1."
+    ],
+    "kit": "A ball for every player and 16 cones."
+   },
+   "open-spot": {
+    "name": "Open Spot",
+    "line": "Pass to a teammate, then run to an open spot",
+    "diagram": "diagrams/u8-open-spot.png",
+    "gear": {
+     "cones": 18
+    },
+    "setup": [
+     "Groups of 3 with one ball. A group of 4 is fine too.",
+     "Give each group its own space with 6 cones scattered in it, about 5 big steps apart. Each cone is a spot."
+    ],
+    "play": [
+     "Everyone stands at a spot. Only one player at each spot.",
+     "Pass to a teammate at another spot: 1 point.",
+     "After you pass, run to a spot with nobody at it.",
+     "Count your points for one minute, then try to beat your score."
+    ],
+    "say": "Where’s a spot with nobody in it?",
+    "watch": "Players moving to an open spot instead of standing next to a friend.",
+    "adjust": [
+     "Too hard? Move the cones closer together. Players still move after they pass.",
+     "Too easy? Walk around and try to steal the passes."
+    ],
+    "kit": "1 ball and 6 cones for each group."
+   },
+   "2v2-to-endlines-attacking": {
+    "name": "Get There Together (2v2)",
+    "line": "2 against 2. Dribble the ball over their line",
+    "diagram": "diagrams/u8-get-there-together.png",
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Make a field about 15 by 12 big steps for every 4 players. Longer than it is wide.",
+     "No goals. The line at each end is where you score.",
+     "Put an extra ball behind each end line.",
+     "Extra players? Play 3 against 2 and let the 2 start with the ball."
+    ],
+    "play": [
+     "Dribble over the other team’s end line: 1 point.",
+     "Pass or go by yourself. You choose.",
+     "After a point, the other team starts from their own line.",
+     "Kick it out of bounds? The other team grabs an extra ball and goes. You whack it, you track it!",
+     "Play for 2 minutes, then switch who you play against."
+    ],
+    "say": "Is the way open, or is your teammate open?",
+    "watch": "Players choosing, even when it doesn’t work.",
+    "adjust": [
+     "Too hard? Make the field wider.",
+     "Too easy? Stop the ball on the line to score.",
+     "Still too easy? A point after a pass counts as 2."
+    ],
+    "kit": "3 balls and 4 cones for every 4 players. Pinnies (colored vests)."
+   },
+   "shooting-gallery": {
+    "name": "Shooting Gallery",
+    "line": "Find an open goal, shoot, get your ball and go again",
+    "diagram": "diagrams/u8-shooting-gallery.png",
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Mark a space with cones, about 20 by 20 big steps.",
+     "Make a goal in the middle of each side out of 2 cones. 4 goals.",
+     "Every player has a ball."
+    ],
+    "play": [
+     "Dribble around and shoot at any goal.",
+     "Miss? Chase it and shoot again.",
+     "Scored? Get your ball and find a different goal. No lines, no waiting.",
+     "How many goals in one minute?"
+    ],
+    "say": "You’re close. Take the shot!",
+    "watch": "Players looking up for a goal, then shooting.",
+    "adjust": [
+     "Too hard? Make the goals wider.",
+     "Too easy? You can’t score in the same goal twice in a row."
+    ],
+    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals."
+   },
+   "wreck-it-ralph": {
+    "name": "Goal Wrecker",
+    "line": "Score in any corner before your ball gets knocked away",
+    "diagram": "diagrams/u8-goal-wrecker.png",
+    "gear": {
+     "cones": 8
+    },
+    "setup": [
+     "Mark a space about 25 by 20 big steps, using 2 cones at each corner instead of 1.",
+     "Set each pair about 4 big steps apart, cutting across the corner. The gap between them is a goal.",
+     "Two Goal Wreckers: you and one player. Everyone else has a ball."
+    ],
+    "play": [
+     "Dribble through any corner goal: 1 point.",
+     "The Wreckers try to kick balls away.",
+     "Ball kicked away? Do 5 toe taps (tap the top of the ball, one foot then the other) and come back in.",
+     "Play for a minute, then pick a new Wrecker."
+    ],
+    "say": "Which corner is open?",
+    "watch": "Players changing their mind when a goal gets blocked.",
+    "adjust": [
+     "Too hard? Only one Wrecker.",
+     "Too easy? No scoring in the same corner twice in a row."
+    ],
+    "kit": "A ball for every player and 8 cones."
+   },
+   "gates-passing": {
+    "name": "Partner Gates",
+    "line": "Pass to your partner through a gate, then find another",
+    "diagram": "diagrams/u8-partner-gates.png",
+    "gear": {
+     "cones": 18
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Inside it, make gates: 2 cones about 2 big steps apart. Make two more gates than you have pairs.",
+     "Players in pairs, one ball for each pair. Odd number? Make one group of 3."
+    ],
+    "play": [
+     "Stand on opposite sides of a gate. Pass through it to your partner: 1 point.",
+     "Your partner stops the ball. Then you both go to a different gate.",
+     "Count your points out loud for one minute.",
+     "Play again and try to beat your score."
+    ],
+    "say": "Which gate is empty?",
+    "watch": "Players passing with the inside of the foot, the flat part by the arch.",
+    "adjust": [
+     "Too hard? Make the gates wider, or stay at one gate for 5 passes.",
+     "Too easy? Walk around and block gates."
+    ],
+    "kit": "1 ball for every pair, 4 cones, plus 2 cones for each gate."
+   },
+   "2v1-to-goal": {
+    "name": "Two Against One (2v1)",
+    "line": "2 against 1. Work together to score",
+    "diagram": "diagrams/u8-two-against-one.png",
+    "gear": {
+     "cones": 18
+    },
+    "setup": [
+     "Groups of 3 with one ball. Each group has its own space, about 12 by 10 big steps.",
+     "A goal at one end out of 2 cones, about 4 big steps wide.",
+     "One player guards the goal end. The other two start at the far end with the ball.",
+     "Extra player? Make a group of 4. The fourth player swaps in after each try."
+    ],
+    "play": [
+     "The two try to score. Pass or dribble, they choose.",
+     "The try is over when they score, the ball goes out, or the player guarding wins it.",
+     "Trade jobs after every try, so nobody is stuck guarding."
+    ],
+    "say": "There are two of you. How can you use that?",
+    "watch": "A pass when someone steps in front. Don’t tell them to pass. When it happens, make a big deal of it.",
+    "adjust": [
+     "Too hard? The player guarding has to walk.",
+     "Too easy? Make the goal smaller."
+    ],
+    "kit": "1 ball and 6 cones for each group. Pinnies (colored vests)."
+   },
+   "red-light-green-light": {
+    "name": "Red Light Green Light",
+    "line": "Go on green, slow on yellow, stop on red, turn on blue",
+    "diagram": "diagrams/u8-red-light-green-light.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Every player has a ball and lines up along one end.",
+     "You stand at the other end and call the colors."
+    ],
+    "play": [
+     "Green light: dribble fast toward the other side.",
+     "Yellow light: go slow with tiny kicks.",
+     "Red light: stop the ball with a foot on top.",
+     "Blue light: turn around and go the other way.",
+     "Let players make up a new color and a move for it."
+    ],
+    "say": "Can you turn without losing it?",
+    "watch": "Players turning quickly with the ball close.",
+    "adjust": [
+     "Too hard? Leave out blue.",
+     "Too easy? Call the colors faster."
+    ],
+    "kit": "A ball for every player and 4 cones."
+   },
+   "dinosaur-tag": {
+    "name": "Dinosaur Tag",
+    "line": "Dribble around your triangle and get away from the dinosaur",
+    "diagram": "diagrams/u8-dinosaur-tag.png",
+    "gear": {
+     "cones": 15
+    },
+    "setup": [
+     "Put players in pairs. Every player has a ball. Odd number? You play too.",
+     "Each pair makes a triangle with 3 cones, about 4 big steps apart.",
+     "One player is the dinosaur. The other is the park ranger."
+    ],
+    "play": [
+     "The dinosaur chases the ranger around the outside of the triangle. Both dribble.",
+     "The ranger can turn around and go the other way any time.",
+     "Swap jobs after a tag, or after a minute."
+    ],
+    "say": "Which way is safe now?",
+    "watch": "Players turning around with the ball instead of running past it.",
+    "adjust": [
+     "Too hard? The dinosaur walks.",
+     "Too easy? Make the triangle smaller."
+    ],
+    "kit": "A ball for every player and 3 cones for every pair."
    }
   }
  }
