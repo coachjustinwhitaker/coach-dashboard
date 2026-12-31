@@ -109,6 +109,9 @@ for k in range(3):
     li += [run([x - .8, y], [x - .8, y - 1.9], [x - 2.4, y - .95]) for y in (10, 7.9, 5.7)] + [drib([x - .1, 1.6], [x + .8, 11.4], [x + 1.6, 6])]
 make('ninja-course', 18, 15, it, li, corners=False)
 
+make('tag-the-coach', 25, 20, [coach(12.5, 9.4)] + W('p0', 7, 13.4) + W('p1', 19, 6.4, -1) + W('p2', 11, 17) + W('p3', 20, 14.8, -1) + W('p4', 5, 5),
+     [run('c', [12.5, 5.4]), passed([8.8, 13], [11.7, 10.4]), passed([17, 7.2], [13.7, 8.9]), drib('p3', [15.6, 11.4])])
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 

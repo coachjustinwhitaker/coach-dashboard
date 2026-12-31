@@ -2334,8 +2334,8 @@
     "days": [
      {
       "a": {
-       "slug": "101-dalmatians",
-       "note": "Score through the triangles. Can we get to 101?"
+       "slug": "tag-the-coach",
+       "note": "Chase the coach and tag their shoes with a pass"
       },
       "b": {
        "slug": "gates-passing",
@@ -3287,6 +3287,34 @@
      "Still too easy? Let players make up a ninja move for everyone to copy."
     ],
     "kit": "1 ball and 3 cones for every pair."
+   },
+   "tag-the-coach": {
+    "name": "Tag the Coach",
+    "line": "Chase the coach and tag their shoes with a pass",
+    "diagram": "diagrams/u8-tag-the-coach.png",
+    "gear": {
+     "cones": 4
+    },
+    "setup": [
+     "Mark a space with cones, about 25 by 20 big steps.",
+     "Every player has a ball.",
+     "You are in the middle with no ball."
+    ],
+    "play": [
+     "Walk around the space. Players dribble after you.",
+     "Pass your ball into the coach’s shoes, along the ground: 1 point.",
+     "Go get your ball and try again.",
+     "Balls in the air don’t count.",
+     "Count your points out loud for one minute, then try to beat your score."
+    ],
+    "say": "You’ll have to get closer than that!",
+    "watch": "Players passing with the inside of the foot, the flat part by the arch.",
+    "adjust": [
+     "Too hard? Stand still for a few seconds.",
+     "Too easy? Jog, and change direction a lot.",
+     "Still too easy? Pass with your other foot."
+    ],
+    "kit": "A ball for every player and 4 cones."
    }
   }
  }
