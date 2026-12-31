@@ -2244,7 +2244,8 @@
     "block": "ball",
     "skills": [
      "u8-b1-dribbling-intro",
-     "u8-b1-protecting-intro"
+     "u8-b1-protecting-intro",
+     "u8-b1-moving-intro"
     ],
     "opening": {
      "slug": "3v3-beat-your-player-bonus",
@@ -2263,8 +2264,8 @@
      },
      {
       "a": {
-       "slug": "knockout",
-       "note": "Keep your ball in and kick theirs out"
+       "slug": "ninja-course",
+       "note": "Hop over the cones, land like a ninja, then dribble back"
       },
       "b": {
        "slug": "1v1-to-endlines-goals",
@@ -3258,6 +3259,34 @@
      "Too easy? Make the river shorter from end to end, so there’s less room to get open."
     ],
     "kit": "1 ball and 4 cones for each group. Pinnies (colored vests) for the pirates."
+   },
+   "ninja-course": {
+    "name": "Ninja Course",
+    "line": "Hop over the cones, land like a ninja, then dribble back",
+    "diagram": "diagrams/u8-ninja-course.png",
+    "gear": {
+     "cones": 15
+    },
+    "setup": [
+     "Players in pairs. Each pair gets a lane, about 12 big steps long. Odd number? Make one group of 3.",
+     "In each lane, put 3 flat cones in a row, about 2 big steps apart.",
+     "Put one ball at the far end of each lane. Both players start at the near end.",
+     "Leave about 3 big steps between lanes."
+    ],
+    "play": [
+     "First ninja: hop over each cone. Land on two feet, knees bent, and freeze for a second. Then dribble the ball back beside the cones.",
+     "Second ninja: dribble the ball out, leave it at the far end, then hop back over the cones.",
+     "Keep taking turns. Switch jobs after 2 minutes.",
+     "Try a new way each time: two feet, one foot, sideways, skipping between cones."
+    ],
+    "say": "Can you land so quietly I can’t hear you?",
+    "watch": "Players landing with bent knees and staying on their feet.",
+    "adjust": [
+     "Too hard? Step over the cones, or hop beside them.",
+     "Too easy? Hop on one foot, then switch feet on the way back.",
+     "Still too easy? Let players make up a ninja move for everyone to copy."
+    ],
+    "kit": "1 ball and 3 cones for every pair."
    }
   }
  }

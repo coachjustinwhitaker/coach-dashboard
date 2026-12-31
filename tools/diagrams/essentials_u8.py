@@ -101,6 +101,14 @@ make('river-crossing', 26, 14, [cone(x, y) for x in (4, 9, 17, 22) for y in (2, 
      [run('a1', [11, 4]), passed([2.7, 8.4], [9.9, 3.2]), passed([15, 5.1], [15, 8.9]), run('b2', [24, 9.4])], corners=False)
 u.D['river-crossing']['stages'][0]['d']['zones'] = [{'x': x, 'y': 2, 'w': 5, 'h': 10, 'fill': 'neutral'} for x in (4, 17)]
 
+# Pairs in lanes: one hops out over the cones and dribbles back, one waits their turn.
+it, li = [], []
+for k in range(3):
+    x = 6 * k + 3
+    it += [cone(x - .8, y) for y in (4.6, 6.8, 9)] + [ball(x - .8, 1.4), P(f'a{k}', x - .8, 11.4), P(f'b{k}', x - .8, 13.9)]
+    li += [run([x - .8, y], [x - .8, y - 1.9], [x - 2.4, y - .95]) for y in (10, 7.9, 5.7)] + [drib([x - .1, 1.6], [x + .8, 11.4], [x + 1.6, 6])]
+make('ninja-course', 18, 15, it, li, corners=False)
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
