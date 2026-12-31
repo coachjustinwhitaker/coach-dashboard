@@ -2302,9 +2302,8 @@
      },
      {
       "a": {
-       "slug": "shooting-gallery",
-       "note": "Find an open goal, shoot, get your ball and go again",
-       "today": "You can’t score in the same goal twice in a row."
+       "slug": "knock-down-the-castle",
+       "note": "Shoot and knock the castle down before the coach can fix it"
       },
       "b": {
        "slug": "1v1-to-endlines-goals",
@@ -3202,6 +3201,37 @@
      "Too easy? Make the triangle smaller."
     ],
     "kit": "A ball for every player and 3 cones for every pair."
+   },
+   "knock-down-the-castle": {
+    "name": "Knock Down the Castle",
+    "line": "Shoot and knock the castle down before the coach can fix it",
+    "diagram": "diagrams/u8-knock-down-the-castle.png",
+    "gear": {
+     "cones": 4,
+     "also": "6 tall cones for the castle, or 6 more flat ones with a spare ball on top of each"
+    },
+    "setup": [
+     "Mark a box with 4 flat cones, about 9 big steps on each side. That’s the moat.",
+     "Stand up 6 tall cones inside it, spread out. That’s the castle.",
+     "Only have flat cones? Set a spare ball on top of each one. Knock the ball off to score. Use as many as you have balls for.",
+     "Every player has a ball and starts outside the moat.",
+     "You are the castle builder. You’re the only one allowed inside."
+    ],
+    "play": [
+     "Dribble around the castle and shoot from outside the moat, along the ground.",
+     "Knock one down? Yell “Timber!”",
+     "The builder runs around standing them back up.",
+     "Ball stuck in the moat? The builder kicks it out. If it rolls through, go get it.",
+     "Can you knock them all down before the builder fixes them? Play for 2 minutes, then rebuild and go again."
+    ],
+    "say": "Which one is wide open?",
+    "watch": "Players looking at the cone, then at the ball, before they shoot.",
+    "adjust": [
+     "Too hard? Build slower, or make the moat smaller.",
+     "Too easy? Make the moat bigger so they shoot from farther away.",
+     "Still too easy? Shoot with your other foot."
+    ],
+    "kit": "A ball for every player, 4 flat cones and 6 tall cones."
    }
   }
  }

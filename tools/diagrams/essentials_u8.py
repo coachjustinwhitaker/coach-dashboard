@@ -89,11 +89,19 @@ make('red-light-green-light', 25, 20, sum([W(f'p{i}', x, 18.2) for i, x in enume
 make('dinosaur-tag', 9, 8, [cone(4.5, 1.6), cone(1.8, 6.2), cone(7.2, 6.2), P('p0', 6.9, 3.4), ball(7.4, 3.7), R('d', 3.3, 7.05), ball(3.8, 7.25)],
      [drib('d', [8.3, 5], [8.8, 8.2]), drib('p0', [1.8, 4.3], [4.2, -2.8])], corners=False)
 
+tallc = lambda *at: [{**cone(x, y), 'tall': True} for x, y in at]
+make('knock-down-the-castle', 25, 20, [cone(x, y) for x in (8, 17) for y in (5.5, 14.5)] + tallc((10.4, 8.4), (12.5, 7.8), (14.6, 8.4), (10.4, 12.4), (14.6, 12.4), (12.5, 13.2)) + [coach(12.5, 10)]
+     + W('p0', 4.4, 3.6) + W('p1', 14, 2.4, -1) + W('p2', 4, 10.6) + W('p3', 21, 8.4, -1) + W('p4', 10, 17.4) + W('p5', 20.4, 16.4, -1),
+     [shot([5.2, 10.2], [9.7, 8.6]), shot([19.7, 8.4], [15.5, 8.2]), shot([10.6, 16.3], [12.2, 13.6]), drib('p5', [20.4, 12])], corners=False)
+u.D['knock-down-the-castle']['stages'][0]['d']['zones'] = [{'x': 8, 'y': 5.5, 'w': 9, 'h': 9, 'fill': 'neutral'}]
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
-def colored(route):   # Color Tag needs cones in more than one color; the app's own engine only draws orange
-    src = (ROOT / 'draw/diagram-engine.js').read_text().replace("case 'cone': return cone(x, y);", "case 'cone': return i.color ? cone(x, y).replaceAll(S.cone, i.color).replace(S.coneHole, '#192B45') : cone(x, y);")
+def colored(route):   # Color Tag needs cones in more than one color, and the castle needs tall ones; the app's own engine draws flat orange ones
+    src = (ROOT / 'draw/diagram-engine.js').read_text().replace("case 'cone': return cone(x, y);", "case 'cone': return i.tall ? tall(x, y) : i.color ? cone(x, y).replaceAll(S.cone, i.color).replace(S.coneHole, '#192B45') : cone(x, y);")
+    src = src.replace("  const cone = (x, y) =>", "  const tall = (x, y) => { const u = L.player / 19; return `<g transform=\"translate(${n(x)} ${n(y)}) scale(${n(u)})\"><path d=\"M-8,0 L-2.200,-22 H2.200 L8,0 Z\" fill=\"${S.cone}\"/><path d=\"M-3.200,-17.500 H3.200 L4.200,-13.500 H-4.200Z\" fill=\"#fff\"/><rect x=\"-9.500\" y=\"-1.200\" width=\"19\" height=\"3\" fill=\"${S.cone}\"/></g>`; };\n  const cone = (x, y) =>", 1)
+    assert 'const tall' in src
     assert 'i.color' in src
     route.fulfill(body=src, content_type='text/javascript')
 
