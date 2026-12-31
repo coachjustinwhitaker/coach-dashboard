@@ -2451,7 +2451,8 @@
      {
       "a": {
        "slug": "duck-tails",
-       "note": "Steal tails, and don’t lose yours"
+       "note": "Steal tails, and don’t lose yours",
+       "today": "They know this one. Skip round 1 and start with a ball."
       },
       "b": {
        "slug": "2v1-to-goal",
@@ -2865,18 +2866,19 @@
     },
     "setup": [
      "Mark a space with cones, about 20 by 20 big steps.",
-     "Every player has a ball, and a pinny (colored vest) tucked in the back of their shorts like a tail."
+     "Every player tucks a pinny (colored vest) in the back of their shorts like a tail.",
+     "Leave the balls outside the space for now."
     ],
     "play": [
-     "Everyone dribbles. Try to grab other players’ tails with your hand.",
-     "Stay with your own ball the whole time.",
+     "Round 1, no balls: run around and grab other players’ tails with your hand.",
      "Got one? Hold it up, count it, and give it back. They tuck it in and keep playing. Nobody is out.",
+     "Round 2: everyone gets a ball. Dribble and grab tails, and stay with your own ball.",
      "How many tails in one minute?"
     ],
     "say": "Who’s behind you?",
     "watch": "Players turning to face someone instead of just running away.",
     "adjust": [
-     "Too hard? Everyone walks.",
+     "Too hard with a ball? Put the balls away and play round 1 again.",
      "Too easy? Make the space smaller."
     ],
     "kit": "A ball and a pinny for every player, and 4 cones."
