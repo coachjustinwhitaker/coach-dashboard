@@ -2386,9 +2386,8 @@
        "note": "Dribble across the ocean without losing your ball"
       },
       "b": {
-       "slug": "open-spot",
-       "note": "Pass to a teammate, then run to an open spot",
-       "today": "Walk around and try to steal the passes."
+       "slug": "river-crossing",
+       "note": "Pass across the river without the pirate stealing it"
       }
      }
     ],
@@ -3232,6 +3231,33 @@
      "Still too easy? Shoot with your other foot."
     ],
     "kit": "A ball for every player, 4 flat cones and 6 tall cones."
+   },
+   "river-crossing": {
+    "name": "River Crossing",
+    "line": "Pass across the river without the pirate stealing it",
+    "diagram": "diagrams/u8-river-crossing.png",
+    "gear": {
+     "cones": 12
+    },
+    "setup": [
+     "Groups of 3 or 4 with one ball. Each group has its own river: 4 cones, about 10 big steps long and 5 wide.",
+     "One pirate stands in the river. The other 2 or 3 are partners, with at least one on each side.",
+     "A player left over? One group can have 2 partners on each side."
+    ],
+    "play": [
+     "Pass across the river to a partner, along the ground: 1 point.",
+     "Pirate in the way? Move along your side until your partner can see you.",
+     "Have a partner on your side? You can pass to them first.",
+     "The pirate has to stay in the river. If the pirate gets the ball, that’s a point for the pirate. Give it back and keep playing.",
+     "Switch pirates every minute, so everyone gets a turn."
+    ],
+    "say": "Can your partner see you, or is the pirate in the way?",
+    "watch": "Players moving to the side of the pirate instead of hiding behind them.",
+    "adjust": [
+     "Too hard? The pirate has to walk.",
+     "Too easy? Make the river shorter from end to end, so there’s less room to get open."
+    ],
+    "kit": "1 ball and 4 cones for each group. Pinnies (colored vests) for the pirates."
    }
   }
  }

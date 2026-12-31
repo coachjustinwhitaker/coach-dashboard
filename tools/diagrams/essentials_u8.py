@@ -95,6 +95,12 @@ make('knock-down-the-castle', 25, 20, [cone(x, y) for x in (8, 17) for y in (5.5
      [shot([5.2, 10.2], [9.7, 8.6]), shot([19.7, 8.4], [15.5, 8.2]), shot([10.6, 16.3], [12.2, 13.6]), drib('p5', [20.4, 12])], corners=False)
 u.D['knock-down-the-castle']['stages'][0]['d']['zones'] = [{'x': 8, 'y': 5.5, 'w': 9, 'h': 9, 'fill': 'neutral'}]
 
+# Two rivers side by side: a group of 3 and a group of 4, each with a pirate who stays in the river.
+make('river-crossing', 26, 14, [cone(x, y) for x in (4, 9, 17, 22) for y in (2, 12)]
+     + [P('a0', 1.9, 9.8), ball(2.95, 10.38), P('a1', 11, 9.4), R('x', 6.5, 8.2), P('b0', 15, 3.6), ball(16.05, 4.18), P('b1', 15, 10.2), P('b2', 24, 4.4), R('y', 19.3, 4.4)],
+     [run('a1', [11, 4]), passed([2.7, 8.4], [9.9, 3.2]), passed([15, 5.1], [15, 8.9]), run('b2', [24, 9.4])], corners=False)
+u.D['river-crossing']['stages'][0]['d']['zones'] = [{'x': x, 'y': 2, 'w': 5, 'h': 10, 'fill': 'neutral'} for x in (4, 17)]
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
