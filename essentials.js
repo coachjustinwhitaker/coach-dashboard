@@ -86,7 +86,7 @@ const essColor = w => 'ess-' + (w.coach_choice ? 'yours' : w.block);
 
 // The drawings (tools/art). An age has them when its content file names them: `art` on a game's card or a welcome
 // page, `gang` for the group picture. One that can't load leaves no gap. Redrawn: bump the number.
-const ESS_ART = 1;
+const ESS_ART = 2;
 const essArt = (name, size = 'small', alt = '') => name && h('img', { class: 'ess-art-' + size, src: `essentials/art/${name}-${size}.webp?v=${ESS_ART}`, alt,
   width: size === 'big' ? 900 : 264, height: size === 'big' ? 562 : 198, onerror: e => e.target.remove() });
 const essGameArt = (content, a) => essArt(content.cards?.[a?.slug]?.art);
