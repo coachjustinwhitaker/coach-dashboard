@@ -8,13 +8,13 @@ const ess = { week: null, day: 0, step: null, date: null, guarded: false, restor
 const essStore = {
   get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* not kept */ } } };
-const essKeep = () => essStore.set('ess-place', { team: state.teamId, week: ess.week, day: ess.day, step: ess.step, at: Date.now() });
-// Once per page load, and only for the same practice day: half a day later it starts on this week again.
+const essKeep = () => essStore.set('ess-place', { team: state.teamId, season: ess.season, week: ess.week, day: ess.day, step: ess.step, at: Date.now() });
+// Once per page load, and only for the same season and practice day: half a day later it starts on this week again.
 function essRestore() {
   if (ess.restored) return;
   ess.restored = true;
   const k = essStore.get('ess-place');
-  if (k && k.team === state.teamId && k.step !== null && Date.now() - k.at < 12 * 3600e3) Object.assign(ess, { week: k.week, day: k.day, step: k.step });
+  if (k && k.team === state.teamId && k.season === ess.season && k.step !== null && Date.now() - k.at < 12 * 3600e3) Object.assign(ess, { week: k.week, day: k.day, step: k.step });
 }
 // A swipe back with an activity open stays on this screen with it still open.
 function essGuard() {
@@ -232,6 +232,7 @@ async function essWeek(content, season) {
   const weeks = plan.length;
   const next = sessions.findIndex(s => s.session_on >= todayIso());
   const current = next < 0 ? weeks - 1 : Math.floor(next / per);
+  ess.season = season.id;
   essRestore();
   if (ess.week === null || ess.week >= weeks) { ess.week = current; ess.day = next < 0 ? per - 1 : next % per; }
   const w = plan[ess.week];

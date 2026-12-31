@@ -113,6 +113,18 @@ with sync_playwright() as p:
         page.wait_for_selector('.ess-card.is-open')
         if 'Timer' in page.inner_text('.ess-card.is-open .ess-foot'):
             failures.append(f'{width}: running timer lost')
+        # A new season on the same phone starts on its own week, not where the last season stopped.
+        kept = page.evaluate("localStorage.getItem('ess-place')")
+        here = page.evaluate('ess.week')
+        page.evaluate("""() => { const k = JSON.parse(localStorage.getItem('ess-place'));
+            localStorage.setItem('ess-place', JSON.stringify({ ...k, season: 'last-season', week: 3 }));
+            ess.restored = false; ess.week = ess.step = null; ess.day = 0; render(); }""")
+        page.wait_for_function('ess.week !== null')
+        page.wait_for_timeout(200)
+        if page.evaluate('ess.week') != here or page.locator('.ess-card.is-open').count():
+            failures.append(f'{width}: new season opened where the last one stopped')
+        page.evaluate("k => { localStorage.setItem('ess-place', k); ess.restored = false; ess.week = ess.step = null; ess.day = 0; render(); }", kept)
+        page.wait_for_selector('.ess-card.is-open')
         for _ in range(4):
             page.click('.ess-card.is-open .ess-foot >> text=Next')
         if page.locator('.ess-card.is-open').count() != 1 or not page.locator('.ess-card').nth(4).locator('.ess-answers').first.is_visible():
