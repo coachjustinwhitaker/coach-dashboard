@@ -1232,7 +1232,7 @@
     "idea": "playing with confidence",
     "said": {
      "yes": "your players had fun. That’s the whole point.",
-     "partly": "it was fun some of the time. Start with the game they liked most.",
+     "partly": "it was fun some of the time. Maybe start with the game they liked most.",
      "no": "it wasn’t much fun. That happens to everyone. Let them pick the first game."
     }
    },
@@ -1449,7 +1449,7 @@
      "Every player has a ball. You are the Goal Wrecker."
     ],
     "play": [
-     "Dribble through any corner goal: 1 point.",
+     "Dribble through any corner goal: 1 point. Come back in anywhere. That doesn’t count as a point.",
      "The Goal Wrecker tries to gently kick balls away.",
      "If yours gets kicked away, do 10 toe taps (tap the top of the ball, one foot then the other) and come back in.",
      "Play for a minute, rest, then try to beat your score."
@@ -1476,7 +1476,7 @@
      "One player is the dinosaur. The other is the park ranger."
     ],
     "play": [
-     "The dinosaur chases the ranger around the outside of the triangle. Both dribble.",
+     "The dinosaur chases the ranger around the outside of the triangle. Both dribble. Tag with your hand, and keep your own ball close.",
      "The ranger can turn around and go the other way any time.",
      "Swap jobs after a tag, or after a minute."
     ],
@@ -2534,7 +2534,7 @@
     "idea": "playing with confidence",
     "said": {
      "yes": "your players had fun. That’s the whole point.",
-     "partly": "it was fun some of the time. Start with the game they liked most.",
+     "partly": "it was fun some of the time. Maybe start with the game they liked most.",
      "no": "it wasn’t much fun. That happens to everyone. Let them pick the first game."
     }
    },
