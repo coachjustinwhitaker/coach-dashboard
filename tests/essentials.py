@@ -180,7 +180,11 @@ with sync_playwright() as p:
             failures.append(f'U6 {g} has no equipment count')
         if g not in shelf or 'u6' not in shelf[g]['ages'] or g not in u6['cards'] or not (ROOT / f'diagrams/u6-{g}.png').is_file():
             failures.append(f'U6 {g}: missing from the library, the cards or the pictures')
-    for name in [c.get('art') for c in u6['cards'].values()] + [u6.get('gang')] + [p.get('art') for p in u6['welcome']]:
+    both = json.loads((ROOT / 'essentials/content.json').read_text())
+    for name in [both[a]['celebration'] for a in ('u6', 'u8')] + [p['film'] for a in ('u6', 'u8') for p in both[a]['welcome'] if 'film' in p]:
+        if not (ROOT / f'essentials/art/{name}.mp4').is_file() or not (ROOT / f'essentials/art/{name}-end.webp').is_file():
+            failures.append(f'film {name} or its last picture is missing')
+    for name in [c.get('art') for a in ('u6', 'u8') for c in both[a]['cards'].values()] + [both[a].get('gang') for a in ('u6', 'u8')] + [p['art'] for a in ('u6', 'u8') for p in both[a]['welcome'] if 'film' not in p]:
         if not all((ROOT / f'essentials/art/{name}-{size}.webp').is_file() for size in ('big', 'small')):
             failures.append(f'U6 drawing missing: {name}')
     trained = {x for w in u6['weeks'] for x in w['skills']}
@@ -414,7 +418,10 @@ with sync_playwright() as p:
                 ctx.close()
                 continue
             shot(page, 'u8-week')
-            if page.locator('.ess-slim, [class^=ess-art]').count(): failures.append(f'{width}: U8 shows drawings it does not have')
+            page.wait_for_timeout(200)
+            drawn = page.evaluate('''() => [...document.querySelectorAll('.ess-hero img, .ess-card img[class^=ess-art]')].map(i => [i.src.split('/').pop().split('?')[0], i.naturalWidth > 0])''')
+            if drawn != [['sharks-and-minnows-big.webp', True], ['just-play-small.webp', True], ['sharks-and-minnows-small.webp', True], ['shadow-dribbling-small.webp', True]]:
+                failures.append(f'{width} U8 week 1 drawings: {drawn}')
             page.click('.ess-card >> nth=0 >> .ess-swap > summary')
             page.wait_for_selector('.ess-choice')
             offered = page.locator('.ess-swap[open] .ess-choice .ess-game strong').all_inner_texts()

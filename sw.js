@@ -36,6 +36,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (/\.mp4$/.test(url.pathname)) return; // films go straight to the site: Safari asks for them in pieces, and a kept copy can't answer that
   e.respondWith((async () => {
     const cache = await caches.open(SHELL);
     // The drawing tool: the newest when there is signal, the kept copy when not.

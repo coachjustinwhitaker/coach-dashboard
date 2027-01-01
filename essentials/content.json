@@ -1737,7 +1737,8 @@
     "art": "bear-hunt"
    }
   },
-  "gang": "the-gang"
+  "gang": "the-gang",
+  "celebration": "u6-celebration"
  },
  "u8": {
   "welcome": [
@@ -1747,7 +1748,8 @@
     "text": [
      "You don’t need to know soccer. You need a few good games and some patience while they figure it out.",
      "Some of your players have been at this for a couple of years. Some start today. They all want to score, and most of them want to win."
-    ]
+    ],
+    "film": "first-meeting"
    },
    {
     "title": "If they’re trying things, it’s working.",
@@ -1769,7 +1771,8 @@
       "Talk less",
       "Ask one question, then let them play."
      ]
-    ]
+    ],
+    "art": "ninja-course"
    },
    {
     "title": "Play, practice, play.",
@@ -1796,7 +1799,8 @@
       "A bigger game. See what shows up."
      ]
     ],
-    "note": "We pick the games. Swap any you don’t like."
+    "note": "We pick the games. Swap any you don’t like.",
+    "art": "just-play"
    }
   ],
   "first": [
@@ -2614,7 +2618,8 @@
      "Too hard? Make the goals bigger.",
      "Too easy? Make the field smaller."
     ],
-    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors.",
+    "art": "just-play"
    },
    "3v3-beat-your-player-bonus": {
     "name": "Beat Your Player",
@@ -2641,7 +2646,8 @@
      "Too hard? Give the dribbler a head start of two kicks.",
      "Too easy? You have to get past two players for the 2 points."
     ],
-    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors.",
+    "art": "beat-your-player"
    },
    "3v3-four-goals": {
     "name": "Find the Open Goal",
@@ -2667,7 +2673,8 @@
      "Too hard? Make the goals wider.",
      "Too easy? Move the two goals farther apart."
     ],
-    "kit": "3 balls and 12 cones for each field (8 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+    "kit": "3 balls and 12 cones for each field (8 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors.",
+    "art": "find-the-open-goal"
    },
    "3v3-protect-it-for-three": {
     "name": "Protect It",
@@ -2694,7 +2701,8 @@
      "Too hard? Count to 2.",
      "Too easy? Count to 5."
     ],
-    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors.",
+    "art": "protect-it"
    },
    "two-for-teamwork": {
     "name": "Two for Teamwork",
@@ -2721,7 +2729,8 @@
      "Too hard? Any pass by your team before the goal earns the 2 points.",
      "Too easy? Two passes before the goal makes it 3 points."
     ],
-    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors."
+    "kit": "3 balls and 8 cones for each field (4 fewer cones with pop-up goals). Pinnies (colored vests) in 2 colors.",
+    "art": "two-for-teamwork"
    },
    "sharks-and-minnows": {
     "name": "Sharks and Minnows",
@@ -2747,7 +2756,8 @@
      "Too hard? Start with one shark, or make the sharks walk.",
      "Too easy? Start with three sharks."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "sharks-and-minnows"
    },
    "shadow-dribbling": {
     "name": "Shadow Dribbling",
@@ -2772,7 +2782,8 @@
      "Too hard? The leader walks.",
      "Too easy? The leader tries to lose the shadow."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "shadow-dribbling"
    },
    "gates-dribbling": {
     "name": "Gates Dribbling",
@@ -2798,7 +2809,8 @@
      "Too hard? Make the gates wider.",
      "Too easy? Walk around and block gates."
     ],
-    "kit": "A ball for every player and 20 cones."
+    "kit": "A ball for every player and 20 cones.",
+    "art": "gates-dribbling"
    },
    "color-tag-dribble": {
     "name": "Color Tag",
@@ -2826,7 +2838,8 @@
      "Too easy? Hold up a cone instead of calling it, so they have to look at you.",
      "Only have one color? Lay pinnies next to some of the cones."
     ],
-    "kit": "A ball for every player and 16 cones in 3 or 4 colors."
+    "kit": "A ball for every player and 16 cones in 3 or 4 colors.",
+    "art": "color-tag"
    },
    "101-dalmatians": {
     "name": "Race to 101",
@@ -2853,7 +2866,8 @@
      "Too hard? Make a triangle for every player.",
      "Too easy? Take away one more triangle each round."
     ],
-    "kit": "A ball for every player, 4 cones, plus 3 cones for each triangle."
+    "kit": "A ball for every player, 4 cones, plus 3 cones for each triangle.",
+    "art": "race-to-101"
    },
    "duck-tails": {
     "name": "Duck Tails",
@@ -2880,7 +2894,8 @@
      "Too hard with a ball? Put the balls away and play round 1 again.",
      "Too easy? Make the space smaller."
     ],
-    "kit": "A ball and a pinny for every player, and 4 cones."
+    "kit": "A ball and a pinny for every player, and 4 cones.",
+    "art": "duck-tails"
    },
    "knockout": {
     "name": "Knockout",
@@ -2905,7 +2920,8 @@
      "Too hard? Make the space bigger.",
      "Too easy? Make the space smaller."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "knockout"
    },
    "1v1-to-endlines-goals": {
     "name": "Get to the Line (1v1)",
@@ -2932,7 +2948,8 @@
      "Too easy? Make the lane skinnier.",
      "One player winning every time? Let the other one start with the ball."
     ],
-    "kit": "1 ball for every pair and 12 cones for 5 lanes."
+    "kit": "1 ball for every pair and 12 cones for 5 lanes.",
+    "art": "get-to-the-line"
    },
    "ping-pong": {
     "name": "Ping Pong",
@@ -2961,7 +2978,8 @@
      "Too easy? How many in a row before you miss?",
      "Still too easy? Both take a big step back."
     ],
-    "kit": "1 ball and 2 cones for every pair."
+    "kit": "1 ball and 2 cones for every pair.",
+    "art": "ping-pong"
    },
    "island-hopper": {
     "name": "Island Hopper",
@@ -2990,7 +3008,8 @@
      "Harder: you can only go to an island you haven’t been to yet. Visit all 4, then start over.",
      "Even harder: only 2 players on an island at a time. Then only 1."
     ],
-    "kit": "A ball for every player and 16 cones."
+    "kit": "A ball for every player and 16 cones.",
+    "art": "island-hopper"
    },
    "open-spot": {
     "name": "Open Spot",
@@ -3015,7 +3034,8 @@
      "Too hard? Move the cones closer together. Players still move after they pass.",
      "Too easy? Walk around and try to steal the passes."
     ],
-    "kit": "1 ball and 6 cones for each group."
+    "kit": "1 ball and 6 cones for each group.",
+    "art": "open-spot"
    },
    "2v2-to-endlines-attacking": {
     "name": "Get There Together (2v2)",
@@ -3044,7 +3064,8 @@
      "Too easy? Stop the ball on the line to score.",
      "Still too easy? A point after a pass counts as 2."
     ],
-    "kit": "3 balls and 4 cones for every 4 players. Pinnies (colored vests)."
+    "kit": "3 balls and 4 cones for every 4 players. Pinnies (colored vests).",
+    "art": "get-there-together"
    },
    "shooting-gallery": {
     "name": "Shooting Gallery",
@@ -3070,7 +3091,8 @@
      "Too hard? Make the goals wider.",
      "Too easy? You can’t score in the same goal twice in a row."
     ],
-    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals."
+    "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals.",
+    "art": "shooting-gallery"
    },
    "wreck-it-ralph": {
     "name": "Goal Wrecker",
@@ -3096,7 +3118,8 @@
      "Too hard? Only one Wrecker.",
      "Too easy? No scoring in the same corner twice in a row."
     ],
-    "kit": "A ball for every player and 8 cones."
+    "kit": "A ball for every player and 8 cones.",
+    "art": "goal-wrecker"
    },
    "gates-passing": {
     "name": "Partner Gates",
@@ -3122,7 +3145,8 @@
      "Too hard? Make the gates wider, or stay at one gate for 5 passes.",
      "Too easy? Walk around and block gates."
     ],
-    "kit": "1 ball for every pair, 4 cones, plus 2 cones for each gate."
+    "kit": "1 ball for every pair, 4 cones, plus 2 cones for each gate.",
+    "art": "partner-gates"
    },
    "2v1-to-goal": {
     "name": "Two Against One (2v1)",
@@ -3148,7 +3172,8 @@
      "Too hard? The player guarding has to walk.",
      "Too easy? Make the goal smaller."
     ],
-    "kit": "1 ball and 6 cones for each group. Pinnies (colored vests)."
+    "kit": "1 ball and 6 cones for each group. Pinnies (colored vests).",
+    "art": "two-against-one"
    },
    "red-light-green-light": {
     "name": "Red Light Green Light",
@@ -3175,7 +3200,8 @@
      "Too hard? Leave out blue.",
      "Too easy? Call the colors faster."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "red-light-green-light-u8"
    },
    "dinosaur-tag": {
     "name": "Dinosaur Tag",
@@ -3200,7 +3226,8 @@
      "Too hard? The dinosaur walks.",
      "Too easy? Make the triangle smaller."
     ],
-    "kit": "A ball for every player and 3 cones for every pair."
+    "kit": "A ball for every player and 3 cones for every pair.",
+    "art": "dinosaur-tag-u8"
    },
    "knock-down-the-castle": {
     "name": "Knock Down the Castle",
@@ -3231,7 +3258,8 @@
      "Too easy? Make the moat bigger so they shoot from farther away.",
      "Still too easy? Shoot with your other foot."
     ],
-    "kit": "A ball for every player, 4 flat cones and 6 tall cones."
+    "kit": "A ball for every player, 4 flat cones and 6 tall cones.",
+    "art": "knock-down-the-castle"
    },
    "river-crossing": {
     "name": "River Crossing",
@@ -3258,7 +3286,8 @@
      "Too hard? The pirate has to walk.",
      "Too easy? Make the river shorter from end to end, so there’s less room to get open."
     ],
-    "kit": "1 ball and 4 cones for each group. Pinnies (colored vests) for the pirates."
+    "kit": "1 ball and 4 cones for each group. Pinnies (colored vests) for the pirates.",
+    "art": "river-crossing"
    },
    "ninja-course": {
     "name": "Ninja Course",
@@ -3286,7 +3315,8 @@
      "Too easy? Hop on one foot, then switch feet on the way back.",
      "Still too easy? Let players make up a ninja move for everyone to copy."
     ],
-    "kit": "1 ball and 3 cones for every pair."
+    "kit": "1 ball and 3 cones for every pair.",
+    "art": "ninja-course"
    },
    "tag-the-coach": {
     "name": "Tag the Coach",
@@ -3314,8 +3344,11 @@
      "Too easy? Jog, and change direction a lot.",
      "Still too easy? Pass with your other foot."
     ],
-    "kit": "A ball for every player and 4 cones."
+    "kit": "A ball for every player and 4 cones.",
+    "art": "tag-the-coach"
    }
-  }
+  },
+  "gang": "pick-me",
+  "celebration": "u8-celebration"
  }
 }
