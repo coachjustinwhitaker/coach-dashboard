@@ -1229,7 +1229,12 @@
     "coach_choice": true,
     "why": "Run what your group loves most.",
     "ask": "Did your players have fun?",
-    "idea": "playing with confidence"
+    "idea": "playing with confidence",
+    "said": {
+     "yes": "your players had fun. That’s the whole point.",
+     "partly": "it was fun some of the time. Start with the game they liked most.",
+     "no": "it wasn’t much fun. That happens to everyone. Let them pick the first game."
+    }
    },
    {
     "week": 9,
@@ -2359,7 +2364,7 @@
      }
     ],
     "why": "A good pass and a good stop make every teammate useful.",
-    "ask": "Did your players’ passes get to their partner?",
+    "ask": "Did your players pass with the inside of their foot?",
     "idea": "passing with the inside of the foot"
    },
    {
@@ -2474,7 +2479,7 @@
      }
     ],
     "why": "Sometimes pass, sometimes go. Let them choose.",
-    "ask": "Did your players choose, or just kick it?",
+    "ask": "Did your players look for a teammate when they were stuck?",
     "idea": "looking for a teammate when the way is blocked"
    },
    {
@@ -2526,7 +2531,12 @@
     "coach_choice": true,
     "why": "Run what your group loves most.",
     "ask": "Did your players have fun?",
-    "idea": "playing with confidence"
+    "idea": "playing with confidence",
+    "said": {
+     "yes": "your players had fun. That’s the whole point.",
+     "partly": "it was fun some of the time. Start with the game they liked most.",
+     "no": "it wasn’t much fun. That happens to everyone. Let them pick the first game."
+    }
    },
    {
     "week": 11,
@@ -2582,7 +2592,7 @@
    ],
    "play": [
     "Just play, both ways. No positions.",
-    "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!",
+    "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it! Then put it behind a goal.",
     "Switch goalkeepers every few minutes. Everyone who wants a turn gets one."
    ],
    "ask": "What’s one thing you tried today that you want to try again?",
@@ -2602,15 +2612,15 @@
      "cones": 16
     },
     "setup": [
-     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two and split everyone up. 3 against 2 or 2 against 2 is fine.",
      "A small goal or 2 cones at each end. No goalkeepers.",
-     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player. Trade every few minutes.",
      "Put an extra ball behind each goal."
     ],
     "play": [
      "Put a ball down and let them play. A goal is 1 point.",
      "After a goal, start again right away.",
-     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it! Then put it behind a goal."
     ],
     "say": "Go score a goal!",
     "watch": "Every player moving and near the ball.",
@@ -2629,16 +2639,16 @@
      "cones": 16
     },
     "setup": [
-     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two and split everyone up. 3 against 2 or 2 against 2 is fine.",
      "A small goal or 2 cones at each end. No goalkeepers.",
-     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player. Trade every few minutes.",
      "Put an extra ball behind each goal."
     ],
     "play": [
      "A goal is 1 point.",
      "Dribble past someone and then score: 2 points.",
      "Passing is always fine.",
-     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it! Then put it behind a goal."
     ],
     "say": "Can you get past them?",
     "watch": "Players trying to go by someone, even if it doesn’t work.",
@@ -2657,15 +2667,15 @@
      "cones": 24
     },
     "setup": [
-     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two and split everyone up. 3 against 2 or 2 against 2 is fine.",
      "Two small goals at each end, one near each corner. Use pop-up goals or 2 cones for each. No goalkeepers.",
-     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player. Trade every few minutes.",
      "Put an extra ball behind each end."
     ],
     "play": [
      "Each team scores in the two goals at the other end. A goal in either one is 1 point.",
      "Each team guards the two goals at their own end.",
-     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it! Then put it behind a goal."
     ],
     "say": "Which goal is open?",
     "watch": "Players looking up before they shoot.",
@@ -2684,16 +2694,16 @@
      "cones": 16
     },
     "setup": [
-     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two and split everyone up. 3 against 2 or 2 against 2 is fine.",
      "A small goal or 2 cones at each end. No goalkeepers.",
-     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player. Trade every few minutes.",
      "Put an extra ball behind each goal."
     ],
     "play": [
      "A goal is 1 point.",
-     "Take the ball from the other team and keep it for 3 seconds: 1 point. You count out loud.",
+     "Take the ball from the other team and keep it for 3 seconds: 1 point. Teammates count out loud: 1, 2, 3!",
      "Keep it by hiding the ball with your body, or by passing to a teammate.",
-     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it! Then put it behind a goal."
     ],
     "say": "You’ve got it! How can you keep it?",
     "watch": "Players putting their body between the ball and the other player.",
@@ -2712,16 +2722,16 @@
      "cones": 16
     },
     "setup": [
-     "Mark a field about 25 by 20 big steps. More than 8 players? Make two.",
+     "Mark a field about 25 by 20 big steps. More than 8 players? Make two and split everyone up. 3 against 2 or 2 against 2 is fine.",
      "A small goal or 2 cones at each end. No goalkeepers.",
-     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player.",
+     "3 against 3 or 4 against 4. Uneven? One team plays with an extra player. Trade every few minutes.",
      "Put an extra ball behind each goal."
     ],
     "play": [
      "Just play. A goal is 1 point.",
      "If a teammate passed you the ball before you scored, it’s 2 points.",
      "Dribbling and scoring on your own is always fine.",
-     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it!"
+     "Kick it out of bounds? The other team grabs the ball behind their own goal and keeps going. You whack it, you track it! Then put it behind a goal."
     ],
     "say": "Who can help you score?",
     "watch": "Players looking for a teammate before they shoot.",
@@ -3006,7 +3016,7 @@
     "adjust": [
      "Easier: as many players as you want on an island. Start here.",
      "Harder: you can only go to an island you haven’t been to yet. Visit all 4, then start over.",
-     "Even harder: only 2 players on an island at a time. Then only 1."
+     "Even harder: only 2 players on an island at a time."
     ],
     "kit": "A ball for every player and 16 cones.",
     "art": "island-hopper"
@@ -3054,7 +3064,7 @@
      "Dribble over the other team’s end line: 1 point.",
      "Pass or go by yourself. You choose.",
      "After a point, the other team starts from their own line.",
-     "Kick it out of bounds? The other team grabs an extra ball and goes. You whack it, you track it!",
+     "Kick it out of bounds? The other team grabs an extra ball and goes. You whack it, you track it! Then put it behind a line.",
      "Play for 2 minutes, then switch who you play against."
     ],
     "say": "Is the way open, or is your teammate open?",
@@ -3089,7 +3099,7 @@
     "watch": "Players looking up for a goal, then shooting.",
     "adjust": [
      "Too hard? Make the goals wider.",
-     "Too easy? You can’t score in the same goal twice in a row."
+     "Too easy? Walk around and block goals."
     ],
     "kit": "A ball for every player and 12 cones: 4 for the corners, 8 for the goals.",
     "art": "shooting-gallery"
@@ -3107,7 +3117,7 @@
      "Two Goal Wreckers: you and one player. Everyone else has a ball."
     ],
     "play": [
-     "Dribble through any corner goal: 1 point.",
+     "Dribble through any corner goal: 1 point. Come back in anywhere. That doesn’t count as a point.",
      "The Wreckers try to kick balls away.",
      "Ball kicked away? Do 5 toe taps (tap the top of the ball, one foot then the other) and come back in.",
      "Play for a minute, then pick a new Wrecker."
@@ -3124,7 +3134,7 @@
    "gates-passing": {
     "name": "Partner Gates",
     "line": "Pass to your partner through a gate, then find another",
-    "diagram": "diagrams/u8-partner-gates.png",
+    "diagram": "diagrams/u8-partner-gates-v2.png",
     "gear": {
      "cones": 18
     },
@@ -3136,6 +3146,7 @@
     "play": [
      "Stand on opposite sides of a gate. Pass through it to your partner: 1 point.",
      "Your partner stops the ball. Then you both go to a different gate.",
+     "Group of 3? Two stand on one side. Pass it through and back, then all go to a new gate.",
      "Count your points out loud for one minute.",
      "Play again and try to beat your score."
     ],
@@ -3216,7 +3227,7 @@
      "One player is the dinosaur. The other is the park ranger."
     ],
     "play": [
-     "The dinosaur chases the ranger around the outside of the triangle. Both dribble.",
+     "The dinosaur chases the ranger around the outside of the triangle. Both dribble. Tag with your hand, and keep your own ball close.",
      "The ranger can turn around and go the other way any time.",
      "Swap jobs after a tag, or after a minute."
     ],
@@ -3297,7 +3308,7 @@
      "cones": 15
     },
     "setup": [
-     "Players in pairs. Each pair gets a lane, about 12 big steps long. Odd number? Make one group of 3.",
+     "Players in pairs. Each pair gets a lane, about 12 big steps long. Odd number? Make one group of 3 and keep going in order. The jobs switch by themselves.",
      "In each lane, put 3 flat cones in a row, about 2 big steps apart.",
      "Put one ball at the far end of each lane. Both players start at the near end.",
      "Leave about 3 big steps between lanes."

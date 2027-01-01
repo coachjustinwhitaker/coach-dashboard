@@ -3190,8 +3190,8 @@
    }
   ]
  },
- "partner-gates": {
-  "name": "partner-gates",
+ "partner-gates-v2": {
+  "name": "partner-gates-v2",
   "setup": false,
   "stages": [
    {
@@ -3232,16 +3232,6 @@
       {
        "t": "cone",
        "x": 6,
-       "y": 5
-      },
-      {
-       "t": "cone",
-       "x": 13,
-       "y": 3
-      },
-      {
-       "t": "cone",
-       "x": 13,
        "y": 5
       },
       {

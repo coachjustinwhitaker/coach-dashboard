@@ -476,6 +476,14 @@ with sync_playwright() as p:
                 failures.append(f'{width} U8 choice shows the wrong games')
             shot(page, 'u8-choice')
             check(page, errors, f'{width} U8 choice')
+            # "Did your players have fun?" gets a reply about fun, not about confidence.
+            first = page.evaluate("[...mockDb.planned_sessions].sort((x, y) => x.session_on.localeCompare(y.session_on))[18]")
+            for answer, want in (('yes', 'had fun'), ('partly', 'some of the time'), ('no', 'much fun')):
+                page.evaluate("([s, o]) => { mockDb.feedback = [{ session_id: s.id, team_id: s.team_id, author_id: state.user.id, objective: o, difficulty: 'moderate' }]; ess.week = 9; ess.day = 1; ess.step = null; render(); }", [first, answer])
+                page.wait_for_timeout(300)
+                last = page.inner_text('.ess-last') if page.locator('.ess-last').count() else ''
+                if want not in last or 'confidence' in last:
+                    failures.append(f'{width} U8 fun reply, {answer}: {last}')
             ctx.close()
     browser.close()
 
