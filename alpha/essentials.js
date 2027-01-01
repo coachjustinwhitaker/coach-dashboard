@@ -8,13 +8,13 @@ const ess = { week: null, day: 0, step: null, date: null, guarded: false, restor
 const essStore = {
   get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* not kept */ } } };
-const essKeep = () => essStore.set('ess-place', { team: state.teamId, week: ess.week, day: ess.day, step: ess.step, at: Date.now() });
-// Once per page load, and only for the same practice day: half a day later it starts on this week again.
+const essKeep = () => essStore.set('ess-place', { team: state.teamId, season: ess.season, week: ess.week, day: ess.day, step: ess.step, at: Date.now() });
+// Once per page load, and only for the same season and practice day: half a day later it starts on this week again.
 function essRestore() {
   if (ess.restored) return;
   ess.restored = true;
   const k = essStore.get('ess-place');
-  if (k && k.team === state.teamId && k.step !== null && Date.now() - k.at < 12 * 3600e3) Object.assign(ess, { week: k.week, day: k.day, step: k.step });
+  if (k && k.team === state.teamId && k.season === ess.season && k.step !== null && Date.now() - k.at < 12 * 3600e3) Object.assign(ess, { week: k.week, day: k.day, step: k.step });
 }
 // A swipe back with an activity open stays on this screen with it still open.
 function essGuard() {
@@ -29,7 +29,7 @@ window.addEventListener('popstate', () => {
   render().then(() => window.scrollTo(0, 0)); // history.js has already started drawing the page just left
 });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=17').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=23').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -86,9 +86,22 @@ const essColor = w => 'ess-' + (w.coach_choice ? 'yours' : w.block);
 
 // The drawings (tools/art). An age has them when its content file names them: `art` on a game's card or a welcome
 // page, `gang` for the group picture. One that can't load leaves no gap. Redrawn: bump the number.
-const ESS_ART = 1;
+const ESS_ART = 3;
 const essArt = (name, size = 'small', alt = '') => name && h('img', { class: 'ess-art-' + size, src: `essentials/art/${name}-${size}.webp?v=${ESS_ART}`, alt,
   width: size === 'big' ? 900 : 264, height: size === 'big' ? 562 : 198, onerror: e => e.target.remove() });
+// A short silent film plays once and stays on its last picture. That picture stands in for it with no signal, on a
+// weak one, when the phone won't play it by itself, and for anyone who has asked for less motion.
+function essFilm(name, again) {
+  const still = h('img', { class: 'ess-art-big', src: `essentials/art/${name}-end.webp?v=${ESS_ART}`, alt: '', width: 900, height: 600, onerror: e => e.target.remove() });
+  if (again || matchMedia('(prefers-reduced-motion: reduce)').matches) return still;
+  const film = h('video', { class: 'ess-art-big ess-film', width: 900, height: 600, muted: true, playsInline: true, preload: 'auto', 'aria-hidden': 'true', disablePictureInPicture: true });
+  film.setAttribute('muted', ''); // Safari looks for it on the tag
+  const standIn = () => film.isConnected && film.replaceWith(still);
+  film.addEventListener('error', standIn);
+  film.src = `essentials/art/${name}.mp4?v=${ESS_ART}`;
+  setTimeout(() => { film.play().catch(standIn); setTimeout(() => film.currentTime || standIn(), 4000); }, 300);
+  return film;
+}
 const essGameArt = (content, a) => essArt(content.cards?.[a?.slug]?.art);
 // The week's picture is today's main game, so it follows a swap. Coach's choice is the whole gang.
 const essWeekArt = (content, w, items) => w.coach_choice ? content.gang : content.cards?.[items.find(i => i.slot === 'practice_a')?.activities.slug]?.art;
@@ -112,7 +125,7 @@ function essWelcome(content) {
     const title = h('h1', { tabindex: '-1' }, p.title);
     box.className = 'ess-welcome' + (n ? '' : ' ess-hello');
     box.replaceChildren(...[
-      !n && essArt(p.art, 'big'),
+      !n && (p.film ? essFilm(p.film) : essArt(p.art, 'big')),
       h('div', { class: 'ess-dots', role: 'img', 'aria-label': 'Step ' + (n + 1) + ' of ' + pages.length }, pages.map((_, i) => h('i', { class: i <= n ? 'on' : '' }))), n > 0 && essArt(p.art, 'big'),
       p.kicker && h('p', { class: 'ess-kicker' }, p.kicker), title, p.lead && h('p', { class: 'muted' }, p.lead),
       ...(p.text || []).map(t => h('p', {}, t)),
@@ -232,6 +245,7 @@ async function essWeek(content, season) {
   const weeks = plan.length;
   const next = sessions.findIndex(s => s.session_on >= todayIso());
   const current = next < 0 ? weeks - 1 : Math.floor(next / per);
+  ess.season = season.id;
   essRestore();
   if (ess.week === null || ess.week >= weeks) { ess.week = current; ess.day = next < 0 ? per - 1 : next % per; }
   const w = plan[ess.week];
@@ -381,7 +395,7 @@ function essList(content, session, w, steps, items) {
     const part = essPart(c.step);
     const heading = part && part !== (n && essPart(cards[n - 1].step)) &&
       h('div', { class: 'ess-part' }, h('h2', {}, ESS_PARTS[part][0]), h('p', {}, ESS_PARTS[part][1]));
-    const card = c.step.reflect && ess.thanks === session.id ? essThanks(content) : c.card;
+    const card = c.step.reflect && ess.thanks === session.id ? essThanks(content, session.id) : c.card;
     const sideways = content.sideways && part === 'practice' && cards[n + 1] && essPart(cards[n + 1].step) !== 'practice' && essSideways(content.sideways, content.sideways_line);
     return [heading, card, sideways].filter(Boolean);
   });
@@ -557,7 +571,7 @@ function essTimer(key, minutes) {
 const essDrafts = new Map(); // what's been typed and not saved, so a redraw doesn't lose it
 // A small surprise: after the season's last practice is reflected on, a thank you takes the Reflect card's place
 // until the coach moves on or reloads. Left out of the guide and What's new on purpose (Justin, Dec 29).
-const essThanks = content => h('div', { class: 'card ess-thanks', role: 'status' }, essArt(content.gang, 'big'), h('h2', {}, 'That’s a season!'),
+const essThanks = (content, id) => h('div', { class: 'card ess-thanks', role: 'status' }, content.celebration ? essFilm(content.celebration, ess.filmed === (ess.filmed = id)) : essArt(content.gang, 'big'), h('h2', {}, 'That’s a season!'),
   h('p', {}, 'You showed up, and your players got to play. Good job and thanks Coach.'));
 
 function essCheckIn(session, w) {
