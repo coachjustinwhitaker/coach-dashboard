@@ -29,7 +29,7 @@ window.addEventListener('popstate', () => {
   render().then(() => window.scrollTo(0, 0)); // history.js has already started drawing the page just left
 });
 let essContent;
-const essLoad = () => essContent ||= fetch('essentials/content.json?v=23').then(r => r.json()).catch(e => { essContent = null; throw e; });
+const essLoad = () => essContent ||= fetch('essentials/content.json?v=25').then(r => r.json()).catch(e => { essContent = null; throw e; });
 const ESS_SLOTS = [['opening', 'Play', 12], ['practice_a', 'Practice', 15], ['practice_b', 'Practice', 15]];
 // Most ages practice twice a week with an opening game and two activities. U6 practices once: free play (a card,
 // not an activity), one main game and a backup for when they lose interest. The content file says which.
@@ -633,9 +633,9 @@ async function essLastTime(plan, earlier, per, content, items) {
   if (at < 0) return null;
   const last = rows.find(r => r.session_id === ids[at]) || {};
   const note = notes.find(n => n.session_id === ids[at] && n.body)?.body;
-  const idea = plan[Math.floor(at / per)].idea;
-  const said = { yes: 'your players were ' + idea + '.', partly: 'your players were sometimes ' + idea + '. Keep cheering it when you see it.',
-    no: 'your players weren’t yet ' + idea + '. That’s normal. Show it once, then let them play.' }[last.objective];
+  const was = plan[Math.floor(at / per)], idea = was.idea;
+  const said = (was.said || { yes: 'your players were ' + idea + '.', partly: 'your players were sometimes ' + idea + '. Keep cheering it when you see it.',
+    no: 'your players weren’t yet ' + idea + '. That’s normal. Show it once, then let them play.' })[last.objective]; // a week can have its own replies
   const recent = ids.length - at <= per; // more than a week of practices ago: say which week it was, and leave today's games alone
   const text = said ? (recent ? 'Last time, ' : 'Back in week ' + (Math.floor(at / per) + 1) + ', ') + said : '';
   // Too hard or too easy: today's main game has its own easier or harder way. It's only a suggestion; nothing changes by itself.
